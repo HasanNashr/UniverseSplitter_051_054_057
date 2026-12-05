@@ -133,6 +133,7 @@ pub struct GameEngine {
     enemies: Vec<Enemy>,
     battle: Option<Battle>,
     encounter_cd: u16,
+    sfx: u8,
 }
 
 #[wasm_bindgen]
@@ -171,6 +172,7 @@ impl GameEngine {
             enemies: Vec::new(),
             battle: None,
             encounter_cd: 0,
+            sfx: 0,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -286,6 +288,13 @@ impl GameEngine {
 
     pub fn is_battle(&self) -> bool {
         self.battle.is_some()
+    }
+
+    /// Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
+    pub fn take_sfx(&mut self) -> u8 {
+        let code = self.sfx;
+        self.sfx = 0;
+        code
     }
 
     pub fn get_battle_text(&self) -> String {
@@ -416,6 +425,7 @@ impl GameEngine {
                 }
             }
             if let Some((target, spawn)) = teleport {
+                self.sfx = 8;
                 self.load_map(target, spawn);
                 self.render();
                 return;
@@ -552,6 +562,7 @@ impl GameEngine {
             return;
         };
         d.line += 1;
+        self.sfx = 7;
         if d.line >= d.lines.len() {
             self.flags |= d.set_flag;
         } else {
@@ -604,6 +615,7 @@ impl GameEngine {
     }
 
     fn player_attack(&mut self) {
+        self.sfx = 1;
         let px = self.player_pos.x + 8.0;
         let py = self.player_pos.y + 8.0;
         let dir = self.player_dir.normalize();
@@ -704,6 +716,7 @@ impl GameEngine {
             self.hp -= damage;
             self.invuln = 50;
             self.hurt_flash = 12;
+            self.sfx = 3;
             if self.hp <= 0 {
                 self.respawn();
             }
@@ -728,6 +741,7 @@ impl GameEngine {
 
     fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
+        self.sfx = 5;
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
@@ -744,6 +758,7 @@ impl GameEngine {
     }
 
     fn start_trainer_battle(&mut self, idx: usize) {
+        self.sfx = 5;
         self.battle = Some(Battle {
             enemy_hp: 50,
             enemy_max: 50,
@@ -776,17 +791,20 @@ impl GameEngine {
             BattlePhase::Menu => {
                 if left {
                     b.menu = (b.menu + 1) % 2;
+                    self.sfx = 6;
                 }
                 if right {
                     b.menu = (b.menu + 1) % 2;
+                    self.sfx = 6;
                 }
                 if a || b_btn {
                     match b.menu {
                         0 => {
                             b.enemy_hp -= 25;
                             b.phase = BattlePhase::PlayerAnim;
-                            b.timer = 30;
+                            b.timer = 45;
                             b.message = "Kamu menyerang!";
+                            self.sfx = 1;
                         }
                         _ => {
                             b.phase = BattlePhase::Won;
@@ -808,15 +826,21 @@ impl GameEngine {
                         b.message = "Musuh kalah!";
                     } else {
                         b.phase = BattlePhase::EnemyWindup;
-                        b.timer = 45;
+                        b.timer = 65;
                         b.message = "Musuh bersiap! Tekan P tepat waktu.";
                     }
                 }
             }
             BattlePhase::EnemyWindup => {
-                if p && b.timer <= 16 && !b.parry_ok {
-                    b.parry_ok = true;
-                    b.message = "Parry!";
+                if p && !b.parry_ok {
+                    if b.timer <= 22 {
+                        b.parry_ok = true;
+                        b.message = "Parry!";
+                        self.sfx = 2;
+                    } else {
+                        b.message = "Terlalu cepat! Tunggu tanda seru menyala.";
+                        self.sfx = 6;
+                    }
                 }
                 if b.timer > 0 {
                     b.timer -= 1;
@@ -825,13 +849,15 @@ impl GameEngine {
                     if b.parry_ok {
                         b.message = "Parry berhasil! Musuh terhuyung.";
                         self.stamina = (self.stamina + 20.0).min(100.0);
+                        self.sfx = 2;
                     } else {
                         self.hp -= b.enemy_atk;
                         self.hurt_flash = 12;
                         b.message = "Kamu terkena serangan!";
+                        self.sfx = 3;
                     }
                     b.phase = BattlePhase::EnemyAnim;
-                    b.timer = 30;
+                    b.timer = 45;
                 }
             }
             BattlePhase::EnemyAnim => {
@@ -856,6 +882,7 @@ impl GameEngine {
                     b.timer -= 1;
                 }
                 if b.timer == 0 {
+                    self.sfx = 4;
                     match b.foe {
                         BattleFoe::Enemy(i) => {
                             if b.remove_enemy && i < self.enemies.len() {
@@ -1235,14 +1262,14 @@ impl GameEngine {
             );
         }
         if phase == BattlePhase::EnemyWindup {
-            let color = if timer <= 16 {
+            let color = if timer <= 22 {
                 [255, 220, 80, 255]
             } else {
                 [255, 160, 80, 255]
             };
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey - 18, 4, 10, color);
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey - 6, 4, 4, color);
-            if timer <= 16 {
+            if timer <= 22 {
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 74, 84, 4, 24, [140, 200, 255, 255]);
             }
         }
