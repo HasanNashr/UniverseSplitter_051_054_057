@@ -600,8 +600,21 @@ impl GameEngine {
             self.player_attack();
         }
         if p_pressed && self.parry_timer == 0 && self.stamina >= 25.0 {
-            self.stamina -= 25.0;
             self.parry_timer = 14;
+            // Parry dinilai terhadap ancang-ancang musuh yang sedang berlangsung,
+            // bukan terhadap saat tombol ditekan.
+            let mut parried = false;
+            for e in &mut self.enemies {
+                if e.state == EnemyState::Windup && e.timer <= 22 {
+                    e.state = EnemyState::Stunned;
+                    e.timer = 45;
+                    parried = true;
+                }
+            }
+            if parried {
+                self.stamina -= 25.0;
+                self.sfx = 2;
+            }
         }
         if self.attack_timer > 0 {
             self.attack_timer -= 1;
@@ -709,7 +722,7 @@ impl GameEngine {
                             }
                         } else if e.timer == 0 {
                             e.state = EnemyState::Windup;
-                            e.timer = 26;
+                            e.timer = 34;
                         } else {
                             e.timer -= 1;
                         }
@@ -847,7 +860,7 @@ impl GameEngine {
                     if self.stamina < 25.0 {
                         b.message = "Stamina tidak cukup untuk parry!";
                         self.sfx = 6;
-                    } else if b.timer <= 22 {
+                    } else if b.timer <= 26 {
                         b.parry_ok = true;
                         b.message = "Parry!";
                         self.stamina -= 25.0;
@@ -1390,8 +1403,8 @@ impl GameEngine {
             let bw = 40;
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx - 1, by - 1, bw + 2, 5, [20, 20, 30, 255]);
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, by, bw, 3, [50, 50, 70, 255]);
-            let zone = (bw * 22 / 65) as i32;
-            let in_zone = timer <= 22;
+            let zone = (bw * 26 / 65) as i32;
+            let in_zone = timer <= 26;
             let zone_color = if in_zone {
                 [255, 230, 90, 255]
             } else {
