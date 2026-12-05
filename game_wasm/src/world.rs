@@ -86,6 +86,15 @@ pub struct GateDef {
     pub requires_flag: u8,
 }
 
+/// Musuh sederhana yang mengejar dan menyerang pemain.
+#[derive(Clone, Copy)]
+pub struct EnemyDef {
+    pub x: f32,
+    pub y: f32,
+    pub hp: i32,
+    pub speed: f32,
+}
+
 pub struct MapDef {
     pub name: &'static str,
     pub grid: [[u8; MAP_W]; MAP_H],
@@ -98,6 +107,7 @@ pub struct MapDef {
     pub crates: &'static [CrateDef],
     pub plates: &'static [PlateDef],
     pub gates: &'static [GateDef],
+    pub enemies: &'static [EnemyDef],
 }
 
 static VILLAGE_NPCS: &[NpcDef] = &[
@@ -293,6 +303,27 @@ static LAKE_GATES: &[GateDef] = &[GateDef {
     requires_flag: 0,
 }];
 
+static FOREST_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 128.0,
+    y: 80.0,
+    hp: 60,
+    speed: 0.5,
+}];
+
+static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 160.0,
+    y: 96.0,
+    hp: 70,
+    speed: 0.55,
+}];
+
+static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 144.0,
+    y: 112.0,
+    hp: 80,
+    speed: 0.45,
+}];
+
 pub static MAPS: &[MapDef] = &[
     MapDef {
         name: "Kampung Vektor",
@@ -317,6 +348,7 @@ pub static MAPS: &[MapDef] = &[
         crates: &[],
         plates: &[],
         gates: &[],
+        enemies: &[],
     },
     MapDef {
         name: "Hutan Titik",
@@ -341,6 +373,7 @@ pub static MAPS: &[MapDef] = &[
         crates: &[],
         plates: &[],
         gates: FOREST_GATES,
+        enemies: FOREST_ENEMIES,
     },
     MapDef {
         name: "Danau Titik",
@@ -365,6 +398,7 @@ pub static MAPS: &[MapDef] = &[
         crates: LAKE_CRATES,
         plates: LAKE_PLATES,
         gates: LAKE_GATES,
+        enemies: LAKE_ENEMIES,
     },
     MapDef {
         name: "Gua Proyeksi",
@@ -389,5 +423,6 @@ pub static MAPS: &[MapDef] = &[
         crates: &[],
         plates: &[],
         gates: &[],
+        enemies: CAVE_ENEMIES,
     },
 ];

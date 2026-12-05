@@ -15,6 +15,8 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 const BTN_A: u8 = 1 << 4;
+const BTN_B: u8 = 1 << 5;
+const BTN_P: u8 = 1 << 6;
 
 #[derive(Clone, Copy)]
 struct Trainer {
@@ -39,6 +41,23 @@ enum Target {
     Npc(usize),
     Sign(usize),
     Chest(usize),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum EnemyState {
+    Chase,
+    Windup,
+    Stunned,
+}
+
+#[derive(Clone, Copy)]
+struct Enemy {
+    pos: Vec2,
+    hp: i32,
+    max_hp: i32,
+    state: EnemyState,
+    timer: u16,
+    speed: f32,
 }
 
 #[allow(dead_code)]
@@ -67,6 +86,17 @@ pub struct GameEngine {
     portal_lock: u8,
     crates: Vec<(i32, i32)>,
     push_lock: u8,
+    hp: i32,
+    max_hp: i32,
+    stamina: f32,
+    attack_timer: u8,
+    parry_timer: u8,
+    attack_cd: u8,
+    invuln: u8,
+    hurt_flash: u8,
+    prev_b: bool,
+    prev_p: bool,
+    enemies: Vec<Enemy>,
 }
 
 #[wasm_bindgen]
@@ -90,6 +120,17 @@ impl GameEngine {
             portal_lock: 0,
             crates: Vec::new(),
             push_lock: 0,
+            hp: 100,
+            max_hp: 100,
+            stamina: 100.0,
+            attack_timer: 0,
+            parry_timer: 0,
+            attack_cd: 0,
+            invuln: 0,
+            hurt_flash: 0,
+            prev_b: false,
+            prev_p: false,
+            enemies: Vec::new(),
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -191,12 +232,32 @@ impl GameEngine {
             .any(|g| g.id == id && self.gate_open(g))
     }
 
+    pub fn get_hp(&self) -> i32 {
+        self.hp
+    }
+
+    pub fn get_stamina(&self) -> f32 {
+        self.stamina
+    }
+
+    pub fn get_enemy_count(&self) -> usize {
+        self.enemies.len()
+    }
+
     pub fn update(&mut self) {
         self.frame = self.frame.wrapping_add(1);
 
         let a = self.input_mask & BTN_A != 0;
         let a_pressed = a && !self.prev_a;
         self.prev_a = a;
+
+        let b = self.input_mask & BTN_B != 0;
+        let b_pressed = b && !self.prev_b;
+        self.prev_b = b;
+
+        let p = self.input_mask & BTN_P != 0;
+        let p_pressed = p && !self.prev_p;
+        self.prev_p = p;
 
         if self.dialogue.is_some() {
             if a_pressed {
@@ -330,6 +391,8 @@ impl GameEngine {
             }
         }
 
+        self.update_combat(b_pressed, p_pressed);
+
         let mut any_spotted = false;
         for t in &mut self.trainers {
             let target = if t.to_p2 { t.p2 } else { t.p1 };
@@ -364,6 +427,7 @@ impl GameEngine {
             .iter()
             .map(|c| (c.x, c.y))
             .collect();
+        self.enemies = MAPS[idx].enemies.iter().map(Self::make_enemy).collect();
         self.trainers = MAPS[idx]
             .trainers
             .iter()
@@ -389,6 +453,172 @@ impl GameEngine {
         } else {
             self.dialogue = Some(d);
         }
+    }
+
+    fn make_enemy(d: &world::EnemyDef) -> Enemy {
+        Enemy {
+            pos: Vec2::new(d.x, d.y),
+            hp: d.hp,
+            max_hp: d.hp,
+            state: EnemyState::Chase,
+            timer: 0,
+            speed: d.speed,
+        }
+    }
+
+    fn update_combat(&mut self, b_pressed: bool, p_pressed: bool) {
+        if b_pressed && self.attack_cd == 0 && self.stamina >= 20.0 {
+            self.stamina -= 20.0;
+            self.attack_timer = 12;
+            self.attack_cd = 18;
+            self.player_attack();
+        }
+        if p_pressed && self.parry_timer == 0 && self.stamina >= 10.0 {
+            self.stamina -= 10.0;
+            self.parry_timer = 14;
+        }
+        if self.attack_timer > 0 {
+            self.attack_timer -= 1;
+        }
+        if self.parry_timer > 0 {
+            self.parry_timer -= 1;
+        }
+        if self.attack_cd > 0 {
+            self.attack_cd -= 1;
+        }
+        if self.invuln > 0 {
+            self.invuln -= 1;
+        }
+        if self.hurt_flash > 0 {
+            self.hurt_flash -= 1;
+        }
+        if self.attack_timer == 0 && self.parry_timer == 0 {
+            self.stamina = (self.stamina + 0.35).min(100.0);
+        }
+        self.update_enemies();
+    }
+
+    fn player_attack(&mut self) {
+        let px = self.player_pos.x + 8.0;
+        let py = self.player_pos.y + 8.0;
+        let dir = self.player_dir.normalize();
+        for e in &mut self.enemies {
+            if e.hp <= 0 {
+                continue;
+            }
+            let dx = e.pos.x + 8.0 - px;
+            let dy = e.pos.y + 8.0 - py;
+            let d = (dx * dx + dy * dy).sqrt();
+            if d > 34.0 {
+                continue;
+            }
+            let dot = if d > 0.001 {
+                (dx * dir.x + dy * dir.y) / d
+            } else {
+                1.0
+            };
+            if dot > 0.2 {
+                e.hp -= 30;
+                e.state = EnemyState::Stunned;
+                e.timer = 18;
+            }
+        }
+        self.enemies.retain(|e| e.hp > 0);
+    }
+
+    fn update_enemies(&mut self) {
+        let pcx = self.player_pos.x + 8.0;
+        let pcy = self.player_pos.y + 8.0;
+        let grid = &MAPS[self.map_idx].grid;
+        let mut damage = 0;
+        let mut parried = false;
+        for e in &mut self.enemies {
+            if e.hp <= 0 {
+                continue;
+            }
+            let dx = pcx - (e.pos.x + 8.0);
+            let dy = pcy - (e.pos.y + 8.0);
+            let d = (dx * dx + dy * dy).sqrt();
+            match e.state {
+                EnemyState::Stunned => {
+                    if e.timer > 0 {
+                        e.timer -= 1;
+                    } else {
+                        e.state = EnemyState::Chase;
+                    }
+                }
+                EnemyState::Windup => {
+                    if e.timer > 0 {
+                        e.timer -= 1;
+                    }
+                    if e.timer == 0 {
+                        if d < 30.0 {
+                            if self.parry_timer > 0 {
+                                parried = true;
+                                e.state = EnemyState::Stunned;
+                                e.timer = 45;
+                            } else {
+                                damage += 10;
+                                e.state = EnemyState::Chase;
+                                e.timer = 50;
+                            }
+                        } else {
+                            e.state = EnemyState::Chase;
+                            e.timer = 20;
+                        }
+                    }
+                }
+                EnemyState::Chase => {
+                    if d < 80.0 {
+                        if d > 20.0 {
+                            let vx = dx / d * e.speed;
+                            let vy = dy / d * e.speed;
+                            let nx = e.pos.x + vx;
+                            let ny = e.pos.y + vy;
+                            let tx = ((nx + 8.0) as i32).div_euclid(16).clamp(0, 14) as usize;
+                            let ty = ((ny + 8.0) as i32).div_euclid(16).clamp(0, 9) as usize;
+                            if !matches!(grid[ty][tx], 1 | 6) {
+                                e.pos = Vec2::new(nx, ny);
+                            }
+                        } else if e.timer == 0 {
+                            e.state = EnemyState::Windup;
+                            e.timer = 26;
+                        } else {
+                            e.timer -= 1;
+                        }
+                    } else if e.timer > 0 {
+                        e.timer -= 1;
+                    }
+                }
+            }
+        }
+        if parried {
+            self.stamina = (self.stamina + 20.0).min(100.0);
+        }
+        if damage > 0 && self.invuln == 0 {
+            self.hp -= damage;
+            self.invuln = 50;
+            self.hurt_flash = 12;
+            if self.hp <= 0 {
+                self.respawn();
+            }
+        }
+    }
+
+    fn respawn(&mut self) {
+        self.hp = self.max_hp;
+        self.stamina = 100.0;
+        self.invuln = 90;
+        self.attack_timer = 0;
+        self.parry_timer = 0;
+        let spawn = MAPS[self.map_idx].spawn;
+        self.player_pos = Vec2::new(spawn.0, spawn.1);
+        self.player_vel = Vec2::new(0.0, 0.0);
+        self.enemies = MAPS[self.map_idx]
+            .enemies
+            .iter()
+            .map(Self::make_enemy)
+            .collect();
     }
 
     fn nearest_target(&self) -> Option<Target> {
@@ -623,6 +853,71 @@ impl GameEngine {
         }
     }
 
+    fn draw_enemies(&mut self) {
+        let enemies = self.enemies.clone();
+        for e in &enemies {
+            let (x, y) = (e.pos.x as i32, e.pos.y as i32);
+            let body = match e.state {
+                EnemyState::Windup => [230, 130, 60, 255],
+                EnemyState::Stunned => [120, 160, 230, 255],
+                EnemyState::Chase => [90, 180, 90, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 5, 10, 8, body);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 2, 8, 4, body);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 2, 2, [255, 255, 255, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+            if e.hp < e.max_hp {
+                let w = (10 * e.hp / e.max_hp).clamp(0, 10);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y - 3, 12, 2, [60, 20, 20, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y - 2, w, 1, [230, 70, 70, 255]);
+            }
+            if e.state == EnemyState::Windup {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y - 11, 2, 5, [255, 220, 80, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y - 5, 2, 2, [255, 220, 80, 255]);
+            }
+        }
+    }
+
+    fn draw_combat_fx(&mut self) {
+        let cx = self.player_pos.x as i32 + 8;
+        let cy = self.player_pos.y as i32 + 8;
+        let base = self.player_dir.y.atan2(self.player_dir.x);
+        if self.attack_timer > 0 {
+            for i in 0..3 {
+                let r = 14.0 + i as f32 * 4.0;
+                for s in [-0.5f32, 0.0, 0.5] {
+                    let a = base + s;
+                    let x = cx + (a.cos() * r) as i32;
+                    let y = cy + (a.sin() * r) as i32;
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 2, [255, 255, 220, 255]);
+                }
+            }
+        }
+        if self.parry_timer > 0 {
+            for s in [-0.7f32, -0.35, 0.0, 0.35, 0.7] {
+                let a = base + s;
+                let x = cx + (a.cos() * 12.0) as i32;
+                let y = cy + (a.sin() * 12.0) as i32;
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 2, [140, 200, 255, 255]);
+            }
+        }
+    }
+
+    fn draw_bars(&mut self) {
+        let x = 6;
+        let y = 6;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 64, 8, [20, 20, 30, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, 62, 6, [60, 20, 25, 255]);
+        let hpw = (62.0 * self.hp as f32 / self.max_hp as f32).clamp(0.0, 62.0) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, hpw, 6, [220, 60, 70, 255]);
+
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 10, 64, 8, [20, 20, 30, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 11, 62, 6, [30, 40, 60, 255]);
+        let sw = (62.0 * self.stamina / 100.0).clamp(0.0, 62.0) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 11, sw, 6, [90, 200, 230, 255]);
+    }
+
     fn draw_objects(&mut self) {
         // Lempeng batu: menyala saat peti menekannya.
         for p in MAPS[self.map_idx].plates {
@@ -729,6 +1024,7 @@ impl GameEngine {
         self.draw_ambient();
         self.draw_objects();
         self.draw_crystal();
+        self.draw_enemies();
         let bob = if self.moving {
             ((self.frame / 6) % 2) as i32
         } else {
@@ -792,14 +1088,33 @@ impl GameEngine {
             );
         }
 
-        gfx::player(
-            &mut self.buffer,
-            WIDTH,
-            HEIGHT,
-            self.player_pos.x as i32,
-            self.player_pos.y as i32 - bob,
-            Self::facing(self.player_dir),
-        );
+        let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
+        if !blink {
+            gfx::player(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                self.player_pos.x as i32,
+                self.player_pos.y as i32 - bob,
+                Self::facing(self.player_dir),
+            );
+        }
+
+        self.draw_combat_fx();
+
+        if self.hurt_flash > 0 {
+            gfx::rect_blend(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                0,
+                0,
+                WIDTH as i32,
+                HEIGHT as i32,
+                [220, 40, 50, 255],
+                40,
+            );
+        }
 
         if self.spotted {
             let pulse = ((self.frame as f32 * 0.3).sin() * 0.5 + 0.5) as u8;
@@ -810,5 +1125,7 @@ impl GameEngine {
             gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, 2, HEIGHT as i32, red, a);
             gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, WIDTH as i32 - 2, 0, 2, HEIGHT as i32, red, a);
         }
+
+        self.draw_bars();
     }
 }
