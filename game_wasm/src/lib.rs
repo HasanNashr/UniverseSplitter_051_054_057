@@ -1212,11 +1212,11 @@ impl GameEngine {
     }
 
     fn draw_battle(&mut self) {
-        let (enemy_hp, enemy_max, phase, timer, kind) = {
+        let (enemy_hp, enemy_max, phase, timer, kind, parry_ok) = {
             let Some(b) = self.battle.as_ref() else {
                 return;
             };
-            (b.enemy_hp, b.enemy_max, b.phase, b.timer, b.kind)
+            (b.enemy_hp, b.enemy_max, b.phase, b.timer, b.kind, b.parry_ok)
         };
 
         gfx::rect_blend(
@@ -1275,7 +1275,28 @@ impl GameEngine {
             BattlePhase::EnemyAnim => [220, 70, 70, 255],
             _ => base,
         };
-        let (sx, sy) = (ex + shake, ey - ebob);
+        let (sx, sy) = {
+            let lunge = match phase {
+                // Musuh maju perlahan saat jendela parry terbuka.
+                BattlePhase::EnemyWindup => {
+                    if timer <= 22 {
+                        ((22 - timer) / 3) as i32
+                    } else {
+                        0
+                    }
+                }
+                // Hentakan cepat saat menyerang.
+                BattlePhase::EnemyAnim => {
+                    if timer > 28 {
+                        -8
+                    } else {
+                        -4
+                    }
+                }
+                _ => 0,
+            };
+            (ex + shake - lunge, ey - ebob)
+        };
         match kind {
             1 => {
                 gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, sx + 4, sy + 4, 32, 32, body, 50);
@@ -1316,6 +1337,82 @@ impl GameEngine {
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 169, 7, 62, 6, [60, 20, 25, 255]);
         let ew = (62.0 * enemy_hp as f32 / enemy_max as f32).clamp(0.0, 62.0) as i32;
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 169, 7, ew, 6, [230, 80, 80, 255]);
+
+        // Animasi serangan musuh ke pemain: garis tebasan piksel lalu ledakan.
+        if phase == BattlePhase::EnemyAnim {
+            let t = (45 - timer) as i32;
+            let progress = (t as f32 / 14.0).min(1.0);
+            let x0 = 120.0;
+            let x1 = 58.0;
+            let y0 = 92.0;
+            let y1 = 88.0;
+            let px = x0 + (x1 - x0) * progress;
+            let py = y0 + (y1 - y0) * progress;
+            for k in 0..5 {
+                let c = if k < 2 {
+                    [255, 255, 255, 255]
+                } else {
+                    [255, 210, 120, 255]
+                };
+                gfx::rect(
+                    &mut self.buffer,
+                    WIDTH,
+                    HEIGHT,
+                    px as i32 + k * 3,
+                    py as i32 - k + (self.frame as i32 % 2),
+                    2,
+                    2,
+                    c,
+                );
+            }
+            if progress >= 1.0 {
+                let burst = ((t - 14) / 2).clamp(0, 4) as i32;
+                for (bx, by) in [(0, -4), (4, 0), (0, 4), (-4, 0), (3, 3), (-3, 3), (3, -3), (-3, -3)] {
+                    let reach = 6 + burst * 2;
+                    gfx::rect(
+                        &mut self.buffer,
+                        WIDTH,
+                        HEIGHT,
+                        54 + bx * reach / 3,
+                        88 + by * reach / 3,
+                        2,
+                        2,
+                        [255, 240, 200, 255],
+                    );
+                }
+            }
+        }
+
+        // Bar waktu parry: penanda bergerak masuk ke zona kuning.
+        if phase == BattlePhase::EnemyWindup {
+            let bx = 30;
+            let by = 62;
+            let bw = 40;
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx - 1, by - 1, bw + 2, 5, [20, 20, 30, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, by, bw, 3, [50, 50, 70, 255]);
+            let zone = (bw * 22 / 65) as i32;
+            let in_zone = timer <= 22;
+            let zone_color = if in_zone {
+                [255, 230, 90, 255]
+            } else {
+                [140, 120, 60, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, by, zone, 3, zone_color);
+            let cursor = (bw as f32 * timer as f32 / 65.0) as i32;
+            gfx::rect(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                bx + cursor.clamp(0, bw - 2),
+                by - 1,
+                2,
+                5,
+                [255, 255, 255, 255],
+            );
+            if parry_ok {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 36, 70, 28, 2, [140, 200, 255, 255]);
+            }
+        }
 
         if phase == BattlePhase::PlayerAnim {
             let t = timer as i32;
@@ -1375,6 +1472,11 @@ impl GameEngine {
                 }
             };
             let (x, y) = (e.pos.x as i32, e.pos.y as i32 - hop);
+            let x = if e.state == EnemyState::Windup {
+                x + if (f / 3) % 2 == 0 { 1 } else { -1 }
+            } else {
+                x
+            };
             let base = match e.kind {
                 1 => [90, 200, 230, 255],
                 2 => [150, 90, 200, 255],
