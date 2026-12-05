@@ -645,7 +645,7 @@ impl GameEngine {
                 1.0
             };
             if dot > 0.2 {
-                e.hp -= 30;
+                e.hp -= 15;
                 e.state = EnemyState::Stunned;
                 e.timer = 18;
             }
@@ -755,7 +755,7 @@ impl GameEngine {
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
-            enemy_atk: 10,
+            enemy_atk: 6,
             foe: BattleFoe::Enemy(idx),
             kind: e.kind,
             phase: BattlePhase::Intro,
@@ -772,7 +772,7 @@ impl GameEngine {
         self.battle = Some(Battle {
             enemy_hp: 50,
             enemy_max: 50,
-            enemy_atk: 8,
+            enemy_atk: 4,
             foe: BattleFoe::Trainer(idx),
             kind: 3,
             phase: BattlePhase::Intro,
@@ -811,7 +811,7 @@ impl GameEngine {
                 if a || b_btn {
                     match b.menu {
                         0 => {
-                            b.enemy_hp -= 25;
+                            b.enemy_hp -= 15;
                             b.phase = BattlePhase::PlayerAnim;
                             b.timer = 45;
                             b.message = "Kamu menyerang!";
@@ -1111,6 +1111,26 @@ impl GameEngine {
         let skin = [248, 216, 168, 255];
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 8, 1, 1, skin);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 1, 1, skin);
+    }
+
+    /// Detail pahlawan: ikat kepala, kilau mata, dan syal berkibar.
+    fn draw_hero_details(&mut self, x: i32, y: i32, facing: gfx::Facing) {
+        let flap = ((self.frame / 10) % 2) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 6, 1, [200, 150, 40, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 1, [250, 210, 90, 255]);
+        if facing != gfx::Facing::Up {
+            let glint = if (self.frame / 20) % 2 == 0 {
+                [255, 255, 255, 255]
+            } else {
+                [190, 220, 255, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 8, 1, 1, glint);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 1, 1, glint);
+        }
+        let s = if facing == gfx::Facing::Left { 1 } else { -1 };
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 11, 6, 1, [200, 60, 55, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6 + s * 3, y + 11 + flap, 2, 1, [235, 95, 80, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7 + s * 5, y + 12 - flap, 2, 1, [160, 45, 45, 255]);
     }
 
     fn draw_ambient(&mut self) {
@@ -1597,13 +1617,14 @@ impl GameEngine {
             };
             let sway = if t.pause > 0 && Self::breath(self.frame + 20, 40) == 1 { 1 } else { 0 };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, tx + 3, ty + 14);
-            gfx::trainer(
+            gfx::trainer_variant(
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
                 tx + sway,
                 ty - tbob,
                 Self::facing(t.dir),
+                (self.map_idx % 3) as u8 + 1,
             );
             if t.pause > 0 && Self::facing(t.dir) == gfx::Facing::Down && Self::blinking(self.frame) {
                 self.draw_blink(tx + sway, ty - tbob);
@@ -1637,6 +1658,14 @@ impl GameEngine {
             {
                 self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
             }
+            // Topi/aksesori NPC sesuai karakternya.
+            let hat = match npc.variant {
+                1 => [240, 200, 70, 255],
+                2 => [80, 190, 120, 255],
+                _ => [200, 120, 240, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + nsway + 4, npc.y as i32 - nbob + 5, 8, 1, hat);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + nsway + 2, npc.y as i32 - nbob + 6, 12, 1, [40, 40, 50, 255]);
         }
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
@@ -1668,6 +1697,11 @@ impl GameEngine {
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
+                self.player_pos.x as i32 + lean + lunge.0,
+                self.player_pos.y as i32 - bob - breathe + lunge.1,
+                Self::facing(self.player_dir),
+            );
+            self.draw_hero_details(
                 self.player_pos.x as i32 + lean + lunge.0,
                 self.player_pos.y as i32 - bob - breathe + lunge.1,
                 Self::facing(self.player_dir),

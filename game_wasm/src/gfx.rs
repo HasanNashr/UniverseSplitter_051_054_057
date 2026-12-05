@@ -204,8 +204,25 @@ pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, faci
     blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 4);
 }
 
-pub fn trainer(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
-    blit(buf, stride, height, x, y, &assets::TRAINER[facing_index(facing)], 0);
+/// Pengawas dengan palet berbeda per wilayah.
+pub fn trainer_variant(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    variant: u8,
+) {
+    blit(
+        buf,
+        stride,
+        height,
+        x,
+        y,
+        &assets::TRAINER[facing_index(facing)],
+        variant,
+    );
 }
 
 /// Sprite pemain diperbesar untuk layar pertarungan.

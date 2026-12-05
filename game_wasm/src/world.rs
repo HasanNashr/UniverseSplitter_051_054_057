@@ -308,7 +308,7 @@ static LAKE_GATES: &[GateDef] = &[GateDef {
 static FOREST_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 128.0,
     y: 80.0,
-    hp: 60,
+    hp: 40,
     speed: 0.25,
     kind: 0,
 }];
@@ -316,7 +316,7 @@ static FOREST_ENEMIES: &[EnemyDef] = &[EnemyDef {
 static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 160.0,
     y: 96.0,
-    hp: 70,
+    hp: 45,
     speed: 0.25,
     kind: 1,
 }];
@@ -324,7 +324,7 @@ static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
 static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 144.0,
     y: 112.0,
-    hp: 80,
+    hp: 50,
     speed: 0.2,
     kind: 2,
 }];
