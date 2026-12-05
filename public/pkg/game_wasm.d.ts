@@ -5,11 +5,22 @@ export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
     get_buffer_ptr(): number;
+    get_dialogue_speaker(): string;
+    get_dialogue_text(): string;
+    get_map_index(): number;
+    get_map_name(): string;
+    get_near_npc_name(): string;
     get_pos_x(): number;
     get_pos_y(): number;
+    get_quest_text(): string;
+    is_ending(): boolean;
     is_spotted(): boolean;
     constructor(pos_x: number, pos_y: number);
     set_input(mask: number): void;
+    /**
+     * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
+     */
+    set_map(map_idx: number, x: number, y: number): void;
     update(): void;
 }
 
@@ -19,13 +30,22 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
     readonly gameengine_get_buffer_ptr: (a: number) => number;
+    readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
+    readonly gameengine_get_dialogue_text: (a: number) => [number, number];
+    readonly gameengine_get_map_index: (a: number) => number;
+    readonly gameengine_get_map_name: (a: number) => [number, number];
+    readonly gameengine_get_near_npc_name: (a: number) => [number, number];
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;
+    readonly gameengine_get_quest_text: (a: number) => [number, number];
+    readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
     readonly gameengine_set_input: (a: number, b: number) => void;
+    readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_update: (a: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

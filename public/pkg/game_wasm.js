@@ -19,6 +19,73 @@ export class GameEngine {
         return ret >>> 0;
     }
     /**
+     * @returns {string}
+     */
+    get_dialogue_speaker() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_dialogue_speaker(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get_dialogue_text() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_dialogue_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {number}
+     */
+    get_map_index() {
+        const ret = wasm.gameengine_get_map_index(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {string}
+     */
+    get_map_name() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_map_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get_near_npc_name() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_near_npc_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_pos_x() {
@@ -31,6 +98,28 @@ export class GameEngine {
     get_pos_y() {
         const ret = wasm.gameengine_get_pos_y(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * @returns {string}
+     */
+    get_quest_text() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_quest_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {boolean}
+     */
+    is_ending() {
+        const ret = wasm.gameengine_is_ending(this.__wbg_ptr);
+        return ret !== 0;
     }
     /**
      * @returns {boolean}
@@ -54,6 +143,15 @@ export class GameEngine {
      */
     set_input(mask) {
         wasm.gameengine_set_input(this.__wbg_ptr, mask);
+    }
+    /**
+     * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
+     * @param {number} map_idx
+     * @param {number} x
+     * @param {number} y
+     */
+    set_map(map_idx, x, y) {
+        wasm.gameengine_set_map(this.__wbg_ptr, map_idx, x, y);
     }
     update() {
         wasm.gameengine_update(this.__wbg_ptr);
