@@ -307,21 +307,21 @@ static FOREST_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 128.0,
     y: 80.0,
     hp: 60,
-    speed: 0.5,
+    speed: 0.25,
 }];
 
 static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 160.0,
     y: 96.0,
     hp: 70,
-    speed: 0.55,
+    speed: 0.25,
 }];
 
 static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 144.0,
     y: 112.0,
     hp: 80,
-    speed: 0.45,
+    speed: 0.2,
 }];
 
 pub static MAPS: &[MapDef] = &[

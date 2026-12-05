@@ -147,6 +147,40 @@ fn blit(
     }
 }
 
+fn blit_scaled(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    pixels: &[u32; 256],
+    variant: u8,
+    scale: i32,
+) {
+    for py in 0..16 {
+        for px in 0..16 {
+            let p = remap(pixels[py * 16 + px], variant);
+            let a = (p >> 24) & 0xff;
+            if a == 0 {
+                continue;
+            }
+            for sy in 0..scale {
+                for sx in 0..scale {
+                    let dx = x + px as i32 * scale + sx;
+                    let dy = y + py as i32 * scale + sy;
+                    if dx >= 0 && (dx as usize) < stride && dy >= 0 && (dy as usize) < height {
+                        let idx = ((dy as usize) * stride + dx as usize) * 4;
+                        buf[idx] = ((p >> 16) & 0xff) as u8;
+                        buf[idx + 1] = ((p >> 8) & 0xff) as u8;
+                        buf[idx + 2] = (p & 0xff) as u8;
+                        buf[idx + 3] = a as u8;
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn facing_index(facing: Facing) -> usize {
     match facing {
         Facing::Down => 0,
@@ -167,6 +201,28 @@ pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, faci
 
 pub fn trainer(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
     blit(buf, stride, height, x, y, &assets::TRAINER[facing_index(facing)], 0);
+}
+
+/// Sprite pemain diperbesar untuk layar pertarungan.
+pub fn player_scaled(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    scale: i32,
+) {
+    blit_scaled(
+        buf,
+        stride,
+        height,
+        x,
+        y,
+        &assets::PLAYER[facing_index(facing)],
+        0,
+        scale,
+    );
 }
 
 /// NPC memakai sprite pemain dengan palet berbeda per karakter.
