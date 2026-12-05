@@ -80,7 +80,6 @@ struct Battle {
     timer: u16,
     menu: u8,
     parry_ok: bool,
-    defended: bool,
     remove_enemy: bool,
     message: &'static str,
 }
@@ -286,7 +285,7 @@ impl GameEngine {
             return String::new();
         };
         if b.phase == BattlePhase::Menu {
-            let opts = ["SERANG", "TAHAN", "KABUR"];
+            let opts = ["SERANG", "KABUR"];
             let mut text = String::from("Pilih aksi:\n");
             for (i, opt) in opts.iter().enumerate() {
                 if i == b.menu as usize {
@@ -717,7 +716,6 @@ impl GameEngine {
             timer: 40,
             menu: 0,
             parry_ok: false,
-            defended: false,
             remove_enemy: false,
             message: "Musuh menghadang!",
         });
@@ -739,10 +737,10 @@ impl GameEngine {
             }
             BattlePhase::Menu => {
                 if left {
-                    b.menu = (b.menu + 2) % 3;
+                    b.menu = (b.menu + 1) % 2;
                 }
                 if right {
-                    b.menu = (b.menu + 1) % 3;
+                    b.menu = (b.menu + 1) % 2;
                 }
                 if a || b_btn {
                     match b.menu {
@@ -751,12 +749,6 @@ impl GameEngine {
                             b.phase = BattlePhase::PlayerAnim;
                             b.timer = 30;
                             b.message = "Kamu menyerang!";
-                        }
-                        1 => {
-                            b.defended = true;
-                            b.phase = BattlePhase::EnemyWindup;
-                            b.timer = 45;
-                            b.message = "Musuh bersiap! Tekan P tepat waktu.";
                         }
                         _ => {
                             b.phase = BattlePhase::Won;
@@ -796,18 +788,9 @@ impl GameEngine {
                         b.message = "Parry berhasil! Musuh terhuyung.";
                         self.stamina = (self.stamina + 20.0).min(100.0);
                     } else {
-                        let dmg = if b.defended {
-                            b.enemy_atk / 2
-                        } else {
-                            b.enemy_atk
-                        };
-                        self.hp -= dmg;
+                        self.hp -= b.enemy_atk;
                         self.hurt_flash = 12;
-                        b.message = if b.defended {
-                            "Kamu menahan serangan."
-                        } else {
-                            "Kamu terkena serangan!"
-                        };
+                        b.message = "Kamu terkena serangan!";
                     }
                     b.phase = BattlePhase::EnemyAnim;
                     b.timer = 30;
@@ -825,7 +808,6 @@ impl GameEngine {
                     } else {
                         b.phase = BattlePhase::Menu;
                         b.menu = 0;
-                        b.defended = false;
                         b.parry_ok = false;
                         b.message = "Pilih aksi.";
                     }
