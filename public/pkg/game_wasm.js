@@ -49,6 +49,21 @@ export class GameEngine {
         }
     }
     /**
+     * @returns {string}
+     */
+    get_item_text() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_item_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_map_index() {
@@ -73,11 +88,11 @@ export class GameEngine {
     /**
      * @returns {string}
      */
-    get_near_npc_name() {
+    get_near_name() {
         let deferred1_0;
         let deferred1_1;
         try {
-            const ret = wasm.gameengine_get_near_npc_name(this.__wbg_ptr);
+            const ret = wasm.gameengine_get_near_name(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -119,6 +134,14 @@ export class GameEngine {
      */
     is_ending() {
         const ret = wasm.gameengine_is_ending(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {number} id
+     * @returns {boolean}
+     */
+    is_gate_open(id) {
+        const ret = wasm.gameengine_is_gate_open(this.__wbg_ptr, id);
         return ret !== 0;
     }
     /**
