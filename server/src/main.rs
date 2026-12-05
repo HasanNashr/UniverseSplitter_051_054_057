@@ -50,6 +50,7 @@ struct AuthRes {
     pos_x: f32,
     pos_y: f32,
     spotted_count: i64,
+    map_id: String,
 }
 
 #[derive(Serialize)]
@@ -62,6 +63,7 @@ struct SaveReq {
     pos_x: f32,
     pos_y: f32,
     spotted_count: i64,
+    map_id: String,
 }
 
 fn api_error(status: StatusCode, message: &str) -> ApiError {
@@ -228,11 +230,11 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         [user_id],
     )
     .map_err(internal_error)?;
-    let (pos_x, pos_y, spotted_count) = conn
+    let (pos_x, pos_y, spotted_count, map_id) = conn
         .query_row(
-            "SELECT pos_x, pos_y, spotted_count FROM player_saves WHERE user_id = ?1",
+            "SELECT pos_x, pos_y, spotted_count, map_id FROM player_saves WHERE user_id = ?1",
             [user_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .map_err(internal_error)?;
     Ok(AuthRes {
@@ -240,6 +242,7 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         pos_x,
         pos_y,
         spotted_count,
+        map_id,
     })
 }
 
@@ -319,8 +322,8 @@ async fn save_progress(
     };
     let conn = lock(&state.db)?;
     let affected = conn.execute(
-        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?4",
-        params![req.pos_x, req.pos_y, req.spotted_count, user_id],
+        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?5",
+        params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, user_id],
     ).map_err(internal_error)?;
     if affected == 0 {
         return Err(api_error(

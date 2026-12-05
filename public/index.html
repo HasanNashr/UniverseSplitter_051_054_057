@@ -13,12 +13,19 @@
     #btn-save { padding: 6px 10px; border-radius: 4px; border: none; background: #7aa2f7; color: #1a1b26; font-weight: bold; cursor: pointer; }
     #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
     .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; }
-    canvas { width: 100%; max-width: 720px; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
+    .screen-inner { position: relative; width: 100%; max-width: 720px; display: flex; justify-content: center; }
+    canvas { width: 100%; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
     .controls { display: none; height: 34dvh; padding: 12px 24px; justify-content: space-between; align-items: center; background: #24283b; }
     @media (pointer: coarse) { .controls { display: flex; } }
     .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
     .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
     .btn:active { background: #7aa2f7; color: #1a1b26; }
+    .btn-a { width: 64px; height: 64px; border-radius: 50%; font-size: 22px; font-weight: bold; }
+    #dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #f8f8f0; color: #202030; border: 3px solid #202030; border-radius: 6px; padding: 9px 12px 16px; font-family: monospace; font-size: clamp(11px, 2.4vw, 16px); line-height: 1.35; }
+    #dialogue.hidden { display: none; }
+    #dlg-speaker { font-weight: bold; color: #3050a0; margin-bottom: 2px; }
+    #dlg-hint { position: absolute; right: 8px; bottom: 4px; font-size: 10px; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
     #login-box { position: fixed; inset: 0; background: #1a1b26; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; z-index: 10; padding: 16px; }
     #login-form { display: flex; flex-direction: column; gap: 10px; align-items: center; }
     #login-form input, #login-form button { width: 240px; padding: 9px; border-radius: 4px; border: none; font-family: monospace; }
@@ -45,7 +52,14 @@
     </div>
   </div>
   <div class="screen">
-    <canvas id="gba" width="240" height="160"></canvas>
+    <div class="screen-inner">
+      <canvas id="gba" width="240" height="160"></canvas>
+      <div id="dialogue" class="hidden">
+        <div id="dlg-speaker"></div>
+        <div id="dlg-text"></div>
+        <div id="dlg-hint">A &#9656;</div>
+      </div>
+    </div>
     <p id="hud" style="font-size:12px;color:#a9b1d6;text-align:center;">Login untuk mulai bermain.</p>
   </div>
   <div class="controls">
@@ -53,6 +67,9 @@
       <div></div><button class="btn" data-bit="1" type="button">▲</button><div></div>
       <button class="btn" data-bit="4" type="button">◀</button><div></div><button class="btn" data-bit="8" type="button">▶</button>
       <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-a" data-bit="16" type="button">A</button>
     </div>
   </div>
 
@@ -63,6 +80,9 @@
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
     const saveMsgEl = document.getElementById('save-msg');
+    const dlgEl = document.getElementById('dialogue');
+    const dlgSpeakerEl = document.getElementById('dlg-speaker');
+    const dlgTextEl = document.getElementById('dlg-text');
     const loginBtn = document.getElementById('btn-go');
     const saveBtn = document.getElementById('btn-save');
     const unameInput = document.getElementById('uname');
@@ -73,12 +93,14 @@
     let mask = 0;
     let spottedCount = 0;
     let wasSpotted = false;
+    let lastDialogue = '';
 
     const keys = {
       ArrowUp: 1, KeyW: 1,
       ArrowDown: 2, KeyS: 2,
       ArrowLeft: 4, KeyA: 4,
       ArrowRight: 8, KeyD: 8,
+      Space: 16, KeyZ: 16, KeyX: 16, Enter: 16,
     };
 
     window.addEventListener('keydown', (e) => {
@@ -141,6 +163,10 @@
 
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
+        const savedMap = Number(data.map_id);
+        if (Number.isInteger(savedMap) && savedMap > 0) {
+          engine.set_map(savedMap, data.pos_x, data.pos_y);
+        }
         const userId = data.user_id;
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
@@ -163,11 +189,33 @@
             if (spotted && !wasSpotted) spottedCount += 1;
             wasSpotted = spotted;
             const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
-            statusEl.textContent = `ID pengguna: ${userId} | Posisi: ${posText} | Terdeteksi: ${spottedCount}`;
+
+            const speaker = engine.get_dialogue_speaker();
+            const dlgText = engine.get_dialogue_text();
+            const dlgKey = `${speaker}\n${dlgText}`;
+            if (dlgKey !== lastDialogue) {
+              lastDialogue = dlgKey;
+              if (dlgText) {
+                dlgSpeakerEl.textContent = speaker;
+                dlgTextEl.textContent = dlgText;
+                dlgEl.classList.remove('hidden');
+              } else {
+                dlgEl.classList.add('hidden');
+              }
+            }
+
+            const nearNpc = engine.get_near_npc_name();
+            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | Posisi: ${posText} | Terdeteksi: ${spottedCount}`;
             hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
-            hudEl.textContent = spotted
-              ? '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)'
-              : 'Gerak: WASD atau tombol panah | Lantai es: inersia | Dinding: proyeksi (Bab 3.3)';
+            if (spotted) {
+              hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
+            } else if (dlgText) {
+              hudEl.textContent = 'Tekan A / Spasi untuk melanjutkan dialog.';
+            } else if (nearNpc) {
+              hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.`;
+            } else {
+              hudEl.textContent = engine.get_quest_text();
+            }
             animId = requestAnimationFrame(loop);
           } catch (err) {
             hudEl.style.color = '#f7768e';
@@ -198,6 +246,7 @@
             pos_x: engine.get_pos_x(),
             pos_y: engine.get_pos_y(),
             spotted_count: spottedCount,
+            map_id: String(engine.get_map_index()),
           }),
         });
         if (resp.status === 401) {
