@@ -71,6 +71,8 @@
     let engine = null;
     let animId = null;
     let mask = 0;
+    let spottedCount = 0;
+    let wasSpotted = false;
 
     const keys = {
       ArrowUp: 1, KeyW: 1,
@@ -140,8 +142,8 @@
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
         const userId = data.user_id;
-        let spottedCount = data.spotted_count || 0;
-        let wasSpotted = false;
+        spottedCount = data.spotted_count || 0;
+        wasSpotted = false;
         upassInput.value = '';
         saveMsgEl.textContent = '';
 
