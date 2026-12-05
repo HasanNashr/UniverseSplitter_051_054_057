@@ -196,9 +196,11 @@ Buka `http://localhost:3000`, lalu isi nama pengguna dan kata sandi. Akun baru o
 | Tombol | Fungsi |
 | :--- | :--- |
 | WASD / panah | Bergerak |
-| A / Spasi / Enter | Bicara, membaca papan, membuka peti, lanjut dialog |
-| B / Z / J | Menyerang |
-| P / X / K | Parry saat musuh bersiap |
+| A / Spasi / Enter | Bicara, membaca papan, membuka peti, lanjut dialog, konfirmasi menu battle |
+| B / Z / J | Serang cepat di menu battle |
+| P / X / K | Parry saat musuh bersiap (tanda seru menyala) |
+
+Saat musuh mendeteksi pemain, permainan masuk ke pertarungan turn-based. Pilih aksi dengan panah kiri/kanan lalu A, atau tekan B untuk langsung menyerang. Pilihan aksi: SERANG, TAHAN, dan KABUR.
 
 Pada layar sentuh, tombol A, B, P, dan D-pad tersedia di bawah kanvas.
 
