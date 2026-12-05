@@ -1447,3 +1447,27 @@ impl GameEngine {
         self.draw_bars();
     }
 }
+
+#[cfg(test)]
+mod world_tests {
+    #[test]
+    fn gate_tiles_are_not_solid() {
+        for map in super::world::MAPS {
+            for gate in map.gates {
+                for gy in 0..gate.h {
+                    for gx in 0..gate.w {
+                        let tx = (gate.x + gx) as usize;
+                        let ty = (gate.y + gy) as usize;
+                        let tile = map.grid[ty][tx];
+                        assert!(
+                            !matches!(tile, 1 | 6),
+                            "gerbang {} di {} berdiri di petak solid",
+                            gate.id,
+                            map.name
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
