@@ -1,3 +1,4 @@
+mod gfx;
 mod linalg;
 
 use linalg::{trainer_can_see, Vec2};
@@ -11,17 +12,18 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Rumput, 1 = Dinding, 2 = Lantai Es, 3 = Wind Zone (Arus Angin)
+// 0 = Rumput, 1 = Pohon/Dinding, 2 = Lantai Es, 3 = Wind Zone,
+// 4 = Tall Grass, 5 = Jalan Tanah, 6 = Air, 7 = Bunga
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 1],
+    [1, 5, 4, 4, 4, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+    [1, 5, 4, 4, 4, 0, 1, 1, 0, 2, 2, 2, 0, 0, 1],
+    [1, 5, 4, 4, 4, 0, 0, 0, 0, 2, 2, 2, 0, 3, 1],
+    [1, 5, 5, 5, 5, 5, 5, 5, 5, 2, 2, 2, 0, 3, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 2, 2, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 1],
-    [1, 0, 2, 2, 2, 2, 0, 0, 1, 1, 0, 0, 3, 3, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 1],
-    [1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 5, 5, 5, 5, 7, 7, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 6, 6, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
@@ -49,6 +51,7 @@ pub struct GameEngine {
     buffer: Vec<u8>,
     player_pos: Vec2,
     player_vel: Vec2,
+    player_dir: Vec2,
     trainers: [Trainer; 2],
     spotted: bool,
     input_mask: u8,
@@ -62,6 +65,7 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
+            player_dir: Vec2::new(0.0, 1.0),
             trainers: [
                 Trainer {
                     pos: Vec2::new(176.0, 96.0),
@@ -124,6 +128,10 @@ impl GameEngine {
             input.x += 1.0;
         }
 
+        if input.norm() > 0.0 {
+            self.player_dir = input.normalize();
+        }
+
         let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
         if tile == 2 {
             if input.norm() > 0.0 {
@@ -179,7 +187,7 @@ impl GameEngine {
     }
 
     fn is_solid(&self, px: f32, py: f32) -> bool {
-        self.tile_at(px, py) == 1
+        matches!(self.tile_at(px, py), 1 | 6)
     }
 
     fn hits_wall(&self, x: f32, y: f32) -> bool {
@@ -193,51 +201,77 @@ impl GameEngine {
             || self.is_solid(max_x, max_y)
     }
 
-    fn draw_rect(&mut self, x: i32, y: i32, w: i32, h: i32, rgba: [u8; 4]) {
-        for dy in 0..h {
-            for dx in 0..w {
-                let (px, py) = (x + dx, y + dy);
-                if px >= 0 && px < WIDTH as i32 && py >= 0 && py < HEIGHT as i32 {
-                    let idx = ((py as usize) * WIDTH + (px as usize)) * 4;
-                    self.buffer[idx..idx + 4].copy_from_slice(&rgba);
-                }
+    fn facing(dir: Vec2) -> gfx::Facing {
+        if dir.x.abs() > dir.y.abs() {
+            if dir.x < 0.0 {
+                gfx::Facing::Left
+            } else {
+                gfx::Facing::Right
             }
+        } else if dir.y < 0.0 {
+            gfx::Facing::Up
+        } else {
+            gfx::Facing::Down
         }
     }
 
     fn render(&mut self) {
         for ty in 0..10 {
             for tx in 0..15 {
-                let c = match MAP[ty][tx] {
-                    1 => [45, 90, 55, 255],
-                    2 => [165, 225, 250, 255],
-                    3 => [190, 205, 255, 255],
-                    _ => [130, 200, 100, 255],
-                };
-                self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
+                gfx::tile(
+                    &mut self.buffer,
+                    WIDTH,
+                    HEIGHT,
+                    tx as i32,
+                    ty as i32,
+                    MAP[ty][tx],
+                );
             }
         }
 
         let trainers_snapshot = self.trainers;
         for t in trainers_snapshot {
             let (tx, ty) = (t.pos.x as i32, t.pos.y as i32);
-            self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
-            let face_x = tx + 7 + (t.dir.x * 4.0) as i32;
-            let face_y = ty + 7 + (t.dir.y * 4.0) as i32;
-            self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
+            gfx::trainer(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                tx,
+                ty,
+                Self::facing(t.dir),
+            );
 
             if t.spotted {
-                self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
-                self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
+                gfx::rect(
+                    &mut self.buffer,
+                    WIDTH,
+                    HEIGHT,
+                    tx + 6,
+                    ty - 12,
+                    4,
+                    8,
+                    [255, 50, 50, 255],
+                );
+                gfx::rect(
+                    &mut self.buffer,
+                    WIDTH,
+                    HEIGHT,
+                    tx + 6,
+                    ty - 2,
+                    4,
+                    2,
+                    [255, 50, 50, 255],
+                );
             }
         }
 
-        self.draw_rect(
-            self.player_pos.x as i32 + 2,
-            self.player_pos.y as i32 + 2,
-            12,
-            12,
-            [225, 55, 55, 255],
+        gfx::player(
+            &mut self.buffer,
+            WIDTH,
+            HEIGHT,
+            self.player_pos.x as i32,
+            self.player_pos.y as i32,
+            Self::facing(self.player_dir),
         );
     }
 }
