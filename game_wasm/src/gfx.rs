@@ -31,6 +31,72 @@ pub fn rect(
     }
 }
 
+/// Campur `color` dengan isi framebuffer memakai `alpha` (0-255).
+pub fn rect_blend(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    color: [u8; 4],
+    alpha: u8,
+) {
+    for dy in 0..h {
+        for dx in 0..w {
+            let (px, py) = (x + dx, y + dy);
+            if px >= 0 && (px as usize) < stride && py >= 0 && (py as usize) < height {
+                let idx = ((py as usize) * stride + px as usize) * 4;
+                let a = alpha as u32;
+                let inv = 255 - a;
+                for c in 0..3 {
+                    let dst = buf[idx + c] as u32;
+                    buf[idx + c] = ((color[c] as u32 * a + dst * inv) / 255) as u8;
+                }
+                buf[idx + 3] = 255;
+            }
+        }
+    }
+}
+
+/// Garis putus-putus dua sisi + busur jauh dari kerucut pandang.
+/// `dir` harus vektor satuan; `half_angle` dalam radian.
+#[allow(clippy::too_many_arguments)]
+pub fn cone(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    ox: f32,
+    oy: f32,
+    dir_x: f32,
+    dir_y: f32,
+    range: f32,
+    half_angle: f32,
+    color: [u8; 4],
+    alpha: u8,
+) {
+    let base = dir_y.atan2(dir_x);
+    let mut r = 4.0;
+    while r <= range {
+        for side in [-1.0f32, 1.0] {
+            let a = base + side * half_angle;
+            let px = (ox + a.cos() * r) as i32;
+            let py = (oy + a.sin() * r) as i32;
+            rect_blend(buf, stride, height, px, py, 1, 1, color, alpha);
+        }
+        r += 3.0;
+    }
+    let steps = 20;
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        let a = base - half_angle + 2.0 * half_angle * t;
+        let px = (ox + a.cos() * range) as i32;
+        let py = (oy + a.sin() * range) as i32;
+        rect_blend(buf, stride, height, px, py, 1, 1, color, alpha);
+    }
+}
+
 fn blit(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, pixels: &[u32; 256]) {
     for py in 0..16 {
         for px in 0..16 {

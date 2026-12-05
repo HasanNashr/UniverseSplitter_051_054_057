@@ -56,6 +56,8 @@ pub struct GameEngine {
     trainers: [Trainer; 2],
     spotted: bool,
     input_mask: u8,
+    frame: u32,
+    moving: bool,
 }
 
 #[wasm_bindgen]
@@ -89,6 +91,8 @@ impl GameEngine {
             ],
             spotted: false,
             input_mask: 0,
+            frame: 0,
+            moving: false,
         };
         engine.render();
         engine
@@ -115,6 +119,7 @@ impl GameEngine {
     }
 
     pub fn update(&mut self) {
+        self.frame = self.frame.wrapping_add(1);
         let mut input = Vec2::new(0.0, 0.0);
         if self.input_mask & BTN_UP != 0 {
             input.y -= 1.0;
@@ -158,6 +163,7 @@ impl GameEngine {
             next.y = self.player_pos.y;
         }
         self.player_pos = next;
+        self.moving = self.player_vel.norm() > 0.25;
 
         let mut any_spotted = false;
         for t in &mut self.trainers {
@@ -216,6 +222,83 @@ impl GameEngine {
         }
     }
 
+    fn draw_ambient(&mut self) {
+        let f = self.frame as i32;
+        for ty in 0..10 {
+            for tx in 0..15 {
+                let (px, py) = (tx as i32 * 16, ty as i32 * 16);
+                match MAP[ty][tx] {
+                    // Wind zone: garis dorong bergerak ke kanan (arah vektor w).
+                    3 => {
+                        let phase = (f * 2) % 16;
+                        for k in 0..2 {
+                            let x = px + (phase + k * 7) % 16;
+                            let y = py + k * 6 + 3;
+                            gfx::rect_blend(
+                                &mut self.buffer,
+                                WIDTH,
+                                HEIGHT,
+                                x,
+                                y,
+                                5,
+                                1,
+                                [235, 245, 255, 255],
+                                110,
+                            );
+                        }
+                    }
+                    // Lantai es: kilau sesekali.
+                    2 => {
+                        if f % 50 < 7 {
+                            let seed =
+                                (tx as u32 * 37 + ty as u32 * 91 + self.frame / 50) as i32;
+                            let sx = px + (seed * 7 % 13) + 1;
+                            let sy = py + (seed * 13 % 13) + 1;
+                            gfx::rect_blend(
+                                &mut self.buffer,
+                                WIDTH,
+                                HEIGHT,
+                                sx,
+                                sy,
+                                2,
+                                1,
+                                [255, 255, 255, 255],
+                                150,
+                            );
+                        }
+                    }
+                    // Air: riak bergeser pelan.
+                    6 => {
+                        let off = (f / 10) % 16;
+                        gfx::rect_blend(
+                            &mut self.buffer,
+                            WIDTH,
+                            HEIGHT,
+                            px + off,
+                            py + 5,
+                            3,
+                            1,
+                            [200, 230, 255, 255],
+                            80,
+                        );
+                        gfx::rect_blend(
+                            &mut self.buffer,
+                            WIDTH,
+                            HEIGHT,
+                            px + (off + 8) % 16,
+                            py + 11,
+                            3,
+                            1,
+                            [200, 230, 255, 255],
+                            60,
+                        );
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
     fn render(&mut self) {
         for ty in 0..10 {
             for tx in 0..15 {
@@ -230,39 +313,55 @@ impl GameEngine {
             }
         }
 
+        self.draw_ambient();
+        let bob = if self.moving {
+            ((self.frame / 6) % 2) as i32
+        } else {
+            0
+        };
+
         let trainers_snapshot = self.trainers;
-        for t in trainers_snapshot {
+        for (i, t) in trainers_snapshot.iter().enumerate() {
             let (tx, ty) = (t.pos.x as i32, t.pos.y as i32);
+
+            // Kerucut pandang: visualisasi range + FOV yang dipakai trainer_can_see.
+            let cone_color = if t.spotted {
+                [255, 70, 70, 255]
+            } else {
+                [255, 226, 120, 255]
+            };
+            let cone_alpha = if t.spotted { 140 } else { 50 };
+            gfx::cone(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                tx as f32 + 8.0,
+                ty as f32 + 8.0,
+                t.dir.x,
+                t.dir.y,
+                72.0,
+                std::f32::consts::PI / 6.0,
+                cone_color,
+                cone_alpha,
+            );
+
+            let tbob = ((self.frame / 8 + i as u32) % 2) as i32;
             gfx::trainer(
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
                 tx,
-                ty,
+                ty - tbob,
                 Self::facing(t.dir),
             );
 
             if t.spotted {
-                gfx::rect(
-                    &mut self.buffer,
-                    WIDTH,
-                    HEIGHT,
-                    tx + 6,
-                    ty - 12,
-                    4,
-                    8,
-                    [255, 50, 50, 255],
-                );
-                gfx::rect(
-                    &mut self.buffer,
-                    WIDTH,
-                    HEIGHT,
-                    tx + 6,
-                    ty - 2,
-                    4,
-                    2,
-                    [255, 50, 50, 255],
-                );
+                // Gelembung tanda seru ala GBA.
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 6, ty - 5, 3, 3, [32, 32, 48, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 4, ty - 16, 8, 12, [32, 32, 48, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 5, ty - 15, 6, 10, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 7, ty - 13, 2, 5, [220, 40, 50, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 7, ty - 7, 2, 2, [220, 40, 50, 255]);
             }
         }
 
@@ -271,8 +370,18 @@ impl GameEngine {
             WIDTH,
             HEIGHT,
             self.player_pos.x as i32,
-            self.player_pos.y as i32,
+            self.player_pos.y as i32 - bob,
             Self::facing(self.player_dir),
         );
+
+        if self.spotted {
+            let pulse = ((self.frame as f32 * 0.3).sin() * 0.5 + 0.5) as u8;
+            let a = 50 + pulse / 2;
+            let red = [220, 40, 50, 255];
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, 2, red, a);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, HEIGHT as i32 - 2, WIDTH as i32, 2, red, a);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, 2, HEIGHT as i32, red, a);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, WIDTH as i32 - 2, 0, 2, HEIGHT as i32, red, a);
+        }
     }
 }
