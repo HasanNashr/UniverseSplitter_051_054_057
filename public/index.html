@@ -204,8 +204,9 @@
               }
             }
 
-            const nearNpc = engine.get_near_npc_name();
-            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | Posisi: ${posText} | Terdeteksi: ${spottedCount}`;
+            const nearNpc = engine.get_near_name();
+            const item = engine.get_item_text();
+            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | Posisi: ${posText} | Terdeteksi: ${spottedCount}${item ? ` | Item: ${item}` : ''}`;
             hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
             if (spotted) {
               hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
