@@ -1,3 +1,4 @@
+mod assets;
 mod gfx;
 mod linalg;
 
