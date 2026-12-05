@@ -93,6 +93,8 @@ pub struct EnemyDef {
     pub y: f32,
     pub hp: i32,
     pub speed: f32,
+    /// Jenis visual: 0 slime, 1 wisp, 2 bat.
+    pub kind: u8,
 }
 
 pub struct MapDef {
@@ -153,25 +155,25 @@ static FOREST_TRAINERS: &[TrainerDef] = &[
     TrainerDef {
         p1: (64.0, 64.0),
         p2: (160.0, 64.0),
-        speed: 0.8,
+        speed: 0.4,
     },
     TrainerDef {
         p1: (176.0, 32.0),
         p2: (176.0, 96.0),
-        speed: 1.0,
+        speed: 0.45,
     },
 ];
 
 static LAKE_TRAINERS: &[TrainerDef] = &[TrainerDef {
-    p1: (96.0, 112.0),
-    p2: (160.0, 112.0),
-    speed: 0.6,
+    p1: (96.0, 32.0),
+    p2: (160.0, 32.0),
+    speed: 0.3,
 }];
 
 static CAVE_TRAINERS: &[TrainerDef] = &[TrainerDef {
     p1: (96.0, 80.0),
     p2: (96.0, 128.0),
-    speed: 0.7,
+    speed: 0.35,
 }];
 
 static CAVE_NPCS: &[NpcDef] = &[NpcDef {
@@ -308,6 +310,7 @@ static FOREST_ENEMIES: &[EnemyDef] = &[EnemyDef {
     y: 80.0,
     hp: 60,
     speed: 0.25,
+    kind: 0,
 }];
 
 static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
@@ -315,6 +318,7 @@ static LAKE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     y: 96.0,
     hp: 70,
     speed: 0.25,
+    kind: 1,
 }];
 
 static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
@@ -322,6 +326,7 @@ static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     y: 112.0,
     hp: 80,
     speed: 0.2,
+    kind: 2,
 }];
 
 pub static MAPS: &[MapDef] = &[

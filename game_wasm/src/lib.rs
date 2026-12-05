@@ -58,6 +58,13 @@ struct Enemy {
     state: EnemyState,
     timer: u16,
     speed: f32,
+    kind: u8,
+}
+
+#[derive(Clone, Copy)]
+enum BattleFoe {
+    Enemy(usize),
+    Trainer(usize),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -75,7 +82,8 @@ struct Battle {
     enemy_hp: i32,
     enemy_max: i32,
     enemy_atk: i32,
-    enemy_idx: usize,
+    foe: BattleFoe,
+    kind: u8,
     phase: BattlePhase,
     timer: u16,
     menu: u8,
@@ -472,12 +480,13 @@ impl GameEngine {
                 (dx * dx + dy * dy).sqrt() < 32.0
             });
             if let Some(i) = hit {
-                self.start_battle(i);
+                self.start_enemy_battle(i);
             }
         }
 
         let mut any_spotted = false;
-        for t in &mut self.trainers {
+        let mut seen_trainer: Option<usize> = None;
+        for (i, t) in self.trainers.iter_mut().enumerate() {
             let target = if t.to_p2 { t.p2 } else { t.p1 };
             let delta = target.sub(t.pos);
             if delta.norm() < 2.0 {
@@ -491,9 +500,20 @@ impl GameEngine {
             t.spotted = trainer_can_see(t.pos, t.dir, self.player_pos, 72.0, 60.0);
             if t.spotted {
                 any_spotted = true;
+                let dx = t.pos.x - self.player_pos.x;
+                let dy = t.pos.y - self.player_pos.y;
+                if (dx * dx + dy * dy).sqrt() < 40.0 && seen_trainer.is_none() {
+                    seen_trainer = Some(i);
+                }
             }
         }
         self.spotted = any_spotted;
+
+        if let Some(i) = seen_trainer {
+            if self.battle.is_none() && self.encounter_cd == 0 && self.invuln == 0 {
+                self.start_trainer_battle(i);
+            }
+        }
 
         self.render();
     }
@@ -547,6 +567,7 @@ impl GameEngine {
             state: EnemyState::Chase,
             timer: 0,
             speed: d.speed,
+            kind: d.kind,
         }
     }
 
@@ -705,19 +726,36 @@ impl GameEngine {
             .collect();
     }
 
-    fn start_battle(&mut self, idx: usize) {
+    fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
             enemy_atk: 10,
-            enemy_idx: idx,
+            foe: BattleFoe::Enemy(idx),
+            kind: e.kind,
             phase: BattlePhase::Intro,
-            timer: 40,
+            timer: 50,
             menu: 0,
             parry_ok: false,
             remove_enemy: false,
             message: "Musuh menghadang!",
+        });
+    }
+
+    fn start_trainer_battle(&mut self, idx: usize) {
+        self.battle = Some(Battle {
+            enemy_hp: 50,
+            enemy_max: 50,
+            enemy_atk: 8,
+            foe: BattleFoe::Trainer(idx),
+            kind: 3,
+            phase: BattlePhase::Intro,
+            timer: 50,
+            menu: 0,
+            parry_ok: false,
+            remove_enemy: false,
+            message: "Pengawas menghadang!",
         });
     }
 
@@ -818,11 +856,23 @@ impl GameEngine {
                     b.timer -= 1;
                 }
                 if b.timer == 0 {
-                    if b.remove_enemy && b.enemy_idx < self.enemies.len() {
-                        self.enemies.remove(b.enemy_idx);
-                    } else if let Some(e) = self.enemies.get_mut(b.enemy_idx) {
-                        e.state = EnemyState::Stunned;
-                        e.timer = 120;
+                    match b.foe {
+                        BattleFoe::Enemy(i) => {
+                            if b.remove_enemy && i < self.enemies.len() {
+                                self.enemies.remove(i);
+                            } else if let Some(e) = self.enemies.get_mut(i) {
+                                e.state = EnemyState::Stunned;
+                                e.timer = 120;
+                            }
+                        }
+                        BattleFoe::Trainer(i) => {
+                            if b.remove_enemy && i < self.trainers.len() {
+                                self.trainers.remove(i);
+                            } else if let Some(t) = self.trainers.get_mut(i) {
+                                t.speed = 0.0;
+                                t.spotted = false;
+                            }
+                        }
                     }
                     self.encounter_cd = 120;
                     self.battle = None;
@@ -1079,11 +1129,11 @@ impl GameEngine {
     }
 
     fn draw_battle(&mut self) {
-        let (enemy_hp, enemy_max, phase, timer) = {
+        let (enemy_hp, enemy_max, phase, timer, kind) = {
             let Some(b) = self.battle.as_ref() else {
                 return;
             };
-            (b.enemy_hp, b.enemy_max, b.phase, b.timer)
+            (b.enemy_hp, b.enemy_max, b.phase, b.timer, b.kind)
         };
 
         gfx::rect_blend(
@@ -1100,20 +1150,71 @@ impl GameEngine {
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 44, [26, 28, 44, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 1, [60, 64, 90, 255]);
 
+        if phase == BattlePhase::Intro {
+            let a = if (timer / 5) % 2 == 0 { 60 } else { 20 };
+            gfx::rect_blend(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                0,
+                0,
+                WIDTH as i32,
+                HEIGHT as i32,
+                [220, 40, 50, 255],
+                a,
+            );
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 116, 30, 8, 20, [255, 220, 80, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 116, 54, 8, 8, [255, 220, 80, 255]);
+        }
+
         gfx::player_scaled(&mut self.buffer, WIDTH, HEIGHT, 34, 76, gfx::Facing::Right, 3);
 
         let ex = 158;
         let ey = 66;
+        let base = match kind {
+            1 => [90, 200, 230, 255],
+            2 => [150, 90, 200, 255],
+            3 => [200, 160, 90, 255],
+            _ => [90, 180, 90, 255],
+        };
         let body = match phase {
             BattlePhase::EnemyWindup => [230, 130, 60, 255],
             BattlePhase::EnemyAnim => [220, 70, 70, 255],
-            _ => [90, 180, 90, 255],
+            _ => base,
         };
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex, ey + 12, 40, 32, [30, 50, 30, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 3, ey + 15, 34, 26, body);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey, 28, 16, body);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 18, 6, 6, [255, 255, 255, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 18, 6, 6, [255, 255, 255, 255]);
+        match kind {
+            1 => {
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, ex + 4, ey + 4, 32, 32, body, 50);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey, 4, 4, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 4, 16, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey + 10, 28, 12, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 22, 16, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey + 28, 4, 4, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 14, ey + 12, 6, 6, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 12, 6, 6, [255, 255, 255, 255]);
+            }
+            2 => {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 16, ey + 12, 10, 16, [30, 30, 40, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 2, ey + 10, 12, 8, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 28, ey + 10, 12, 8, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey + 18, 8, 5, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 28, ey + 18, 8, 5, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 10, ey + 6, 8, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 6, 8, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 16, ey + 18, 4, 4, [255, 80, 80, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 22, ey + 18, 4, 4, [255, 80, 80, 255]);
+            }
+            3 => {
+                gfx::trainer_scaled(&mut self.buffer, WIDTH, HEIGHT, 150, 56, gfx::Facing::Left, 3);
+            }
+            _ => {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex, ey + 12, 40, 32, [30, 50, 30, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 3, ey + 15, 34, 26, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey, 28, 16, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 18, 6, 6, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 18, 6, 6, [255, 255, 255, 255]);
+            }
+        }
 
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 168, 6, 64, 8, [20, 20, 30, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 169, 7, 62, 6, [60, 20, 25, 255]);
@@ -1153,16 +1254,47 @@ impl GameEngine {
         let enemies = self.enemies.clone();
         for e in &enemies {
             let (x, y) = (e.pos.x as i32, e.pos.y as i32);
+            let base = match e.kind {
+                1 => [90, 200, 230, 255],
+                2 => [150, 90, 200, 255],
+                _ => [90, 180, 90, 255],
+            };
             let body = match e.state {
                 EnemyState::Windup => [230, 130, 60, 255],
                 EnemyState::Stunned => [120, 160, 230, 255],
-                EnemyState::Chase => [90, 180, 90, 255],
+                EnemyState::Chase => base,
             };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 5, 10, 8, body);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 2, 8, 4, body);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 2, 2, [255, 255, 255, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14);
+            match e.kind {
+                1 => {
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 2, 12, 12, body, 50);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 2, 2, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 4, 6, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 6, 10, 4, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 10, 6, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+                }
+                2 => {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 6, [30, 30, 40, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 4, 3, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 4, 4, 3, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 7, 3, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 7, 3, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 3, 3, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 3, 3, 2, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 6, 2, 2, [255, 80, 80, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y + 6, 2, 2, [255, 80, 80, 255]);
+                }
+                _ => {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 5, 10, 8, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 2, 8, 4, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+                }
+            }
             if e.hp < e.max_hp {
                 let w = (10 * e.hp / e.max_hp).clamp(0, 10);
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y - 3, 12, 2, [60, 20, 20, 255]);
@@ -1357,6 +1489,7 @@ impl GameEngine {
             );
 
             let tbob = ((self.frame / 8 + i as u32) % 2) as i32;
+            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, tx + 3, ty + 14);
             gfx::trainer(
                 &mut self.buffer,
                 WIDTH,
@@ -1377,6 +1510,7 @@ impl GameEngine {
         }
 
         for npc in MAPS[self.map_idx].npcs {
+            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
                 &mut self.buffer,
                 WIDTH,
@@ -1390,6 +1524,13 @@ impl GameEngine {
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
         if !blink {
+            gfx::shadow(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                self.player_pos.x as i32 + 3,
+                self.player_pos.y as i32 + 14,
+            );
             gfx::player(
                 &mut self.buffer,
                 WIDTH,

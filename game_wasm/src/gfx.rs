@@ -114,6 +114,11 @@ fn remap(p: u32, variant: u8) -> u32 {
             0xffa02030 => 0xff502080,
             _ => p,
         },
+        4 => match p {
+            0xffd83840 => 0xff28a0a8,
+            0xffa02030 => 0xff186068,
+            _ => p,
+        },
         _ => p,
     }
 }
@@ -196,7 +201,7 @@ pub fn tile(buf: &mut [u8], stride: usize, height: usize, tx: i32, ty: i32, tile
 }
 
 pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
-    blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 0);
+    blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 4);
 }
 
 pub fn trainer(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
@@ -220,9 +225,36 @@ pub fn player_scaled(
         x,
         y,
         &assets::PLAYER[facing_index(facing)],
+        4,
+        scale,
+    );
+}
+
+/// Sprite trainer diperbesar untuk pertarungan melawan pengawas.
+pub fn trainer_scaled(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    scale: i32,
+) {
+    blit_scaled(
+        buf,
+        stride,
+        height,
+        x,
+        y,
+        &assets::TRAINER[facing_index(facing)],
         0,
         scale,
     );
+}
+
+/// Bayangan sederhana di bawah karakter.
+pub fn shadow(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32) {
+    rect_blend(buf, stride, height, x, y, 10, 2, [0, 0, 0, 255], 70);
 }
 
 /// NPC memakai sprite pemain dengan palet berbeda per karakter.
