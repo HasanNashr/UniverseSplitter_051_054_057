@@ -12,8 +12,6 @@ const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
 // 0 = Rumput, 1 = Dinding, 2 = Lantai Es, 3 = Wind Zone (Arus Angin)
-// Tata letak kustom: lantai es (2) di kiri atas, wind zone (3) di kanan tengah,
-// rintangan dinding (1) tersebar, dan koridor patroli trainer di kolom 11 tetap terbuka.
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
@@ -26,6 +24,17 @@ const MAP: [[u8; 15]; 10] = [
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
+
+#[derive(Clone, Copy)]
+struct Trainer {
+    pos: Vec2,
+    dir: Vec2,
+    spotted: bool,
+    p1: Vec2,
+    p2: Vec2,
+    to_p2: bool,
+    speed: f32,
+}
 
 #[allow(dead_code)]
 #[derive(Serialize, Deserialize)]
@@ -40,14 +49,9 @@ pub struct GameEngine {
     buffer: Vec<u8>,
     player_pos: Vec2,
     player_vel: Vec2,
-    trainer_pos: Vec2,
-    trainer_dir: Vec2,
+    trainers: [Trainer; 2],
     spotted: bool,
     input_mask: u8,
-    patrol_p1: Vec2,
-    patrol_p2: Vec2,
-    patrol_to_p2: bool,
-    patrol_speed: f32,
 }
 
 #[wasm_bindgen]
@@ -58,14 +62,28 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 96.0),
-            trainer_dir: Vec2::new(-1.0, 0.0),
+            trainers: [
+                Trainer {
+                    pos: Vec2::new(176.0, 96.0),
+                    dir: Vec2::new(-1.0, 0.0),
+                    spotted: false,
+                    p1: Vec2::new(176.0, 96.0),
+                    p2: Vec2::new(176.0, 32.0),
+                    to_p2: true,
+                    speed: 1.0,
+                },
+                Trainer {
+                    pos: Vec2::new(64.0, 16.0),
+                    dir: Vec2::new(1.0, 0.0),
+                    spotted: false,
+                    p1: Vec2::new(64.0, 16.0),
+                    p2: Vec2::new(144.0, 16.0),
+                    to_p2: true,
+                    speed: 0.9,
+                },
+            ],
             spotted: false,
             input_mask: 0,
-            patrol_p1: Vec2::new(176.0, 96.0),
-            patrol_p2: Vec2::new(176.0, 32.0),
-            patrol_to_p2: true,
-            patrol_speed: 1.0,
         };
         engine.render();
         engine
@@ -115,8 +133,7 @@ impl GameEngine {
         } else {
             self.player_vel = input.normalize().scale(1.5);
         }
-        
-        // Opsi 1 (Wind Zone): tambahkan vektor gaya dorong konstan w ke kecepatan pemain
+
         if tile == 3 {
             let wind_force = Vec2::new(0.65, 0.0);
             self.player_vel = self.player_vel.add(wind_force);
@@ -133,27 +150,25 @@ impl GameEngine {
         }
         self.player_pos = next;
 
-        // Opsi 2 - NPC Trainer Patroli: vektor selisih dan normalisasi arah gerak
-        let target = if self.patrol_to_p2 { self.patrol_p2 } else { self.patrol_p1 };
-        let delta = Vec2::new(target.x - self.trainer_pos.x, target.y - self.trainer_pos.y);
-        if delta.norm() < 2.0 {
-            self.patrol_to_p2 = !self.patrol_to_p2;
-        } else {
-            let dir = delta.normalize();
-            self.trainer_dir = dir;
-            self.trainer_pos = Vec2::new(
-                self.trainer_pos.x + dir.x * self.patrol_speed,
-                self.trainer_pos.y + dir.y * self.patrol_speed,
-            );
-        }
+        let mut any_spotted = false;
+        for t in &mut self.trainers {
+            let target = if t.to_p2 { t.p2 } else { t.p1 };
+            let delta = target.sub(t.pos);
+            if delta.norm() < 2.0 {
+                t.to_p2 = !t.to_p2;
+            } else {
+                let dir = delta.normalize();
+                t.dir = dir;
+                t.pos = t.pos.add(dir.scale(t.speed));
+            }
 
-        self.spotted = trainer_can_see(
-            self.trainer_pos,
-            self.trainer_dir,
-            self.player_pos,
-            72.0,
-            60.0,
-        );
+            t.spotted = trainer_can_see(t.pos, t.dir, self.player_pos, 72.0, 60.0);
+            if t.spotted {
+                any_spotted = true;
+            }
+        }
+        self.spotted = any_spotted;
+
         self.render();
     }
 
@@ -202,17 +217,21 @@ impl GameEngine {
                 self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
             }
         }
-        let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
-        self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
-        // Indikator arah hadap Trainer
-        let face_x = tx + 7 + (self.trainer_dir.x * 4.0) as i32;
-        let face_y = ty + 7 + (self.trainer_dir.y * 4.0) as i32;
-        self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
 
-        if self.spotted {
-            self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
-            self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
+        let trainers_snapshot = self.trainers;
+        for t in trainers_snapshot {
+            let (tx, ty) = (t.pos.x as i32, t.pos.y as i32);
+            self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
+            let face_x = tx + 7 + (t.dir.x * 4.0) as i32;
+            let face_y = ty + 7 + (t.dir.y * 4.0) as i32;
+            self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
+
+            if t.spotted {
+                self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
+                self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
+            }
         }
+
         self.draw_rect(
             self.player_pos.x as i32 + 2,
             self.player_pos.y as i32 + 2,
