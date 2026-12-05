@@ -206,6 +206,8 @@ Pada layar sentuh, tombol A, B, P, dan D-pad tersedia di bawah kanvas.
 
 Game memutar BGM chiptune dan efek suara (serangan, parry, kena serangan, menang, portal, dialog). Tombol 🔊 di bilah atas untuk menyalakan atau mematikan suara.
 
+Semua karakter beranimasi: napas saat diam, kedip mata, ayunan langkah, dorongan saat menyerang, pengawas berhenti dan berbalik di ujung patroli, slime melompat, wisp melayang, dan kelelawar mengepakkan sayap.
+
 ### Alur singkat
 1. Bicara dengan Kakek Vektor di Kampung Vektor.
 2. Ambil Kunci Danau dari peti di Hutan Titik.
