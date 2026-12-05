@@ -11,7 +11,7 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Rumput, 1 = Dinding, 2 = Lantai Es
+// 0 = Rumput, 1 = Dinding, 2 = Lantai Es, 3 = Wind Zone (Arus Angin)
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
@@ -104,6 +104,12 @@ impl GameEngine {
             }
         } else {
             self.player_vel = input.normalize().scale(1.5);
+        }
+        
+        // Opsi 1 (Wind Zone): tambahkan vektor gaya dorong konstan w ke kecepatan pemain
+        if tile == 3 {
+            let wind_force = Vec2::new(0.65, 0.0);
+            self.player_vel = self.player_vel.add(wind_force);
         }
 
         let mut next = self.player_pos.add(self.player_vel);
