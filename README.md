@@ -200,6 +200,8 @@ Buka `http://localhost:3000`, lalu isi nama pengguna dan kata sandi. Akun baru o
 | B / Z / J | Serang cepat di menu battle |
 | P / X / K | Parry saat musuh bersiap (tanda seru menyala) |
 
+Saat musuh bersiap menyerang di layar pertarungan, muncul bar waktu di atas pemain: penanda putih bergerak ke kiri, dan parry valid ketika penanda masuk zona kuning (musuh juga maju mendekat). Setelah menekan P tepat waktu, tebasan musuh tetap terlihat sebagai animasi piksel, tetapi HP tidak berkurang.
+
 Saat musuh mendeteksi pemain, permainan masuk ke pertarungan turn-based. Pilih aksi dengan panah kiri/kanan lalu A, atau tekan B untuk langsung menyerang. Pilihan aksi: SERANG dan KABUR. Parry tidak dipilih dari menu: saat musuh menyerang, tanda seru menyala dan kamu menekan P tepat waktu. Parry menahan seluruh damage tetapi memakai 25 stamina, dan stamina pulih perlahan. Pengawas (trainer) yang melihatmu dalam jarak dekat juga memicu pertarungan. Musuh punya tiga tampilan: slime di hutan, wisp di danau, dan bat di gua.
 
 Pada layar sentuh, tombol A, B, P, dan D-pad tersedia di bawah kanvas.
