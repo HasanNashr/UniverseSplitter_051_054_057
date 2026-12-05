@@ -49,6 +49,20 @@ export class GameEngine {
         }
     }
     /**
+     * @returns {number}
+     */
+    get_enemy_count() {
+        const ret = wasm.gameengine_get_enemy_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get_hp() {
+        const ret = wasm.gameengine_get_hp(this.__wbg_ptr);
+        return ret;
+    }
+    /**
      * @returns {string}
      */
     get_item_text() {
@@ -128,6 +142,13 @@ export class GameEngine {
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
+    }
+    /**
+     * @returns {number}
+     */
+    get_stamina() {
+        const ret = wasm.gameengine_get_stamina(this.__wbg_ptr);
+        return ret;
     }
     /**
      * @returns {boolean}

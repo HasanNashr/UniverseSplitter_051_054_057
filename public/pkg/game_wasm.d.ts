@@ -7,6 +7,8 @@ export class GameEngine {
     get_buffer_ptr(): number;
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
+    get_enemy_count(): number;
+    get_hp(): number;
     get_item_text(): string;
     get_map_index(): number;
     get_map_name(): string;
@@ -14,6 +16,7 @@ export class GameEngine {
     get_pos_x(): number;
     get_pos_y(): number;
     get_quest_text(): string;
+    get_stamina(): number;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
@@ -34,6 +37,8 @@ export interface InitOutput {
     readonly gameengine_get_buffer_ptr: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
+    readonly gameengine_get_enemy_count: (a: number) => number;
+    readonly gameengine_get_hp: (a: number) => number;
     readonly gameengine_get_item_text: (a: number) => [number, number];
     readonly gameengine_get_map_index: (a: number) => number;
     readonly gameengine_get_map_name: (a: number) => [number, number];
@@ -41,6 +46,7 @@ export interface InitOutput {
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;
     readonly gameengine_get_quest_text: (a: number) => [number, number];
+    readonly gameengine_get_stamina: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
