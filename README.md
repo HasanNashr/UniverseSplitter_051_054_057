@@ -204,6 +204,8 @@ Saat musuh mendeteksi pemain, permainan masuk ke pertarungan turn-based. Pilih a
 
 Pada layar sentuh, tombol A, B, P, dan D-pad tersedia di bawah kanvas.
 
+Game memutar BGM chiptune dan efek suara (serangan, parry, kena serangan, menang, portal, dialog). Tombol 🔊 di bilah atas untuk menyalakan atau mematikan suara.
+
 ### Alur singkat
 1. Bicara dengan Kakek Vektor di Kampung Vektor.
 2. Ambil Kunci Danau dari peti di Hutan Titik.
