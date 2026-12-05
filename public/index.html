@@ -21,6 +21,7 @@
     .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
     .btn:active { background: #7aa2f7; color: #1a1b26; }
     .btn-a { width: 64px; height: 64px; border-radius: 50%; font-size: 22px; font-weight: bold; }
+    .actions { display: flex; gap: 10px; align-items: center; }
     #dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #f8f8f0; color: #202030; border: 3px solid #202030; border-radius: 6px; padding: 9px 12px 16px; font-family: monospace; font-size: clamp(11px, 2.4vw, 16px); line-height: 1.35; }
     #dialogue.hidden { display: none; }
     #dlg-speaker { font-weight: bold; color: #3050a0; margin-bottom: 2px; }
@@ -69,6 +70,8 @@
       <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
     </div>
     <div class="actions">
+      <button class="btn btn-a" data-bit="32" type="button">B</button>
+      <button class="btn btn-a" data-bit="64" type="button">P</button>
       <button class="btn btn-a" data-bit="16" type="button">A</button>
     </div>
   </div>
@@ -100,7 +103,9 @@
       ArrowDown: 2, KeyS: 2,
       ArrowLeft: 4, KeyA: 4,
       ArrowRight: 8, KeyD: 8,
-      Space: 16, KeyZ: 16, KeyX: 16, Enter: 16,
+      Space: 16, Enter: 16,
+      KeyZ: 32, KeyJ: 32,
+      KeyX: 64, KeyK: 64,
     };
 
     window.addEventListener('keydown', (e) => {
@@ -188,7 +193,6 @@
             const spotted = engine.is_spotted();
             if (spotted && !wasSpotted) spottedCount += 1;
             wasSpotted = spotted;
-            const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
 
             const speaker = engine.get_dialogue_speaker();
             const dlgText = engine.get_dialogue_text();
@@ -206,7 +210,9 @@
 
             const nearNpc = engine.get_near_name();
             const item = engine.get_item_text();
-            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | Posisi: ${posText} | Terdeteksi: ${spottedCount}${item ? ` | Item: ${item}` : ''}`;
+            const hp = engine.get_hp();
+            const stamina = Math.round(engine.get_stamina());
+            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | HP: ${hp} | Stamina: ${stamina} | Terdeteksi: ${spottedCount}${item ? ` | Item: ${item}` : ''}`;
             hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
             if (spotted) {
               hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
@@ -214,6 +220,8 @@
               hudEl.textContent = 'Tekan A / Spasi untuk melanjutkan dialog.';
             } else if (nearNpc) {
               hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.`;
+            } else if (hp < 100 || stamina < 99) {
+              hudEl.textContent = 'B / Z: serang | P / X: parry saat musuh bersiap (tanda seru kuning).';
             } else {
               hudEl.textContent = engine.get_quest_text();
             }
