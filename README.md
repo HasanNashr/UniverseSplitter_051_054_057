@@ -170,4 +170,47 @@ Unggah hasil pekerjaanmu pada penugasan di **Microsoft Teams** dengan menyertaka
 4. **Berkas [`docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx`](docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx)** yang telah diisi lengkap (potongan kode, tangkapan layar yang menunjukkan terminal, peramban, dan isi `game.db`, serta jawaban analisis).
 
 ## 8. Ringkasan Modifikasi Vektor
-Pada proyek Vector Valley, kami mengimplementasikan modifikasi vektor di `game_wasm/src/lib.rs` meliputi fitur NPC Trainer patroli yang bergerak bolak-balik antara dua titik dengan normalisasi arah ($\hat{d} = \Delta p / \|\Delta p\|$). Selain itu, terdapat fitur rintangan tambahan pada peta dan integrasi statistik pemain pada database SQLite, yang semuanya telah diverifikasi melalui pengujian fungsional di peramban.
+Pada proyek Vector Valley, kami mengimplementasikan modifikasi vektor di `game_wasm/src/lib.rs` meliputi fitur NPC Trainer patroli yang bergerak bolak-balik antara dua titik dengan normalisasi arah ($\hat{d} = \Delta p / \|\Delta p\|$). Selain itu, terdapat rintangan tambahan pada peta dan integrasi statistik pemain pada database SQLite, yang semuanya telah diverifikasi melalui pengujian fungsional di peramban.
+
+## 9. Menjalankan Versi Percobaan (khusus branch `percobaan`)
+
+Bagian ini hanya berlaku untuk branch `percobaan` dan bukan bagian dari pengumpulan jobsheet. Branch ini berisi pengembangan tambahan: empat peta yang saling terhubung, cerita dan dialog NPC, papan, peti, kunci, gerbang, peti dorong dengan lempeng batu, serta mekanik bertarung (HP, stamina, serangan, parry, dan musuh).
+
+### Prasyarat
+Sama dengan Bagian 1. Di mesin yang sudah siap: Rust, target `wasm32-unknown-unknown`, `wasm-pack`, dan C/C++ Build Tools.
+
+### Langkah menjalankan
+```bash
+# 1. Build modul WebAssembly (opsional bila public/pkg sudah ada)
+cd game_wasm
+wasm-pack build --target web --out-dir ../public/pkg
+
+# 2. Jalankan server
+cd ../server
+cargo run
+```
+
+Buka `http://localhost:3000`, lalu isi nama pengguna dan kata sandi. Akun baru otomatis dibuat jika belum ada. Progres (posisi, peta terakhir, jumlah terdeteksi) disimpan ke SQLite saat tombol **Simpan ke SQLite** ditekan.
+
+### Kontrol
+| Tombol | Fungsi |
+| :--- | :--- |
+| WASD / panah | Bergerak |
+| A / Spasi / Enter | Bicara, membaca papan, membuka peti, lanjut dialog |
+| B / Z / J | Menyerang |
+| P / X / K | Parry saat musuh bersiap |
+
+Pada layar sentuh, tombol A, B, P, dan D-pad tersedia di bawah kanvas.
+
+### Alur singkat
+1. Bicara dengan Kakek Vektor di Kampung Vektor.
+2. Ambil Kunci Danau dari peti di Hutan Titik.
+3. Buka gerbang timur hutan, lalu dorong peti ke lempeng batu di Danau Titik.
+4. Masuk ke Gua Proyeksi dan temui Penjaga Kristal.
+
+### Menjalankan pengujian
+```bash
+cd game_wasm
+cargo test
+```
+
