@@ -755,7 +755,7 @@ impl GameEngine {
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
-            enemy_atk: 6,
+            enemy_atk: 10,
             foe: BattleFoe::Enemy(idx),
             kind: e.kind,
             phase: BattlePhase::Intro,
@@ -772,7 +772,7 @@ impl GameEngine {
         self.battle = Some(Battle {
             enemy_hp: 50,
             enemy_max: 50,
-            enemy_atk: 4,
+            enemy_atk: 8,
             foe: BattleFoe::Trainer(idx),
             kind: 3,
             phase: BattlePhase::Intro,
