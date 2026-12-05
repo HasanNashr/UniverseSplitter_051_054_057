@@ -27,6 +27,7 @@ struct Trainer {
     p2: Vec2,
     to_p2: bool,
     speed: f32,
+    pause: u16,
 }
 
 struct Dialogue {
@@ -497,14 +498,22 @@ impl GameEngine {
         let mut any_spotted = false;
         let mut seen_trainer: Option<usize> = None;
         for (i, t) in self.trainers.iter_mut().enumerate() {
-            let target = if t.to_p2 { t.p2 } else { t.p1 };
-            let delta = target.sub(t.pos);
-            if delta.norm() < 2.0 {
-                t.to_p2 = !t.to_p2;
+            if t.pause > 0 {
+                t.pause -= 1;
+                if t.pause == 0 {
+                    t.to_p2 = !t.to_p2;
+                }
             } else {
-                let dir = delta.normalize();
-                t.dir = dir;
-                t.pos = t.pos.add(dir.scale(t.speed));
+                let target = if t.to_p2 { t.p2 } else { t.p1 };
+                let delta = target.sub(t.pos);
+                if delta.norm() < 2.0 {
+                    // Berhenti sebentar dan berbalik, seperti karakter hidup.
+                    t.pause = 36;
+                } else {
+                    let dir = delta.normalize();
+                    t.dir = dir;
+                    t.pos = t.pos.add(dir.scale(t.speed));
+                }
             }
 
             t.spotted = trainer_can_see(t.pos, t.dir, self.player_pos, 72.0, 60.0);
@@ -553,6 +562,7 @@ impl GameEngine {
                 p2: Vec2::new(t.p2.0, t.p2.1),
                 to_p2: true,
                 speed: t.speed,
+                pause: 0,
             })
             .collect();
     }
@@ -1081,6 +1091,28 @@ impl GameEngine {
         }
     }
 
+    /// Napas pelan: bergeser 1 px naik-turun, satu siklus `period` frame.
+    fn breath(frame: u32, period: u32) -> i32 {
+        let t = (frame % period) as f32 / period as f32;
+        if (t * std::f32::consts::TAU).sin() > 0.0 {
+            1
+        } else {
+            0
+        }
+    }
+
+    /// Kedip mata sesekali (6 frame setiap ~4 detik pada 60 fps).
+    fn blinking(frame: u32) -> bool {
+        frame % 220 < 6
+    }
+
+    /// Tutup mata sprite menghadap bawah dengan warna kulit.
+    fn draw_blink(&mut self, x: i32, y: i32) {
+        let skin = [248, 216, 168, 255];
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 8, 1, 1, skin);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 1, 1, skin);
+    }
+
     fn draw_ambient(&mut self) {
         let f = self.frame as i32;
         let grid = &MAPS[self.map_idx].grid;
@@ -1198,10 +1230,20 @@ impl GameEngine {
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 116, 54, 8, 8, [255, 220, 80, 255]);
         }
 
-        gfx::player_scaled(&mut self.buffer, WIDTH, HEIGHT, 34, 76, gfx::Facing::Right, 3);
+        gfx::player_scaled(&mut self.buffer, WIDTH, HEIGHT, 34, 76 - Self::breath(self.frame, 50), gfx::Facing::Right, 3);
 
         let ex = 158;
         let ey = 66;
+        let shake = if phase == BattlePhase::EnemyAnim {
+            if (timer / 3) % 2 == 0 {
+                2
+            } else {
+                -2
+            }
+        } else {
+            0
+        };
+        let ebob = Self::breath(self.frame, 60);
         let base = match kind {
             1 => [90, 200, 230, 255],
             2 => [150, 90, 200, 255],
@@ -1213,37 +1255,40 @@ impl GameEngine {
             BattlePhase::EnemyAnim => [220, 70, 70, 255],
             _ => base,
         };
+        let (sx, sy) = (ex + shake, ey - ebob);
         match kind {
             1 => {
-                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, ex + 4, ey + 4, 32, 32, body, 50);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey, 4, 4, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 4, 16, 6, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey + 10, 28, 12, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 22, 16, 6, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey + 28, 4, 4, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 14, ey + 12, 6, 6, [255, 255, 255, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 12, 6, 6, [255, 255, 255, 255]);
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, sx + 4, sy + 4, 32, 32, body, 50);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 18, sy, 4, 4, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 12, sy + 4, 16, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 6, sy + 10, 28, 12, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 12, sy + 22, 16, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 18, sy + 28, 4, 4, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 14, sy + 12, 6, 6, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 24, sy + 12, 6, 6, [255, 255, 255, 255]);
             }
             2 => {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 16, ey + 12, 10, 16, [30, 30, 40, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 2, ey + 10, 12, 8, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 28, ey + 10, 12, 8, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey + 18, 8, 5, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 28, ey + 18, 8, 5, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 10, ey + 6, 8, 6, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 6, 8, 6, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 16, ey + 18, 4, 4, [255, 80, 80, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 22, ey + 18, 4, 4, [255, 80, 80, 255]);
+                let flap = if (self.frame / 6) % 2 == 0 { 0 } else { 3 };
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 16, sy + 12, 10, 16, [30, 30, 40, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 2, sy + 10 - flap, 12, 8 + flap, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 28, sy + 10 - flap, 12, 8 + flap, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 6, sy + 18, 8, 5, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 28, sy + 18, 8, 5, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 10, sy + 6, 8, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 24, sy + 6, 8, 6, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 16, sy + 18, 4, 4, [255, 80, 80, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 22, sy + 18, 4, 4, [255, 80, 80, 255]);
             }
             3 => {
-                gfx::trainer_scaled(&mut self.buffer, WIDTH, HEIGHT, 150, 56, gfx::Facing::Left, 3);
+                gfx::trainer_scaled(&mut self.buffer, WIDTH, HEIGHT, 150 + shake, 56 - ebob, gfx::Facing::Left, 3);
             }
             _ => {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex, ey + 12, 40, 32, [30, 50, 30, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 3, ey + 15, 34, 26, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 6, ey, 28, 16, body);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 12, ey + 18, 6, 6, [255, 255, 255, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 24, ey + 18, 6, 6, [255, 255, 255, 255]);
+                let squash = if (self.frame / 15) % 2 == 0 { 0 } else { 1 };
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx, sy + 12, 40, 32, [30, 50, 30, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 3, sy + 15, 34, 26 + squash, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 6, sy, 28, 16 - squash, body);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 12, sy + 18, 6, 6, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + 24, sy + 18, 6, 6, [255, 255, 255, 255]);
             }
         }
 
@@ -1283,8 +1328,33 @@ impl GameEngine {
 
     fn draw_enemies(&mut self) {
         let enemies = self.enemies.clone();
+        let f = self.frame;
         for e in &enemies {
-            let (x, y) = (e.pos.x as i32, e.pos.y as i32);
+            let hop = match e.kind {
+                0 => {
+                    let p = (f + e.pos.x as u32) % 40;
+                    if p < 6 {
+                        2
+                    } else {
+                        0
+                    }
+                }
+                1 => {
+                    if (f / 12) % 2 == 0 {
+                        1
+                    } else {
+                        0
+                    }
+                }
+                _ => {
+                    if (f / 6) % 2 == 0 {
+                        1
+                    } else {
+                        0
+                    }
+                }
+            };
+            let (x, y) = (e.pos.x as i32, e.pos.y as i32 - hop);
             let base = match e.kind {
                 1 => [90, 200, 230, 255],
                 2 => [150, 90, 200, 255],
@@ -1308,9 +1378,10 @@ impl GameEngine {
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
                 }
                 2 => {
+                    let flap = if (f / 6) % 2 == 0 { 0 } else { 2 };
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 6, [30, 30, 40, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 4, 3, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 4, 4, 3, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4 - flap, 4, 3 + flap, body);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 4 - flap, 4, 3 + flap, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 7, 3, 2, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 7, 3, 2, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 3, 3, 2, body);
@@ -1519,16 +1590,24 @@ impl GameEngine {
                 cone_alpha,
             );
 
-            let tbob = ((self.frame / 8 + i as u32) % 2) as i32;
+            let tbob = if t.pause > 0 {
+                Self::breath(self.frame, 40)
+            } else {
+                ((self.frame / 8 + i as u32) % 2) as i32
+            };
+            let sway = if t.pause > 0 && Self::breath(self.frame + 20, 40) == 1 { 1 } else { 0 };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, tx + 3, ty + 14);
             gfx::trainer(
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
-                tx,
+                tx + sway,
                 ty - tbob,
                 Self::facing(t.dir),
             );
+            if t.pause > 0 && Self::facing(t.dir) == gfx::Facing::Down && Self::blinking(self.frame) {
+                self.draw_blink(tx + sway, ty - tbob);
+            }
 
             if t.spotted {
                 // Gelembung tanda seru ala GBA.
@@ -1541,20 +1620,43 @@ impl GameEngine {
         }
 
         for npc in MAPS[self.map_idx].npcs {
+            let nbob = Self::breath(self.frame, 44);
+            let nsway = if Self::breath(self.frame + 22, 88) == 1 { 1 } else { 0 };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
-                npc.x as i32,
-                npc.y as i32,
+                npc.x as i32 + nsway,
+                npc.y as i32 - nbob,
                 Self::facing(Vec2::new(npc.dir_x, npc.dir_y)),
                 npc.variant,
             );
+            if Self::facing(Vec2::new(npc.dir_x, npc.dir_y)) == gfx::Facing::Down
+                && Self::blinking(self.frame)
+            {
+                self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
+            }
         }
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
         if !blink {
+            let breathe = if self.moving { 0 } else { Self::breath(self.frame, 48) };
+            let lean = if self.moving {
+                match (self.frame / 6) % 4 {
+                    0 => -1,
+                    2 => 1,
+                    _ => 0,
+                }
+            } else {
+                0
+            };
+            let lunge = if self.attack_timer > 0 {
+                let d = self.player_dir.normalize();
+                ((d.x * 2.0) as i32, (d.y * 2.0) as i32)
+            } else {
+                (0, 0)
+            };
             gfx::shadow(
                 &mut self.buffer,
                 WIDTH,
@@ -1566,10 +1668,16 @@ impl GameEngine {
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
-                self.player_pos.x as i32,
-                self.player_pos.y as i32 - bob,
+                self.player_pos.x as i32 + lean + lunge.0,
+                self.player_pos.y as i32 - bob - breathe + lunge.1,
                 Self::facing(self.player_dir),
             );
+            if Self::facing(self.player_dir) == gfx::Facing::Down && Self::blinking(self.frame) {
+                self.draw_blink(
+                    self.player_pos.x as i32 + lean + lunge.0,
+                    self.player_pos.y as i32 - bob - breathe + lunge.1,
+                );
+            }
         }
 
         self.draw_combat_fx();
