@@ -27,12 +27,18 @@ struct Trainer {
     speed: f32,
 }
 
-#[derive(Clone, Copy)]
 struct Dialogue {
     speaker: &'static str,
-    lines: &'static [&'static str],
+    lines: Vec<&'static str>,
     line: usize,
     set_flag: u8,
+}
+
+#[derive(Clone, Copy)]
+enum Target {
+    Npc(usize),
+    Sign(usize),
+    Chest(usize),
 }
 
 #[allow(dead_code)]
@@ -59,6 +65,8 @@ pub struct GameEngine {
     dialogue: Option<Dialogue>,
     prev_a: bool,
     portal_lock: u8,
+    crates: Vec<(i32, i32)>,
+    push_lock: u8,
 }
 
 #[wasm_bindgen]
@@ -80,6 +88,8 @@ impl GameEngine {
             dialogue: None,
             prev_a: false,
             portal_lock: 0,
+            crates: Vec::new(),
+            push_lock: 0,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -130,33 +140,55 @@ impl GameEngine {
     pub fn get_quest_text(&self) -> String {
         if self.flags & world::FLAG_ENDING != 0 {
             "Selesai: Kristal Proyeksi telah ditemukan.".to_string()
+        } else if self.flags & world::FLAG_KEY != 0 {
+            "Buka gerbang timur hutan, lalu cari Kristal di Gua Proyeksi.".to_string()
         } else if self.flags & world::FLAG_QUEST != 0 {
-            "Cari Kristal Proyeksi di Gua Proyeksi, timur hutan.".to_string()
+            "Cari Kunci Danau di peti tua hutan selatan.".to_string()
         } else {
             "Bicaralah dengan Kakek Vektor di Kampung Vektor.".to_string()
         }
     }
 
+    pub fn get_item_text(&self) -> String {
+        if self.flags & world::FLAG_KEY != 0 {
+            "Kunci Danau".to_string()
+        } else {
+            String::new()
+        }
+    }
+
     pub fn get_dialogue_speaker(&self) -> String {
         self.dialogue
+            .as_ref()
             .map(|d| d.speaker.to_string())
             .unwrap_or_default()
     }
 
     pub fn get_dialogue_text(&self) -> String {
         self.dialogue
+            .as_ref()
             .map(|d| d.lines.get(d.line).copied().unwrap_or("").to_string())
             .unwrap_or_default()
     }
 
-    pub fn get_near_npc_name(&self) -> String {
-        self.near_npc()
-            .map(|i| MAPS[self.map_idx].npcs[i].name.to_string())
-            .unwrap_or_default()
+    pub fn get_near_name(&self) -> String {
+        match self.nearest_target() {
+            Some(Target::Npc(i)) => MAPS[self.map_idx].npcs[i].name.to_string(),
+            Some(Target::Sign(_)) => "Papan".to_string(),
+            Some(Target::Chest(_)) => "Peti Tua".to_string(),
+            None => String::new(),
+        }
     }
 
     pub fn is_ending(&self) -> bool {
         self.flags & world::FLAG_ENDING != 0
+    }
+
+    pub fn is_gate_open(&self, id: u8) -> bool {
+        MAPS[self.map_idx]
+            .gates
+            .iter()
+            .any(|g| g.id == id && self.gate_open(g))
     }
 
     pub fn update(&mut self) {
@@ -208,16 +240,24 @@ impl GameEngine {
         }
 
         let mut next = self.player_pos.add(self.player_vel);
-        if self.hits_wall(next.x, self.player_pos.y) {
+        if self.hits_wall(next.x, self.player_pos.y)
+            || !self.try_clear_crate(next.x, self.player_pos.y, self.player_vel.x, 0.0)
+        {
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(1.0, 0.0));
             next.x = self.player_pos.x;
         }
-        if self.hits_wall(next.x, next.y) {
+        if self.hits_wall(next.x, next.y)
+            || !self.try_clear_crate(next.x, next.y, 0.0, self.player_vel.y)
+        {
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(0.0, 1.0));
             next.y = self.player_pos.y;
         }
         self.player_pos = next;
         self.moving = self.player_vel.norm() > 0.25;
+
+        if self.push_lock > 0 {
+            self.push_lock -= 1;
+        }
 
         if self.portal_lock > 0 {
             self.portal_lock -= 1;
@@ -245,21 +285,48 @@ impl GameEngine {
         }
 
         if a_pressed {
-            if let Some(i) = self.near_npc() {
-                let npc = &MAPS[self.map_idx].npcs[i];
-                let lines = if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
-                    npc.repeat_lines
-                } else {
-                    npc.lines
-                };
-                if !lines.is_empty() {
+            match self.nearest_target() {
+                Some(Target::Npc(i)) => {
+                    let npc = &MAPS[self.map_idx].npcs[i];
+                    let lines = if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
+                        npc.repeat_lines
+                    } else {
+                        npc.lines
+                    };
+                    if !lines.is_empty() {
+                        self.dialogue = Some(Dialogue {
+                            speaker: npc.name,
+                            lines: lines.to_vec(),
+                            line: 0,
+                            set_flag: npc.set_flag,
+                        });
+                    }
+                }
+                Some(Target::Sign(i)) => {
+                    let sign = &MAPS[self.map_idx].signs[i];
                     self.dialogue = Some(Dialogue {
-                        speaker: npc.name,
-                        lines,
+                        speaker: "Papan",
+                        lines: vec![sign.text],
                         line: 0,
-                        set_flag: npc.set_flag,
+                        set_flag: 0,
                     });
                 }
+                Some(Target::Chest(i)) => {
+                    let chest = &MAPS[self.map_idx].chests[i];
+                    let text = if self.flags & chest.flag != 0 {
+                        "Peti tua itu sudah kosong."
+                    } else {
+                        self.flags |= chest.flag;
+                        chest.text
+                    };
+                    self.dialogue = Some(Dialogue {
+                        speaker: "Peti Tua",
+                        lines: vec![text],
+                        line: 0,
+                        set_flag: 0,
+                    });
+                }
+                None => {}
             }
         }
 
@@ -291,6 +358,12 @@ impl GameEngine {
         self.player_vel = Vec2::new(0.0, 0.0);
         self.portal_lock = 24;
         self.dialogue = None;
+        self.push_lock = 0;
+        self.crates = MAPS[idx]
+            .crates
+            .iter()
+            .map(|c| (c.x, c.y))
+            .collect();
         self.trainers = MAPS[idx]
             .trainers
             .iter()
@@ -307,28 +380,134 @@ impl GameEngine {
     }
 
     fn advance_dialogue(&mut self) {
-        if let Some(mut d) = self.dialogue {
-            d.line += 1;
-            if d.line >= d.lines.len() {
-                self.flags |= d.set_flag;
-                self.dialogue = None;
-            } else {
-                self.dialogue = Some(d);
-            }
+        let Some(mut d) = self.dialogue.take() else {
+            return;
+        };
+        d.line += 1;
+        if d.line >= d.lines.len() {
+            self.flags |= d.set_flag;
+        } else {
+            self.dialogue = Some(d);
         }
     }
 
-    fn near_npc(&self) -> Option<usize> {
-        let mut best: Option<(usize, f32)> = None;
-        for (i, npc) in MAPS[self.map_idx].npcs.iter().enumerate() {
-            let dx = npc.x - self.player_pos.x;
-            let dy = npc.y - self.player_pos.y;
-            let d = (dx * dx + dy * dy).sqrt();
-            if d < 28.0 && best.map_or(true, |(_, bd)| d < bd) {
-                best = Some((i, d));
+    fn nearest_target(&self) -> Option<Target> {
+        let pcx = self.player_pos.x + 8.0;
+        let pcy = self.player_pos.y + 8.0;
+        let mut best: Option<(Target, f32)> = None;
+        let mut consider = |target: Target, cx: f32, cy: f32| {
+            let d = ((cx - pcx).powi(2) + (cy - pcy).powi(2)).sqrt();
+            if d < 24.0 && best.map_or(true, |(_, bd)| d < bd) {
+                best = Some((target, d));
             }
+        };
+        for (i, npc) in MAPS[self.map_idx].npcs.iter().enumerate() {
+            consider(Target::Npc(i), npc.x + 8.0, npc.y + 8.0);
         }
-        best.map(|(i, _)| i)
+        for (i, sign) in MAPS[self.map_idx].signs.iter().enumerate() {
+            consider(
+                Target::Sign(i),
+                sign.x as f32 * 16.0 + 8.0,
+                sign.y as f32 * 16.0 + 8.0,
+            );
+        }
+        for (i, chest) in MAPS[self.map_idx].chests.iter().enumerate() {
+            consider(
+                Target::Chest(i),
+                chest.x as f32 * 16.0 + 8.0,
+                chest.y as f32 * 16.0 + 8.0,
+            );
+        }
+        best.map(|(t, _)| t)
+    }
+
+    fn plate_active(&self, p: &world::PlateDef) -> bool {
+        self.crates.iter().any(|c| (c.0, c.1) == (p.x, p.y))
+    }
+
+    fn plate_pressed(&self, gate: u8) -> bool {
+        MAPS[self.map_idx]
+            .plates
+            .iter()
+            .any(|p| p.gate == gate && self.plate_active(p))
+    }
+
+    fn gate_open(&self, g: &world::GateDef) -> bool {
+        (g.requires_flag != 0 && self.flags & g.requires_flag != 0) || self.plate_pressed(g.id)
+    }
+
+    fn gate_closed_at(&self, px: f32, py: f32) -> bool {
+        MAPS[self.map_idx].gates.iter().any(|g| {
+            if self.gate_open(g) {
+                return false;
+            }
+            let x0 = (g.x * 16) as f32;
+            let y0 = (g.y * 16) as f32;
+            px >= x0
+                && px < x0 + (g.w * 16) as f32
+                && py >= y0
+                && py < y0 + (g.h * 16) as f32
+        })
+    }
+
+    fn crate_overlapping(&self, x: f32, y: f32) -> Option<usize> {
+        let min_x = x + 2.0;
+        let max_x = x + 13.9;
+        let min_y = y + 2.0;
+        let max_y = y + 13.9;
+        self.crates.iter().position(|c| {
+            let cx = (c.0 * 16) as f32;
+            let cy = (c.1 * 16) as f32;
+            max_x > cx && min_x < cx + 16.0 && max_y > cy && min_y < cy + 16.0
+        })
+    }
+
+    fn try_clear_crate(&mut self, x: f32, y: f32, vx: f32, vy: f32) -> bool {
+        let Some(ci) = self.crate_overlapping(x, y) else {
+            return true;
+        };
+        if self.push_lock > 0 {
+            return false;
+        }
+        let dx = if vx > 0.1 {
+            1
+        } else if vx < -0.1 {
+            -1
+        } else {
+            0
+        };
+        let dy = if vy > 0.1 {
+            1
+        } else if vy < -0.1 {
+            -1
+        } else {
+            0
+        };
+        if dx == 0 && dy == 0 {
+            return false;
+        }
+        self.try_push(ci, dx, dy)
+    }
+
+    fn try_push(&mut self, ci: usize, dx: i32, dy: i32) -> bool {
+        let (cx, cy) = self.crates[ci];
+        let (nx, ny) = (cx + dx, cy + dy);
+        if nx < 0 || ny < 0 || nx >= MAP_W as i32 || ny >= MAP_H as i32 {
+            return false;
+        }
+        let tile = MAPS[self.map_idx].grid[ny as usize][nx as usize];
+        if matches!(tile, 1 | 6) {
+            return false;
+        }
+        if self.crates.iter().any(|c| (c.0, c.1) == (nx, ny)) {
+            return false;
+        }
+        if self.gate_closed_at(nx as f32 * 16.0 + 8.0, ny as f32 * 16.0 + 8.0) {
+            return false;
+        }
+        self.crates[ci] = (nx, ny);
+        self.push_lock = 10;
+        true
     }
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
@@ -338,7 +517,7 @@ impl GameEngine {
     }
 
     fn is_solid(&self, px: f32, py: f32) -> bool {
-        matches!(self.tile_at(px, py), 1 | 6)
+        matches!(self.tile_at(px, py), 1 | 6) || self.gate_closed_at(px, py)
     }
 
     fn hits_wall(&self, x: f32, y: f32) -> bool {
@@ -444,8 +623,72 @@ impl GameEngine {
         }
     }
 
+    fn draw_objects(&mut self) {
+        // Lempeng batu: menyala saat peti menekannya.
+        for p in MAPS[self.map_idx].plates {
+            let active = self.plate_active(p);
+            let (x, y) = (p.x * 16 + 3, p.y * 16 + 3);
+            let color = if active {
+                [130, 230, 170, 255]
+            } else {
+                [120, 120, 150, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 10, 10, [40, 40, 60, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, 8, 8, color);
+        }
+
+        // Gerbang yang masih tertutup.
+        for g in MAPS[self.map_idx].gates {
+            if self.gate_open(g) {
+                continue;
+            }
+            for gy in 0..g.h {
+                for gx in 0..g.w {
+                    let x = (g.x + gx) * 16;
+                    let y = (g.y + gy) * 16;
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y, 12, 16, [50, 50, 70, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y, 2, 16, [150, 150, 175, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y, 2, 16, [150, 150, 175, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y, 1, 16, [150, 150, 175, 255]);
+                }
+            }
+        }
+
+        // Peti kayu yang bisa didorong.
+        for c in &self.crates {
+            let (x, y) = (c.0 * 16 + 1, c.1 * 16 + 1);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 14, 14, [80, 50, 25, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, 12, 12, [165, 115, 55, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 6, 12, 2, [80, 50, 25, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 1, 2, 12, [80, 50, 25, 255]);
+        }
+
+        // Peti hadiah.
+        for chest in MAPS[self.map_idx].chests {
+            let opened = self.flags & chest.flag != 0;
+            let (x, y) = (chest.x * 16 + 2, chest.y * 16 + 4);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 4, 12, 8, [110, 70, 30, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 5, 10, 6, [150, 100, 45, 255]);
+            if opened {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 12, 3, [90, 55, 25, 255]);
+            } else {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 12, 5, [130, 85, 35, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 3, 2, 4, [240, 200, 80, 255]);
+            }
+        }
+
+        // Papan petunjuk.
+        for sign in MAPS[self.map_idx].signs {
+            let (x, y) = (sign.x * 16, sign.y * 16);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 9, 2, 6, [110, 70, 30, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 7, [90, 60, 25, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 4, 10, 5, [190, 140, 65, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 6, 1, [90, 60, 25, 255]);
+        }
+    }
+
     fn draw_crystal(&mut self) {
-        if self.map_idx != 2 {
+        if self.map_idx != 3 {
             return;
         }
         let bob = ((self.frame as f32 * 0.08).sin() * 2.0) as i32;
@@ -484,6 +727,7 @@ impl GameEngine {
         }
 
         self.draw_ambient();
+        self.draw_objects();
         self.draw_crystal();
         let bob = if self.moving {
             ((self.frame / 6) % 2) as i32

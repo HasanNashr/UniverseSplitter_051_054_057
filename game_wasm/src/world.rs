@@ -1,4 +1,4 @@
-//! Definisi dunia: peta, karakter, portal, dan alur cerita.
+//! Definisi dunia: peta, karakter, objek, portal, dan alur cerita.
 //!
 //! Tile: 0 rumput, 1 pohon/dinding, 2 lantai es, 3 wind zone,
 //! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga.
@@ -8,6 +8,7 @@ pub const MAP_H: usize = 10;
 
 pub const FLAG_QUEST: u8 = 1;
 pub const FLAG_ENDING: u8 = 2;
+pub const FLAG_KEY: u8 = 4;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -41,6 +42,50 @@ pub struct Portal {
     pub spawn: (f32, f32),
 }
 
+/// Papan petunjuk yang bisa dibaca dengan tombol A.
+#[derive(Clone, Copy)]
+pub struct SignDef {
+    pub x: i32,
+    pub y: i32,
+    pub text: &'static str,
+}
+
+/// Peti yang memberikan item (bit `flag`) saat dibuka.
+#[derive(Clone, Copy)]
+pub struct ChestDef {
+    pub x: i32,
+    pub y: i32,
+    pub flag: u8,
+    pub text: &'static str,
+}
+
+/// Peti kayu yang bisa didorong satu petak.
+#[derive(Clone, Copy)]
+pub struct CrateDef {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// Lempeng batu: gerbang `gate` terbuka selama ada peti di atasnya.
+#[derive(Clone, Copy)]
+pub struct PlateDef {
+    pub x: i32,
+    pub y: i32,
+    pub gate: u8,
+}
+
+/// Gerbang yang menutup jalur sampai syaratnya terpenuhi.
+#[derive(Clone, Copy)]
+pub struct GateDef {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub id: u8,
+    /// Flag yang membuka gerbang ini (0 = hanya lewat lempeng).
+    pub requires_flag: u8,
+}
+
 pub struct MapDef {
     pub name: &'static str,
     pub grid: [[u8; MAP_W]; MAP_H],
@@ -48,6 +93,11 @@ pub struct MapDef {
     pub npcs: &'static [NpcDef],
     pub trainers: &'static [TrainerDef],
     pub portals: &'static [Portal],
+    pub signs: &'static [SignDef],
+    pub chests: &'static [ChestDef],
+    pub crates: &'static [CrateDef],
+    pub plates: &'static [PlateDef],
+    pub gates: &'static [GateDef],
 }
 
 static VILLAGE_NPCS: &[NpcDef] = &[
@@ -61,12 +111,12 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         lines: &[
             "Selamat datang di Kampung Vektor, pengembara.",
             "Kristal Proyeksi di gua timur sudah mulai redup.",
-            "Susuri hutan di selatan kampung, lalu gua di sisi timurnya.",
-            "Bawa kembali cahayanya, ya.",
+            "Hutan di selatan menyimpan peti tua berisi Kunci Danau.",
+            "Bawa kunci itu, buka gerbang timur, lalu temui penjaga kristal.",
         ],
         repeat_lines: &[
-            "Gua Proyeksi ada di timur hutan. Hati-hati pada lantai es.",
-            "Di sana angin mendorong langkahmu. Ikuti arah vektornya.",
+            "Kunci Danau ada di peti hutan selatan. Gerbang timur hutan menunggunya.",
+            "Danau Titik punya gerbang batu. Dorong peti ke lempengnya.",
         ],
         set_flag: FLAG_QUEST,
     },
@@ -80,7 +130,7 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         lines: &[
             "Trainer di hutan berpatroli bolak-balik, lho.",
             "Arah pandang mereka vektor satuan. Kalau kena, muncul tanda seru!",
-            "Tekan A atau Spasi untuk bicara dengan orang di dekatmu.",
+            "Tekan A atau Spasi untuk bicara, membaca papan, atau membuka peti.",
         ],
         repeat_lines: &[
             "Lantai es membuatmu meluncur. Tekan arah untuk mengubah momentum.",
@@ -101,6 +151,12 @@ static FOREST_TRAINERS: &[TrainerDef] = &[
         speed: 1.0,
     },
 ];
+
+static LAKE_TRAINERS: &[TrainerDef] = &[TrainerDef {
+    p1: (96.0, 112.0),
+    p2: (160.0, 112.0),
+    speed: 0.6,
+}];
 
 static CAVE_TRAINERS: &[TrainerDef] = &[TrainerDef {
     p1: (96.0, 80.0),
@@ -125,7 +181,7 @@ static CAVE_NPCS: &[NpcDef] = &[NpcDef {
 }];
 
 static VILLAGE_PORTALS: &[Portal] = &[Portal {
-    x: 96,
+    x: 160,
     y: 144,
     w: 32,
     h: 16,
@@ -140,7 +196,7 @@ static FOREST_PORTALS: &[Portal] = &[
         w: 32,
         h: 16,
         target: 0,
-        spawn: (112.0, 128.0),
+        spawn: (168.0, 128.0),
     },
     Portal {
         x: 224,
@@ -152,13 +208,89 @@ static FOREST_PORTALS: &[Portal] = &[
     },
 ];
 
+static LAKE_PORTALS: &[Portal] = &[
+    Portal {
+        x: 0,
+        y: 48,
+        w: 16,
+        h: 16,
+        target: 1,
+        spawn: (176.0, 120.0),
+    },
+    Portal {
+        x: 224,
+        y: 48,
+        w: 16,
+        h: 16,
+        target: 3,
+        spawn: (24.0, 48.0),
+    },
+];
+
 static CAVE_PORTALS: &[Portal] = &[Portal {
     x: 0,
     y: 32,
     w: 16,
     h: 32,
-    target: 1,
-    spawn: (208.0, 120.0),
+    target: 2,
+    spawn: (184.0, 48.0),
+}];
+
+static VILLAGE_SIGNS: &[SignDef] = &[SignDef {
+    x: 5,
+    y: 7,
+    text: "Kolam Vektor. Air adalah dinding: vektor gerak tidak bisa menembusnya.",
+}];
+
+static FOREST_SIGNS: &[SignDef] = &[SignDef {
+    x: 11,
+    y: 4,
+    text: "Gerbang timur terkunci. Kunci Danau tersimpan di peti tua sebelah barat.",
+}];
+
+static LAKE_SIGNS: &[SignDef] = &[SignDef {
+    x: 2,
+    y: 6,
+    text: "Danau Titik. Dorong peti kayu ke lempeng batu agar gerbang timur terbuka.",
+}];
+
+static CAVE_SIGNS: &[SignDef] = &[SignDef {
+    x: 2,
+    y: 4,
+    text: "Gua Proyeksi. Lantai es menyimpan momentum; angin menambah vektor kecepatan.",
+}];
+
+static FOREST_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 2,
+    y: 7,
+    flag: FLAG_KEY,
+    text: "Kamu menemukan Kunci Danau!",
+}];
+
+static LAKE_CRATES: &[CrateDef] = &[CrateDef { x: 5, y: 8 }];
+
+static LAKE_PLATES: &[PlateDef] = &[PlateDef {
+    x: 8,
+    y: 8,
+    gate: 2,
+}];
+
+static FOREST_GATES: &[GateDef] = &[GateDef {
+    x: 13,
+    y: 7,
+    w: 1,
+    h: 2,
+    id: 1,
+    requires_flag: FLAG_KEY,
+}];
+
+static LAKE_GATES: &[GateDef] = &[GateDef {
+    x: 13,
+    y: 3,
+    w: 1,
+    h: 1,
+    id: 2,
+    requires_flag: 0,
 }];
 
 pub static MAPS: &[MapDef] = &[
@@ -173,13 +305,18 @@ pub static MAPS: &[MapDef] = &[
             [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1],
             [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
             [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-            [1, 0, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 1],
-            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
         ],
         spawn: (112.0, 120.0),
         npcs: VILLAGE_NPCS,
         trainers: &[],
         portals: VILLAGE_PORTALS,
+        signs: VILLAGE_SIGNS,
+        chests: &[],
+        crates: &[],
+        plates: &[],
+        gates: &[],
     },
     MapDef {
         name: "Hutan Titik",
@@ -199,6 +336,35 @@ pub static MAPS: &[MapDef] = &[
         npcs: &[],
         trainers: FOREST_TRAINERS,
         portals: FOREST_PORTALS,
+        signs: FOREST_SIGNS,
+        chests: FOREST_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: FOREST_GATES,
+    },
+    MapDef {
+        name: "Danau Titik",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 1],
+            [1, 4, 0, 0, 2, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1],
+            [5, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 1, 5],
+            [1, 0, 6, 6, 6, 0, 2, 2, 2, 0, 6, 6, 6, 1, 1],
+            [1, 0, 6, 6, 6, 0, 0, 2, 0, 0, 6, 6, 6, 0, 1],
+            [1, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 1],
+            [1, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 1],
+            [1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (24.0, 48.0),
+        npcs: &[],
+        trainers: LAKE_TRAINERS,
+        portals: LAKE_PORTALS,
+        signs: LAKE_SIGNS,
+        chests: &[],
+        crates: LAKE_CRATES,
+        plates: LAKE_PLATES,
+        gates: LAKE_GATES,
     },
     MapDef {
         name: "Gua Proyeksi",
@@ -218,5 +384,10 @@ pub static MAPS: &[MapDef] = &[
         npcs: CAVE_NPCS,
         trainers: CAVE_TRAINERS,
         portals: CAVE_PORTALS,
+        signs: CAVE_SIGNS,
+        chests: &[],
+        crates: &[],
+        plates: &[],
+        gates: &[],
     },
 ];
