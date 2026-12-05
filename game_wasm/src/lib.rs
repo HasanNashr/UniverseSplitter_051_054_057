@@ -589,8 +589,8 @@ impl GameEngine {
             self.attack_cd = 18;
             self.player_attack();
         }
-        if p_pressed && self.parry_timer == 0 && self.stamina >= 10.0 {
-            self.stamina -= 10.0;
+        if p_pressed && self.parry_timer == 0 && self.stamina >= 25.0 {
+            self.stamina -= 25.0;
             self.parry_timer = 14;
         }
         if self.attack_timer > 0 {
@@ -609,7 +609,7 @@ impl GameEngine {
             self.hurt_flash -= 1;
         }
         if self.attack_timer == 0 && self.parry_timer == 0 {
-            self.stamina = (self.stamina + 0.35).min(100.0);
+            self.stamina = (self.stamina + 0.1).min(100.0);
         }
         self.update_enemies();
     }
@@ -789,6 +789,7 @@ impl GameEngine {
                 }
             }
             BattlePhase::Menu => {
+                self.stamina = (self.stamina + 0.05).min(100.0);
                 if left {
                     b.menu = (b.menu + 1) % 2;
                     self.sfx = 6;
@@ -833,9 +834,13 @@ impl GameEngine {
             }
             BattlePhase::EnemyWindup => {
                 if p && !b.parry_ok {
-                    if b.timer <= 22 {
+                    if self.stamina < 25.0 {
+                        b.message = "Stamina tidak cukup untuk parry!";
+                        self.sfx = 6;
+                    } else if b.timer <= 22 {
                         b.parry_ok = true;
                         b.message = "Parry!";
+                        self.stamina -= 25.0;
                         self.sfx = 2;
                     } else {
                         b.message = "Terlalu cepat! Tunggu tanda seru menyala.";
@@ -848,7 +853,6 @@ impl GameEngine {
                 if b.timer == 0 {
                     if b.parry_ok {
                         b.message = "Parry berhasil! Musuh terhuyung.";
-                        self.stamina = (self.stamina + 20.0).min(100.0);
                         self.sfx = 2;
                     } else {
                         self.hp -= b.enemy_atk;
