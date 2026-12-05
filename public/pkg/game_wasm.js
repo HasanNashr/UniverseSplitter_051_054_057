@@ -219,6 +219,14 @@ export class GameEngine {
     set_map(map_idx, x, y) {
         wasm.gameengine_set_map(this.__wbg_ptr, map_idx, x, y);
     }
+    /**
+     * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
+     * @returns {number}
+     */
+    take_sfx() {
+        const ret = wasm.gameengine_take_sfx(this.__wbg_ptr);
+        return ret;
+    }
     update() {
         wasm.gameengine_update(this.__wbg_ptr);
     }

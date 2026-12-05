@@ -23,6 +23,7 @@ export const gameengine_is_spotted: (a: number) => number;
 export const gameengine_new: (a: number, b: number) => number;
 export const gameengine_set_input: (a: number, b: number) => void;
 export const gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
+export const gameengine_take_sfx: (a: number) => number;
 export const gameengine_update: (a: number) => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_free: (a: number, b: number, c: number) => void;

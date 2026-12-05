@@ -28,6 +28,10 @@ export class GameEngine {
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
      */
     set_map(map_idx: number, x: number, y: number): void;
+    /**
+     * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
+     */
+    take_sfx(): number;
     update(): void;
 }
 
@@ -57,6 +61,7 @@ export interface InitOutput {
     readonly gameengine_new: (a: number, b: number) => number;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
+    readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
