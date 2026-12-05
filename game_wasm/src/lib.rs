@@ -42,6 +42,10 @@ pub struct GameEngine {
     trainer_dir: Vec2,
     spotted: bool,
     input_mask: u8,
+    patrol_p1: Vec2,
+    patrol_p2: Vec2,
+    patrol_to_p2: bool,
+    patrol_speed: f32,
 }
 
 #[wasm_bindgen]
@@ -56,6 +60,10 @@ impl GameEngine {
             trainer_dir: Vec2::new(-1.0, 0.0),
             spotted: false,
             input_mask: 0,
+            patrol_p1: Vec2::new(176.0, 96.0),
+            patrol_p2: Vec2::new(176.0, 32.0),
+            patrol_to_p2: true,
+            patrol_speed: 1.0,
         };
         engine.render();
         engine
@@ -122,6 +130,20 @@ impl GameEngine {
             next.y = self.player_pos.y;
         }
         self.player_pos = next;
+
+        // Opsi 2 - NPC Trainer Patroli: vektor selisih dan normalisasi arah gerak
+        let target = if self.patrol_to_p2 { self.patrol_p2 } else { self.patrol_p1 };
+        let delta = Vec2::new(target.x - self.trainer_pos.x, target.y - self.trainer_pos.y);
+        if delta.norm() < 2.0 {
+            self.patrol_to_p2 = !self.patrol_to_p2;
+        } else {
+            let dir = delta.normalize();
+            self.trainer_dir = dir;
+            self.trainer_pos = Vec2::new(
+                self.trainer_pos.x + dir.x * self.patrol_speed,
+                self.trainer_pos.y + dir.y * self.patrol_speed,
+            );
+        }
 
         self.spotted = trainer_can_see(
             self.trainer_pos,
