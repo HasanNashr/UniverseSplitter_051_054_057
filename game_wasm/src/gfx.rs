@@ -97,10 +97,39 @@ pub fn cone(
     }
 }
 
-fn blit(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, pixels: &[u32; 256]) {
+fn remap(p: u32, variant: u8) -> u32 {
+    match variant {
+        1 => match p {
+            0xffd83840 => 0xff3050a0,
+            0xffa02030 => 0xff203070,
+            _ => p,
+        },
+        2 => match p {
+            0xffd83840 => 0xff30a050,
+            0xffa02030 => 0xff206040,
+            _ => p,
+        },
+        3 => match p {
+            0xffd83840 => 0xff8040c0,
+            0xffa02030 => 0xff502080,
+            _ => p,
+        },
+        _ => p,
+    }
+}
+
+fn blit(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    pixels: &[u32; 256],
+    variant: u8,
+) {
     for py in 0..16 {
         for px in 0..16 {
-            let p = pixels[py * 16 + px];
+            let p = remap(pixels[py * 16 + px], variant);
             let a = (p >> 24) & 0xff;
             if a == 0 {
                 continue;
@@ -129,13 +158,34 @@ fn facing_index(facing: Facing) -> usize {
 
 pub fn tile(buf: &mut [u8], stride: usize, height: usize, tx: i32, ty: i32, tile: u8) {
     let idx = (tile as usize).min(7);
-    blit(buf, stride, height, tx * 16, ty * 16, &assets::TILES[idx]);
+    blit(buf, stride, height, tx * 16, ty * 16, &assets::TILES[idx], 0);
 }
 
 pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
-    blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)]);
+    blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 0);
 }
 
 pub fn trainer(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
-    blit(buf, stride, height, x, y, &assets::TRAINER[facing_index(facing)]);
+    blit(buf, stride, height, x, y, &assets::TRAINER[facing_index(facing)], 0);
+}
+
+/// NPC memakai sprite pemain dengan palet berbeda per karakter.
+pub fn npc(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    variant: u8,
+) {
+    blit(
+        buf,
+        stride,
+        height,
+        x,
+        y,
+        &assets::PLAYER[facing_index(facing)],
+        variant,
+    );
 }
