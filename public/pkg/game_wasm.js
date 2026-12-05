@@ -12,6 +12,21 @@ export class GameEngine {
         wasm.__wbg_gameengine_free(ptr, 0);
     }
     /**
+     * @returns {string}
+     */
+    get_battle_text() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_battle_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_buffer_ptr() {
@@ -149,6 +164,13 @@ export class GameEngine {
     get_stamina() {
         const ret = wasm.gameengine_get_stamina(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * @returns {boolean}
+     */
+    is_battle() {
+        const ret = wasm.gameengine_is_battle(this.__wbg_ptr);
+        return ret !== 0;
     }
     /**
      * @returns {boolean}

@@ -4,6 +4,7 @@
 export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
+    get_battle_text(): string;
     get_buffer_ptr(): number;
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
@@ -17,6 +18,7 @@ export class GameEngine {
     get_pos_y(): number;
     get_quest_text(): string;
     get_stamina(): number;
+    is_battle(): boolean;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
@@ -34,6 +36,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
+    readonly gameengine_get_battle_text: (a: number) => [number, number];
     readonly gameengine_get_buffer_ptr: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
@@ -47,6 +50,7 @@ export interface InitOutput {
     readonly gameengine_get_pos_y: (a: number) => number;
     readonly gameengine_get_quest_text: (a: number) => [number, number];
     readonly gameengine_get_stamina: (a: number) => number;
+    readonly gameengine_is_battle: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;

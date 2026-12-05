@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_gameengine_free: (a: number, b: number) => void;
+export const gameengine_get_battle_text: (a: number) => [number, number];
 export const gameengine_get_buffer_ptr: (a: number) => number;
 export const gameengine_get_dialogue_speaker: (a: number) => [number, number];
 export const gameengine_get_dialogue_text: (a: number) => [number, number];
@@ -15,6 +16,7 @@ export const gameengine_get_pos_x: (a: number) => number;
 export const gameengine_get_pos_y: (a: number) => number;
 export const gameengine_get_quest_text: (a: number) => [number, number];
 export const gameengine_get_stamina: (a: number) => number;
+export const gameengine_is_battle: (a: number) => number;
 export const gameengine_is_ending: (a: number) => number;
 export const gameengine_is_gate_open: (a: number, b: number) => number;
 export const gameengine_is_spotted: (a: number) => number;
