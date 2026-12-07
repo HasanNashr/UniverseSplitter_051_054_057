@@ -21,18 +21,103 @@ const BTN_RIGHT: u8 = 1 << 3;
 const BTN_A: u8 = 1 << 4;
 const BTN_B: u8 = 1 << 5;
 const BTN_P: u8 = 1 << 6;
+/// Tahan Shift untuk berlari di lapangan (diabaikan saat pertarungan).
+const BTN_SPRINT: u8 = 1 << 7;
 
 const MAX_AP: i32 = 5;
 const MAX_BP: i32 = 5;
 const MAX_BOOST: u8 = 3;
+/// Nilai job sekunder kosong.
+const NO_JOB: u8 = 255;
+const JP_PER_LEVEL: u8 = 4;
+const MAX_JOB_JP: u8 = 12;
+type JobProgress = [[u8; party::JOBS.len()]; party::PARTY.len()];
+
+fn job_level(jp: u8) -> u8 {
+    1 + jp / JP_PER_LEVEL
+}
 const STRIKE_TIME: u16 = 24;
 const STRIKE_WINDOW: std::ops::RangeInclusive<u16> = 6..=12;
 const DODGE_WINDOW: u16 = 10;
 const PARRY_WINDOW: u16 = 5;
 const BREAK_MAX: u8 = 3;
+/// Bit kelemahan musuh: serangan biasa (TEBAS/PUKUL) dan serangan berat (HANTAM).
+const WEAK_ATTACK: u8 = 1 << 0;
+const WEAK_HEAVY: u8 = 1 << 1;
 
 fn boosted(value: i32, boost: i32) -> i32 {
     value * (10 + 5 * boost) / 10
+}
+
+/// Kelemahan bawaan tiap jenis musuh (0 = tidak punya kelemahan).
+fn weakness_for(kind: u8) -> u8 {
+    match kind {
+        0 => WEAK_ATTACK,
+        1 => WEAK_HEAVY,
+        2 => WEAK_ATTACK | WEAK_HEAVY,
+        4 => WEAK_HEAVY,
+        _ => 0,
+    }
+}
+
+fn weakness_bit(kind: SkillKind) -> u8 {
+    match kind {
+        SkillKind::Attack => WEAK_ATTACK,
+        SkillKind::Heavy => WEAK_HEAVY,
+        _ => 0,
+    }
+}
+
+/// Nama aksi jalur dan anggota yang melakukannya.
+fn path_name(action: u8) -> &'static str {
+    match action {
+        world::PATH_INQUIRE => "Selidik",
+        world::PATH_STEAL => "Kutil",
+        world::PATH_HEAL => "Pulihkan",
+        world::PATH_REST => "Istirahat",
+        _ => "",
+    }
+}
+
+fn path_actor(action: u8) -> &'static str {
+    match action {
+        world::PATH_INQUIRE => "Lina",
+        world::PATH_STEAL => "Bram",
+        world::PATH_HEAL => "Sari",
+        world::PATH_REST => "gratis",
+        _ => "",
+    }
+}
+
+/// Nama lawan per jenis; bos punya nama sendiri, bukan nama slime.
+fn foe_name(kind: u8) -> &'static str {
+    match kind {
+        0 => "Lumut Liar",
+        1 => "Roh Danau",
+        2 => "Kelelawar Gua",
+        3 => "Pengawas",
+        4 => "Penjaga Prisma",
+        _ => "Makhluk Liar",
+    }
+}
+
+/// Ringkasan kelemahan untuk teks pertarungan; "?" sampai ikon terungkap.
+fn weakness_text(weak: u8, revealed: u8) -> String {
+    let mut parts = Vec::new();
+    for (bit, name) in [(WEAK_ATTACK, "Serang"), (WEAK_HEAVY, "Berat")] {
+        if weak & bit != 0 {
+            parts.push(if revealed & bit != 0 {
+                format!("{name} ✓")
+            } else {
+                format!("{name} ?")
+            });
+        }
+    }
+    if parts.is_empty() {
+        "tidak ada".to_string()
+    } else {
+        parts.join(" · ")
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -160,10 +245,18 @@ struct Battle {
     target: usize,
     reaction: Reaction,
     break_gauge: u8,
+    /// Bit kelemahan musuh dan bit yang sudah terungkap.
+    weak: u8,
+    revealed: u8,
     next_target: usize,
     break_recovery: bool,
+    /// Bos sudah masuk fase kedua.
+    phase_two: bool,
     heal_target: usize,
     effect: SkillKind,
+    strike_status: Option<party::StatusEffect>,
+    burn: u8,
+    poison: u8,
     strike_damage: i32,
     strike_timing: Option<bool>,
     remove_enemy: bool,
@@ -192,6 +285,40 @@ impl Battle {
         self.bp -= i32::from(self.boost_fx);
         i32::from(self.boost_fx)
     }
+
+    /// Catat serangan yang mengenai kelemahan: ungkap ikonnya dan beri tekanan Break ekstra.
+    fn hit_weakness(&mut self, kind: SkillKind) -> bool {
+        let bit = weakness_bit(kind);
+        if bit == 0 || self.weak & bit == 0 {
+            return false;
+        }
+        self.revealed |= bit;
+        self.break_gauge = (self.break_gauge + 1).min(BREAK_MAX);
+        true
+    }
+
+    /// Musuh yang sedang Break menerima kerusakan tambahan 50%.
+    fn broken_bonus(&self, damage: i32) -> i32 {
+        if self.break_recovery {
+            damage * 3 / 2
+        } else {
+            damage
+        }
+    }
+
+    /// Bos Prisma bangkit sekali saat HP tersisa setengah: pulih sebagian,
+    /// lebih cepat, dan lebih sakit. Mengembalikan true bila baru bangkit.
+    fn awaken_boss(&mut self) -> bool {
+        if self.phase_two || self.kind != 4 || self.enemy_hp > self.enemy_max / 2 {
+            return false;
+        }
+        self.phase_two = true;
+        self.enemy_hp = (self.enemy_hp + self.enemy_max / 4).min(self.enemy_max);
+        self.enemy_atk += 4;
+        self.enemy_speed += 1.5;
+        self.break_gauge = 0;
+        true
+    }
 }
 
 #[wasm_bindgen]
@@ -205,6 +332,8 @@ pub struct GameEngine {
     input_mask: u8,
     frame: u32,
     moving: bool,
+    /// Pemain sedang menahan tombol lari sambil bergerak.
+    sprinting: bool,
     map_idx: usize,
     flags: u8,
     dialogue: Option<Dialogue>,
@@ -239,6 +368,10 @@ pub struct GameEngine {
     external_battle_hud: bool,
     reduced_battle_motion: bool,
     talisman: u8,
+    equipment: [usize; 4],
+    /// Job sekunder tiap anggota (NO_JOB = tidak ada).
+    secondary_jobs: [u8; 4],
+    job_progress: JobProgress,
 }
 
 #[wasm_bindgen]
@@ -255,6 +388,7 @@ impl GameEngine {
             input_mask: 0,
             frame: 0,
             moving: false,
+            sprinting: false,
             map_idx: 0,
             flags: 0,
             dialogue: None,
@@ -291,6 +425,9 @@ impl GameEngine {
             external_battle_hud: false,
             reduced_battle_motion: false,
             talisman: 0,
+            equipment: [0; 4],
+            secondary_jobs: [NO_JOB; 4],
+            job_progress: JobProgress::default(),
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -479,6 +616,21 @@ impl GameEngine {
         }
     }
 
+    /// Petunjuk aksi jalur untuk HUD (kosong bila tidak relevan).
+    pub fn get_path_hint(&self) -> String {
+        match self.nearest_target() {
+            Some(Target::Npc(i)) => {
+                let action = MAPS[self.map_idx].npcs[i].path_action;
+                if action == world::PATH_NONE {
+                    String::new()
+                } else {
+                    format!("P: {} ({})", path_name(action), path_actor(action))
+                }
+            }
+            _ => String::new(),
+        }
+    }
+
     pub fn is_ending(&self) -> bool {
         self.flags & world::FLAG_ENDING != 0
     }
@@ -514,6 +666,125 @@ impl GameEngine {
         if index > 3 || self.battle.is_some() { return false; }
         self.talisman = index;
         true
+    }
+
+    /// Ganti satu slot perlengkapan per anggota, hanya di luar pertarungan.
+    pub fn set_equipment(&mut self, ally: usize, item: usize) -> bool {
+        if self.battle.is_some() || ally >= self.equipment.len() || item >= party::EQUIPMENT.len() {
+            return false;
+        }
+        self.equipment[ally] = item;
+        true
+    }
+
+    pub fn get_equipment_ui(&self) -> String {
+        serde_json::json!({"items": party::EQUIPMENT, "equipped": self.equipment}).to_string()
+    }
+
+    fn attack_stat(&self, ally: usize) -> i32 {
+        self.allies[ally].atk + party::EQUIPMENT[self.equipment[ally]].atk
+    }
+
+    fn defense_stat(&self, ally: usize) -> i32 {
+        self.allies[ally].def + party::EQUIPMENT[self.equipment[ally]].def
+    }
+
+    /// Skill yang tersedia bagi satu anggota: job utama + job sekunder.
+    fn skills_for(&self, ally: usize) -> Vec<party::SkillDef> {
+        let secondary = match self.secondary_jobs.get(ally).copied().unwrap_or(NO_JOB) {
+            NO_JOB => None,
+            job => Some(job as usize),
+        };
+        let mut skills = party::skills_with_secondary(ally, secondary);
+        if let Some(progress) = self.job_progress.get(ally) {
+            let base = party::base_job(ally);
+            for skill in &mut skills {
+                let owner = if party::JOBS[base].skills.iter().any(|base_skill| base_skill.name == skill.name) {
+                    base
+                } else {
+                    secondary.unwrap_or(base)
+                };
+                if skill.power > 0 {
+                    skill.power += i32::from(job_level(progress[owner]) - 1);
+                }
+            }
+        }
+        skills
+    }
+
+    /// Pasang job sekunder. Ditolak saat bertarung atau bila sama dengan job utama.
+    pub fn set_secondary_job(&mut self, ally: usize, job: u8) -> bool {
+        if ally >= self.secondary_jobs.len()
+            || job as usize >= party::JOBS.len()
+            || self.battle.is_some()
+            || job as usize == party::base_job(ally)
+        {
+            return false;
+        }
+        self.secondary_jobs[ally] = job;
+        true
+    }
+
+    pub fn clear_secondary_job(&mut self, ally: usize) -> bool {
+        if ally >= self.secondary_jobs.len() || self.battle.is_some() {
+            return false;
+        }
+        self.secondary_jobs[ally] = NO_JOB;
+        true
+    }
+
+    pub fn get_job_progress(&self) -> String {
+        serde_json::json!(self.job_progress).to_string()
+    }
+
+    pub fn restore_job_progress(&mut self, raw: &str) -> bool {
+        if self.battle.is_some() {
+            return false;
+        }
+        let progress = if raw.is_empty() {
+            JobProgress::default()
+        } else {
+            let Ok(progress) = serde_json::from_str::<JobProgress>(raw) else { return false };
+            if progress.iter().flatten().any(|&jp| jp > MAX_JOB_JP) {
+                return false;
+            }
+            progress
+        };
+        self.job_progress = progress;
+        true
+    }
+
+    /// Status job seluruh regu untuk menu peramban (JSON).
+    pub fn get_job_ui(&self) -> String {
+        let allies: Vec<_> = (0..party::PARTY.len())
+            .map(|i| {
+                let secondary = self.secondary_jobs[i];
+                let base = party::base_job(i);
+                let progress = |job: usize| {
+                    let jp = self.job_progress[i][job];
+                    serde_json::json!({"jp": jp, "level": job_level(jp)})
+                };
+                serde_json::json!({
+                    "ally": i,
+                    "name": party::PARTY[i].name,
+                    "base": party::JOBS[base].name,
+                    "secondary": if secondary == NO_JOB {
+                        serde_json::Value::Null
+                    } else {
+                        serde_json::json!(party::JOBS[secondary as usize].name)
+                    },
+                    "primary_progress": progress(base),
+                    "secondary_progress": (secondary != NO_JOB).then(|| progress(secondary as usize)),
+                    "skills": self.skills_for(i).iter().map(|s| s.name).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        serde_json::json!({
+            "jobs": party::JOBS.iter().map(|j| j.name).collect::<Vec<_>>(),
+            "max_jp": MAX_JOB_JP,
+            "allies": allies,
+        })
+        .to_string()
     }
 
     pub fn set_external_battle_hud(&mut self, enabled: bool) {
@@ -558,11 +829,31 @@ impl GameEngine {
             BattlePhase::Won => "won",
             BattlePhase::Lost => "lost",
         };
-        let foe = match b.kind { 1 => "Roh Danau", 2 => "Kelelawar Gua", 3 => "Pengawas", _ => "Lumut Liar" };
+        let foe = foe_name(b.kind);
         let actor = self.get_active_ally();
+        let mut preview = serde_json::Value::Null;
         let skills: Vec<_> = if b.phase == BattlePhase::Menu && actor >= 0 {
-            party::PARTY[actor as usize].skills.iter().map(|s| {
-                serde_json::json!({"name": s.name, "cost": s.cost})
+            let available = self.skills_for(actor as usize);
+            if let Some(skill) = available.get(b.menu as usize) {
+                let boost = i32::from(b.boost);
+                preview = match skill.kind {
+                    SkillKind::Attack | SkillKind::Heavy => {
+                        let dmg = boosted(skill.power + self.attack_stat(actor as usize) / 2, boost);
+                        serde_json::json!({"kind":"damage", "normal":b.broken_bonus(dmg), "precise":b.broken_bonus(dmg * 5 / 4)})
+                    }
+                    SkillKind::Heal => {
+                        let target = self.injured_ally();
+                        let amount = target.map_or(0, |i| boosted(skill.power, boost).min(self.allies[i].max_hp - self.allies[i].hp));
+                        serde_json::json!({"kind":"heal", "target":target, "amount":amount})
+                    }
+                    SkillKind::Guard => {
+                        let normal = self.incoming_damage(b, actor as usize);
+                        serde_json::json!({"kind":"guard", "normal":normal, "guarded":(normal / 2).max(1)})
+                    }
+                };
+            }
+            available.iter().map(|s| {
+                serde_json::json!({"name": s.name, "cost": s.cost, "status": s.status.map(party::StatusEffect::label)})
             }).collect()
         } else { Vec::new() };
         let order: Vec<_> = b.order.iter().skip(b.turn).filter_map(|actor| match actor {
@@ -573,14 +864,25 @@ impl GameEngine {
         serde_json::json!({"phase": phase, "actor": actor, "foe": foe,
             "hp": b.enemy_hp.max(0), "max_hp": b.enemy_max, "ap": b.ap, "bp": b.bp,
             "boost": b.boost, "boost_fx": b.boost_fx, "break_gauge": b.break_gauge,
-            "skills": skills, "selected": b.menu, "order": order}).to_string()
+            "weak": b.weak, "revealed": b.revealed, "broken": b.break_recovery,
+            "burn": b.burn, "poison": b.poison,
+            "skills": skills, "preview": preview, "selected": b.menu, "order": order}).to_string()
     }
 
     pub fn select_battle_skill(&mut self, index: usize) -> bool {
+        let Some(actor) = self.battle.as_ref().and_then(|b| match b.order.get(b.turn) {
+            Some(BattleActor::Ally(i)) => Some(*i),
+            _ => None,
+        }) else {
+            return false;
+        };
+        if index >= self.skills_for(actor).len() {
+            return false;
+        }
         let Some(b) = self.battle.as_mut() else { return false };
-        if b.phase != BattlePhase::Menu { return false; }
-        let Some(BattleActor::Ally(actor)) = b.order.get(b.turn) else { return false };
-        if index >= party::PARTY[*actor].skills.len() { return false; }
+        if b.phase != BattlePhase::Menu {
+            return false;
+        }
         if b.menu as usize != index {
             b.menu = index as u8;
             b.message = "Pilih aksi.";
@@ -613,19 +915,28 @@ impl GameEngine {
             };
             let def = &party::PARTY[idx];
             let ally = &self.allies[idx];
+            let skills = self.skills_for(idx);
+            let selected = (b.menu as usize).min(skills.len().saturating_sub(1));
             let mut text = format!(
                 "{} ({})  HP {}/{}  AP {}  BP {}\n",
                 def.name, def.role, ally.hp, ally.max_hp, b.ap, b.bp
             );
-            text.push_str(&format!("Boost x{} · Break {}/{}\n", b.boost, b.break_gauge, BREAK_MAX));
-            for (i, skill) in def.skills.iter().enumerate() {
-                if i == b.menu as usize {
+            text.push_str(&format!(
+                "Boost x{} · Break {}/{} · Lemah: {}{}\n",
+                b.boost,
+                b.break_gauge,
+                BREAK_MAX,
+                weakness_text(b.weak, b.revealed),
+                if b.break_recovery { " · BREAK!" } else { "" }
+            ));
+            for (i, skill) in skills.iter().enumerate() {
+                if i == selected {
                     text.push_str(&format!("[{} · {} AP] ", skill.name, skill.cost));
                 } else {
                     text.push_str(&format!("{} ", skill.name));
                 }
             }
-            if def.skills[b.menu as usize].kind == SkillKind::Heal {
+            if skills[selected].kind == SkillKind::Heal {
                 if let Some(target) = self.injured_ally() {
                     text.push_str(&format!("\nPulihkan {}", party::PARTY[target].name));
                 } else {
@@ -652,7 +963,11 @@ impl GameEngine {
                 Reaction::Pending if b.timer <= self.dodge_window() => "Z/B: Elak sekarang · Tunggu kilat untuk P",
                 Reaction::Pending => "Bersiap · Z: Elak / P: Parry",
             };
-            format!("Target: {}\n{}", party::PARTY[b.target].name, prompt)
+            if b.message == "Musuh menyerang!" {
+                format!("Target: {}\n{}", party::PARTY[b.target].name, prompt)
+            } else {
+                format!("{}\nTarget: {}\n{}", b.message, party::PARTY[b.target].name, prompt)
+            }
         } else {
             b.message.to_string()
         }
@@ -729,13 +1044,15 @@ impl GameEngine {
         }
 
         let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
+        let sprinting = self.input_mask & BTN_SPRINT != 0 && input.norm() > 0.0;
+        self.sprinting = sprinting;
         if tile == 2 {
             if input.norm() > 0.0 {
-                let target = input.normalize().scale(1.1);
+                let target = input.normalize().scale(if sprinting { 1.9 } else { 1.1 });
                 self.player_vel = self.player_vel.add(target.sub(self.player_vel).scale(0.1));
             }
         } else {
-            self.player_vel = input.normalize().scale(0.9);
+            self.player_vel = input.normalize().scale(if sprinting { 1.5 } else { 0.9 });
         }
 
         if tile == 3 {
@@ -835,7 +1152,8 @@ impl GameEngine {
             }
         }
 
-        self.update_combat(b_pressed, p_pressed);
+        let used_path = p_pressed && self.try_path_action();
+        self.update_combat(b_pressed, p_pressed && !used_path);
 
         if self.encounter_cd > 0 {
             self.encounter_cd -= 1;
@@ -947,6 +1265,37 @@ impl GameEngine {
                 pause: 0,
             })
             .collect();
+    }
+
+    /// Aksi jalur (tombol P) pada NPC terdekat. Mengembalikan true bila dipakai.
+    fn try_path_action(&mut self) -> bool {
+        let Some(Target::Npc(i)) = self.nearest_target() else {
+            return false;
+        };
+        let npc = &MAPS[self.map_idx].npcs[i];
+        if npc.path_action == world::PATH_NONE {
+            return false;
+        }
+        match npc.path_action {
+            world::PATH_HEAL | world::PATH_REST => {
+                self.hp = self.max_hp;
+                self.stamina = 100.0;
+                for ally in &mut self.allies {
+                    ally.hp = ally.max_hp;
+                    ally.downed = false;
+                }
+            }
+            world::PATH_STEAL => self.flags |= world::FLAG_KEY,
+            _ => {}
+        }
+        self.dialogue = Some(Dialogue {
+            speaker: npc.name,
+            lines: vec![npc.path_text],
+            line: 0,
+            set_flag: 0,
+        });
+        self.sfx = 2;
+        true
     }
 
     fn advance_dialogue(&mut self) {
@@ -1170,6 +1519,8 @@ impl GameEngine {
             enemy_speed,
             foe: BattleFoe::Enemy(idx),
             kind: e.kind,
+            weak: weakness_for(e.kind),
+            revealed: 0,
             phase: BattlePhase::Intro,
             timer: 50,
             menu: 0,
@@ -1186,10 +1537,14 @@ impl GameEngine {
             break_gauge: 0,
             next_target: 0,
             break_recovery: false,
+            phase_two: false,
             heal_target: 0,
             remove_enemy: false,
             boost_fx: 0,
             message: "Musuh menghadang!",
+            strike_status: None,
+            burn: 0,
+            poison: 0,
         });
     }
 
@@ -1203,6 +1558,8 @@ impl GameEngine {
             enemy_speed,
             foe: BattleFoe::Trainer(idx),
             kind: 3,
+            weak: 0,
+            revealed: 0,
             phase: BattlePhase::Intro,
             timer: 50,
             menu: 0,
@@ -1219,10 +1576,14 @@ impl GameEngine {
             break_gauge: 0,
             next_target: 0,
             break_recovery: false,
+            phase_two: false,
             heal_target: 0,
             remove_enemy: false,
             boost_fx: 0,
             message: "Pengawas menghadang!",
+            strike_status: None,
+            burn: 0,
+            poison: 0,
         });
     }
 
@@ -1286,6 +1647,20 @@ impl GameEngine {
                 b.message = "Pilih aksi.";
             }
             BattleActor::Enemy => {
+                use party::StatusEffect::{Burn, Poison};
+                let status_damage = Burn.tick(&mut b.burn) + Poison.tick(&mut b.poison);
+                let mut awakened = false;
+                if status_damage > 0 {
+                    b.enemy_hp = (b.enemy_hp - status_damage).max(0);
+                    awakened = b.awaken_boss();
+                    if b.enemy_hp == 0 {
+                        b.remove_enemy = true;
+                        b.phase = BattlePhase::Won;
+                        b.timer = 40;
+                        b.message = "Musuh kalah karena efek status!";
+                        return;
+                    }
+                }
                 if b.break_gauge == BREAK_MAX && !b.break_recovery {
                     b.break_gauge = 0;
                     b.break_recovery = true;
@@ -1308,7 +1683,13 @@ impl GameEngine {
                 b.phase = BattlePhase::EnemyWindup;
                 b.timer = 45;
                 b.reaction = Reaction::Pending;
-                b.message = "Musuh menyerang!";
+                b.message = if awakened {
+                    "Penjaga Prisma memecah! Fase kedua!"
+                } else if status_damage > 0 {
+                    "Efek status mengurangi HP musuh. Musuh menyerang!"
+                } else {
+                    "Musuh menyerang!"
+                };
             }
         }
     }
@@ -1316,6 +1697,11 @@ impl GameEngine {
     fn next_turn(&mut self, b: &mut Battle) {
         b.turn += 1;
         self.begin_turn(b);
+    }
+
+    fn incoming_damage(&self, battle: &Battle, target: usize) -> i32 {
+        let armor = if self.talisman == 2 { 3 } else { 0 };
+        (battle.enemy_atk - self.defense_stat(target) / 2 - armor).max(1)
     }
 
     fn injured_ally(&self) -> Option<usize> {
@@ -1365,8 +1751,9 @@ impl GameEngine {
                     self.battle = Some(b);
                     return;
                 };
-                let skills = party::PARTY[idx].skills;
+                let skills = self.skills_for(idx);
                 let count = skills.len() as u8;
+                b.menu = b.menu.min(count.saturating_sub(1));
                 if left || right {
                     b.menu = (b.menu + if right { 1 } else { count - 1 }) % count;
                     b.message = "Pilih aksi.";
@@ -1393,7 +1780,8 @@ impl GameEngine {
                         b.timer = 30;
                         match skill.kind {
                             SkillKind::Attack | SkillKind::Heavy => {
-                                b.strike_damage = boosted(skill.power + self.allies[idx].atk / 2, boost);
+                                b.strike_damage = boosted(skill.power + self.attack_stat(idx) / 2, boost);
+                                b.strike_status = skill.status;
                                 b.strike_timing = None;
                                 b.phase = BattlePhase::PlayerPrep;
                                 b.timer = STRIKE_TIME;
@@ -1415,12 +1803,22 @@ impl GameEngine {
                         b.boost = 0;
                     }
                 } else if b_btn {
-                    let atk = self.allies[idx].atk;
+                    let atk = self.attack_stat(idx);
                     b.ap = (b.ap + 1).min(MAX_AP);
                     let boost = b.spend_boost();
-                    b.enemy_hp -= boosted(8 + atk / 2, boost);
+                    b.enemy_hp -= b.broken_bonus(boosted(8 + atk / 2, boost));
                     b.break_gauge = (b.break_gauge + 1).min(BREAK_MAX);
-                    b.message = if boost > 0 { "Serangan Boost!" } else { "Serangan cepat!" };
+                    let weak = b.hit_weakness(SkillKind::Attack);
+                    let awakened = b.awaken_boss();
+                    b.message = if awakened {
+                        "Penjaga Prisma memecah! Fase kedua!"
+                    } else if weak {
+                        "KELEMAHAN! Break bertambah."
+                    } else if boost > 0 {
+                        "Serangan Boost!"
+                    } else {
+                        "Serangan cepat!"
+                    };
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Attack;
@@ -1443,10 +1841,29 @@ impl GameEngine {
                 if b.timer == 0 {
                     let precise = b.strike_timing == Some(true);
                     let damage = if precise { b.strike_damage * 5 / 4 } else { b.strike_damage };
-                    b.enemy_hp -= damage;
+                    b.enemy_hp -= b.broken_bonus(damage);
                     let pressure = if b.effect == SkillKind::Heavy { 2 } else { 1 };
                     b.break_gauge = (b.break_gauge + pressure).min(BREAK_MAX);
-                    b.message = if precise { "Tepat waktu · +25% daya!" } else if b.boost_fx > 0 { "Serangan Boost!" } else { "Serangan kena!" };
+                    let weak = b.hit_weakness(b.effect);
+                    let awakened = b.awaken_boss();
+                    if let Some(status) = b.strike_status.take().filter(|_| b.enemy_hp > 0) {
+                        let turns = match status {
+                            party::StatusEffect::Burn => &mut b.burn,
+                            party::StatusEffect::Poison => &mut b.poison,
+                        };
+                        *turns = status.turns();
+                    }
+                    b.message = if awakened {
+                        "Penjaga Prisma memecah! Fase kedua!"
+                    } else if weak {
+                        "KELEMAHAN! Break bertambah."
+                    } else if precise {
+                        "Tepat waktu · +25% daya!"
+                    } else if b.boost_fx > 0 {
+                        "Serangan Boost!"
+                    } else {
+                        "Serangan kena!"
+                    };
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
                     b.timer = 30;
@@ -1482,10 +1899,8 @@ impl GameEngine {
                 }
                 if b.timer == 0 {
                     let t = b.target.min(self.allies.len().saturating_sub(1));
-                    let def = self.allies[t].def;
                     let guarding = self.allies[t].guarding;
-                    let armor = if self.talisman == 2 { 3 } else { 0 };
-                    let mut dmg = (b.enemy_atk - def / 2 - armor).max(1);
+                    let mut dmg = self.incoming_damage(&b, t);
                     if guarding {
                         dmg = (dmg / 2).max(1);
                     }
@@ -1493,7 +1908,7 @@ impl GameEngine {
                     match b.reaction {
                         Reaction::Parry => {
                             b.ap = (b.ap + 1).min(MAX_AP);
-                            b.enemy_hp -= 5 + self.allies[t].atk / 2;
+                            b.enemy_hp -= 5 + self.attack_stat(t) / 2;
                             self.sfx = 2;
                             b.message = "Parry! Serangan balik · +1 AP";
                         }
@@ -1544,6 +1959,15 @@ impl GameEngine {
                 }
                 if b.timer == 0 {
                     self.sfx = 4;
+                    if b.remove_enemy {
+                        for (i, progress) in self.job_progress.iter_mut().enumerate() {
+                            let base = party::base_job(i);
+                            progress[base] = (progress[base] + 2).min(MAX_JOB_JP);
+                            if let Some(jp) = progress.get_mut(self.secondary_jobs[i] as usize) {
+                                *jp = (*jp + 1).min(MAX_JOB_JP);
+                            }
+                        }
+                    }
                     match b.foe {
                         BattleFoe::Enemy(i) => {
                             if b.remove_enemy && i < self.enemies.len() {
@@ -1988,6 +2412,13 @@ impl GameEngine {
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 2, 6, 2, [245, 214, 110, 255]);
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 10, 3, 4, [150, 100, 50, 255]);
             }
+            4 => {
+                // Penjaga penginapan: celemek dan saku.
+                if facing != gfx::Facing::Up {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 9, 6, 5, [240, 221, 180, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 11, 3, 2, [170, 133, 93, 255]);
+                }
+            }
             _ => {
                 // Penjaga Kristal: helm dan tombak.
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 4, 8, 2, [150, 160, 190, 255]);
@@ -2153,6 +2584,21 @@ impl GameEngine {
             let color = if pip < b.break_gauge { gold } else { [58, 64, 77, 255] };
             stage.block(170 + i32::from(pip) * 20, 18, 17, 3, color);
         }
+        // Ikon kelemahan: terang setelah terkena, gelap selama belum terungkap.
+        let mut wx = 170;
+        for bit in [WEAK_ATTACK, WEAK_HEAVY] {
+            if b.weak & bit == 0 {
+                continue;
+            }
+            let color = if b.revealed & bit != 0 {
+                gold
+            } else {
+                [58, 64, 77, 255]
+            };
+            stage.block(wx, 24, 6, 6, [20, 20, 30, 255]);
+            stage.block(wx + 1, 25, 4, 4, color);
+            wx += 9;
+        }
 
         for (i, actor) in order.iter().enumerate() {
             let x = 6 + i as i32 * 9;
@@ -2296,6 +2742,17 @@ impl GameEngine {
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 3, 3, 2, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 6, 2, 2, [255, 80, 80, 255]);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y + 6, 2, 2, [255, 80, 80, 255]);
+                }
+                4 => {
+                    // Penjaga Prisma: berlian berfaset dengan inti bercahaya.
+                    let glow = if (f / 8) % 2 == 0 { 46 } else { 24 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 1, y, 14, 16, [140, 220, 255, 255], glow);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 1, 4, 14, [110, 180, 240, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 3, 8, 10, [150, 210, 255, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 12, 6, [120, 170, 235, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 4, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 10, 2, 2, [220, 160, 255, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 10, 2, 2, [220, 160, 255, 255]);
                 }
                 _ => {
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
@@ -2467,7 +2924,7 @@ impl GameEngine {
         self.draw_objects();
         self.draw_enemies();
         let bob = if self.moving {
-            ((self.frame / 6) % 2) as i32
+            ((self.frame / if self.sprinting { 3 } else { 6 }) % 2) as i32
         } else {
             0
         };
@@ -2710,6 +3167,149 @@ mod battle_tests {
     }
 
     #[test]
+    fn victory_levels_equipped_jobs_and_preserves_jp_when_switching() {
+        let mut engine = enemy_windup();
+        engine.battle = None;
+        assert!(engine.set_secondary_job(0, 1));
+        let progress = |engine: &GameEngine| serde_json::from_str::<serde_json::Value>(&engine.get_job_ui()).unwrap();
+        let state = progress(&engine);
+        assert_eq!(state["allies"][0]["primary_progress"]["jp"], 0);
+        let base_power = engine.skills_for(0)[0].power;
+        for _ in 0..2 {
+            engine.start_trainer_battle(0);
+            let b = engine.battle.as_mut().unwrap();
+            b.enemy_hp = 0;
+            b.phase = BattlePhase::Won;
+            b.remove_enemy = true;
+            b.timer = 1;
+            battle_tick(&mut engine, 0);
+            assert!(!engine.is_battle());
+            battle_tick(&mut engine, 0);
+        }
+        let state = progress(&engine);
+        assert_eq!(state["allies"][0]["primary_progress"], serde_json::json!({"jp": 4, "level": 2}));
+        assert_eq!(state["allies"][0]["secondary_progress"]["jp"], 2);
+        assert_eq!(state["allies"][1]["primary_progress"]["jp"], 4);
+        assert_eq!(engine.skills_for(0)[0].power, base_power + 1);
+        assert!(engine.set_secondary_job(0, 2));
+        assert_eq!(progress(&engine)["allies"][0]["secondary_progress"]["jp"], 0);
+        assert!(engine.set_secondary_job(0, 1));
+        assert_eq!(progress(&engine)["allies"][0]["secondary_progress"]["jp"], 2);
+    }
+
+    #[test]
+    fn job_progress_round_trips_without_accepting_invalid_or_in_battle_saves() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let mut saved = JobProgress::default();
+        saved[0][1] = 12;
+        let raw = serde_json::to_string(&saved).unwrap();
+        assert!(engine.restore_job_progress(&raw));
+        assert_eq!(engine.get_job_progress(), raw);
+        assert!(engine.set_secondary_job(0, 1));
+        let fire = engine.skills_for(0).into_iter().find(|skill| skill.name == "API").unwrap();
+        assert_eq!(fire.power, party::JOBS[1].skills[0].power + 3);
+        assert!(!engine.restore_job_progress("[[13]]"));
+        saved[0][1] = 13;
+        assert!(!engine.restore_job_progress(&serde_json::to_string(&saved).unwrap()));
+        engine.set_map(1, 40.0, 40.0);
+        engine.start_trainer_battle(0);
+        assert!(!engine.restore_job_progress(""));
+        assert_eq!(engine.get_job_progress(), raw);
+    }
+
+    #[test]
+    fn equipment_changes_damage_for_its_owner_and_cannot_be_swapped_in_battle() {
+        let duel = |item| {
+            let mut engine = enemy_windup();
+            engine.battle = None;
+            assert!(engine.set_equipment(1, item));
+            assert!(engine.set_equipment(1, item), "memasang ulang tidak menumpuk bonus");
+            assert!(!engine.set_equipment(4, 1));
+            assert!(!engine.set_equipment(1, 99));
+            engine.start_trainer_battle(0);
+            assert!(!engine.set_equipment(1, 0));
+            engine
+        };
+        let strike_power = |item| {
+            let mut engine = duel(item);
+            let battle = engine.battle.as_mut().unwrap();
+            battle.phase = BattlePhase::Menu;
+            assert_eq!(battle.order[0], BattleActor::Ally(1));
+            battle_tick(&mut engine, BTN_A);
+            engine.battle.as_ref().unwrap().strike_damage
+        };
+        assert_eq!(strike_power(1), strike_power(0) + 2);
+        let damage_taken = |item, target| {
+            let mut engine = duel(item);
+            let battle = engine.battle.as_mut().unwrap();
+            battle.phase = BattlePhase::EnemyWindup;
+            battle.timer = 1;
+            battle.target = target;
+            let before = engine.get_ally_hp(target);
+            battle_tick(&mut engine, 0);
+            before - engine.get_ally_hp(target)
+        };
+        assert_eq!(damage_taken(2, 1), damage_taken(0, 1) - 2);
+        assert_eq!(damage_taken(2, 0), damage_taken(0, 0));
+    }
+
+    #[test]
+    fn fire_burns_the_foe_for_two_enemy_turns() {
+        let mut engine = enemy_windup();
+        let battle = engine.battle.as_mut().unwrap();
+        battle.order = vec![BattleActor::Ally(1), BattleActor::Enemy];
+        battle.phase = BattlePhase::Menu;
+        battle_tick(&mut engine, BTN_A);
+        let state = |engine: &GameEngine| serde_json::from_str::<serde_json::Value>(&engine.get_battle_ui()).unwrap();
+        assert_eq!(state(&engine)["burn"], 0, "belum mengenai musuh");
+        for _ in 0..STRIKE_TIME {
+            battle_tick(&mut engine, 0);
+        }
+        assert_eq!(state(&engine)["burn"], 2);
+        let mut battle = engine.battle.take().unwrap();
+        let hp = battle.enemy_hp;
+        battle.turn = 1;
+        for (turns, damage) in [(1, 4), (0, 8), (0, 8)] {
+            engine.begin_turn(&mut battle);
+            assert_eq!(battle.enemy_hp, hp - damage);
+            engine.battle = Some(battle);
+            assert_eq!(state(&engine)["burn"], turns);
+            battle = engine.battle.take().unwrap();
+        }
+    }
+
+    #[test]
+    fn poison_ticks_alongside_burn_even_during_break() {
+        let mut engine = enemy_windup();
+        let battle = engine.battle.as_mut().unwrap();
+        battle.order = vec![BattleActor::Ally(1), BattleActor::Enemy];
+        battle.phase = BattlePhase::Menu;
+        battle.enemy_hp = 80;
+        battle.enemy_max = 80;
+        battle.burn = 1;
+        let index = engine.skills_for(1).iter().position(|skill| skill.name == "BISA");
+        assert!(engine.select_battle_skill(index.expect("Penyihir punya skill BISA")));
+        battle_tick(&mut engine, BTN_A);
+        for _ in 0..STRIKE_TIME {
+            battle_tick(&mut engine, 0);
+        }
+        let state: serde_json::Value = serde_json::from_str(&engine.get_battle_ui()).unwrap();
+        assert_eq!(state["poison"], 3);
+
+        let mut battle = engine.battle.take().unwrap();
+        let hp = battle.enemy_hp;
+        battle.turn = 1;
+        battle.break_gauge = BREAK_MAX;
+        engine.begin_turn(&mut battle);
+        assert!(battle.phase == BattlePhase::Broken);
+        assert_eq!(battle.enemy_hp, hp - 7);
+        engine.battle = Some(battle);
+        let state: serde_json::Value = serde_json::from_str(&engine.get_battle_ui()).unwrap();
+        assert_eq!(state["burn"], 0);
+        assert_eq!(state["poison"], 2);
+    }
+
+    #[test]
     fn offensive_skill_waits_for_timing_and_rewards_a_precise_press() {
         fn cast(timed: bool) -> i32 {
             let mut engine = enemy_windup();
@@ -2732,6 +3332,57 @@ mod battle_tests {
         let base = cast(false);
         assert!(base > 0);
         assert!(cast(true) > base);
+    }
+
+    fn ui_state(engine: &GameEngine) -> serde_json::Value {
+        serde_json::from_str(&engine.get_battle_ui()).unwrap()
+    }
+
+    #[test]
+    fn skill_forecast_matches_committed_boosted_broken_strikes() {
+        for precise in [false, true] {
+            let mut e = enemy_windup();
+            let mut b = e.battle.take().unwrap();
+            e.begin_turn(&mut b);
+            b.break_recovery = true;
+            b.bp = 2;
+            let initial_hp = b.enemy_hp;
+            e.battle = Some(b);
+            assert!(e.adjust_battle_boost(1));
+            let preview = ui_state(&e)["preview"].clone();
+            assert_eq!(preview["kind"], "damage");
+            assert_eq!(ui_state(&e)["bp"], 2);
+            battle_tick(&mut e, BTN_A);
+            for _ in 0..15 { battle_tick(&mut e, 0); }
+            battle_tick(&mut e, if precise { BTN_A } else { 0 });
+            for _ in 0..8 { battle_tick(&mut e, 0); }
+            assert_eq!(preview[if precise { "precise" } else { "normal" }], initial_hp - e.battle.unwrap().enemy_hp);
+        }
+    }
+
+    #[test]
+    fn skill_forecast_caps_healing_and_shows_guarded_damage() {
+        let mut e = enemy_windup();
+        let mut b = e.battle.take().unwrap();
+        e.begin_turn(&mut b);
+        b.menu = 1;
+        e.battle = Some(b);
+        assert_eq!(ui_state(&e)["preview"], serde_json::json!({"kind":"heal","target":null,"amount":0}));
+        e.allies[2].hp -= 4;
+        assert_eq!(ui_state(&e)["preview"], serde_json::json!({"kind":"heal","target":2,"amount":4}));
+        let b = e.battle.as_mut().unwrap();
+        b.order[b.turn] = BattleActor::Ally(0);
+        b.menu = 2;
+        let preview = ui_state(&e)["preview"].clone();
+        assert_eq!(preview["kind"], "guard");
+        battle_tick(&mut e, BTN_A);
+        let b = e.battle.as_mut().unwrap();
+        b.phase = BattlePhase::EnemyWindup;
+        b.timer = 1;
+        b.target = 0;
+        let hp = e.allies[0].hp;
+        battle_tick(&mut e, 0);
+        assert_eq!(preview["guarded"], hp - e.allies[0].hp);
     }
 
     #[test]
@@ -3038,5 +3689,246 @@ mod world_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod sprint_tests {
+    use super::*;
+
+    fn move_player(frames: usize, mask: u8) -> GameEngine {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(0, (112.0, 96.0));
+        game.set_input(mask);
+        for _ in 0..frames {
+            game.update();
+        }
+        game
+    }
+
+    #[test]
+    fn sprint_moves_faster_than_walking() {
+        let walked = move_player(10, BTN_RIGHT).get_pos_x();
+        let sprinted = move_player(10, BTN_RIGHT | BTN_SPRINT).get_pos_x();
+        assert!(
+            sprinted > walked + 4.0,
+            "lari ({sprinted}) harus jelas lebih jauh dari jalan ({walked})"
+        );
+    }
+
+    #[test]
+    fn sprint_still_stops_at_walls() {
+        let game = move_player(400, BTN_RIGHT | BTN_SPRINT);
+        assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+        assert!(game.get_pos_x() < 224.0, "pemain menembus dinding barat peta 0");
+        assert_eq!(game.get_map_index(), 0);
+    }
+}
+
+#[cfg(test)]
+mod weakness_tests {
+    use super::*;
+
+    fn enemy_battle(kind: u8) -> GameEngine {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.start_enemy_battle(0);
+        let mut battle = engine.battle.take().unwrap();
+        battle.kind = kind;
+        battle.weak = weakness_for(kind);
+        battle.enemy_hp = 500;
+        battle.enemy_max = 500;
+        battle.phase = BattlePhase::Menu;
+        battle.order = vec![BattleActor::Ally(0)];
+        battle.turn = 0;
+        battle.menu = 0;
+        engine.battle = Some(battle);
+        engine
+    }
+
+    fn tick(engine: &mut GameEngine, input: u8, frames: usize) {
+        engine.set_input(input);
+        for _ in 0..frames {
+            engine.update();
+        }
+    }
+
+    #[test]
+    fn weakness_hit_reveals_icon_and_adds_break_pressure() {
+        // Roh Danau (kind 1) lemah terhadap serangan berat: HANTAM dari Vektor.
+        let mut engine = enemy_battle(1);
+        tick(&mut engine, BTN_RIGHT, 1);
+        tick(&mut engine, BTN_A, 1);
+        tick(&mut engine, 0, STRIKE_TIME as usize + 5);
+        let battle = engine.battle.as_ref().unwrap();
+        assert_eq!(battle.revealed, WEAK_HEAVY);
+        assert_eq!(battle.break_gauge, 3, "tekanan berat 2 + bonus kelemahan 1");
+    }
+
+    #[test]
+    fn non_matching_hit_keeps_the_weakness_hidden() {
+        // Lumut Liar (kind 0) lemah terhadap serangan biasa, bukan serangan berat.
+        let mut engine = enemy_battle(0);
+        tick(&mut engine, BTN_RIGHT, 1);
+        tick(&mut engine, BTN_A, 1);
+        tick(&mut engine, 0, STRIKE_TIME as usize + 5);
+        let battle = engine.battle.as_ref().unwrap();
+        assert_eq!(battle.revealed, 0);
+        assert_eq!(battle.break_gauge, 2, "hanya tekanan serangan berat");
+    }
+
+    #[test]
+    fn broken_enemies_take_half_again_damage() {
+        let mut engine = enemy_battle(0);
+        let mut battle = engine.battle.take().unwrap();
+        assert_eq!(battle.broken_bonus(40), 40);
+        battle.break_recovery = true;
+        assert_eq!(battle.broken_bonus(40), 60);
+    }
+
+    #[test]
+    fn prism_boss_awakens_once_at_half_health() {
+        let mut engine = enemy_battle(4);
+        let mut battle = engine.battle.take().unwrap();
+        battle.enemy_hp = 10;
+        battle.enemy_max = 100;
+        let atk = battle.enemy_atk;
+        assert!(battle.awaken_boss());
+        assert!(battle.phase_two);
+        assert!(battle.enemy_hp > 10, "bos memulihkan sebagian HP");
+        assert_eq!(battle.enemy_atk, atk + 4);
+        assert!(!battle.awaken_boss(), "fase kedua hanya sekali");
+
+        let mut slime = enemy_battle(0);
+        let mut slime = slime.battle.take().unwrap();
+        slime.enemy_hp = 1;
+        assert!(!slime.awaken_boss(), "musuh biasa tidak punya fase kedua");
+    }
+
+    #[test]
+    fn each_enemy_kind_knows_its_weakness() {
+        assert_eq!(weakness_for(0), WEAK_ATTACK);
+        assert_eq!(weakness_for(1), WEAK_HEAVY);
+        assert_eq!(weakness_for(2), WEAK_ATTACK | WEAK_HEAVY);
+        assert_eq!(weakness_for(3), 0);
+        assert_eq!(weakness_bit(SkillKind::Heal), 0);
+    }
+
+    #[test]
+    fn secondary_job_extends_the_battle_skill_list() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let base = engine.skills_for(0).len();
+        assert!(engine.set_secondary_job(0, 1));
+        assert!(engine.skills_for(0).len() > base);
+        assert!(engine.get_job_ui().contains("Penyihir"));
+        assert!(engine.get_job_ui().contains("TEBAS"));
+    }
+
+    #[test]
+    fn base_job_out_of_range_and_battle_job_changes_are_rejected() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        assert!(!engine.set_secondary_job(0, party::base_job(0) as u8));
+        assert!(!engine.set_secondary_job(0, 99));
+        assert!(!engine.set_secondary_job(9, 1));
+        assert!(engine.clear_secondary_job(0));
+
+        engine.set_map(1, 112.0, 24.0);
+        engine.start_enemy_battle(0);
+        assert!(!engine.set_secondary_job(0, 1));
+        assert!(!engine.clear_secondary_job(0));
+    }
+
+    #[test]
+    fn prism_boss_has_its_own_name_and_art() {
+        assert_eq!(foe_name(4), "Penjaga Prisma");
+        assert_ne!(foe_name(4), foe_name(0), "bos tidak boleh memakai nama slime");
+        assert_eq!(foe_name(3), "Pengawas");
+
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(5, 190.0, 80.0);
+        let drawn = engine
+            .buffer
+            .chunks(4)
+            .any(|p| p[0] == 150 && p[1] == 210 && p[2] == 255);
+        assert!(drawn, "sprite Penjaga Prisma tidak tergambar di kanvas");
+    }
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    fn near(map: usize, npc: usize) -> GameEngine {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let def = &MAPS[map].npcs[npc];
+        engine.load_map(map, (def.x, def.y + 8.0));
+        engine
+    }
+
+    #[test]
+    fn inquire_opens_the_hidden_hint() {
+        let mut engine = near(0, 0);
+        assert_eq!(engine.get_path_hint(), "P: Selidik (Lina)");
+        engine.set_input(BTN_P);
+        engine.update();
+        let dialogue = engine.dialogue.as_ref().expect("dialog aksi jalur");
+        assert_eq!(dialogue.speaker, MAPS[0].npcs[0].name);
+        assert!(dialogue.lines[0].contains("menyelidik"));
+    }
+
+    #[test]
+    fn heal_restores_the_party() {
+        let mut engine = near(0, 1);
+        engine.hp = 5;
+        engine.stamina = 10.0;
+        engine.allies[0].hp = 1;
+        engine.set_input(BTN_P);
+        engine.update();
+        assert_eq!(engine.hp, engine.max_hp);
+        assert_eq!(engine.stamina, 100.0, "aksi jalur tidak boleh memotong stamina parry");
+        assert_eq!(engine.allies[0].hp, engine.allies[0].max_hp);
+    }
+
+    #[test]
+    fn resting_at_the_village_inn_revives_the_party_without_changing_progress() {
+        let inn = MAPS[0].npcs.iter().find(|npc| npc.name == "Penginapan Vektor");
+        let inn = inn.expect("penginapan tersedia di Kampung Vektor");
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(0, (inn.x, inn.y + 8.0));
+        assert!(!engine.hits_wall(inn.x, inn.y + 8.0));
+        assert_eq!(engine.get_path_hint(), "P: Istirahat (gratis)");
+        engine.flags = world::FLAG_KEY;
+        engine.hp = 5;
+        engine.stamina = 10.0;
+        engine.allies[0].hp = 0;
+        engine.allies[0].downed = true;
+
+        engine.set_input(BTN_P);
+        engine.update();
+
+        assert_eq!(engine.hp, engine.max_hp);
+        assert_eq!(engine.stamina, 100.0);
+        assert!(engine.allies.iter().all(|ally| ally.hp == ally.max_hp && !ally.downed));
+        assert_eq!(engine.flags, world::FLAG_KEY);
+        assert_eq!(engine.dialogue.as_ref().unwrap().speaker, inn.name);
+    }
+
+    #[test]
+    fn steal_grants_the_lake_key() {
+        let mut engine = near(3, 0);
+        engine.set_input(BTN_P);
+        engine.update();
+        assert_ne!(engine.flags & world::FLAG_KEY, 0);
+        assert_eq!(engine.get_item_text(), "Kunci Danau");
+    }
+
+    #[test]
+    fn pressing_p_away_from_an_npc_does_not_open_dialogue() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(0, (112.0, 96.0));
+        engine.set_input(BTN_P);
+        engine.update();
+        assert!(engine.dialogue.is_none());
+        assert_eq!(engine.get_path_hint(), "");
     }
 }

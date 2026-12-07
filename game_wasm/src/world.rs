@@ -1,7 +1,7 @@
 //! Definisi dunia: peta, karakter, objek, portal, dan alur cerita.
 //!
 //! Tile: 0 rumput, 1 pohon/dinding, 2 lantai es, 3 wind zone,
-//! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga.
+//! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga, 8 lantai reruntuhan.
 
 pub const MAP_W: usize = 15;
 pub const MAP_H: usize = 10;
@@ -11,6 +11,17 @@ pub const FLAG_ENDING: u8 = 2;
 pub const FLAG_KEY: u8 = 4;
 /// Relik dari peti di Reruntuhan Resonansi.
 pub const FLAG_RELIC: u8 = 8;
+
+/// Aksi jalur saat berbicara dengan NPC (0 = tidak ada).
+pub const PATH_NONE: u8 = 0;
+/// Lina menyelidik: membuka petunjuk tersembunyi.
+pub const PATH_INQUIRE: u8 = 1;
+/// Bram mengutil: mengambil barang NPC.
+pub const PATH_STEAL: u8 = 2;
+/// Sari memulihkan: menyembuhkan regu.
+pub const PATH_HEAL: u8 = 3;
+/// Istirahat gratis di penginapan.
+pub const PATH_REST: u8 = 4;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -25,6 +36,10 @@ pub struct NpcDef {
     pub repeat_lines: &'static [&'static str],
     /// Bit flag yang dipasang setelah dialog pertama selesai (0 = tidak ada).
     pub set_flag: u8,
+    /// Aksi jalur yang bisa dipakai dengan tombol P (lihat PATH_*).
+    pub path_action: u8,
+    /// Teks hasil aksi jalur.
+    pub path_text: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -123,9 +138,9 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         dir_y: 1.0,
         variant: 1,
         lines: &[
-            "Selamat datang di Kampung Vektor, pengembara.",
-            "Kristal Proyeksi di gua timur sudah mulai redup.",
-            "Hutan di selatan menyimpan peti tua berisi Kunci Danau.",
+            "Dulu aku bisa menjahit di tepi kolam dengan cahaya kristal dari timur.",
+            "Tadi malam, lubang jarumnya saja tak kelihatan.",
+            "Kunci Danau kusimpan di peti tua, di hutan sebelah selatan.",
             "Bawa kunci itu, buka gerbang timur, lalu temui penjaga kristal.",
         ],
         repeat_lines: &[
@@ -133,6 +148,8 @@ static VILLAGE_NPCS: &[NpcDef] = &[
             "Danau Titik punya gerbang batu. Dorong peti ke lempengnya.",
         ],
         set_flag: FLAG_QUEST,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik peta jahitan Kakek. Lina: Benangnya belum putus. Dari gua ke reruntuhan, lalu ke Menara Prisma.",
     },
     NpcDef {
         name: "Anak Vektor",
@@ -150,6 +167,21 @@ static VILLAGE_NPCS: &[NpcDef] = &[
             "Lantai es membuatmu meluncur. Tekan arah untuk mengubah momentum.",
         ],
         set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari: Duduk dulu. Bram, bukan cuma tasmu yang perlu ditambal. HP dan stamina regu pulih.",
+    },
+    NpcDef {
+        name: "Penginapan Vektor",
+        x: 112.0,
+        y: 64.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 4,
+        lines: &["Empat mangkuk, empat tikar. Tekan P kalau mau menginap. Gratis."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Regumu beristirahat. HP dan stamina kembali penuh!",
     },
 ];
 
@@ -186,12 +218,14 @@ static CAVE_NPCS: &[NpcDef] = &[NpcDef {
     dir_y: 0.0,
     variant: 3,
     lines: &[
-        "Kau sampai juga, pengembara.",
-        "Kristal Proyeksi menyala untuk mereka yang paham arah.",
-        "Terimalah cahayanya.",
+        "Sejak cerminnya miring, cahaya kristal jatuh ke kakiku, bukan ke kampung.",
+        "Bram menahan bingkainya. Lina membidik tepi kolam. Sari mengganjal kaki cermin dengan kain.",
+        "Vektor: Sudah. Dari sini aku bisa melihat atap rumah Kakek.",
     ],
     repeat_lines: &["Cahaya kristal kini menyertaimu."],
     set_flag: FLAG_ENDING,
+    path_action: PATH_STEAL,
+    path_text: "Bram: Jahitan sakumu lepas, Pak. Kunci Danau ini nyaris jatuh. Biar kubawa dulu.",
 }];
 
 static VILLAGE_PORTALS: &[Portal] = &[Portal {
@@ -291,25 +325,25 @@ static TOWER_PORTALS: &[Portal] = &[Portal {
 static VILLAGE_SIGNS: &[SignDef] = &[SignDef {
     x: 5,
     y: 7,
-    text: "Kolam Vektor. Air adalah dinding: vektor gerak tidak bisa menembusnya.",
+    text: "Patok kolam. Vektor: Dulu Kakek mengajariku mencari jalan pulang dari pantulan atap di sini.",
 }];
 
 static FOREST_SIGNS: &[SignDef] = &[SignDef {
     x: 11,
     y: 4,
-    text: "Gerbang timur terkunci. Kunci Danau tersimpan di peti tua sebelah barat.",
+    text: "Lina: Dua takik di batang. Yang satu menunjuk peti di barat, yang satu lagi ke gerbang timur.",
 }];
 
 static LAKE_SIGNS: &[SignDef] = &[SignDef {
     x: 2,
     y: 6,
-    text: "Danau Titik. Dorong peti kayu ke lempeng batu agar gerbang timur terbuka.",
+    text: "Bram: Bekas seretannya masih ada. Dorong peti ke lempeng batu. Biar kayunya yang jaga gerbang timur.",
 }];
 
 static CAVE_SIGNS: &[SignDef] = &[SignDef {
     x: 2,
     y: 4,
-    text: "Gua Proyeksi. Lantai es menyimpan momentum; angin menambah vektor kecepatan.",
+    text: "Sari: Kalau es membawamu terlalu jauh, cari batu kasar. Tunggu aku sebelum masuk lorong angin.",
 }];
 
 static FOREST_CHESTS: &[ChestDef] = &[ChestDef {
@@ -384,13 +418,15 @@ static RUINS_NPCS: &[NpcDef] = &[NpcDef {
     ],
     repeat_lines: &["Gema dari Menara Prisma terdengar sampai ke sini."],
     set_flag: 0,
+    path_action: PATH_INQUIRE,
+    path_text: "Lina menyelidik: Penjaga Prisma lemah terhadap serangan berat.",
 }];
 
 static RUINS_CHESTS: &[ChestDef] = &[ChestDef {
     x: 12,
     y: 2,
     flag: FLAG_RELIC,
-    text: "Kau membuka peti tua dan menemukan Relik Gema.",
+    text: "Relik Gema bergetar di dalam peti. Lina mengetuknya dua kali. Dari menara terdengar dua ketukan balasan.",
 }];
 
 static RUINS_ENEMIES: &[EnemyDef] = &[
@@ -419,6 +455,12 @@ static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
     kind: 4,
 }];
 
+static TOWER_SIGNS: &[SignDef] = &[SignDef {
+    x: 2,
+    y: 4,
+    text: "Buku tamu menara. Vektor: Biasanya cuma kutulis namaku. Kali ini: Vektor, Lina, Bram, Sari. Bram menggambar mangkuk di atas i terakhir.",
+}];
+
 pub static MAPS: &[MapDef] = &[
     MapDef {
         name: "Kampung Vektor",
@@ -434,7 +476,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
         ],
-        spawn: (112.0, 120.0),
+        spawn: (112.0, 96.0),
         npcs: VILLAGE_NPCS,
         trainers: &[],
         portals: VILLAGE_PORTALS,
@@ -554,7 +596,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
             [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
             [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
-            [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
+            [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1],
             [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
             [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
             [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
@@ -564,7 +606,7 @@ pub static MAPS: &[MapDef] = &[
         npcs: &[],
         trainers: &[],
         portals: TOWER_PORTALS,
-        signs: &[],
+        signs: TOWER_SIGNS,
         chests: &[],
         crates: &[],
         plates: &[],
@@ -603,6 +645,23 @@ mod tests {
             game.get_pos_x(),
             game.get_pos_y()
         );
+    }
+
+    #[test]
+    fn village_arrival_can_walk_and_reach_the_forest() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+        game.set_input(BTN_RIGHT);
+        for _ in 0..100 {
+            if game.get_pos_x() >= 164.0 {
+                break;
+            }
+            game.update();
+        }
+        assert!(game.get_pos_x() >= 164.0);
+        walk_to_map(&mut game, BTN_DOWN, 1);
+        tick(&mut game, 0, 26);
+        walk_to_map(&mut game, BTN_UP, 0);
     }
 
     #[test]
@@ -649,6 +708,18 @@ mod tests {
             tick(&mut game, BTN_DOWN, 100);
             assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(kind));
         }
+    }
+
+    #[test]
+    fn tower_waybook_is_optional_and_readable_before_the_boss() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(5, MAPS[5].spawn);
+        tick(&mut game, BTN_UP, 12);
+        tick(&mut game, BTN_A, 1);
+        let note = game.dialogue.as_ref().expect("tower waybook near entrance");
+        assert!(note.lines[0].contains("Vektor:"));
+        assert_eq!(game.flags, 0);
+        assert!(game.battle.is_none());
     }
 
     #[test]
