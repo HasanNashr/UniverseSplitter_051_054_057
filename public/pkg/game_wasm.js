@@ -20,6 +20,13 @@ export class GameEngine {
         return ret !== 0;
     }
     /**
+     * @returns {boolean}
+     */
+    buy_tonic() {
+        const ret = wasm.gameengine_buy_tonic(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * @param {number} ally
      * @returns {boolean}
      */
@@ -338,6 +345,21 @@ export class GameEngine {
         return ret;
     }
     /**
+     * @returns {string}
+     */
+    get_supplies() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_supplies(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {boolean}
      */
     is_battle() {
@@ -375,6 +397,13 @@ export class GameEngine {
         this.__wbg_ptr = ret;
         GameEngineFinalization.register(this, this.__wbg_ptr, this);
         return this;
+    }
+    /**
+     * @returns {boolean}
+     */
+    report_harbor_quest() {
+        const ret = wasm.gameengine_report_harbor_quest(this.__wbg_ptr);
+        return ret !== 0;
     }
     /**
      * @param {string} raw
@@ -473,6 +502,14 @@ export class GameEngine {
         wasm.gameengine_set_timing_assist(this.__wbg_ptr, enabled);
     }
     /**
+     * @param {number} answer
+     * @returns {boolean}
+     */
+    solve_harbor_chart(answer) {
+        const ret = wasm.gameengine_solve_harbor_chart(this.__wbg_ptr, answer);
+        return ret !== 0;
+    }
+    /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      * @returns {number}
      */
@@ -482,6 +519,13 @@ export class GameEngine {
     }
     update() {
         wasm.gameengine_update(this.__wbg_ptr);
+    }
+    /**
+     * @returns {boolean}
+     */
+    use_tonic() {
+        const ret = wasm.gameengine_use_tonic(this.__wbg_ptr);
+        return ret !== 0;
     }
 }
 if (Symbol.dispose) GameEngine.prototype[Symbol.dispose] = GameEngine.prototype.free;

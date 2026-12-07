@@ -5,6 +5,7 @@ export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
     adjust_battle_boost(delta: number): boolean;
+    buy_tonic(): boolean;
     clear_secondary_job(ally: number): boolean;
     get_active_ally(): number;
     get_ally_hp(index: number): number;
@@ -48,11 +49,13 @@ export class GameEngine {
     get_stage_state(): string;
     get_stamina(): number;
     get_story_flags(): number;
+    get_supplies(): string;
     is_battle(): boolean;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
     constructor(pos_x: number, pos_y: number);
+    report_harbor_quest(): boolean;
     restore_job_progress(raw: string): boolean;
     /**
      * Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
@@ -81,11 +84,13 @@ export class GameEngine {
     set_story_flags(flags: number): void;
     set_talisman(index: number): boolean;
     set_timing_assist(enabled: boolean): void;
+    solve_harbor_chart(answer: number): boolean;
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      */
     take_sfx(): number;
     update(): void;
+    use_tonic(): boolean;
 }
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -94,6 +99,7 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
     readonly gameengine_adjust_battle_boost: (a: number, b: number) => number;
+    readonly gameengine_buy_tonic: (a: number) => number;
     readonly gameengine_clear_secondary_job: (a: number, b: number) => number;
     readonly gameengine_get_active_ally: (a: number) => number;
     readonly gameengine_get_ally_hp: (a: number, b: number) => number;
@@ -121,11 +127,13 @@ export interface InitOutput {
     readonly gameengine_get_stage_state: (a: number) => [number, number];
     readonly gameengine_get_stamina: (a: number) => number;
     readonly gameengine_get_story_flags: (a: number) => number;
+    readonly gameengine_get_supplies: (a: number) => [number, number];
     readonly gameengine_is_battle: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
+    readonly gameengine_report_harbor_quest: (a: number) => number;
     readonly gameengine_restore_job_progress: (a: number, b: number, c: number) => number;
     readonly gameengine_restore_stage_state: (a: number, b: number, c: number) => void;
     readonly gameengine_select_battle_skill: (a: number, b: number) => number;
@@ -138,8 +146,10 @@ export interface InitOutput {
     readonly gameengine_set_story_flags: (a: number, b: number) => void;
     readonly gameengine_set_talisman: (a: number, b: number) => number;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
+    readonly gameengine_solve_harbor_chart: (a: number, b: number) => number;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
+    readonly gameengine_use_tonic: (a: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
