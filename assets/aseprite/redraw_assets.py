@@ -375,8 +375,63 @@ def tile_ruins(im, y0):
         px[x, y0 + y] = (*moss, 255)
 
 
+def tile_cobble(im, y0):
+    px = im.load()
+    assert px is not None
+    base = (122, 116, 104)
+    dark = (86, 80, 72)
+    light = (156, 148, 132)
+    for y in range(16):
+        for x in range(16):
+            r = _rng(x, y, 41)
+            px[x, y0 + y] = (*base, 255) if r < 0.7 else (*dark, 255)
+    # baris batu bergeser seperti jalan tua
+    for row in range(4):
+        yy = row * 4 + 1
+        offset = (row % 2) * 3
+        for x in range(16):
+            if (x + offset) % 6 == 0:
+                px[x, y0 + yy] = (*dark, 255)
+                if x + 1 < 16:
+                    px[x + 1, y0 + yy] = (*light, 255)
+
+
+def tile_dock(im, y0):
+    px = im.load()
+    assert px is not None
+    plank = (150, 108, 66)
+    gap = (94, 64, 38)
+    shine = (184, 138, 88)
+    for y in range(16):
+        for x in range(16):
+            px[x, y0 + y] = (*plank, 255) if (y % 5) else (*gap, 255)
+    for y in (2, 7, 12):
+        for x in range(16):
+            if _rng(x, y, 43) > 0.55:
+                px[x, y0 + y] = (*shine, 255)
+    for x in (1, 14):
+        for y in range(16):
+            px[x, y0 + y] = (*gap, 255)
+
+
+def tile_sand(im, y0):
+    px = im.load()
+    assert px is not None
+    base = (214, 190, 140)
+    dark = (184, 158, 112)
+    light = (238, 218, 172)
+    for y in range(16):
+        for x in range(16):
+            r = _rng(x, y, 47)
+            px[x, y0 + y] = (*base, 255) if r < 0.75 else (*dark, 255)
+    for i in range(7):
+        x = int(_rng(i, 53, 47) * 16)
+        y = int(_rng(i, 59, 47) * 16)
+        px[x, y0 + y] = (*light, 255)
+
+
 def tile_sheet():
-    sheet = Image.new("RGBA", (144, 16), T)
+    sheet = Image.new("RGBA", (192, 16), T)
     painters = [
         lambda img: grass(img, 0, seed=1),
         lambda img: tile_tree(img, 0),
@@ -387,6 +442,9 @@ def tile_sheet():
         lambda img: tile_water(img, 0),
         lambda img: tile_flowers(img, 0),
         lambda img: tile_ruins(img, 0),
+        lambda img: tile_cobble(img, 0),
+        lambda img: tile_dock(img, 0),
+        lambda img: tile_sand(img, 0),
     ]
     for i, paint in enumerate(painters):
         cell = Image.new("RGBA", (16, 16), T)
