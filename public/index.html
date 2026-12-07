@@ -368,13 +368,14 @@
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
 
-    function tone(freq, dur, type = 'square', vol = 0.04, delay = 0) {
+    function tone(freq, dur, type = 'square', vol = 0.04, delay = 0, endFreq) {
       if (!audioCtx || muted || document.hidden || audioCtx.state !== 'running') return;
       const t = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, t);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -386,9 +387,73 @@
       return () => { gain.disconnect(); };
     }
 
+    function noise(dur, vol, delay = 0, cutoff = 1800) {
+      if (!audioCtx || muted) return;
+      const t = audioCtx.currentTime + delay;
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = cutoff;
+      filter.Q.value = 0.8;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(t);
+    }
 
     function sfx(code) {
       if (!audioCtx || muted) return;
+      // Kode 10-29: efek per karakter. 10-13 serang, 14-17 hantam, 18-21 pulih,
+      // 22-25 tangkis, 26-29 parry. Harus sinkron dengan skill_sfx di lib.rs.
+      if (code >= 10 && code <= 29) {
+        const kind = Math.floor((code - 10) / 4);
+        const who = (code - 10) % 4;
+        const timbre = [
+          { type: 'square', base: 520, step: 1.5 },    // Vektor: tebasan tajam
+          { type: 'triangle', base: 760, step: 1.25 }, // Lina: api berkilau
+          { type: 'sawtooth', base: 180, step: 0.75 }, // Bram: hantaman berat
+          { type: 'sine', base: 880, step: 1.33 },     // Sari: gema lembut
+        ][who];
+        const f = timbre.base;
+        switch (kind) {
+          case 0: // serang: whoosh lalu tebasan
+            noise(0.05, 0.035, 0, 2600);
+            tone(f, 0.07, timbre.type, 0.09);
+            tone(f * timbre.step, 0.1, timbre.type, 0.075, 0.04, f * 0.6);
+            break;
+          case 1: // hantam: ledakan rendah + getaran
+            tone(f * 0.8, 0.16, timbre.type, 0.09, 0, f * 0.35);
+            tone(92, 0.14, 'sine', 0.07);
+            noise(0.14, 0.075, 0.02, 650);
+            break;
+          case 2: // pulih: arpeggio naik berkilau
+            tone(f * 1.3, 0.1, 'sine', 0.07);
+            tone(f * 1.7, 0.12, 'sine', 0.06, 0.07);
+            tone(f * 2.1, 0.22, 'triangle', 0.055, 0.14);
+            break;
+          case 3: // tangkis: logam pendek
+            tone(f * 0.55, 0.05, 'square', 0.06);
+            tone(f * 1.15, 0.14, 'triangle', 0.06, 0.03);
+            noise(0.05, 0.04, 0, 1400);
+            break;
+          default: { // parry: kilat nyaring, sweep naik, gema, dan hentakan
+            tone(f * 1.9, 0.07, 'square', 0.09);
+            tone(f * 2.7, 0.16, 'triangle', 0.075, 0.02);
+            tone(f * 1.3, 0.2, 'sine', 0.06, 0.05, f * 2.6);
+            tone(80, 0.09, 'sine', 0.07);
+            noise(0.09, 0.06, 0, 3200);
+          }
+        }
+        return;
+      }
       switch (code) {
         case 1: tone(620, 0.07, 'square', 0.05); tone(880, 0.06, 'square', 0.04, 0.05); break;
         case 2: tone(1180, 0.1, 'triangle', 0.06); tone(1560, 0.12, 'triangle', 0.05, 0.05); break;

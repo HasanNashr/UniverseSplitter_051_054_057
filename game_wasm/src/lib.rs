@@ -36,6 +36,9 @@ type JobProgress = [[u8; party::JOBS.len()]; party::PARTY.len()];
 fn job_level(jp: u8) -> u8 {
     1 + jp / JP_PER_LEVEL
 }
+
+/// Jarak serang yang sama untuk pemain dan musuh saat memicu pertarungan.
+const MELEE_RANGE: f32 = 32.0;
 const STRIKE_TIME: u16 = 24;
 const STRIKE_WINDOW: std::ops::RangeInclusive<u16> = 6..=12;
 const DODGE_WINDOW: u16 = 10;
@@ -363,6 +366,8 @@ pub struct GameEngine {
     allies: Vec<Ally>,
     battle: Option<Battle>,
     encounter_cd: u16,
+    /// Musuh yang memicu pertarungan setelah serangan pembuka.
+    pending_battle: Option<usize>,
     sfx: u8,
     timing_assist: bool,
     external_battle_hud: bool,
@@ -420,6 +425,7 @@ impl GameEngine {
             allies: party::PARTY.iter().map(Ally::from_def).collect(),
             battle: None,
             encounter_cd: 0,
+            pending_battle: None,
             sfx: 0,
             timing_assist: false,
             external_battle_hud: false,
@@ -1158,19 +1164,6 @@ impl GameEngine {
         if self.encounter_cd > 0 {
             self.encounter_cd -= 1;
         }
-        if self.battle.is_none() && self.encounter_cd == 0 && self.invuln == 0 {
-            let pcx = self.player_pos.x + 8.0;
-            let pcy = self.player_pos.y + 8.0;
-            let hit = self.enemies.iter().position(|e| {
-                let dx = e.pos.x - self.player_pos.x;
-                let dy = e.pos.y - self.player_pos.y;
-                (dx * dx + dy * dy).sqrt() < 32.0
-                    && self.sight_clear(pcx, pcy, e.pos.x + 8.0, e.pos.y + 8.0)
-            });
-            if let Some(i) = hit {
-                self.start_enemy_battle(i);
-            }
-        }
 
         let mut any_spotted = false;
         let mut seen_trainer: Option<usize> = None;
@@ -1233,6 +1226,7 @@ impl GameEngine {
         self.portal_lock = 24;
         self.dialogue = None;
         self.battle = None;
+        self.pending_battle = None;
         self.push_lock = 0;
         self.crates = self.crate_state[idx].clone();
         self.refresh_spawns();
@@ -1345,7 +1339,7 @@ impl GameEngine {
             }
             if parried {
                 self.stamina -= 25.0;
-                self.sfx = 2;
+                self.sfx = 26;
             }
         }
         if self.attack_timer > 0 {
@@ -1367,35 +1361,57 @@ impl GameEngine {
             self.stamina = (self.stamina + 0.1).min(100.0);
         }
         self.update_enemies();
+        if self.battle.is_none() {
+            if let Some(i) = self.pending_battle.take() {
+                if i < self.enemies.len() {
+                    self.start_enemy_battle(i);
+                }
+            }
+        }
+    }
+
+    /// Kode efek suara per karakter (10-25) dan parry (26-29).
+    /// Harus tetap sinkron dengan `sfx()` di public/index.html.
+    fn skill_sfx(&mut self, variant: u8, kind: SkillKind) {
+        let base = match kind {
+            SkillKind::Attack => 10,
+            SkillKind::Heavy => 14,
+            SkillKind::Heal => 18,
+            SkillKind::Guard => 22,
+        };
+        self.sfx = base + variant.min(3);
+    }
+
+    fn parry_sfx(&mut self, variant: u8) {
+        self.sfx = 26 + variant.min(3);
     }
 
     fn player_attack(&mut self) {
-        self.sfx = 1;
+        self.sfx = 10;
         let px = self.player_pos.x + 8.0;
         let py = self.player_pos.y + 8.0;
-        let dir = self.player_dir.normalize();
-        for e in &mut self.enemies {
+        let mut struck = None;
+        for (i, e) in self.enemies.iter_mut().enumerate() {
             if e.hp <= 0 {
                 continue;
             }
             let dx = e.pos.x + 8.0 - px;
             let dy = e.pos.y + 8.0 - py;
             let d = (dx * dx + dy * dy).sqrt();
-            if d > 34.0 {
+            // Bisa diserang dari sudut mana pun selama masih dalam jarak serang.
+            if d > MELEE_RANGE {
                 continue;
             }
-            let dot = if d > 0.001 {
-                (dx * dir.x + dy * dir.y) / d
-            } else {
-                1.0
-            };
-            if dot > 0.2 {
-                e.hp -= 15;
-                e.state = EnemyState::Stunned;
-                e.timer = 18;
-            }
+            // Serangan pembuka: musuh terluka lalu pertarungan turn-based dimulai.
+            e.hp = (e.hp - 15).max(1);
+            e.state = EnemyState::Stunned;
+            e.timer = 18;
+            struck = Some(i);
+            break;
         }
-        self.enemies.retain(|e| e.hp > 0);
+        if struck.is_some() {
+            self.pending_battle = struck;
+        }
     }
 
     fn update_enemies(&mut self) {
@@ -1403,6 +1419,7 @@ impl GameEngine {
         let pcy = self.player_pos.y + 8.0;
         let grid = &MAPS[self.map_idx].grid;
         let mut damage = 0;
+        let mut attacker = None;
         let mut parried = false;
         let can_see: Vec<bool> = self
             .enemies
@@ -1429,13 +1446,14 @@ impl GameEngine {
                         e.timer -= 1;
                     }
                     if e.timer == 0 {
-                        if d < 30.0 && can_see[i] {
+                        if d < MELEE_RANGE && can_see[i] {
                             if self.parry_timer > 0 {
                                 parried = true;
                                 e.state = EnemyState::Stunned;
                                 e.timer = 45;
                             } else {
                                 damage += 10;
+                                attacker = Some(i);
                                 e.state = EnemyState::Chase;
                                 e.timer = 50;
                             }
@@ -1474,11 +1492,15 @@ impl GameEngine {
         }
         if damage > 0 && self.invuln == 0 {
             self.hp -= damage;
+            self.allies[0].hp = self.hp.max(0);
             self.invuln = 50;
             self.hurt_flash = 12;
             self.sfx = 3;
             if self.hp <= 0 {
                 self.respawn();
+            } else if let Some(i) = attacker {
+                // Musuh menyerang lebih dulu: HP pemain sudah berkurang saat battle dimulai.
+                self.pending_battle = Some(i);
             }
         }
     }
@@ -1505,6 +1527,7 @@ impl GameEngine {
 
     fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
+        self.pending_battle = None;
         self.sfx = 5;
         // Patrol speed is measured in pixels per frame, not initiative points.
         let (enemy_speed, enemy_atk) = match e.kind {
@@ -1792,12 +1815,14 @@ impl GameEngine {
                                 let ally = &mut self.allies[b.heal_target];
                                 ally.hp = (ally.hp + heal).min(ally.max_hp);
                                 b.message = "HP pulih!";
-                                self.sfx = 2;
+                                let variant = self.allies[idx].variant;
+                                self.skill_sfx(variant, SkillKind::Heal);
                             }
                             SkillKind::Guard => {
                                 self.allies[idx].guarding = true;
                                 b.message = "Bersiap menangkis.";
-                                self.sfx = 2;
+                                let variant = self.allies[idx].variant;
+                                self.skill_sfx(variant, SkillKind::Guard);
                             }
                         }
                         b.boost = 0;
@@ -1819,7 +1844,8 @@ impl GameEngine {
                     } else {
                         "Serangan cepat!"
                     };
-                    self.sfx = 1;
+                    let variant = self.allies[idx].variant;
+                    self.skill_sfx(variant, SkillKind::Attack);
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Attack;
                     b.timer = 25;
@@ -1827,7 +1853,8 @@ impl GameEngine {
                     self.allies[idx].guarding = true;
                     b.ap = (b.ap + 1).min(MAX_AP);
                     b.message = "Bersiap menangkis.";
-                    self.sfx = 2;
+                    let variant = self.allies[idx].variant;
+                    self.skill_sfx(variant, SkillKind::Guard);
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Guard;
                     b.timer = 20;
@@ -1864,7 +1891,11 @@ impl GameEngine {
                     } else {
                         "Serangan kena!"
                     };
-                    self.sfx = 1;
+                    let variant = match b.order.get(b.turn) {
+                        Some(BattleActor::Ally(i)) => self.allies[*i].variant,
+                        _ => 0,
+                    };
+                    self.skill_sfx(variant, b.effect);
                     b.phase = BattlePhase::PlayerAnim;
                     b.timer = 30;
                 }
@@ -1909,7 +1940,8 @@ impl GameEngine {
                         Reaction::Parry => {
                             b.ap = (b.ap + 1).min(MAX_AP);
                             b.enemy_hp -= 5 + self.attack_stat(t) / 2;
-                            self.sfx = 2;
+                            let variant = self.allies[t].variant;
+                            self.parry_sfx(variant);
                             b.message = "Parry! Serangan balik · +1 AP";
                         }
                         Reaction::Dodge => {
@@ -2180,6 +2212,8 @@ impl GameEngine {
             0 => (40.0, 130, [34, 26, 62]),
             1 => (40.0, 160, [8, 20, 14]),
             2 => (40.0, 145, [10, 22, 44]),
+            4 => (40.0, 165, [26, 16, 10]),
+            5 => (40.0, 185, [12, 8, 26]),
             _ => (40.0, 200, [6, 4, 16]),
         }
     }
@@ -2249,6 +2283,149 @@ impl GameEngine {
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 11, 6, 1, [200, 60, 55, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6 + s * 3, y + 11 + flap, 2, 1, [235, 95, 80, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7 + s * 5, y + 12 - flap, 2, 1, [160, 45, 45, 255]);
+    }
+
+    /// Bangunan dan penanda khas tiap wilayah, digambar di atas petak dinding
+    /// (tile 1) supaya tidak mengubah collision maupun susunan peta.
+    fn draw_structures(&mut self) {
+        let map = self.map_idx;
+        let grid = &MAPS[map].grid;
+        for ty in 0..MAP_H {
+            for tx in 0..MAP_W {
+                if grid[ty][tx] != 1 {
+                    continue;
+                }
+                let x = tx as i32 * 16;
+                let y = ty as i32 * 16;
+                let h = (tx as u32 * 7 + ty as u32 * 13) as u32;
+                match map {
+                    0 => {
+                        if ty == 0 && tx % 3 == 0 {
+                            self.house(x, y, h);
+                        } else if ty == 0 || ty == MAP_H - 1 {
+                            self.hedge(x, y, h);
+                        } else {
+                            self.big_tree(x, y, h);
+                        }
+                    }
+                    1 => {
+                        if h % 3 == 0 {
+                            self.mushrooms(x, y, h);
+                        } else {
+                            self.big_tree(x, y, h);
+                        }
+                    }
+                    2 => self.lake_rocks(x, y, h),
+                    3 => self.cave_wall(x, y, h),
+                    4 => self.ruin_pillar(x, y, h),
+                    _ => self.prism_pillar(x, y, h),
+                }
+            }
+        }
+    }
+
+    fn big_tree(&mut self, x: i32, y: i32, h: u32) {
+        let sway = ((self.frame / 24 + h) % 3) as i32 - 1;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 8, 3, 8, [88, 58, 34, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 12, 3, 4, [66, 42, 24, 255]);
+        let leaf = if h % 2 == 0 { [48, 120, 64, 255] } else { [40, 104, 56, 255] };
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2 + sway, y + 3, 12, 7, leaf);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 1, 8, 3, leaf);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 3, 8, 1, [104, 192, 104, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3 + sway, y + 6, 10, 1, [32, 84, 48, 255]);
+    }
+
+    fn house(&mut self, x: i32, y: i32, h: u32) {
+        let (roof, roof_hi) = if h % 2 == 0 {
+            ([168, 64, 58, 255], [224, 110, 96, 255])
+        } else {
+            ([64, 92, 140, 255], [104, 150, 200, 255])
+        };
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 8, 14, 8, [234, 222, 196, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 15, 14, 1, [176, 154, 124, 255]);
+        for k in 0..6 {
+            let w = 16 - k * 2;
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + k, y + 2 + k, w, 1, roof);
+        }
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 1, roof_hi);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 5, [92, 60, 36, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 3, [140, 96, 56, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 1, 1, [220, 245, 255, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 1, 1, [220, 245, 255, 255]);
+    }
+
+    fn hedge(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 5, [52, 120, 64, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 1, [96, 180, 96, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 13, 16, 1, [32, 84, 48, 255]);
+        if h % 2 == 0 {
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 7, 2, 2, [232, 112, 160, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 2, 2, [255, 220, 120, 255]);
+        }
+    }
+
+    fn mushrooms(&mut self, x: i32, y: i32, h: u32) {
+        let cx = x + 4 + (h % 8) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx, y + 9, 2, 5, [234, 226, 200, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 2, y + 7, 6, 3, [200, 64, 72, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 1, y + 7, 2, 1, [255, 220, 220, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 6, y + 11, 2, 3, [234, 226, 200, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 5, y + 9, 4, 2, [160, 96, 200, 255]);
+    }
+
+    fn lake_rocks(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 10, 12, 6, [104, 118, 130, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 9, 2, [146, 162, 172, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 13, 8, 2, [72, 84, 96, 255]);
+        for k in 0..3 {
+            let bx = x + 4 + k * 4 + (h % 2) as i32;
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 3, 1, 8, [64, 144, 88, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 2, 1, 2, [120, 96, 52, 255]);
+        }
+    }
+
+    fn cave_wall(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 4, 14, 12, [58, 44, 76, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 10, 2, [84, 66, 106, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 9, 8, 3, [42, 30, 58, 255]);
+        if h % 3 == 0 {
+            let pulse = if (self.frame / 10 + h) % 3 == 0 {
+                [200, 250, 255, 255]
+            } else {
+                [120, 220, 255, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 7, 3, 7, pulse);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 5, 1, 2, pulse);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 5, 7, 9, [130, 230, 255, 255], 30);
+        }
+    }
+
+    fn ruin_pillar(&mut self, x: i32, y: i32, h: u32) {
+        let tall = 6 + (h % 6) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 8, tall, [198, 170, 118, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 2, tall, [232, 208, 154, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 16 - tall, 2, tall, [158, 130, 86, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14, 10, 2, [172, 144, 98, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 12, 6, 2, [120, 96, 62, 255]);
+        if h % 2 == 0 {
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 16 - tall, 3, 2, [88, 132, 72, 255]);
+        }
+    }
+
+    fn prism_pillar(&mut self, x: i32, y: i32, h: u32) {
+        for k in 0..12u32 {
+            let c = match (k + h) % 3 {
+                0 => [180, 240, 255, 255],
+                1 => [200, 160, 255, 255],
+                _ => [120, 110, 190, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 3 + k as i32, 4, 1, c);
+        }
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 15, 8, 1, [90, 84, 140, 255]);
+        let glow = if (self.frame / 12 + h) % 2 == 0 { 60 } else { 24 };
+        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 1, 6, 14, [200, 220, 255, 255], glow);
     }
 
     fn draw_ambient(&mut self) {
@@ -2363,6 +2540,29 @@ impl GameEngine {
                     let y = ((seed * 33 + f / 4) % 160) as i32;
                     let a = if (f / 9 + i) % 3 == 0 { 220 } else { 60 };
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [235, 250, 255, 255], a);
+                }
+            }
+            4 => {
+                // Reruntuhan: debu batu pasir dan sisa cahaya kuno.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [230, 190, 120, 255], 12);
+                for i in 0..9u32 {
+                    let seed = i * 73 + 11;
+                    let x = ((seed * 37 + f / 3) % 240) as i32;
+                    let y = ((seed * 41 + f / 6) % 160) as i32;
+                    let a = if (f / 9 + i) % 3 == 0 { 170 } else { 55 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [255, 220, 150, 255], a);
+                }
+            }
+            5 => {
+                // Menara Prisma: kilau ungu-biru yang bergeser.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [160, 150, 255, 255], 12);
+                for i in 0..9u32 {
+                    let seed = i * 59 + 7;
+                    let x = ((seed * 43 + f / 2) % 240) as i32;
+                    let y = ((seed * 31 + f / 5) % 160) as i32;
+                    let c = if i % 2 == 0 { [180, 240, 255, 255] } else { [240, 180, 255, 255] };
+                    let a = if (f / 7 + i) % 3 == 0 { 200 } else { 60 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
                 }
             }
             _ => {
@@ -2877,6 +3077,72 @@ impl GameEngine {
         }
     }
 
+    /// Portal antarwilayah: bingkai batu dengan pusaran energi beranimasi.
+    fn draw_portals(&mut self) {
+        let f = self.frame as i32;
+        let portals = MAPS[self.map_idx].portals;
+        for p in portals {
+            let (x, y, w, h) = (p.x, p.y, p.w, p.h);
+            let (core, glow) = match p.target {
+                0 => ([255, 226, 140, 255], [255, 190, 90, 255]),
+                1 => ([150, 245, 170, 255], [90, 200, 120, 255]),
+                2 => ([150, 225, 255, 255], [80, 170, 240, 255]),
+                3 => ([200, 160, 255, 255], [140, 90, 220, 255]),
+                4 => ([255, 190, 120, 255], [220, 130, 60, 255]),
+                _ => ([255, 170, 230, 255], [220, 90, 190, 255]),
+            };
+            let cx = x + w / 2;
+            let cy = y + h / 2;
+
+            // Alas dan bingkai batu.
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 3, [52, 48, 66, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 1, [96, 90, 118, 255]);
+            let pillar = if w >= 24 { 4 } else { 3 };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, w, 2, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, h, [92, 88, 112, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, 1, h, [92, 88, 112, 255]);
+
+            // Rune di kedua pilar, berdenyut.
+            let rune_alpha = 90 + ((f / 10) % 4) as u8 * 40;
+            for k in 0..3 {
+                let ry = y + 6 + k * ((h - 12).max(4) / 3);
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 1, ry, 2, 2, core, rune_alpha);
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + w - 3, ry, 2, 2, core, rune_alpha);
+            }
+
+            // Pusaran energi: dua cincin elips berputar berlawanan arah.
+            let rx = ((w - 2 * pillar) / 2 - 2).clamp(2, 12);
+            let ry = ((h - 6) / 2 - 2).clamp(2, 12);
+            for ring in 0..2 {
+                let rr_x = rx - ring * 2;
+                let rr_y = ry - ring * 2;
+                if rr_x < 1 || rr_y < 1 {
+                    continue;
+                }
+                let steps = 18 + ring * 6;
+                for i in 0..steps {
+                    let a = (i as f32 / steps as f32) * std::f32::consts::TAU
+                        + f as f32 * 0.05 * if ring == 0 { 1.0 } else { -1.4 };
+                    let px = cx as f32 + a.cos() * rr_x as f32;
+                    let py = cy as f32 - 2.0 + a.sin() * rr_y as f32;
+                    let alpha = if (i + f / 3) % 3 == 0 { 200 } else { 80 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 1, 1, glow, alpha);
+                }
+            }
+            // Percikan yang mengorbit di tepi pusaran.
+            for i in 0..4 {
+                let a = f as f32 * 0.09 + i as f32 * std::f32::consts::TAU / 4.0;
+                let px = cx as f32 + a.cos() * (rx as f32 - 1.0);
+                let py = cy as f32 - 2.0 + a.sin() * (ry as f32 - 1.0);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 2, 2, core);
+            }
+            // Inti cahaya di tengah pusaran.
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx - 1, cy - 3, 2, 2, core, 120);
+        }
+    }
+
     fn draw_crystal(&mut self) {
         if self.map_idx != 3 {
             return;
@@ -2907,19 +3173,22 @@ impl GameEngine {
             return;
         }
         let grid = &MAPS[self.map_idx].grid;
+        let theme = self.map_idx as u8;
         for ty in 0..MAP_H {
             for tx in 0..MAP_W {
-                gfx::tile(
+                gfx::tile_themed(
                     &mut self.buffer,
                     WIDTH,
                     HEIGHT,
                     tx as i32,
                     ty as i32,
                     grid[ty][tx],
+                    theme,
                 );
             }
         }
 
+        self.draw_structures();
         self.draw_ambient();
         self.draw_objects();
         self.draw_enemies();
@@ -3020,6 +3289,7 @@ impl GameEngine {
         }
 
         self.draw_field_overlay();
+        self.draw_portals();
         self.draw_crystal();
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
@@ -3133,6 +3403,8 @@ mod battle_tests {
         assert_eq!(engine.allies[1].hp, hp);
         assert!(battle.enemy_hp < battle.enemy_max);
         assert_eq!(battle.ap, 4);
+        // Parry harus memicu efek suara khas karakter yang menangkis.
+        assert_eq!(engine.take_sfx(), 26 + engine.allies[1].variant);
     }
 
     #[test]
@@ -3386,6 +3658,43 @@ mod battle_tests {
     }
 
     #[test]
+    fn player_strike_starts_battle_with_enemy_damaged() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.player_dir = Vec2::new(0.0, 1.0);
+        let hp = engine.enemies[0].hp;
+        battle_tick(&mut engine, BTN_B);
+        assert!(engine.battle.is_some(), "battle tidak dimulai dari serangan pemain");
+        assert!(engine.enemies[0].hp < hp);
+        assert!(engine.enemies[0].hp >= 1);
+    }
+
+    #[test]
+    fn player_can_strike_an_enemy_from_any_angle() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        // Musuh di bawah, tapi pemain menghadap ke atas.
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.player_dir = Vec2::new(0.0, -1.0);
+        battle_tick(&mut engine, BTN_B);
+        assert!(engine.battle.is_some(), "musuh di belakang tidak bisa diserang");
+    }
+
+    #[test]
+    fn enemy_strike_starts_battle_with_ally_damaged() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.enemies[0].state = EnemyState::Windup;
+        engine.enemies[0].timer = 1;
+        let hp = engine.allies[0].hp;
+        battle_tick(&mut engine, 0);
+        assert!(engine.battle.is_some(), "battle tidak dimulai saat musuh menyerang");
+        assert!(engine.allies[0].hp < hp);
+    }
+
+    #[test]
     fn party_starts_with_four_members() {
         let engine = GameEngine::new(112.0, 120.0);
         assert_eq!(engine.allies.len(), 4);
@@ -3560,6 +3869,85 @@ mod battle_tests {
         engine.set_map(1, 40.0, 40.0);
         assert!(engine.enemies.is_empty(), "musuh yang sudah dikalahkan muncul lagi");
         assert_eq!(engine.trainers.len(), 1, "pengawas yang sudah dikalahkan muncul lagi");
+    }
+
+    #[test]
+    fn skill_sounds_are_character_specific() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.skill_sfx(0, SkillKind::Attack);
+        assert_eq!(engine.sfx, 10);
+        engine.skill_sfx(1, SkillKind::Attack);
+        assert_eq!(engine.sfx, 11);
+        engine.skill_sfx(2, SkillKind::Heavy);
+        assert_eq!(engine.sfx, 16);
+        engine.skill_sfx(3, SkillKind::Heal);
+        assert_eq!(engine.sfx, 21);
+        engine.skill_sfx(1, SkillKind::Guard);
+        assert_eq!(engine.sfx, 23);
+        engine.parry_sfx(2);
+        assert_eq!(engine.sfx, 28);
+    }
+
+    #[test]
+    fn regions_draw_their_own_structures() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.buffer.fill(0);
+        engine.draw_structures();
+        // Atap rumah di pojok kiri atas Kampung Vektor.
+        assert_eq!(pixel(&engine, 0, 2), (168, 64, 58));
+        engine.set_map(5, 40.0, 40.0);
+        engine.buffer.fill(0);
+        engine.draw_structures();
+        // Menara Prisma memakai pilar berkilau kebiruan, bukan atap rumah.
+        let p = pixel(&engine, 6, 3);
+        assert!(p != (0, 0, 0) && p.2 > p.0, "pilar menara tidak tergambar: {p:?}");
+    }
+
+    #[test]
+    fn regions_recolor_the_same_tiles() {
+        let mut plain = vec![0u8; 16 * 16 * 4];
+        gfx::tile(&mut plain, 16, 16, 0, 0, 0);
+        let mut village = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut village, 16, 16, 0, 0, 0, 0);
+        assert_eq!(plain, village);
+        let mut forest = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut forest, 16, 16, 0, 0, 0, 1);
+        assert_ne!(village, forest);
+        let mut ruins = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut ruins, 16, 16, 0, 0, 0, 4);
+        assert_ne!(forest, ruins);
+    }
+
+    #[test]
+    fn ruins_and_tower_have_their_own_atmosphere() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(4, 40.0, 40.0);
+        let ruins = engine.vision();
+        engine.set_map(5, 40.0, 40.0);
+        let tower = engine.vision();
+        engine.set_map(3, 40.0, 40.0);
+        let cave = engine.vision();
+        assert_eq!(ruins.0, cave.0, "ukuran lingkaran cahaya harus sama");
+        assert_ne!(ruins.2, cave.2, "reruntuhan tidak boleh sewarna gua");
+        assert_ne!(tower.2, cave.2, "menara tidak boleh sewarna gua");
+        assert_ne!(ruins.2, tower.2);
+    }
+
+    #[test]
+    fn portals_have_a_frame_and_energy() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.render();
+        // Bingkai batu portal kampung di (160..192, 144..160).
+        assert_eq!(pixel(&engine, 160, 144), (92, 88, 112));
+        let mut core = 0;
+        for y in 144..160 {
+            for x in 160..192 {
+                if pixel(&engine, x, y) == (150, 245, 170) {
+                    core += 1;
+                }
+            }
+        }
+        assert!(core >= 8, "energi portal hanya {core} piksel");
     }
 
     #[test]
@@ -3846,10 +4234,11 @@ mod weakness_tests {
 
         let mut engine = GameEngine::new(0.0, 0.0);
         engine.set_map(5, 190.0, 80.0);
+        // Palet cahaya wilayah sedikit menggeser warna, jadi cek keluarga biru berlian.
         let drawn = engine
             .buffer
             .chunks(4)
-            .any(|p| p[0] == 150 && p[1] == 210 && p[2] == 255);
+            .any(|p| p[0] < 160 && p[1] > 160 && p[2] > 225);
         assert!(drawn, "sprite Penjaga Prisma tidak tergambar di kanvas");
     }
 }
