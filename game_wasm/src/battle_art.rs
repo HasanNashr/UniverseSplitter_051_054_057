@@ -74,11 +74,39 @@ impl Stage<'_> {
                 [r + light / 2, g + light, b + light, 255],
             );
         }
+        let ridge = match map {
+            2 => [47, 67, 101, 255],
+            3 => [63, 46, 89, 255],
+            _ => [39, 75, 68, 255],
+        };
+        for col in 0..64 {
+            let slope = (col * 7 % 23 - 11_i32).abs();
+            let top = 51 + slope + (col * 3 % 13) / 2;
+            self.veil(col * 4 - 8 + camera / 5, top, 4, 86 - top, ridge, 140);
+        }
         for i in 0..14 {
             let x = i * 23 - 30 + camera / 3;
             let h = 35 + (i * 29 % 35);
-            self.block(x, 85 - h, 12 + i % 5, h, [r, g - 11, b - 7, 255]);
-            self.block(x + 2, 86 - h, 2, h - 10, [r + 6, g - 2, b + 4, 255]);
+            let dark = [r, g - 11, b - 7, 255];
+            let rim = [r + 6, g - 2, b + 4, 255];
+            match map {
+                2 => {
+                    self.block(x, 73 - i % 4, 16, 13 + i % 4, dark);
+                    self.veil(x + 5, 79 + i % 6, 6, 1, [131, 187, 217, 255], 170);
+                }
+                3 => {
+                    for step in 0..7 {
+                        self.block(x + step, 32, (15 - step * 2).max(1), h / 2 + step * 3, dark);
+                    }
+                    self.block(x + 8, 63 + i % 9, 2, 9, rim);
+                }
+                _ => {
+                    self.block(x + 2, 85 - h, 8 + i % 4, h, dark);
+                    self.block(x + 4, 86 - h, 2, h - 10, rim);
+                    self.block(x - 7, 74 - h, 26, 9, dark);
+                    self.block(x - 10, 83 - h, 32, 11, dark);
+                }
+            }
             self.veil(0, 71 + i, 240, 1, [114, 173, 165, 255], 14 + (i * 3) as u8);
         }
         for y in 86..160 {
@@ -89,6 +117,12 @@ impl Stage<'_> {
             let y = 91 + i * (i + 4) / 3;
             let x = (i * 47) % 150 + camera;
             self.veil(x, y, 61 + i * 3, 1, [100, 141, 135, 255], 75);
+        }
+        for i in 0..25 {
+            let x = i * 47 % 245 + camera / 2;
+            let y = 112 + i * 13 % 45;
+            self.veil(x, y, 5 + (y - 112) / 6, 1, ridge, 185);
+            self.veil(x + 3, y + 1, 2, 1, [126, 155, 149, 255], 70);
         }
         for i in 0..32u32 {
             let x = ((i * 59 + frame / (4 + i % 5)) % 240) as i32 + camera / 2;
@@ -101,6 +135,53 @@ impl Stage<'_> {
     pub fn floor_shadow(&mut self, x: i32, y: i32, width: i32) {
         self.veil(x + 2, y - 2, width - 4, 5, [7, 12, 24, 255], 125);
         self.veil(x, y, width, 2, [7, 12, 24, 255], 145);
+    }
+
+    pub fn boost_aura(&mut self, (x, y): Point, tier: u8, frame: u32) {
+        let colors = [
+            [255, 213, 125, 255],
+            [255, 146, 98, 255],
+            [223, 153, 255, 255],
+        ];
+        let tier = i32::from(tier.min(3));
+        if tier == 0 {
+            return;
+        }
+        let color = colors[tier as usize - 1];
+        let radius = 10 + tier * 3;
+        self.halo((x, y + 12), radius, color, 125, true);
+        for i in 0..(tier * 6) {
+            let age = (frame.wrapping_add(i as u32 * 11) % 38) as i32;
+            let dx = i * 29 % (radius * 2) - radius;
+            let alpha = (200 - age * 4) as u8;
+            let py = y + 12 - age;
+            self.veil(x + dx, py, 1 + i % 2, 2 + tier, color, alpha);
+            if tier > 1 && i % 3 == 0 {
+                self.veil(x + dx - 1, py + 1, 3, 1, [255, 238, 210, 255], alpha);
+            }
+        }
+    }
+
+    pub fn boost_impact(&mut self, pos: Point, tier: u8, age: i32) {
+        let tier = i32::from(tier.min(3));
+        if tier == 0 || age >= 23 {
+            return;
+        }
+        let color = if tier == 3 {
+            [225, 169, 255, 255]
+        } else {
+            [255, 188, 107, 255]
+        };
+        for wave in 0..tier {
+            self.halo(
+                pos,
+                9 + age * 2 + wave * 5,
+                color,
+                (205 - age * 8 - wave * 18).max(0) as u8,
+                wave % 2 == 0,
+            );
+        }
+        self.sparks(pos, age, color);
     }
 
     pub fn monster(&mut self, x: i32, y: i32, kind: u8, frame: u32, flash: bool) {
