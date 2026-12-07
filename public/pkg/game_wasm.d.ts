@@ -4,6 +4,9 @@
 export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
+    get_active_ally(): number;
+    get_ally_hp(index: number): number;
+    get_ally_max_hp(index: number): number;
     get_battle_text(): string;
     get_buffer_ptr(): number;
     get_dialogue_speaker(): string;
@@ -37,6 +40,7 @@ export class GameEngine {
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
      */
     set_map(map_idx: number, x: number, y: number): void;
+    set_timing_assist(enabled: boolean): void;
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      */
@@ -49,6 +53,9 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
+    readonly gameengine_get_active_ally: (a: number) => number;
+    readonly gameengine_get_ally_hp: (a: number, b: number) => number;
+    readonly gameengine_get_ally_max_hp: (a: number, b: number) => number;
     readonly gameengine_get_battle_text: (a: number) => [number, number];
     readonly gameengine_get_buffer_ptr: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
@@ -72,6 +79,7 @@ export interface InitOutput {
     readonly gameengine_restore_stage_state: (a: number, b: number, c: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
+    readonly gameengine_set_timing_assist: (a: number, b: number) => void;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;

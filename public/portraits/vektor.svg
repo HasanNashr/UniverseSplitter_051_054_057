@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 120">
+  <title>Vektor, pendekar bersyal merah</title>
+  <path fill="#603138" d="M0 0h128v120H0z"/>
+  <path fill="#a45247" d="M0 120 102 0h26L33 120z"/>
+  <path fill="none" stroke="#ed9969" opacity=".66" d="M5 89 79 0M58 120l70-84M12 48l18-22m66 73 28-34"/>
+  <g stroke="#211923" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#263d49" d="m10 120 7-15 18-12 20-7 26-1 24 9 15 26z"/>
+    <path fill="#48636a" stroke="none" d="m11 120 7-14 19-12 15-5-12 14-2 17zm96-22 11 22H99l-5-16z"/>
+    <path fill="#f6be8d" d="m54 74-1 14 14 16 15-17-8-23z"/>
+    <path fill="#be6862" stroke="none" d="m54 76 21-8 5 19-14 2-10 9-3-10z"/>
+    <path fill="#e75c45" d="M35 93 51 84l13 9 17-8 14 6 5 10-17 8-8 11H56l4-13-16-5z"/>
+    <path fill="#a33742" stroke="none" d="m43 99 18-2 11 6 24-9 3 6-19 9-7 11H58l4-14z"/>
+    <path fill="#f9a05e" stroke="none" d="m37 93 13-7 13 9-11-1-5-3z"/>
+    <path fill="#f7c197" d="M40 52c-9-11-17-2-12 8 3 7 8 9 13 9l6 9 12 9 20-4 16-15 4-27-13-19-29-2-16 20z"/>
+    <path fill="#d5836a" stroke="none" d="m40 50-2 9-6-5 2 9 8 2 8 13 11 7 16-3-13-2-9-11-2-20 12-14 26-7-33-6z"/>
+    <path fill="#fff5df" d="M52 53q9-7 18 2l-2 8q-10 3-15-3m25-7q7-8 14-4l-2 10q-7 4-12 0"/>
+    <path fill="#e19453" stroke="#47252b" stroke-width="1.4" d="M59 53q7-2 7 3l-1 6-6-1zm24-2q6-3 6 2l-1 6-6 1z"/>
+    <path fill="none" stroke-width="1.25" d="m75 60-3 8 4 1m-12 8 5 1 7-3m-28-29 8-2 11 4m13-2 11-5"/>
+    <path fill="#30252f" d="m35 54-8-11 4-15-9-2 17-11 3-10 14 6L74 2l-1 10 23-6-6 12 15 3-8 9 5 12-8 9-4-16-16 12 6-17-27 20 7-16-18 11-2 14z"/>
+    <path fill="#573841" stroke="none" d="m32 40 10-21 19-6-9 8L74 8l-5 15 22-11-5 11 11 1-15 6-10 11 6-16-25 12 6-12-17 11-3 13z"/>
+    <path fill="#a76254" stroke="none" d="m40 23 12-8 5 1-10 8-7 11zm16 5 13-9-4 7-11 6z"/>
+    <path fill="#f9d182" d="m87 100 6 2-3 7-6-2z"/>
+  </g>
+  <path fill="#fff7e5" d="M61 54h3v2h-3zm24-3h2v2h-2z"/>
+</svg>

@@ -2,138 +2,152 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Starter Kit - Vector Valley</title>
-  <style>
-    * { box-sizing: border-box; user-select: none; }
-    input { user-select: text; }
-    body { margin: 0; background: #141726; color: #fff; font-family: "Courier New", ui-monospace, monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; touch-action: none; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #242040; border-bottom: 2px solid #3c3760; font-size: 12px; color: #d8d4f0; }
-    .topbar-right { display: flex; align-items: center; gap: 8px; }
-    #btn-save { padding: 6px 10px; border-radius: 4px; border: 2px solid #14121f; background: #7aa2f7; color: #14121f; font-weight: bold; cursor: pointer; font-family: inherit; }
-    #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
-    #btn-mute { padding: 6px 8px; border-radius: 4px; border: 2px solid #14121f; background: #414868; color: #fff; font-size: 14px; cursor: pointer; }
-    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; background: radial-gradient(circle at 50% 30%, #232746 0, #141726 70%); }
-    .screen-inner { position: relative; width: 100%; max-width: 720px; display: flex; justify-content: center; }
-    canvas { width: 100%; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #3c3760; border-radius: 8px; background: #11131c; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
-    .controls { display: none; height: 34dvh; padding: 12px 24px; justify-content: space-between; align-items: center; background: #242040; border-top: 2px solid #3c3760; }
-    @media (pointer: coarse) { .controls { display: flex; } }
-    .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
-    .btn { background: #414868; border: 2px solid #14121f; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
-    .btn:active { background: #7aa2f7; color: #1a1b26; }
-    .btn-a { width: 64px; height: 64px; border-radius: 50%; font-size: 22px; font-weight: bold; }
-    .actions { display: flex; gap: 10px; align-items: center; }
-    #dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #f8f8f0; color: #202030; border: 3px solid #202030; border-radius: 6px; padding: 9px 12px 16px; font-family: inherit; font-size: clamp(11px, 2.4vw, 16px); line-height: 1.35; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
-    #dialogue.hidden { display: none; }
-    #dlg-speaker { font-weight: bold; color: #3050a0; margin-bottom: 2px; }
-    #dlg-text { white-space: pre-line; }
-    #dlg-hint { position: absolute; right: 8px; bottom: 4px; font-size: 10px; animation: blink 1s steps(2) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
-    #save-msg { color: #9ece6a; font-size: 12px; }
-
-    /* ---------- layar login ---------- */
-    #login-box { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; padding: 16px; overflow: hidden; background: linear-gradient(#1b1b3a 0%, #3b2b5e 45%, #a5567a 75%, #e08a5f 100%); }
-    .scene { position: absolute; inset: 0; overflow: hidden; }
-    .stars { position: absolute; inset: 0; opacity: .8; animation: twinkle 4s steps(2) infinite;
-      background-image:
-        radial-gradient(1px 1px at 20px 30px, #fff, transparent),
-        radial-gradient(1px 1px at 90px 80px, #cdd6ff, transparent),
-        radial-gradient(1px 1px at 160px 40px, #fff, transparent),
-        radial-gradient(2px 2px at 240px 120px, #ffe9b0, transparent),
-        radial-gradient(1px 1px at 300px 60px, #fff, transparent),
-        radial-gradient(1px 1px at 40px 150px, #cdd6ff, transparent);
-      background-size: 340px 200px; }
-    @keyframes twinkle { 50% { opacity: .45; } }
-    .sun { position: absolute; left: 62%; top: 32%; width: 84px; height: 84px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 0 10px rgba(255,217,138,.18), 0 0 60px rgba(255,180,120,.5); }
-    .cloud { position: absolute; height: 10px; background: #f3e6ff; opacity: .5; box-shadow: 10px -6px 0 #f3e6ff, 26px -3px 0 #f3e6ff, 40px 0 0 #f3e6ff; animation: drift 55s linear infinite; }
-    .cloud.c1 { top: 22%; left: -80px; width: 40px; }
-    .cloud.c2 { top: 30%; left: -160px; width: 28px; animation-duration: 75s; animation-delay: -25s; }
-    @keyframes drift { to { transform: translateX(115vw); } }
-    .hill { position: absolute; left: -10%; right: -10%; bottom: 18%; height: 34%; background: #2d2350; clip-path: polygon(0 100%, 0 55%, 12% 30%, 24% 60%, 36% 20%, 50% 55%, 64% 25%, 78% 58%, 90% 35%, 100% 60%, 100% 100%); }
-    .hill.back { bottom: 25%; height: 32%; background: #3b2c62; opacity: .85; }
-    .hill.front { bottom: 16%; background: #241b40; }
-    .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 17%; background: linear-gradient(#2a5a3a 0 6px, #1e3f2b 6px 100%); border-top: 4px solid #12241a; }
-
-    .login-card { position: relative; z-index: 2; width: min(420px, 92vw); background: #f8f8f0; color: #202030; border: 4px solid #202030; border-radius: 10px; box-shadow: 8px 8px 0 rgba(0,0,0,.45), inset 0 0 0 3px #d8d8c8; padding: 22px 22px 16px; text-align: center; }
-    .logo-crystal { width: 26px; height: 26px; margin: 0 auto 6px; background: #6ee0ff; clip-path: polygon(50% 0, 100% 38%, 78% 100%, 22% 100%, 0 38%); box-shadow: 0 0 18px #6ee0ff; animation: float 2.4s steps(2) infinite; }
-    @keyframes float { 50% { transform: translateY(-4px); } }
-    .game-title { margin: 4px 0 0; font-size: clamp(24px, 7vw, 38px); line-height: .95; letter-spacing: 2px; color: #202030; text-shadow: 2px 2px 0 #ffd34d, 4px 4px 0 #d83840; font-weight: 900; }
-    .game-sub { margin: 8px 0 16px; font-size: 11px; letter-spacing: 1px; color: #505070; }
-    #login-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #404060; letter-spacing: .5px; }
-    #login-form input { width: 100%; padding: 10px; border-radius: 4px; border: 2px solid #202030; background: #fff; font-family: inherit; font-size: 13px; color: #202030; }
-    #login-form input:focus { outline: none; border-color: #d83840; box-shadow: 0 0 0 2px #ffd34d; }
-    #login-form button { width: 100%; padding: 11px; border-radius: 6px; border: 3px solid #202030; background: #d83840; color: #fff; font-family: inherit; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #202030; transition: transform .05s, box-shadow .05s; }
-    #login-form button:hover { background: #ec4a52; }
-    #login-form button:active { transform: translateY(3px); box-shadow: 0 1px 0 #202030; }
-    #login-error { color: #c02030; font-size: 12px; max-width: 320px; margin: 10px auto 0; min-height: 16px; text-align: center; }
-    .login-hint { margin: 12px 0 0; font-size: 10px; color: #707088; line-height: 1.5; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Valley</title>
+  <link rel="stylesheet" href="./game-ui.css" />
 </head>
 <body>
   <div id="login-box">
-    <div class="scene" aria-hidden="true">
-      <div class="stars"></div>
-      <div class="sun"></div>
-      <div class="cloud c1"></div>
-      <div class="cloud c2"></div>
-      <div class="hill back"></div>
-      <div class="hill front"></div>
-      <div class="ground"></div>
+    <div class="login-scene" aria-hidden="true">
+      <div class="login-stars"></div>
+      <div class="login-sun"></div>
+      <div class="login-cloud c1"></div>
+      <div class="login-cloud c2"></div>
+      <div class="login-hill back"></div>
+      <div class="login-hill front"></div>
+      <div class="login-ground"></div>
     </div>
-    <div class="login-card">
-      <div class="logo-crystal"></div>
-      <h1 class="game-title">VECTOR VALLEY</h1>
-      <p class="game-sub">Ruang Vektor Euclidean &middot; Bab 3</p>
+    <section class="login-panel" aria-labelledby="login-title">
+      <p class="eyebrow">Catatan Ekspedisi</p>
+      <h1 id="login-title">Vector Valley</h1>
+      <p class="login-intro">Masuk untuk memulai atau melanjutkan ekspedisi.</p>
       <form id="login-form">
-        <label class="field">Nama pengguna / NIM
-          <input id="uname" placeholder="mis. uji-vector" autocomplete="username" required />
-        </label>
-        <label class="field">Kata sandi
-          <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-        </label>
-        <button id="btn-go" type="submit">&#9654; Mulai Petualangan</button>
+        <label>Nama pengguna / NIM<input id="uname" autocomplete="username" required /></label>
+        <label>Kata sandi<input id="upass" type="password" autocomplete="current-password" required /></label>
+        <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
-      <p id="login-error"></p>
-      <p class="login-hint">WASD / panah: bergerak &middot; A: bicara &amp; konfirmasi<br />B: serang &middot; P: parry saat tanda seru menyala</p>
-    </div>
+      <p id="login-error" role="alert"></p>
+    </section>
   </div>
 
-  <div class="topbar">
-    <span id="status">Belum login</span>
-    <div class="topbar-right">
-      <span id="save-msg"></span>
-      <button id="btn-mute" title="Suara">🔊</button>
-      <button id="btn-save" disabled>💾 Simpan ke SQLite</button>
-    </div>
-  </div>
-  <div class="screen">
-    <div class="screen-inner">
-      <canvas id="gba" width="240" height="160"></canvas>
-      <div id="dialogue" class="hidden">
-        <div id="dlg-speaker"></div>
-        <div id="dlg-text"></div>
-        <div id="dlg-hint">A &#9656;</div>
+  <div id="game-shell" inert>
+    <header class="topbar">
+      <a class="wordmark" href="#gba"><span aria-hidden="true">✦</span><strong>Vector Valley</strong></a>
+      <div class="topbar-right">
+        <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
+        <span class="sr-only" id="timing-description">Memperlebar jendela timing serangan, elakan, dan parry.</span>
+        <button id="btn-mute" type="button" aria-label="Bisukan suara" aria-pressed="false" title="Bisukan suara">♪</button>
+        <button id="btn-save" type="button" disabled>Simpan</button>
       </div>
-    </div>
-    <p id="hud" style="font-size:12px;color:#a9b1d6;text-align:center;">Login untuk mulai bermain.</p>
-  </div>
-  <div class="controls">
-    <div class="dpad">
-      <div></div><button class="btn" data-bit="1" type="button">▲</button><div></div>
-      <button class="btn" data-bit="4" type="button">◀</button><div></div><button class="btn" data-bit="8" type="button">▶</button>
-      <div></div><button class="btn" data-bit="2" type="button">▼</button><div></div>
-    </div>
-    <div class="actions">
-      <button class="btn btn-a" data-bit="32" type="button">B</button>
-      <button class="btn btn-a" data-bit="64" type="button">P</button>
-      <button class="btn btn-a" data-bit="16" type="button">A</button>
+    </header>
+
+    <main class="screen" id="game-screen">
+      <div class="stage">
+        <div id="region-row" class="region-row" hidden>
+          <div class="region-card" role="status">
+            <span id="region-kicker" class="eyebrow"></span>
+            <strong id="region-name"></strong>
+          </div>
+          <details id="journal">
+            <summary id="journal-toggle">Jurnal <span id="journal-count"></span></summary>
+            <div class="journal-panel">
+              <strong>Wilayah yang dikunjungi</strong>
+              <ul id="journal-list"></ul>
+              <p>Jurnal disimpan di peramban ini.</p>
+            </div>
+          </details>
+        </div>
+        <div class="screen-inner">
+          <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
+          <div id="dialogue" hidden>
+            <div id="dlg-speaker"></div>
+            <div id="dlg-text"></div>
+            <div id="dlg-hint">A / Spasi &#9656;</div>
+          </div>
+        </div>
+        <p id="hud">Login untuk mulai bermain.</p>
+      </div>
+
+      <section class="battle-panel panel" id="battle-panel" aria-labelledby="battle-heading" hidden>
+        <h2 id="battle-heading"><span class="panel-number" aria-hidden="true">02 /</span> Pertarungan</h2>
+        <div id="battle-text"></div>
+        <p class="battle-keys"><kbd>←</kbd> <kbd>→</kbd> Skill <span><kbd>↑</kbd> <kbd>↓</kbd> Boost</span><br class="mobile-break" /> <span><kbd>Spasi</kbd> Skill/Timing</span> <span><kbd>Z</kbd> Serang/Elak</span> <span><kbd>P</kbd> Jaga/Parry</span></p>
+      </section>
+
+      <section class="party-panel panel" aria-labelledby="party-heading">
+        <h2 id="party-heading"><span class="panel-number" aria-hidden="true">01 /</span> Regu</h2>
+        <ul class="party-grid">
+          <li class="party-card vektor">
+            <div class="party-art">
+              <img class="party-portrait" src="./portraits/vektor.svg" width="128" height="120" alt="" />
+              <span class="party-number" aria-hidden="true">01</span>
+              <span class="turn-flag" aria-hidden="true">Aktif</span>
+            </div>
+            <div class="party-info"><strong>Vektor</strong><small>Penebas</small>
+              <span class="party-hp">— HP</span><meter aria-label="HP Vektor" min="0" max="1" value="0" hidden></meter>
+            </div>
+          </li>
+          <li class="party-card lina">
+            <div class="party-art">
+              <img class="party-portrait" src="./portraits/lina.svg" width="128" height="120" alt="" />
+              <span class="party-number" aria-hidden="true">02</span>
+              <span class="turn-flag" aria-hidden="true">Aktif</span>
+            </div>
+            <div class="party-info"><strong>Lina</strong><small>Penyihir</small>
+              <span class="party-hp">— HP</span><meter aria-label="HP Lina" min="0" max="1" value="0" hidden></meter>
+            </div>
+          </li>
+          <li class="party-card bram">
+            <div class="party-art">
+              <img class="party-portrait" src="./portraits/bram.svg" width="128" height="120" alt="" />
+              <span class="party-number" aria-hidden="true">03</span>
+              <span class="turn-flag" aria-hidden="true">Aktif</span>
+            </div>
+            <div class="party-info"><strong>Bram</strong><small>Penjaga</small>
+              <span class="party-hp">— HP</span><meter aria-label="HP Bram" min="0" max="1" value="0" hidden></meter>
+            </div>
+          </li>
+          <li class="party-card sari">
+            <div class="party-art">
+              <img class="party-portrait" src="./portraits/sari.svg" width="128" height="120" alt="" />
+              <span class="party-number" aria-hidden="true">04</span>
+              <span class="turn-flag" aria-hidden="true">Aktif</span>
+            </div>
+            <div class="party-info"><strong>Sari</strong><small>Penyembuh</small>
+              <span class="party-hp">— HP</span><meter aria-label="HP Sari" min="0" max="1" value="0" hidden></meter>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="game-footer">
+      <span id="status">Belum login</span>
+      <span id="save-msg" role="status"></span>
+    </footer>
+
+    <div class="controls" role="group" aria-label="Kontrol permainan">
+      <div class="dpad">
+        <button class="btn" data-bit="1" type="button" aria-label="Atas">▲<small class="battle-label">Boost +</small></button>
+        <button class="btn" data-bit="4" type="button" aria-label="Kiri">◀<small class="battle-label">Skill</small></button>
+        <button class="btn" data-bit="8" type="button" aria-label="Kanan">▶<small class="battle-label">Skill</small></button>
+        <button class="btn" data-bit="2" type="button" aria-label="Bawah">▼<small class="battle-label">Boost −</small></button>
+      </div>
+      <div class="actions">
+        <button class="btn btn-a" data-bit="32" type="button">B<small class="action-name"><span>Serang</span><span class="battle-label">/Elak</span></small></button>
+        <button class="btn btn-a" data-bit="64" type="button">P<small class="action-name"><span>Parry</span><span class="battle-label">/Jaga</span></small></button>
+        <button class="btn btn-a" data-bit="16" type="button">A<small class="action-name"><span class="field-label">Interaksi</span><span class="battle-label">Skill/Timing</span></small></button>
+      </div>
     </div>
   </div>
 
   <script type="module">
+    import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
+    import { bindTimingAssist, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
+    const gameShell = document.getElementById('game-shell');
+    const canvas = document.getElementById('gba');
     const loginErr = document.getElementById('login-error');
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
@@ -141,15 +155,36 @@
     const dlgEl = document.getElementById('dialogue');
     const dlgSpeakerEl = document.getElementById('dlg-speaker');
     const dlgTextEl = document.getElementById('dlg-text');
+    const battlePanel = document.getElementById('battle-panel');
+    const battleTextEl = document.getElementById('battle-text');
     const loginBtn = document.getElementById('btn-go');
     const saveBtn = document.getElementById('btn-save');
     const muteBtn = document.getElementById('btn-mute');
     const unameInput = document.getElementById('uname');
     const upassInput = document.getElementById('upass');
+    const controlsEl = document.querySelector('.controls');
+    const regionRow = document.getElementById('region-row');
+    const regionKicker = document.getElementById('region-kicker');
+    const regionName = document.getElementById('region-name');
+    const journalEl = document.getElementById('journal');
+    const journalToggle = document.getElementById('journal-toggle');
+    const journalCount = document.getElementById('journal-count');
+    const journalList = document.getElementById('journal-list');
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let storage;
+    try { storage = window.localStorage; } catch { /* The journal and timing assist still work in memory. */ }
+    const attachTimingAssist = bindTimingAssist(document.getElementById('timing-assist'), storage);
+    const drawRoster = createRoster(document.querySelectorAll('.party-card'));
+    const regionNotes = [
+      ['#efd195', 'Permukiman Kakek Vektor dengan jalan batu di antara kebun.'],
+      ['#c5e7a5', 'Rimbun pepohonan dengan pelatih yang mengawasi jalan.'],
+      ['#b6e7f5', 'Jalur tepi air dengan peti dan lempeng batu.'],
+      ['#dabef8', 'Lorong batu dengan hembusan angin dan kristal.'],
+    ];
 
     let engine = null;
     let animId = null;
-    let mask = 0;
+    const gameInput = createGameInput();
     let spottedCount = 0;
     let wasSpotted = false;
     let lastDialogue = '';
@@ -237,36 +272,52 @@
 
     muteBtn.addEventListener('click', () => {
       muted = !muted;
-      muteBtn.textContent = muted ? '🔇' : '🔊';
+      muteBtn.textContent = muted ? '♪̸' : '♪';
+      muteBtn.setAttribute('aria-pressed', String(muted));
       if (!muted) ensureAudio();
     });
 
     window.addEventListener('keydown', (e) => {
       if (!engine) return;
+      if (e.code === 'Escape' && journalEl.open) {
+        journalEl.open = false;
+        return;
+      }
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('input,button,summary,a')) return;
       if (keys[e.code]) {
         e.preventDefault();
-        mask |= keys[e.code];
+        journalEl.open = false;
+        if (document.activeElement === journalToggle) journalToggle.blur();
+        if (!e.repeat) gameInput.press(`key:${e.code}`, keys[e.code]);
       }
     });
     window.addEventListener('keyup', (e) => {
-      if (keys[e.code]) {
-        mask &= ~keys[e.code];
-      }
+      if (keys[e.code]) gameInput.release(`key:${e.code}`);
     });
-    window.addEventListener('blur', () => {
-      mask = 0;
-    });
+    window.addEventListener('blur', gameInput.clear);
 
     document.querySelectorAll('[data-bit]').forEach((btn) => {
       const bit = Number(btn.dataset.bit);
-      const release = () => { mask &= ~bit; };
       btn.addEventListener('pointerdown', (e) => {
+        if (!engine || e.button !== 0) return;
         e.preventDefault();
-        mask |= bit;
+        journalEl.open = false;
+        if (document.activeElement === journalToggle) journalToggle.blur();
+        btn.setPointerCapture(e.pointerId);
+        gameInput.press(`pointer:${e.pointerId}`, bit);
       });
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointerup', e => gameInput.release(`pointer:${e.pointerId}`));
+      btn.addEventListener('pointercancel', e => gameInput.release(`pointer:${e.pointerId}`, true));
+      btn.addEventListener('lostpointercapture', e => {
+        // pointerup normally releases first; this also handles unexpected capture loss.
+        gameInput.release(`pointer:${e.pointerId}`);
+      });
+      btn.addEventListener('click', (e) => {
+        if (!engine || e.detail !== 0) return;
+        const source = `button:${bit}`;
+        gameInput.press(source, bit);
+        gameInput.release(source);
+      });
     });
 
     loginForm.addEventListener('submit', async (e) => {
@@ -302,6 +353,7 @@
 
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
+        attachTimingAssist(engine);
         const savedMap = Number(data.map_id);
         if (Number.isInteger(savedMap) && savedMap > 0) {
           engine.set_map(savedMap, data.pos_x, data.pos_y);
@@ -310,14 +362,23 @@
         const userId = data.user_id;
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
+        lastDialogue = '';
         upassInput.value = '';
         saveMsgEl.textContent = '';
 
-        loginBox.style.display = 'none';
+        loginBox.hidden = true;
+        gameShell.inert = false;
         saveBtn.disabled = false;
         statusEl.textContent = `ID pengguna: ${userId}`;
+        canvas.focus({ preventScroll: true });
 
-        const ctx = document.getElementById('gba').getContext('2d');
+        const ctx = canvas.getContext('2d');
+        const renderField = createFieldRenderer(ctx);
+        const journal = createJournal(storage, userId);
+        let lastMap = null;
+        let mapName = '';
+        let wasInBattle = null;
+        journalEl.open = false;
 
         const STEP = 1000 / 60;
         let lastTs = 0;
@@ -330,61 +391,99 @@
             lastTs = ts;
             if (dt > 200) dt = 200;
             acc += dt;
-            engine.set_input(mask);
             let steps = 0;
             while (acc >= STEP && steps < 5) {
+              engine.set_input(gameInput.takeStep());
               engine.update();
               acc -= STEP;
               steps += 1;
             }
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
-            const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), 240 * 160 * 4);
-            ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
             const spotted = engine.is_spotted();
             if (spotted && !wasSpotted) spottedCount += 1;
             wasSpotted = spotted;
 
-            const speaker = engine.get_dialogue_speaker();
-            const dlgText = engine.get_dialogue_text();
             const inBattle = engine.is_battle();
+            const map = engine.get_map_index();
+            const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), WIDTH * HEIGHT * 4);
+            renderField(new ImageData(px, WIDTH, HEIGHT), {
+              map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
+              reduced: motionPreference.matches, dt, ts,
+            });
+            if (map !== lastMap) {
+              lastMap = map;
+              mapName = engine.get_map_name();
+              const region = journal.visit(map, mapName);
+              regionRow.style.setProperty('--region', regionNotes[map]?.[0] ?? '#e9c895');
+              regionKicker.textContent = region.discovered ? 'WILAYAH DITEMUKAN' : 'WILAYAH SAAT INI';
+              regionName.textContent = mapName;
+              const entries = journal.entries();
+              journalCount.textContent = `(${entries.length})`;
+              journalList.replaceChildren(...entries.map(entry => {
+                const item = document.createElement('li');
+                const title = document.createElement('strong');
+                title.textContent = entry.name;
+                item.append(title);
+                if (entry.map === map) item.setAttribute('aria-current', 'location');
+                if (regionNotes[entry.map]) {
+                  const note = document.createElement('small');
+                  note.textContent = regionNotes[entry.map][1];
+                  item.append(note);
+                }
+                return item;
+              }));
+              regionRow.hidden = false;
+            }
+            if (inBattle !== wasInBattle) {
+              wasInBattle = inBattle;
+              controlsEl.classList.toggle('battle', inBattle);
+              battlePanel.hidden = !inBattle;
+              gameShell.classList.toggle('in-battle', inBattle);
+              if (inBattle) {
+                journalEl.open = false;
+                if (document.activeElement === journalToggle) journalToggle.blur();
+              }
+            }
+
+            drawRoster(engine, inBattle);
+            const speaker = inBattle ? '' : engine.get_dialogue_speaker();
+            const dlgText = inBattle ? '' : engine.get_dialogue_text();
             const battleText = inBattle ? engine.get_battle_text() : '';
-            const boxSpeaker = inBattle ? 'Pertarungan' : speaker;
-            const boxText = inBattle ? battleText : dlgText;
-            const dlgKey = `${boxSpeaker}\n${boxText}`;
+            if (battleTextEl.textContent !== battleText) battleTextEl.textContent = battleText;
+            const dlgKey = `${speaker}\n${dlgText}`;
             if (dlgKey !== lastDialogue) {
               lastDialogue = dlgKey;
-              if (boxText) {
-                dlgSpeakerEl.textContent = boxSpeaker;
-                dlgTextEl.textContent = boxText;
-                dlgEl.classList.remove('hidden');
-              } else {
-                dlgEl.classList.add('hidden');
-              }
+              dlgSpeakerEl.textContent = speaker;
+              dlgTextEl.textContent = dlgText;
+              dlgEl.hidden = !dlgText;
             }
 
             const nearNpc = engine.get_near_name();
             const item = engine.get_item_text();
             const hp = engine.get_hp();
             const stamina = Math.round(engine.get_stamina());
-            statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | HP: ${hp} | Stamina: ${stamina} | Terdeteksi: ${spottedCount}${item ? ` | Item: ${item}` : ''}`;
-            hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
+            const status = `ID ${userId} · HP ${hp} · Stamina ${stamina} · Terdeteksi ${spottedCount}${item ? ` · Item: ${item}` : ''}`;
+            if (statusEl.textContent !== status) statusEl.textContent = status;
+            hudEl.classList.toggle('warning', spotted && !inBattle);
+            hudEl.hidden = inBattle;
             if (inBattle) {
-              hudEl.textContent = 'Kiri/kanan: skill | Atas/bawah: Boost | A: pakai | B: serang cepat | P: tangkis';
+              hudEl.textContent = '';
             } else if (spotted) {
               hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
             } else if (dlgText) {
               hudEl.textContent = 'Tekan A / Spasi untuk melanjutkan dialog.';
             } else if (nearNpc) {
               hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.`;
-            } else if (hp < 100 || stamina < 99) {
+            } else if (stamina < 99) {
               hudEl.textContent = 'B / Z: serang | P / X: parry saat musuh bersiap (tanda seru kuning).';
             } else {
               hudEl.textContent = engine.get_quest_text();
             }
             animId = requestAnimationFrame(loop);
           } catch (err) {
-            hudEl.style.color = '#f7768e';
+            hudEl.hidden = false;
+            hudEl.classList.add('warning');
             hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test untuk memeriksa fungsi todo!() di game_wasm/src/linalg.rs.';
             console.error(err);
             if (animId) cancelAnimationFrame(animId);
@@ -419,8 +518,12 @@
         if (resp.status === 401) {
           cancelAnimationFrame(animId);
           engine = null;
-          mask = 0;
-          loginBox.style.display = '';
+          attachTimingAssist(null);
+          gameInput.clear();
+          regionRow.hidden = true;
+          journalEl.open = false;
+          gameShell.inert = true;
+          loginBox.hidden = false;
           statusEl.textContent = 'Belum login';
           saveMsgEl.textContent = '';
           loginErr.textContent = 'Sesi berakhir. Silakan login kembali.';

@@ -1,0 +1,208 @@
+export const WIDTH = 240;
+export const HEIGHT = 160;
+const FULL = Object.freeze({ x: 0, y: 0, width: WIDTH, height: HEIGHT });
+const VIEW_W = 216;
+const VIEW_H = 144;
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+// Rust exposes the whole map, not world tiles beyond the framebuffer. Crop at
+// native-pixel boundaries and never ask the renderer for out-of-map pixels.
+export function createCamera() {
+  let previous = null;
+  let left = 0;
+  let top = 0;
+  let leadX = 0;
+  let leadY = 0;
+  return ({ map, x, y, active, reduced, dt }) => {
+    if (!active || reduced) {
+      previous = null;
+      return FULL;
+    }
+    const cut = !previous || previous.map !== map || Math.hypot(x - previous.x, y - previous.y) > 28;
+    const elapsed = clamp(dt, 0, 48);
+    const approach = 1 - Math.exp(-elapsed / 86);
+    if (cut) {
+      leadX = leadY = 0;
+    } else if (elapsed > 0) {
+      // Normalize actual movement, not held keys (walls should not pull the camera).
+      const leadWeight = 1 - Math.exp(-elapsed / 75);
+      const gain = 66 / Math.max(elapsed, 16);
+      leadX += (clamp((x - previous.x) * gain, -10, 10) - leadX) * leadWeight;
+      leadY += (clamp((y - previous.y) * gain, -7, 7) - leadY) * leadWeight;
+    }
+    const targetX = clamp(x + 8 + leadX - VIEW_W / 2, 0, WIDTH - VIEW_W);
+    const targetY = clamp(y + 8 + leadY - VIEW_H / 2, 0, HEIGHT - VIEW_H);
+    left += (targetX - left) * (cut ? 1 : approach);
+    top += (targetY - top) * (cut ? 1 : approach);
+    previous = { map, x, y };
+    return { x: Math.round(left), y: Math.round(top), width: VIEW_W, height: VIEW_H };
+  };
+}
+
+export function createJournal(storage, userId) {
+  const key = `vector-valley:regions:v1:${userId}`;
+  const regions = new Map();
+  let current = null;
+  try {
+    const saved = JSON.parse(storage?.getItem(key) ?? '[]');
+    for (const entry of Array.isArray(saved) ? saved : []) {
+      if (Number.isInteger(entry?.map) && entry.map >= 0 && typeof entry.name === 'string' && entry.name.trim()) {
+        regions.set(entry.map, { map: entry.map, name: entry.name });
+      }
+    }
+  } catch {
+    // Unavailable browser storage should not block exploration.
+  }
+  const entries = () => Array.from(regions.values(), entry => ({ ...entry }));
+  return {
+    entries,
+    visit(map, name) {
+      if (current === map) return null;
+      current = map;
+      const discovered = !regions.has(map);
+      const updated = regions.get(map)?.name !== name;
+      if (updated) {
+        regions.set(map, { map, name });
+        try {
+          storage?.setItem(key, JSON.stringify(entries()));
+        } catch {
+          // Keep the in-memory discovery even when persistence fails.
+        }
+      }
+      return { map, name, discovered };
+    },
+  };
+}
+
+const HUD = [[6, 6, 64, 8], [6, 16, 64, 8]];
+const WARNING = [[0, 0, 240, 2], [0, 158, 240, 2], [0, 0, 2, 160], [238, 0, 2, 160]];
+const PALETTES = [
+  { shadow: '39, 31, 66', light: '255, 213, 141', mist: '209, 147, 102', sun: [172, 37, 132] },
+  { shadow: '20, 43, 57', light: '229, 242, 150', mist: '110, 155, 132', sun: [104, 29, 110] },
+  { shadow: '24, 37, 75', light: '180, 239, 255', mist: '110, 173, 218', sun: [125, 49, 120] },
+  { shadow: '39, 27, 71', light: '171, 214, 255', mist: '120, 111, 196', sun: [190, 83, 102] },
+];
+const color = (rgb, alpha) => `rgba(${rgb}, ${alpha})`;
+const paintStops = (gradient, stops) => {
+  for (const [at, value] of stops) gradient.addColorStop(at, value);
+  return gradient;
+};
+const makeLayer = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+
+export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
+  const camera = createCamera();
+  const raw = makeCanvas(WIDTH, HEIGHT);
+  const stage = makeCanvas(WIDTH, HEIGHT);
+  const depth = makeCanvas(WIDTH, HEIGHT);
+  const bloom = makeCanvas(WIDTH / 4, HEIGHT / 4);
+  const rawCtx = raw.getContext('2d');
+  const stageCtx = stage.getContext('2d');
+  const depthCtx = depth.getContext('2d');
+  const bloomCtx = bloom.getContext('2d');
+  const highlights = bloomCtx.createImageData(bloom.width, bloom.height);
+  const depthMask = paintStops(depthCtx.createLinearGradient(0, 0, 0, HEIGHT), [
+    [0, 'rgba(0, 0, 0, 0.46)'], [0.24, 'transparent'],
+    [0.77, 'transparent'], [1, 'rgba(0, 0, 0, 0.36)'],
+  ]);
+  const vignette = paintStops(ctx.createRadialGradient(120, 77, 48, 120, 77, 145), [
+    [0, 'rgba(12, 13, 26, 0)'], [0.65, 'rgba(12, 13, 26, 0.11)'], [1, 'rgba(12, 13, 26, 0.53)'],
+  ]);
+  const grades = PALETTES.map(({ shadow, mist }) => ({
+    shade: color(shadow, 0.27),
+    fringe: paintStops(ctx.createLinearGradient(0, 0, 0, HEIGHT), [
+      [0, color(shadow, 0.33)], [0.33, color(shadow, 0)], [0.62, color(mist, 0)],
+      [0.89, color(mist, 0.11)], [1, color(mist, 0.29)],
+    ]),
+  }));
+
+  return (frame, { map, x, y, battle = false, spotted = false, reduced = false, dt = 0, ts = 0 }) => {
+    const view = camera({ map, x, y, active: !battle, reduced, dt });
+    if (battle) {
+      ctx.putImageData(frame, 0, 0);
+      return;
+    }
+
+    const palette = PALETTES[map] ?? PALETTES[0];
+    const grade = grades[map] ?? grades[0];
+    rawCtx.putImageData(frame, 0, 0);
+    stageCtx.drawImage(raw, 0, 0);
+    // The two opaque bars cover a boundary strip in the flattened Rust frame.
+    // Patch only those rectangles with an aligned strip from the same rows.
+    for (const [sx, sy, w, h] of HUD) {
+      stageCtx.drawImage(raw, sx + 144, sy, w, h, sx, sy, w, h);
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(stage, view.x, view.y, view.width, view.height, 0, 0, WIDTH, HEIGHT);
+
+    // Blend a defocused duplicate into the far/near edges, leaving the middle sharp.
+    depthCtx.clearRect(0, 0, WIDTH, HEIGHT);
+    depthCtx.filter = 'blur(2px)';
+    depthCtx.drawImage(stage, view.x, view.y, view.width, view.height, 0, 0, WIDTH, HEIGHT);
+    depthCtx.filter = 'none';
+    depthCtx.globalCompositeOperation = 'destination-in';
+    depthCtx.fillStyle = depthMask;
+    depthCtx.fillRect(0, 0, WIDTH, HEIGHT);
+    depthCtx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(depth, 0, 0);
+
+    // Broad color grade, then a light pool anchored at a world position.
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = grade.shade;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    const sx = WIDTH / view.width;
+    const sy = HEIGHT / view.height;
+    const [worldX, worldY, radius] = palette.sun;
+    const lightX = (worldX - view.x) * sx;
+    const lightY = (worldY - view.y) * sy;
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = paintStops(ctx.createRadialGradient(lightX, lightY, 0, lightX, lightY, radius * sx), [
+      [0, color(palette.light, 0.23)], [0.42, color(palette.light, 0.10)], [1, color(palette.light, 0)],
+    ]);
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Bloom extracts the bright pixels only; the actual scene stays sharp.
+    for (let by = 0; by < bloom.height; by++) {
+      for (let bx = 0; bx < bloom.width; bx++) {
+        let px = bx * 4 + 2;
+        const py = by * 4 + 2;
+        if (px >= 6 && px < 70 && (py >= 6 && py < 14 || py >= 16 && py < 24)) px += 144;
+        const from = (py * WIDTH + px) * 4;
+        const to = (by * bloom.width + bx) * 4;
+        const r = frame.data[from], g = frame.data[from + 1], b = frame.data[from + 2];
+        const light = (Math.max(r, g, b) + (r + g + b) / 3) / 2;
+        highlights.data[to] = r;
+        highlights.data[to + 1] = g;
+        highlights.data[to + 2] = b;
+        highlights.data[to + 3] = clamp((light - 176) * 1.35, 0, 106);
+      }
+    }
+    bloomCtx.putImageData(highlights, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.filter = 'blur(4px)';
+    ctx.drawImage(bloom, view.x / 4, view.y / 4, view.width / 4, view.height / 4, 0, 0, WIDTH, HEIGHT);
+    ctx.filter = 'none';
+
+    // Haze and the lens vignette soften depth at the fringes, not the sprites.
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = grade.fringe;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (!reduced) {
+      ctx.fillStyle = color(palette.light, 0.37);
+      for (let i = 0; i < 13; i++) {
+        const px = ((i * 53 + ts * (0.004 + (i % 3) * 0.001) - view.x * 0.55) % WIDTH + WIDTH) % WIDTH;
+        const py = ((i * 37 + 23 + Math.sin(ts / 1700 + i) * 5 - view.y * 0.45) % HEIGHT + HEIGHT) % HEIGHT;
+        ctx.globalAlpha = 0.48 + Math.sin(ts / 930 + i) * 0.22;
+        ctx.fillRect(Math.round(px), Math.round(py), i % 5 === 0 ? 2 : 1, 1);
+      }
+    }
+    ctx.restore();
+
+    if (spotted) {
+      for (const rect of WARNING) ctx.drawImage(raw, ...rect, ...rect);
+    }
+    for (const rect of HUD) ctx.drawImage(raw, ...rect, ...rect);
+  };
+}

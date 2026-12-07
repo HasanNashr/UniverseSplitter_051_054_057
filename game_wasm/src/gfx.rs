@@ -64,34 +64,6 @@ fn blend_px(buf: &mut [u8], stride: usize, px: i32, py: i32, color: [u8; 4], alp
     buf[idx + 3] = 255;
 }
 
-/// Elips terisi, dipakai untuk gundukan tanah, bukit, dan bayangan.
-#[allow(clippy::too_many_arguments)]
-pub fn ellipse(
-    buf: &mut [u8],
-    stride: usize,
-    height: usize,
-    cx: i32,
-    cy: i32,
-    rx: i32,
-    ry: i32,
-    color: [u8; 4],
-) {
-    if rx <= 0 || ry <= 0 {
-        return;
-    }
-    for dy in -ry..=ry {
-        for dx in -rx..=rx {
-            if dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry {
-                let (px, py) = (cx + dx, cy + dy);
-                if px >= 0 && (px as usize) < stride && py >= 0 && (py as usize) < height {
-                    let idx = (py as usize * stride + px as usize) * 4;
-                    buf[idx..idx + 4].copy_from_slice(&color);
-                }
-            }
-        }
-    }
-}
-
 /// Gelapkan tepi layar, terang di sekitar `radius` dari (cx, cy).
 /// Dipakai untuk suasana gua: cahaya mengikuti pemain.
 #[allow(clippy::too_many_arguments)]

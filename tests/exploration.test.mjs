@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+// Import inside the cases so the first red run identifies the missing behavior.
+test('field camera eases toward movement and stays inside the 240×160 map', async () => {
+  const { createCamera } = await import('../public/exploration.mjs');
+  const camera = createCamera();
+  const sample = { map: 0, x: 112, y: 72, active: true, reduced: false, dt: 1000 / 60 };
+  const start = camera(sample);
+  assert.deepEqual(start, { x: 12, y: 8, width: 216, height: 144 });
+  const moving = camera({ ...sample, x: 114 });
+  assert.ok(moving.x > start.x && moving.x < 24);
+  for (let x = 116; x <= 224; x += 2) {
+    const view = camera({ ...sample, x, y: 140 });
+    assert.ok(view.x >= 0 && view.x + view.width <= 240);
+    assert.ok(view.y >= 0 && view.y + view.height <= 160);
+    assert.ok(Number.isInteger(view.x) && Number.isInteger(view.y));
+  }
+});
+
+test('camera cuts on a portal and does not animate in reduced motion or battle', async () => {
+  const { createCamera } = await import('../public/exploration.mjs');
+  const camera = createCamera();
+  const sample = { map: 0, x: 112, y: 128, active: true, reduced: false, dt: 16 };
+  camera(sample);
+  assert.equal(camera({ ...sample, map: 1, y: 16 }).y, 0);
+  const full = { x: 0, y: 0, width: 240, height: 160 };
+  assert.deepEqual(camera({ ...sample, active: false }), full);
+  assert.deepEqual(camera({ ...sample, reduced: true }), full);
+  assert.equal(camera({ ...sample, x: 5 }).x, 0);
+});
+
+test('the journal records first visits, reports returns, and reloads per account', async () => {
+  const { createJournal } = await import('../public/exploration.mjs');
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  const journal = createJournal(storage, 51);
+  assert.deepEqual(journal.entries(), []);
+  assert.equal(journal.visit(0, 'Kampung Vektor').discovered, true);
+  assert.equal(journal.visit(0, 'Kampung Vektor'), null);
+  assert.equal(journal.visit(1, 'Hutan Titik').discovered, true);
+  assert.equal(journal.visit(0, 'Kampung Vektor').discovered, false);
+  assert.deepEqual(createJournal(storage, 51).entries().map(entry => entry.name), ['Kampung Vektor', 'Hutan Titik']);
+  assert.deepEqual(createJournal(storage, 54).entries(), []);
+});
+
+test('the journal stays usable when browser storage throws or contains bad data', async () => {
+  const { createJournal } = await import('../public/exploration.mjs');
+  for (const getItem of [() => '{', () => { throw Error('Storage is disabled'); }]) {
+    const journal = createJournal({ getItem, setItem: () => { throw Error('Storage is full'); } }, 51);
+    assert.deepEqual(journal.entries(), []);
+    assert.equal(journal.visit(3, 'Gua Proyeksi').discovered, true);
+    assert.equal(journal.entries()[0].name, 'Gua Proyeksi');
+  }
+});
+
+test('field compositor restores the original HUD and detection warning after grading the map', async () => {
+  const { createFieldRenderer } = await import('../public/exploration.mjs');
+  const { ctx, trace, makeCanvas } = canvasFixture();
+  const render = createFieldRenderer(ctx, makeCanvas);
+  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  render(frame, { map: 3, x: 110, y: 50, dt: 16, spotted: true, ts: 300 });
+  const raw = trace.find(line => line.method === 'putImageData').canvas;
+  const drawn = trace.filter(call => call.canvas === 'display' && call.method === 'drawImage');
+  assert.notEqual(drawn[0].args[0].id, raw, 'the zoomed layer must not contain the embedded HUD');
+  assert.deepEqual(drawn.filter(call => call.args[0].id === raw).map(call => call.args.slice(1)), [
+    [0, 0, 240, 2, 0, 0, 240, 2], [0, 158, 240, 2, 0, 158, 240, 2],
+    [0, 0, 2, 160, 0, 0, 2, 160], [238, 0, 2, 160, 238, 0, 2, 160],
+    [6, 6, 64, 8, 6, 6, 64, 8], [6, 16, 64, 8, 6, 16, 64, 8],
+  ]);
+  assert.equal(trace.filter(call => call.canvas === 'display').at(-1), drawn.at(-1));
+});
+
+test('battle draws the untouched framebuffer', async () => {
+  const { createFieldRenderer } = await import('../public/exploration.mjs');
+  const { ctx, trace, makeCanvas } = canvasFixture();
+  const render = createFieldRenderer(ctx, makeCanvas);
+  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  render(frame, { battle: true });
+  const output = trace.filter(call => call.canvas === 'display');
+  assert.deepEqual(output, [{ canvas: 'display', method: 'putImageData', args: [frame, 0, 0] }]);
+});
+
+test('reduced motion retains a still full-map field view without particle drawing', async () => {
+  const { createFieldRenderer } = await import('../public/exploration.mjs');
+  const { ctx, trace, makeCanvas } = canvasFixture();
+  const render = createFieldRenderer(ctx, makeCanvas);
+  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  const sample = { map: 2, x: 155, y: 95, ts: 300, reduced: true };
+  render(frame, sample);
+  const still = trace.filter(call => call.canvas === 'display');
+  assert.deepEqual(still.find(call => call.method === 'drawImage').args.slice(1), [0, 0, 240, 160, 0, 0, 240, 160]);
+  assert.equal(still.filter(call => call.method === 'fillRect' && call.args[2] < 3).length, 0);
+});
+
+test('field projects a blended depth layer from the map without softening the main pixel layer', async () => {
+  const { createFieldRenderer } = await import('../public/exploration.mjs');
+  const { ctx, trace, makeCanvas } = canvasFixture();
+  const render = createFieldRenderer(ctx, makeCanvas);
+  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  render(frame, { map: 0, x: 110, y: 50 });
+  const main = trace.find(call => call.canvas === 'display' && call.method === 'drawImage');
+  const softened = trace.find(call => call.method === 'drawImage' && call.canvas !== 'display' && call.args[0] === main.args[0]);
+  assert.ok(softened, 'sample the sharp scene into a separate perimeter layer');
+  assert.equal(main.smoothing, false);
+  assert.equal(softened.filter, 'blur(2px)');
+  assert.ok(trace.some(call => call.canvas === softened.canvas && call.method === 'fillRect' && call.composite === 'destination-in'));
+});
+
+test('the game page connects motion preference and journals to actual WASM frames and map IDs', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /import \{[^}]*createFieldRenderer[^}]*\} from '\.\/exploration\.mjs'/);
+  assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  assert.match(html, /const map = engine\.get_map_index\(\)/);
+  assert.match(html, /journal\.visit\(map, mapName\)/);
+  assert.match(html, /renderField\(new ImageData\(px, WIDTH, HEIGHT\), \{/);
+  assert.match(html, /reduced: motionPreference\.matches/);
+  assert.match(html, /<summary[^>]*id="journal-toggle"/);
+});
+
+// Recording context lets Node assert the real layer ordering without a browser.
+function canvasFixture() {
+  const trace = [];
+  let count = 0;
+  const methods = ['putImageData', 'drawImage', 'fillRect', 'clearRect', 'save', 'restore', 'setTransform'];
+  function makeCanvas(width, height, id = `scratch-${++count}`) {
+    const context = Object.fromEntries(methods.map(method => [method, (...args) => {
+      const call = { canvas: id, method, args };
+      if (method !== 'putImageData') {
+        call.filter = context.filter;
+        call.smoothing = context.imageSmoothingEnabled;
+        call.composite = context.globalCompositeOperation;
+      }
+      trace.push(call);
+    }]));
+    context.canvas = { id, width, height };
+    context.createImageData = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+    context.createRadialGradient = context.createLinearGradient = () => ({ addColorStop() {} });
+    return { ...context.canvas, getContext: () => context };
+  }
+  return { ctx: makeCanvas(240, 160, 'display').getContext('2d'), trace, makeCanvas };
+}
