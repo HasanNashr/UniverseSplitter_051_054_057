@@ -1040,7 +1040,6 @@ impl GameEngine {
         self.sfx = 10;
         let px = self.player_pos.x + 8.0;
         let py = self.player_pos.y + 8.0;
-        let dir = self.player_dir.normalize();
         let mut struck = None;
         for (i, e) in self.enemies.iter_mut().enumerate() {
             if e.hp <= 0 {
@@ -1049,22 +1048,16 @@ impl GameEngine {
             let dx = e.pos.x + 8.0 - px;
             let dy = e.pos.y + 8.0 - py;
             let d = (dx * dx + dy * dy).sqrt();
+            // Bisa diserang dari sudut mana pun selama masih dalam jarak serang.
             if d > MELEE_RANGE {
                 continue;
             }
-            let dot = if d > 0.001 {
-                (dx * dir.x + dy * dir.y) / d
-            } else {
-                1.0
-            };
-            if dot > 0.2 {
-                // Serangan pembuka: musuh terluka lalu pertarungan turn-based dimulai.
-                e.hp = (e.hp - 15).max(1);
-                e.state = EnemyState::Stunned;
-                e.timer = 18;
-                struck = Some(i);
-                break;
-            }
+            // Serangan pembuka: musuh terluka lalu pertarungan turn-based dimulai.
+            e.hp = (e.hp - 15).max(1);
+            e.state = EnemyState::Stunned;
+            e.timer = 18;
+            struck = Some(i);
+            break;
         }
         if struck.is_some() {
             self.pending_battle = struck;
@@ -3023,6 +3016,17 @@ mod battle_tests {
         assert!(engine.battle.is_some(), "battle tidak dimulai dari serangan pemain");
         assert!(engine.enemies[0].hp < hp);
         assert!(engine.enemies[0].hp >= 1);
+    }
+
+    #[test]
+    fn player_can_strike_an_enemy_from_any_angle() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        // Musuh di bawah, tapi pemain menghadap ke atas.
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.player_dir = Vec2::new(0.0, -1.0);
+        battle_tick(&mut engine, BTN_B);
+        assert!(engine.battle.is_some(), "musuh di belakang tidak bisa diserang");
     }
 
     #[test]
