@@ -335,6 +335,43 @@
 
     function sfx(code) {
       if (!audioCtx || muted) return;
+      // Kode 10-29: efek per karakter. 10-13 serang, 14-17 hantam, 18-21 pulih,
+      // 22-25 tangkis, 26-29 parry. Harus sinkron dengan skill_sfx di lib.rs.
+      if (code >= 10 && code <= 29) {
+        const kind = Math.floor((code - 10) / 4);
+        const who = (code - 10) % 4;
+        const timbre = [
+          { type: 'square', base: 520, step: 1.5 },    // Vektor: tebasan tajam
+          { type: 'triangle', base: 760, step: 1.25 }, // Lina: api berkilau
+          { type: 'sawtooth', base: 180, step: 0.75 }, // Bram: hantaman berat
+          { type: 'sine', base: 880, step: 1.33 },     // Sari: gema lembut
+        ][who];
+        const f = timbre.base;
+        switch (kind) {
+          case 0: // serang
+            tone(f, 0.05, timbre.type, 0.05);
+            tone(f * timbre.step, 0.07, timbre.type, 0.04, 0.045);
+            break;
+          case 1: // hantam
+            tone(f * 0.75, 0.12, timbre.type, 0.06);
+            tone(f * 0.5, 0.16, 'sawtooth', 0.05, 0.05);
+            break;
+          case 2: // pulih
+            tone(f * 1.2, 0.1, 'sine', 0.05);
+            tone(f * 1.5, 0.12, 'sine', 0.045, 0.08);
+            tone(f * 2, 0.16, 'triangle', 0.035, 0.16);
+            break;
+          case 3: // tangkis
+            tone(f * 0.6, 0.08, 'square', 0.04);
+            tone(f * 0.9, 0.1, timbre.type, 0.035, 0.05);
+            break;
+          default: // parry: kilat pendek lalu gema
+            tone(f * 1.6, 0.05, 'square', 0.06);
+            tone(f * 2.2, 0.09, 'triangle', 0.05, 0.04);
+            tone(f, 0.14, 'sine', 0.04, 0.1);
+        }
+        return;
+      }
       switch (code) {
         case 1: tone(620, 0.07, 'square', 0.05); tone(880, 0.06, 'square', 0.04, 0.05); break;
         case 2: tone(1180, 0.1, 'triangle', 0.06); tone(1560, 0.12, 'triangle', 0.05, 0.05); break;

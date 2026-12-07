@@ -996,7 +996,7 @@ impl GameEngine {
             }
             if parried {
                 self.stamina -= 25.0;
-                self.sfx = 2;
+                self.sfx = 26;
             }
         }
         if self.attack_timer > 0 {
@@ -1020,8 +1020,24 @@ impl GameEngine {
         self.update_enemies();
     }
 
+    /// Kode efek suara per karakter (10-25) dan parry (26-29).
+    /// Harus tetap sinkron dengan `sfx()` di public/index.html.
+    fn skill_sfx(&mut self, variant: u8, kind: SkillKind) {
+        let base = match kind {
+            SkillKind::Attack => 10,
+            SkillKind::Heavy => 14,
+            SkillKind::Heal => 18,
+            SkillKind::Guard => 22,
+        };
+        self.sfx = base + variant.min(3);
+    }
+
+    fn parry_sfx(&mut self, variant: u8) {
+        self.sfx = 26 + variant.min(3);
+    }
+
     fn player_attack(&mut self) {
-        self.sfx = 1;
+        self.sfx = 10;
         let px = self.player_pos.x + 8.0;
         let py = self.player_pos.y + 8.0;
         let dir = self.player_dir.normalize();
@@ -1404,12 +1420,14 @@ impl GameEngine {
                                 let ally = &mut self.allies[b.heal_target];
                                 ally.hp = (ally.hp + heal).min(ally.max_hp);
                                 b.message = "HP pulih!";
-                                self.sfx = 2;
+                                let variant = self.allies[idx].variant;
+                                self.skill_sfx(variant, SkillKind::Heal);
                             }
                             SkillKind::Guard => {
                                 self.allies[idx].guarding = true;
                                 b.message = "Bersiap menangkis.";
-                                self.sfx = 2;
+                                let variant = self.allies[idx].variant;
+                                self.skill_sfx(variant, SkillKind::Guard);
                             }
                         }
                         b.boost = 0;
@@ -1421,7 +1439,8 @@ impl GameEngine {
                     b.enemy_hp -= boosted(8 + atk / 2, boost);
                     b.break_gauge = (b.break_gauge + 1).min(BREAK_MAX);
                     b.message = if boost > 0 { "Serangan Boost!" } else { "Serangan cepat!" };
-                    self.sfx = 1;
+                    let variant = self.allies[idx].variant;
+                    self.skill_sfx(variant, SkillKind::Attack);
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Attack;
                     b.timer = 25;
@@ -1429,7 +1448,8 @@ impl GameEngine {
                     self.allies[idx].guarding = true;
                     b.ap = (b.ap + 1).min(MAX_AP);
                     b.message = "Bersiap menangkis.";
-                    self.sfx = 2;
+                    let variant = self.allies[idx].variant;
+                    self.skill_sfx(variant, SkillKind::Guard);
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Guard;
                     b.timer = 20;
@@ -1447,7 +1467,11 @@ impl GameEngine {
                     let pressure = if b.effect == SkillKind::Heavy { 2 } else { 1 };
                     b.break_gauge = (b.break_gauge + pressure).min(BREAK_MAX);
                     b.message = if precise { "Tepat waktu · +25% daya!" } else if b.boost_fx > 0 { "Serangan Boost!" } else { "Serangan kena!" };
-                    self.sfx = 1;
+                    let variant = match b.order.get(b.turn) {
+                        Some(BattleActor::Ally(i)) => self.allies[*i].variant,
+                        _ => 0,
+                    };
+                    self.skill_sfx(variant, b.effect);
                     b.phase = BattlePhase::PlayerAnim;
                     b.timer = 30;
                 }
@@ -1494,7 +1518,8 @@ impl GameEngine {
                         Reaction::Parry => {
                             b.ap = (b.ap + 1).min(MAX_AP);
                             b.enemy_hp -= 5 + self.allies[t].atk / 2;
-                            self.sfx = 2;
+                            let variant = self.allies[t].variant;
+                            self.parry_sfx(variant);
                             b.message = "Parry! Serangan balik · +1 AP";
                         }
                         Reaction::Dodge => {
@@ -2420,6 +2445,72 @@ impl GameEngine {
         }
     }
 
+    /// Portal antarwilayah: bingkai batu dengan pusaran energi beranimasi.
+    fn draw_portals(&mut self) {
+        let f = self.frame as i32;
+        let portals = MAPS[self.map_idx].portals;
+        for p in portals {
+            let (x, y, w, h) = (p.x, p.y, p.w, p.h);
+            let (core, glow) = match p.target {
+                0 => ([255, 226, 140, 255], [255, 190, 90, 255]),
+                1 => ([150, 245, 170, 255], [90, 200, 120, 255]),
+                2 => ([150, 225, 255, 255], [80, 170, 240, 255]),
+                3 => ([200, 160, 255, 255], [140, 90, 220, 255]),
+                4 => ([255, 190, 120, 255], [220, 130, 60, 255]),
+                _ => ([255, 170, 230, 255], [220, 90, 190, 255]),
+            };
+            let cx = x + w / 2;
+            let cy = y + h / 2;
+
+            // Alas dan bingkai batu.
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 3, [52, 48, 66, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 1, [96, 90, 118, 255]);
+            let pillar = if w >= 24 { 4 } else { 3 };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, w, 2, [64, 60, 82, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, h, [92, 88, 112, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, 1, h, [92, 88, 112, 255]);
+
+            // Rune di kedua pilar, berdenyut.
+            let rune_alpha = 90 + ((f / 10) % 4) as u8 * 40;
+            for k in 0..3 {
+                let ry = y + 6 + k * ((h - 12).max(4) / 3);
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 1, ry, 2, 2, core, rune_alpha);
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + w - 3, ry, 2, 2, core, rune_alpha);
+            }
+
+            // Pusaran energi: dua cincin elips berputar berlawanan arah.
+            let rx = ((w - 2 * pillar) / 2 - 2).clamp(2, 12);
+            let ry = ((h - 6) / 2 - 2).clamp(2, 12);
+            for ring in 0..2 {
+                let rr_x = rx - ring * 2;
+                let rr_y = ry - ring * 2;
+                if rr_x < 1 || rr_y < 1 {
+                    continue;
+                }
+                let steps = 18 + ring * 6;
+                for i in 0..steps {
+                    let a = (i as f32 / steps as f32) * std::f32::consts::TAU
+                        + f as f32 * 0.05 * if ring == 0 { 1.0 } else { -1.4 };
+                    let px = cx as f32 + a.cos() * rr_x as f32;
+                    let py = cy as f32 - 2.0 + a.sin() * rr_y as f32;
+                    let alpha = if (i + f / 3) % 3 == 0 { 200 } else { 80 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 1, 1, glow, alpha);
+                }
+            }
+            // Percikan yang mengorbit di tepi pusaran.
+            for i in 0..4 {
+                let a = f as f32 * 0.09 + i as f32 * std::f32::consts::TAU / 4.0;
+                let px = cx as f32 + a.cos() * (rx as f32 - 1.0);
+                let py = cy as f32 - 2.0 + a.sin() * (ry as f32 - 1.0);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 2, 2, core);
+            }
+            // Inti cahaya di tengah pusaran.
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx - 1, cy - 3, 2, 2, core, 120);
+        }
+    }
+
     fn draw_crystal(&mut self) {
         if self.map_idx != 3 {
             return;
@@ -2563,6 +2654,7 @@ impl GameEngine {
         }
 
         self.draw_field_overlay();
+        self.draw_portals();
         self.draw_crystal();
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
@@ -2909,6 +3001,40 @@ mod battle_tests {
         engine.set_map(1, 40.0, 40.0);
         assert!(engine.enemies.is_empty(), "musuh yang sudah dikalahkan muncul lagi");
         assert_eq!(engine.trainers.len(), 1, "pengawas yang sudah dikalahkan muncul lagi");
+    }
+
+    #[test]
+    fn skill_sounds_are_character_specific() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.skill_sfx(0, SkillKind::Attack);
+        assert_eq!(engine.sfx, 10);
+        engine.skill_sfx(1, SkillKind::Attack);
+        assert_eq!(engine.sfx, 11);
+        engine.skill_sfx(2, SkillKind::Heavy);
+        assert_eq!(engine.sfx, 16);
+        engine.skill_sfx(3, SkillKind::Heal);
+        assert_eq!(engine.sfx, 21);
+        engine.skill_sfx(1, SkillKind::Guard);
+        assert_eq!(engine.sfx, 23);
+        engine.parry_sfx(2);
+        assert_eq!(engine.sfx, 28);
+    }
+
+    #[test]
+    fn portals_have_a_frame_and_energy() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.render();
+        // Bingkai batu portal kampung di (160..192, 144..160).
+        assert_eq!(pixel(&engine, 160, 144), (92, 88, 112));
+        let mut core = 0;
+        for y in 144..160 {
+            for x in 160..192 {
+                if pixel(&engine, x, y) == (150, 245, 170) {
+                    core += 1;
+                }
+            }
+        }
+        assert!(core >= 8, "energi portal hanya {core} piksel");
     }
 
     #[test]
