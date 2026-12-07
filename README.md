@@ -113,6 +113,8 @@ Buka **`http://localhost:3000`** di peramban laptop. Untuk mencoba tombol arah v
 - Kamera mengikuti pemain selama menjelajah. Jurnal mencatat wilayah yang dikunjungi per akun di peramban ini; jurnal tidak ikut disimpan ke SQLite.
 - Saat giliran party, gunakan kiri/kanan untuk memilih skill dan atas/bawah untuk Boost. Tekan Spasi untuk memakai skill. Untuk skill serangan, tekan Spasi sekali lagi saat indikator berwarna emas untuk menambah daya. `Z` melakukan serangan cepat; `P` bersiaga.
 - Saat musuh menyerang, tekan `Z` untuk mengelak pada indikator biru atau `P` untuk parry pada indikator emas. Parry yang tepat memicu serangan balik dan menambah 1 AP. Setiap serangan musuh memberi satu kesempatan reaksi. Pada layar sentuh, tombol yang setara adalah A, B, dan P.
+- Serangan biasa menambah 1 poin Break dan serangan berat menambah 2. Saat mencapai 3, musuh melewatkan satu giliran. Musuh tidak bisa melewatkan dua giliran berturut-turut.
+- Skill pemulihan otomatis memilih anggota aktif dengan persentase HP terendah yang belum penuh, tanpa membuang AP jika semua anggota yang masih sadar sehat. Opsi Bantuan Timing memperlebar waktu untuk dodge, parry, dan bonus serangan tanpa mengubah statistik.
 
 Isi nama pengguna dan kata sandi akun uji, misalnya `uji-vector` dan `Vector-Uji-2026!`. Kedua kolom wajib diisi. SQLite menyimpan hash kata sandi yang dihasilkan dengan Argon2id. Klik **Simpan ke SQLite**, nyalakan ulang server, lalu login kembali dengan kredensial yang sama untuk memulai sesi baru dan memuat posisi terakhir.
 
