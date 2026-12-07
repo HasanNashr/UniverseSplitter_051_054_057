@@ -5,6 +5,7 @@ export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
     adjust_battle_boost(delta: number): boolean;
+    clear_secondary_job(ally: number): boolean;
     get_active_ally(): number;
     get_ally_hp(index: number): number;
     get_ally_max_hp(index: number): number;
@@ -14,11 +15,21 @@ export class GameEngine {
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
     get_enemy_count(): number;
+    get_equipment_ui(): string;
     get_hp(): number;
     get_item_text(): string;
+    get_job_progress(): string;
+    /**
+     * Status job seluruh regu untuk menu peramban (JSON).
+     */
+    get_job_ui(): string;
     get_map_index(): number;
     get_map_name(): string;
     get_near_name(): string;
+    /**
+     * Petunjuk aksi jalur untuk HUD (kosong bila tidak relevan).
+     */
+    get_path_hint(): string;
     get_pos_x(): number;
     get_pos_y(): number;
     get_quest_text(): string;
@@ -34,11 +45,16 @@ export class GameEngine {
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
     constructor(pos_x: number, pos_y: number);
+    restore_job_progress(raw: string): boolean;
     /**
      * Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
      */
     restore_stage_state(state: string): void;
     select_battle_skill(index: number): boolean;
+    /**
+     * Ganti satu slot perlengkapan per anggota, hanya di luar pertarungan.
+     */
+    set_equipment(ally: number, item: number): boolean;
     set_external_battle_hud(enabled: boolean): void;
     set_input(mask: number): void;
     /**
@@ -46,6 +62,10 @@ export class GameEngine {
      */
     set_map(map_idx: number, x: number, y: number): void;
     set_reduced_battle_motion(enabled: boolean): void;
+    /**
+     * Pasang job sekunder. Ditolak saat bertarung atau bila sama dengan job utama.
+     */
+    set_secondary_job(ally: number, job: number): boolean;
     /**
      * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
      * simpanan lama (sebelum bab ada) tetap bisa dibuka.
@@ -66,6 +86,7 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
     readonly gameengine_adjust_battle_boost: (a: number, b: number) => number;
+    readonly gameengine_clear_secondary_job: (a: number, b: number) => number;
     readonly gameengine_get_active_ally: (a: number) => number;
     readonly gameengine_get_ally_hp: (a: number, b: number) => number;
     readonly gameengine_get_ally_max_hp: (a: number, b: number) => number;
@@ -75,11 +96,15 @@ export interface InitOutput {
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
     readonly gameengine_get_enemy_count: (a: number) => number;
+    readonly gameengine_get_equipment_ui: (a: number) => [number, number];
     readonly gameengine_get_hp: (a: number) => number;
     readonly gameengine_get_item_text: (a: number) => [number, number];
+    readonly gameengine_get_job_progress: (a: number) => [number, number];
+    readonly gameengine_get_job_ui: (a: number) => [number, number];
     readonly gameengine_get_map_index: (a: number) => number;
     readonly gameengine_get_map_name: (a: number) => [number, number];
     readonly gameengine_get_near_name: (a: number) => [number, number];
+    readonly gameengine_get_path_hint: (a: number) => [number, number];
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;
     readonly gameengine_get_quest_text: (a: number) => [number, number];
@@ -91,12 +116,15 @@ export interface InitOutput {
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
+    readonly gameengine_restore_job_progress: (a: number, b: number, c: number) => number;
     readonly gameengine_restore_stage_state: (a: number, b: number, c: number) => void;
     readonly gameengine_select_battle_skill: (a: number, b: number) => number;
+    readonly gameengine_set_equipment: (a: number, b: number, c: number) => number;
     readonly gameengine_set_external_battle_hud: (a: number, b: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_set_reduced_battle_motion: (a: number, b: number) => void;
+    readonly gameengine_set_secondary_job: (a: number, b: number, c: number) => number;
     readonly gameengine_set_story_flags: (a: number, b: number) => void;
     readonly gameengine_set_talisman: (a: number, b: number) => number;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
