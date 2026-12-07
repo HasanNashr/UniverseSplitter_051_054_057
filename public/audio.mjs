@@ -1,0 +1,50 @@
+// Original Vector Valley score, synthesized live. A rising fifth folds back a tone:
+// a distant field call, a clipped battle answer, then an open fifth under the victory bell.
+const field = { beat: .32, roots: [50, 53, 48, 55], call: [74, 0, 81, 79, 0, 0, 76, 0, 72, 0, 0, 77, 76, 0, 0, 0] };
+const battle = { beat: .17, roots: [50, 46, 55, 57], call: [62, 69, 0, 67, 0, 65, 70, 0, 67, 74, 72, 0, 69, 0, 76, 73] };
+const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+
+export function musicPreference(storage) {
+  const key = 'vv.music.v1';
+  let enabled = false;
+  try { enabled = storage?.getItem(key) === 'on'; } catch { /* session only */ }
+  return { get: () => enabled, set(value) {
+    enabled = !!value;
+    try { storage?.setItem(key, enabled ? 'on' : 'off'); } catch { /* session only */ }
+  } };
+}
+
+// Driven by the game's frame loop and AudioContext clock; no idle timers or catch-up bursts.
+export function createScore(tone) {
+  let enabled = false, scene = '', step = 0, next = 0;
+  let voices = [];
+  function stop() {
+    for (const voice of voices) voice.cancel?.();
+    voices = []; scene = ''; step = 0; next = 0;
+  }
+  function tick(now, mode, victory = false) {
+    if (!enabled) return;
+    if (mode !== scene || victory) { stop(); scene = mode; }
+    if (now + .035 < next) return;
+    voices = voices.filter(v => v.until > now);
+    // Schedule on the audio clock just ahead of the frame; reset after a long stall.
+    const start = Math.max(now, next);
+    function play(note, length, wave, gain, offset = 0) {
+      const cancel = tone(hz(note), length, wave, gain, start - now + offset);
+      voices.push({ until: start + offset + length + .02, cancel });
+    }
+    if (victory) {
+      // The existing win SFX ends first; this quieter answer belongs to the score.
+      play(62, .68, 'triangle', .026, .40); play(69, .24, 'sine', .034, .40);
+      play(76, .15, 'sine', .032, .67); play(74, .62, 'sine', .035, .86);
+      play(57, .66, 'triangle', .019, .86); next = start + 1.65; return;
+    }
+    const fight = mode === 'battle', track = fight ? battle : field;
+    const root = track.roots[step >> 2];
+    if (step % 4 === 0) play(root, fight ? .23 : .81, 'triangle', .025);
+    if (fight && step % 4 === 2) play(root + 7, .11, 'triangle', .020);
+    if (track.call[step]) play(track.call[step], fight ? .14 : .46, fight ? 'triangle' : 'sine', fight ? .027 : .023);
+    next = start + track.beat; step = (step + 1) % track.call.length;
+  }
+  return { tick, stop, enable(value) { enabled = !!value; if (!enabled) stop(); } };
+}

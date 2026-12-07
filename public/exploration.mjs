@@ -81,6 +81,20 @@ const PALETTES = [
   { shadow: '20, 43, 57', light: '229, 242, 150', mist: '110, 155, 132', sun: [104, 29, 110] },
   { shadow: '24, 37, 75', light: '180, 239, 255', mist: '110, 173, 218', sun: [125, 49, 120] },
   { shadow: '39, 27, 71', light: '171, 214, 255', mist: '120, 111, 196', sun: [190, 83, 102] },
+  { shadow: '37, 47, 48', light: '226, 208, 145', mist: '113, 163, 150', sun: [164, 53, 93] },
+  { shadow: '45, 32, 62', light: '255, 220, 196', mist: '173, 145, 182', sun: [196, 70, 116] },
+];
+// Original pixel motifs on water or masonry, away from walkable cells. Paint
+// before the camera crop so they never slide over actors or interaction cues.
+const LANDMARKS = [
+  // Pond reeds; forked notches on forest trunks; shallow lake wavelets.
+  ['#bdb570', [[56,133,1,5],[54,132,1,3],[55,135,1,2],[58,131,1,4],[57,135,1,2]]],
+  ['#c29b6c', [[86,42,1,5],[87,43,1,2],[88,42,1,2],[102,44,1,4],[103,44,2,1]]],
+  ['#a1d5e2', [[42,74,5,1],[47,73,3,1],[52,76,6,1],[170,84,6,1],[176,83,3,1]]],
+  // A split crystal vein, old water-level cuts, a leaded prism window.
+  ['#baa8e2', [[75,70,1,6],[76,69,2,1],[73,75,2,1],[72,76,1,3],[76,73,1,1],[77,72,1,1]]],
+  ['#b5bc94', [[89,37,1,14],[90,38,4,1],[90,42,2,1],[90,46,4,1],[90,50,2,1]]],
+  ['#e8c5cf', [[186,29,1,11],[185,30,3,1],[184,31,1,7],[188,31,1,7],[185,38,3,1]]],
 ];
 const color = (rgb, alpha) => `rgba(${rgb}, ${alpha})`;
 const paintStops = (gradient, stops) => {
@@ -130,6 +144,13 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     // Patch only those rectangles with an aligned strip from the same rows.
     for (const [sx, sy, w, h] of HUD) {
       stageCtx.drawImage(raw, sx + 144, sy, w, h, sx, sy, w, h);
+    }
+    const landmark = LANDMARKS[map];
+    if (landmark) {
+      stageCtx.fillStyle = landmark[0];
+      stageCtx.globalAlpha = 0.64;
+      for (const rect of landmark[1]) stageCtx.fillRect(...rect);
+      stageCtx.globalAlpha = 1;
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;

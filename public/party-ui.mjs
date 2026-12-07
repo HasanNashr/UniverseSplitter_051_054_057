@@ -141,6 +141,32 @@ function contextualPrompt(state, text) {
   return text || 'Pilih aksi.';
 }
 
+// Ikon kelemahan musuh: "?" sampai serangan yang cocok mengenai, lalu "✓".
+export function weaknessLabel(state) {
+  const parts = [];
+  if (state?.weak & 1) parts.push(`Serang ${state.revealed & 1 ? '✓' : '?'}`);
+  if (state?.weak & 2) parts.push(`Berat ${state.revealed & 2 ? '✓' : '?'}`);
+  if (state?.broken) parts.push('BREAK!');
+  return parts.join(' · ');
+}
+
+export function skillCaption(state, names) {
+  const preview = state.preview;
+  const parts = [];
+  if (!affordableSkill(state)) parts.push('AP tidak cukup.');
+  if (preview?.kind === 'damage') parts.push(`Serangan: ${preview.normal} HP; timing tepat: ${preview.precise} HP.`);
+  if (preview?.kind === 'heal') parts.push(preview.target == null ? 'Tidak ada rekan yang perlu dipulihkan.' : `${names[preview.target]} pulih ${preview.amount} HP.`);
+  if (preview?.kind === 'guard') parts.push(`Jika diserang: ${preview.normal} HP → ${preview.guarded} HP saat menjaga.`);
+  return parts.join(' ');
+}
+
+export function statusLabel(state) {
+  const parts = [];
+  if (state?.burn > 0) parts.push(`Bakar (${state.burn})`);
+  if (state?.poison > 0) parts.push(`Racun (${state.poison})`);
+  return parts.join(' · ');
+}
+
 export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusGame }) {
   const get = id => panel.querySelector(`#${id}`);
   const info = get('battle-info');
@@ -202,7 +228,9 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     foeHp.value = state.hp;
     const actorName = partyNames[state.actor];
     actor.textContent = actorName && (enemy || state.phase === 'resolve') ? `Target: ${actorName}` : actorName || '';
-    resources.textContent = `AP ${state.ap} · BP ${state.bp} · Break ${state.break_gauge}/3`;
+    const weak = weaknessLabel(state);
+    const status = statusLabel(state);
+    resources.textContent = `AP ${state.ap} · BP ${state.bp} · Break ${state.break_gauge}/3${weak ? ` · Lemah: ${weak}` : ''}${status ? ` · ${status}` : ''}`;
 
     const order = state.order ?? [];
     const orderKey = JSON.stringify([order, state.foe]);
@@ -228,7 +256,7 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
           button.className = 'battle-skill';
           button.dataset.command = 'select';
           button.dataset.skillIndex = ix;
-          cost.textContent = `${skill.cost} AP`;
+          cost.textContent = `${skill.cost} AP${skill.status ? ` · ${skill.status}` : ''}`;
           button.append(skill.name, cost);
           return button;
         });
@@ -239,7 +267,7 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
       buttons['boost-up'].disabled = !canBoost(state, 1);
       buttons['boost-down'].disabled = !canBoost(state, -1);
       buttons.confirm.disabled = !affordableSkill(state);
-      captions.textContent = skills[state.selected]?.cost > state.ap ? 'AP tidak cukup.' : '';
+      captions.textContent = skillCaption(state, partyNames);
     }
 
     buttons.timing.hidden = !strike;

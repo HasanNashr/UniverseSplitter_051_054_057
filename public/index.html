@@ -20,7 +20,7 @@
     <section class="login-panel" aria-labelledby="login-title">
       <p class="eyebrow">Catatan Ekspedisi</p>
       <h1 id="login-title">Vector Valley</h1>
-      <p class="login-intro">Masuk untuk memulai atau melanjutkan ekspedisi.</p>
+      <p class="login-intro">Kristal di timur mulai redup. Empat pengembara berangkat dari Kampung Vektor untuk mencari tahu sebabnya.</p>
       <form id="login-form">
         <label>Nama pengguna / NIM<input id="uname" autocomplete="username" required /></label>
         <label>Kata sandi<input id="upass" type="password" autocomplete="current-password" required /></label>
@@ -160,7 +160,13 @@
         <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu ekspedisi</h2>
         <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
       </div>
-      <section aria-labelledby="talisman-heading">
+      <nav id="expedition-nav" aria-label="Halaman menu ekspedisi">
+        <button type="button" data-menu-target="journal">Jurnal</button>
+        <button type="button" data-menu-target="gear">Bekal</button>
+        <button type="button" data-menu-target="jobs">Job</button>
+        <button type="button" data-menu-target="settings">Setelan</button>
+      </nav>
+      <section data-menu-page="gear" aria-labelledby="talisman-heading">
         <h3 id="talisman-heading" class="eyebrow">Perlengkapan talisman</h3>
         <fieldset class="talisman-options" aria-describedby="talisman-description">
           <legend class="sr-only">Pilih satu talisman</legend>
@@ -172,20 +178,67 @@
         <p id="talisman-description">Semua tersedia sejak awal. Satu pilihan per akun, disimpan hanya di peramban ini.</p>
         <p id="talisman-status" role="status"></p>
       </section>
-      <section aria-labelledby="menu-chapter-heading">
+      <section data-menu-page="gear" aria-labelledby="equipment-heading">
+        <h3 id="equipment-heading" class="eyebrow">Perlengkapan anggota</h3>
+        <div class="equipment-options">
+          <label>Vektor<select data-ally="0" data-name="Vektor" disabled><option value="0">Tanpa perlengkapan</option></select></label>
+          <label>Lina<select data-ally="1" data-name="Lina" disabled><option value="0">Tanpa perlengkapan</option></select></label>
+          <label>Bram<select data-ally="2" data-name="Bram" disabled><option value="0">Tanpa perlengkapan</option></select></label>
+          <label>Sari<select data-ally="3" data-name="Sari" disabled><option value="0">Tanpa perlengkapan</option></select></label>
+        </div>
+        <p>Satu pilihan per anggota. Semua tersedia sejak awal, dan pilihan disimpan per akun di peramban ini.</p>
+        <p id="equipment-status" role="status"></p>
+      </section>
+      <section data-menu-page="journal" aria-labelledby="menu-chapter-heading">
         <h3 id="menu-chapter-heading" class="eyebrow">Catatan Bab</h3>
         <p id="menu-chapter-text"></p>
         <p>Progres bab disimpan per akun hanya di peramban ini.</p>
       </section>
-      <section aria-labelledby="settings-heading">
+      <section data-menu-page="jobs" aria-labelledby="job-heading">
+        <h3 id="job-heading" class="eyebrow">Job sekunder</h3>
+        <ul class="job-legend" aria-hidden="true">
+          <li><img src="./icons/job_penebas.png" width="16" height="16" alt="" />Penebas</li>
+          <li><img src="./icons/job_penyihir.png" width="16" height="16" alt="" />Penyihir</li>
+          <li><img src="./icons/job_penjaga.png" width="16" height="16" alt="" />Penjaga</li>
+          <li><img src="./icons/job_penyembuh.png" width="16" height="16" alt="" />Penyembuh</li>
+        </ul>
+        <div class="job-options">
+          <label>Vektor<select data-ally="0" data-name="Vektor" disabled>
+            <option value="255">Tidak ada</option><option value="0">Penebas</option><option value="1">Penyihir</option><option value="2">Penjaga</option><option value="3">Penyembuh</option>
+          </select></label>
+          <label>Lina<select data-ally="1" data-name="Lina" disabled>
+            <option value="255">Tidak ada</option><option value="0">Penebas</option><option value="1">Penyihir</option><option value="2">Penjaga</option><option value="3">Penyembuh</option>
+          </select></label>
+          <label>Bram<select data-ally="2" data-name="Bram" disabled>
+            <option value="255">Tidak ada</option><option value="0">Penebas</option><option value="1">Penyihir</option><option value="2">Penjaga</option><option value="3">Penyembuh</option>
+          </select></label>
+          <label>Sari<select data-ally="3" data-name="Sari" disabled>
+            <option value="255">Tidak ada</option><option value="0">Penebas</option><option value="1">Penyihir</option><option value="2">Penjaga</option><option value="3">Penyembuh</option>
+          </select></label>
+        </div>
+        <p id="job-status" role="status"></p>
+        <p>Job sekunder menambah skill di pertarungan. Pilihan disimpan per akun di peramban ini.</p>
+        <h4 class="eyebrow">Progres job</h4>
+        <ul id="job-progress" aria-label="JP dan level tiap anggota"></ul>
+        <p>Setiap kemenangan memberi 2 JP untuk job utama dan 1 JP untuk job sekunder yang terpasang. Tiap 4 JP menaikkan level dan menambah 1 daya skill hingga level 4. JP disimpan per akun di peramban ini.</p>
+        <h3 class="eyebrow">Aksi jalur <kbd>P</kbd> di dekat NPC</h3>
+        <ul class="job-legend" aria-hidden="true">
+          <li><img src="./icons/path_selidik.png" width="16" height="16" alt="" />Selidik (Lina)</li>
+          <li><img src="./icons/path_kutil.png" width="16" height="16" alt="" />Kutil (Bram)</li>
+          <li><img src="./icons/path_pulihkan.png" width="16" height="16" alt="" />Pulihkan (Sari)</li>
+        </ul>
+        <p>Di Kampung Vektor, dekati Penginapan Vektor dan tekan <kbd>P</kbd> untuk memulihkan regu secara gratis.</p>
+      </section>
+      <section data-menu-page="settings" aria-labelledby="settings-heading">
         <h3 id="settings-heading" class="eyebrow">Pengaturan</h3>
         <div class="field-settings">
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
+          <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
         </div>
         <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
       </section>
-      <section aria-labelledby="journal-heading">
+      <section data-menu-page="journal" aria-labelledby="journal-heading">
         <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
         <ul id="journal-list"></ul>
         <p>Jurnal disimpan di peramban ini.</p>
@@ -198,6 +251,7 @@
         <button class="btn" data-bit="4" type="button" aria-label="Kiri">◀<small class="battle-label">Skill</small></button>
         <button class="btn" data-bit="8" type="button" aria-label="Kanan">▶<small class="battle-label">Skill</small></button>
         <button class="btn" data-bit="2" type="button" aria-label="Bawah">▼<small class="battle-label">Boost −</small></button>
+        <button class="btn btn-sprint" data-bit="128" type="button" aria-label="Lari" title="Tahan untuk lari (Shift)">»</button>
       </div>
       <div class="actions">
         <button class="btn btn-a" data-bit="32" type="button">B<small class="action-name"><span>Serang</span><span class="battle-label">/Elak</span></small></button>
@@ -208,8 +262,11 @@
   </div>
 
   <script type="module">
+    import { createScore, musicPreference } from './audio.mjs';
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
-    import { bindChapterNote, bindTalisman, restoreStoryProgress } from './expedition.mjs';
+    import { bindFieldPages } from './field-pages.mjs';
+    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
+    bindFieldPages(document.querySelectorAll('#expedition-nav button'), document.querySelectorAll('[data-menu-page]'));
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
@@ -243,6 +300,10 @@
     try { storage = window.localStorage; } catch { /* Local features still work in memory. */ }
     const attachTimingAssist = bindTimingAssist(document.getElementById('timing-assist'), storage);
     const attachTalisman = bindTalisman(document.querySelectorAll('input[name="talisman"]'), document.getElementById('talisman-status'), storage);
+    const attachJobs = bindJobs([...document.querySelectorAll('.job-options select')], document.getElementById('job-status'), storage);
+    const jobProgress = document.getElementById('job-progress');
+    document.querySelector('.job-options').addEventListener('change', () => renderJobProgress(jobProgress, engine));
+    const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
@@ -274,30 +335,41 @@
       Space: 16, Enter: 16,
       KeyZ: 32, KeyJ: 32,
       KeyX: 64, KeyK: 64, KeyP: 64,
+      ShiftLeft: 128, ShiftRight: 128,
     };
 
-    const N = {
-      C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
-      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
-      C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0,
-    };
     let audioCtx = null;
-    let bgmTimer = null;
-    let bgmStep = 0;
     let muted = false;
+    const music = musicPreference(storage);
+    const score = createScore(tone);
+    const musicToggle = document.getElementById('music-enabled');
+    musicToggle.checked = music.get();
+    score.enable(music.get());
+    musicToggle.addEventListener('change', () => {
+      music.set(musicToggle.checked);
+      score.enable(musicToggle.checked);
+      if (musicToggle.checked) ensureAudio();
+    });
+    function silenceAudio() {
+      score.stop();
+      if (audioCtx?.state === 'running') audioCtx.suspend().catch(() => {});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) silenceAudio(); else if (audioCtx && engine) ensureAudio();
+    });
 
     function ensureAudio() {
+      if (muted || document.hidden) return;
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         audioCtx = new AC();
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      if (!bgmTimer) bgmTick();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
 
     function tone(freq, dur, type = 'square', vol = 0.04, delay = 0) {
-      if (!audioCtx || muted) return;
+      if (!audioCtx || muted || document.hidden || audioCtx.state !== 'running') return;
       const t = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -310,28 +382,10 @@
       gain.connect(audioCtx.destination);
       osc.start(t);
       osc.stop(t + dur + 0.02);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      return () => { gain.disconnect(); };
     }
 
-    const FIELD_BASS = [N.C3, N.C3, N.G3, N.G3, N.A3, N.A3, N.F3, N.F3];
-    const FIELD_LEAD = [N.E4, N.G4, N.C5, N.G4, N.E4, N.D4, N.C4, N.G4, N.A4, N.C5, N.B4, N.G4, N.E4, N.D4, N.C4, 0];
-    const BATTLE_BASS = [N.A3, N.A3, N.F3, N.F3, N.C3, N.C3, N.E3, N.E3];
-    const BATTLE_LEAD = [N.A4, N.C5, N.E5, N.C5, N.A4, N.G4, N.E4, N.C4, N.D4, N.F4, N.A4, N.F4, N.E4, N.D4, N.C4, 0];
-
-    function bgmTick() {
-      if (!audioCtx) return;
-      const battle = engine && engine.is_battle();
-      if (!muted) {
-        const bass = battle ? BATTLE_BASS : FIELD_BASS;
-        const lead = battle ? BATTLE_LEAD : FIELD_LEAD;
-        const step = bgmStep % 16;
-        if (step % 2 === 0) tone(bass[(step / 2) % bass.length], battle ? 0.12 : 0.18, 'triangle', 0.03);
-        const note = lead[step];
-        if (note) tone(note, battle ? 0.09 : 0.12, 'square', battle ? 0.02 : 0.018);
-        if (battle && step % 4 === 0) tone(90, 0.06, 'sawtooth', 0.025);
-      }
-      bgmStep++;
-      bgmTimer = setTimeout(bgmTick, battle ? 140 : 220);
-    }
 
     function sfx(code) {
       if (!audioCtx || muted) return;
@@ -351,7 +405,7 @@
     muteBtn.addEventListener('click', () => {
       muted = !muted;
       muteBtn.setAttribute('aria-pressed', String(muted));
-      if (!muted) ensureAudio();
+      if (muted) silenceAudio(); else ensureAudio();
     });
 
     motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
@@ -359,6 +413,7 @@
     function openFieldMenu() {
       if (!engine || engine.is_battle() || fieldMenu.open) return;
       gameInput.clear();
+      renderJobProgress(jobProgress, engine);
       fieldMenu.showModal();
     }
 
@@ -457,7 +512,10 @@
         engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
         attachTalisman(engine, userId);
+        attachJobs(engine, userId);
+        attachEquipment(engine, userId);
         const syncStoryProgress = restoreStoryProgress(engine, storage, userId);
+        const syncJobProgress = restoreJobProgress(engine, storage, userId);
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
         lastDialogue = '';
@@ -506,6 +564,9 @@
             wasSpotted = spotted;
 
             const inBattle = engine.is_battle();
+            if (audioCtx?.state === 'running' && !muted && !document.hidden) {
+              score.tick(audioCtx.currentTime, inBattle ? 'battle' : 'field', sfxCode === 4);
+            }
             const map = engine.get_map_index();
             const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), WIDTH * HEIGHT * 4);
             renderField(new ImageData(px, WIDTH, HEIGHT), {
@@ -537,6 +598,7 @@
               regionRow.hidden = false;
             }
             if (inBattle !== wasInBattle) {
+              if (wasInBattle && !inBattle) syncJobProgress();
               wasInBattle = inBattle;
               controlsEl.classList.toggle('battle', inBattle);
               battlePanel.hidden = !inBattle;
@@ -573,11 +635,12 @@
             } else if (dlgText) {
               hudEl.textContent = 'Tekan A / Spasi untuk melanjutkan dialog.';
             } else if (nearNpc) {
-              hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.`;
+              const pathHint = engine.get_path_hint();
+              hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.${pathHint ? ` · ${pathHint}` : ''}`;
             } else if (stamina < 99) {
               hudEl.textContent = 'B / Z: serang | P / X: parry saat musuh bersiap (tanda seru kuning).';
             } else {
-              hudEl.textContent = engine.get_quest_text();
+              hudEl.textContent = `${engine.get_quest_text()} · Shift: lari`;
             }
             animId = requestAnimationFrame(loop);
           } catch (err) {
@@ -616,9 +679,12 @@
         });
         if (resp.status === 401) {
           cancelAnimationFrame(animId);
+          silenceAudio();
           engine = null;
           attachTimingAssist(null);
           attachTalisman(null);
+          attachJobs(null);
+          attachEquipment(null);
           gameInput.clear();
           regionRow.hidden = true;
           if (fieldMenu.open) fieldMenu.close();

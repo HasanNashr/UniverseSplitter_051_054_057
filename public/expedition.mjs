@@ -1,6 +1,174 @@
 const TALISMAN_NAMES = ['Tanpa talisman', 'Pelita', 'Tameng', 'Kompas'];
 const valid = value => typeof value === 'string' && /^[0-3]$/.test(value);
 
+const JOBS_STORAGE = userId => `vector-valley:jobs:v1:${userId}`;
+
+/// Job sekunder per anggota, disimpan per akun di peramban.
+export function bindJobs(selects, status, storage) {
+  let engine = null;
+  let userId = null;
+  let bases = [];
+
+  const save = () => {
+    try {
+      storage?.setItem(JOBS_STORAGE(userId), selects.map(select => select.value).join(','));
+    } catch {
+      // Pilihan tetap berlaku selama sesi ini.
+    }
+  };
+
+  for (const select of selects) {
+    select.addEventListener('change', () => {
+      const ally = Number(select.dataset.ally);
+      const job = Number(select.value);
+      if (!engine) {
+        status.textContent = 'Job hanya bisa diatur saat bermain.';
+        return;
+      }
+      if (job === 255) {
+        if (!engine.clear_secondary_job(ally)) {
+          status.textContent = 'Job tidak dapat diganti sekarang.';
+          return;
+        }
+      } else if (!engine.set_secondary_job(ally, job)) {
+        status.textContent = 'Job tidak dapat diganti sekarang.';
+        return;
+      }
+      status.textContent = `${select.dataset.name}: ${job === 255 ? 'tanpa job sekunder' : select.options[select.selectedIndex].textContent}`;
+      save();
+    });
+  }
+
+  return (nextEngine, nextUserId) => {
+    engine = nextEngine;
+    userId = nextUserId;
+    bases = [];
+    let saved = [];
+    if (engine) {
+      try {
+        bases = JSON.parse(engine.get_job_ui()).allies.map(ally => ally.base);
+      } catch {
+        bases = [];
+      }
+      try {
+        saved = (storage?.getItem(JOBS_STORAGE(userId)) ?? '').split(',');
+      } catch {
+        saved = [];
+      }
+    }
+    for (const select of selects) {
+      const ally = Number(select.dataset.ally);
+      for (const option of select.options) option.disabled = option.textContent === bases[ally];
+      const raw = saved[ally];
+      const wanted = raw === undefined || raw === '' ? NaN : Number(raw);
+      select.value = engine && Number.isInteger(wanted) && wanted !== 255 && engine.set_secondary_job(ally, wanted)
+        ? String(wanted)
+        : '255';
+      select.disabled = !engine;
+    }
+    status.textContent = engine ? '' : 'Job hanya bisa diatur saat bermain.';
+  };
+}
+
+export function bindEquipment(selects, status, storage) {
+  let engine, key, items = [], equipped = [];
+
+  for (const select of selects) {
+    const ally = Number(select.dataset.ally);
+    select.addEventListener('change', () => {
+      const item = Number(select.value);
+      if (!select.value || !items[item] || engine?.set_equipment(ally, item) !== true) {
+        select.value = String(equipped[ally] ?? 0);
+        status.textContent = 'Perlengkapan tidak dapat diganti sekarang.';
+        return;
+      }
+      equipped[ally] = item;
+      status.textContent = `${select.dataset.name}: ${items[item].name}.`;
+      try {
+        if (!storage) throw new Error('Penyimpanan tidak tersedia');
+        storage.setItem(key, JSON.stringify(equipped));
+      } catch {
+        status.textContent += ' Pilihan berlaku untuk sesi ini saja.';
+      }
+    });
+  }
+
+  return (nextEngine, userId) => {
+    engine = nextEngine;
+    key = `vector-valley:equipment:v1:${userId}`;
+    const state = JSON.parse(engine?.get_equipment_ui?.() ?? 'null');
+    items = state?.items ?? [];
+    equipped = state?.equipped ?? [];
+    let saved;
+    try {
+      if (state) saved = JSON.parse(storage?.getItem(key) ?? 'null');
+    } catch {
+      // Data rusak atau penyimpanan diblokir: pakai pilihan awal.
+    }
+    for (const select of selects) {
+      const ally = Number(select.dataset.ally);
+      if (state) {
+        const item = Array.isArray(saved) && Number.isInteger(saved[ally]) && items[saved[ally]] ? saved[ally] : 0;
+        if (engine.set_equipment(ally, item)) equipped[ally] = item;
+      }
+      const options = items.length ? items : [{ name: 'Tanpa perlengkapan' }];
+      select.replaceChildren(...options.map((item, index) => {
+        const option = select.ownerDocument.createElement('option');
+        option.value = String(index);
+        const bonus = item.atk ? ` · +${item.atk} ATK` : item.def ? ` · +${item.def} DEF` : '';
+        option.textContent = `${item.name}${bonus}`;
+        return option;
+      }));
+      select.value = String(equipped[ally] ?? 0);
+      select.disabled = !state;
+    }
+    status.textContent = engine && !state ? 'Perlengkapan belum tersedia.' : '';
+  };
+}
+
+export function restoreJobProgress(engine, storage, userId) {
+  if (typeof engine.restore_job_progress !== 'function' || typeof engine.get_job_progress !== 'function') return () => {};
+  const key = `vector-valley:job-progress:v1:${userId}`;
+  let saved = '';
+  try {
+    saved = storage?.getItem(key) ?? '';
+  } catch {
+    // JP tetap berfungsi tanpa penyimpanan peramban.
+  }
+  if (!engine.restore_job_progress(saved)) engine.restore_job_progress('');
+  let last = engine.get_job_progress();
+  return () => {
+    const progress = engine.get_job_progress();
+    if (progress === last) return;
+    last = progress;
+    try {
+      storage?.setItem(key, progress);
+    } catch {
+      // JP tetap berlaku selama sesi ini.
+    }
+  };
+}
+
+export function renderJobProgress(list, engine) {
+  const { allies = [], max_jp } = JSON.parse(engine?.get_job_ui?.() ?? '{}');
+  const doc = list.ownerDocument;
+  const level = (name, progress) => `${name} · Lv ${progress.level} · ${progress.jp}/${max_jp} JP`;
+  list.replaceChildren(...allies.filter(ally => ally.primary_progress).map(ally => {
+    const item = doc.createElement('li');
+    const name = doc.createElement('strong');
+    name.textContent = ally.name;
+    item.append(name);
+    const addJob = (role, job, progress) => {
+      const detail = doc.createElement('small');
+      detail.textContent = `${role}: ${level(job, progress)}`;
+      item.append(detail);
+    };
+    addJob('Utama', ally.base, ally.primary_progress);
+    if (ally.secondary_progress) addJob('Sekunder', ally.secondary, ally.secondary_progress);
+    return item;
+  }));
+}
+
 export function restoreStoryProgress(engine, storage, userId) {
   if (typeof engine.set_story_flags !== 'function' || typeof engine.get_story_flags !== 'function') return () => {};
   const key = `vector-valley:story:v1:${userId}`;

@@ -63,6 +63,15 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
 #field-menu::backdrop { background: #100f17c9; }
 .field-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .field-menu-head h2 { margin: 0; }
+#expedition-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1rem; border-block: 1px solid var(--line); }
+#expedition-nav button { min-height: 44px; padding: 4px; background: var(--well); color: var(--muted); border: 0; border-bottom: 3px solid transparent; }
+#expedition-nav button[aria-pressed='true'] { color: var(--gold); border-bottom-color: currentColor; font-weight: bold; background: #302a30; }
+.region-card { border-inline-start: 3px solid var(--region, var(--gold)); padding-inline-start: 10px; }
+.party-card.vektor { --accent: #dd926c; }
+.party-card.lina { --accent: #c4a5df; }
+.party-card.bram { --accent: #92bd94; }
+.party-card.sari { --accent: #92cdd4; }
+.party-card .party-info { border-top: 2px solid var(--accent, var(--line)); }
 .field-settings { display: flex; gap: 8px; flex-wrap: wrap; }
 .field-settings button[aria-pressed='true'] { background: #303c35; border-color: var(--mint); }
 #field-menu section { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -75,8 +84,15 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
 .talisman-options label:has(input:disabled) { opacity: .6; cursor: not-allowed; }
 .talisman-options input { flex: 0 0 auto; margin: 0; inline-size: 1rem; block-size: 1rem; accent-color: var(--mint); }
 .talisman-options small { display: block; color: var(--muted); }
-#journal-list { margin: 0; padding: 0; list-style: none; }
-#journal-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.job-legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; padding: 0; list-style: none; font-size: .78rem; color: var(--muted); }
+.job-legend li { display: flex; align-items: center; gap: 4px; }
+.job-legend img { image-rendering: pixelated; }
+:is(.job-options, .equipment-options) { display: grid; gap: 6px; }
+:is(.job-options, .equipment-options) label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:is(.job-options, .equipment-options) select { min-height: 34px; min-width: 0; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--well); color: var(--ink); font: inherit; }
+:is(#journal-list, #job-progress) { margin: 0; padding: 0; list-style: none; }
+:is(#journal-list, #job-progress) li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+#job-progress small { display: block; color: var(--muted); }
 #journal-list li[aria-current="location"] strong { color: var(--gold); }
 #journal-list small { display: block; margin-top: 3px; }
 .screen-inner { position: relative; padding: 4px; border: 1px solid #8a776c; background: #2d2931; box-shadow: 4px 4px 0 #111118; }
@@ -164,6 +180,8 @@ kbd { font: 700 .69rem/1 var(--mono); color: var(--gold); }
 .dpad [data-bit='2'] { grid-area: south; }
 .dpad [data-bit='4'] { grid-area: west; }
 .dpad [data-bit='8'] { grid-area: east; }
+.dpad .btn-sprint { grid-area: 2 / 2; place-self: center; min-width: 32px; min-height: 32px; padding: 0; font-size: .9rem; opacity: .85; }
+.controls.battle .btn-sprint { display: none; }
 .actions { display: flex; gap: clamp(3px, .9vw, 9px); }
 .btn { display: grid; align-content: center; justify-items: center; min-width: 44px; min-height: 44px; padding: 2px; border: 1px solid #73647a; border-radius: 5px; color: var(--ink); background: #353141; font: 700 1rem/1 var(--mono); touch-action: none; user-select: none; }
 .btn:active { background: var(--gold); color: #241b27; }
@@ -214,6 +232,9 @@ kbd { font: 700 .69rem/1 var(--mono); color: var(--gold); }
 .login-cloud.c1 { top: 22%; left: -80px; width: 40px; }
 .login-cloud.c2 { top: 30%; left: -160px; width: 28px; animation-duration: 75s; animation-delay: -25s; }
 @keyframes login-drift { to { transform: translateX(115vw); } }
+@media (prefers-reduced-motion: reduce) {
+  .login-stars, .login-cloud { animation: none; }
+}
 .login-hill { position: absolute; left: -10%; right: -10%; bottom: 18%; height: 34%; background: #2d2350; clip-path: polygon(0 100%, 0 55%, 12% 30%, 24% 60%, 36% 20%, 50% 55%, 64% 25%, 78% 58%, 90% 35%, 100% 60%, 100% 100%); }
 .login-hill.back { bottom: 25%; height: 32%; background: #3b2c62; opacity: .85; }
 .login-hill.front { bottom: 16%; background: #241b40; }
