@@ -12,6 +12,29 @@ export class GameEngine {
         wasm.__wbg_gameengine_free(ptr, 0);
     }
     /**
+     * @returns {number}
+     */
+    get_active_ally() {
+        const ret = wasm.gameengine_get_active_ally(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @param {number} index
+     * @returns {number}
+     */
+    get_ally_hp(index) {
+        const ret = wasm.gameengine_get_ally_hp(this.__wbg_ptr, index);
+        return ret;
+    }
+    /**
+     * @param {number} index
+     * @returns {number}
+     */
+    get_ally_max_hp(index) {
+        const ret = wasm.gameengine_get_ally_max_hp(this.__wbg_ptr, index);
+        return ret;
+    }
+    /**
      * @returns {string}
      */
     get_battle_text() {
@@ -218,6 +241,12 @@ export class GameEngine {
      */
     set_map(map_idx, x, y) {
         wasm.gameengine_set_map(this.__wbg_ptr, map_idx, x, y);
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_timing_assist(enabled) {
+        wasm.gameengine_set_timing_assist(this.__wbg_ptr, enabled);
     }
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).

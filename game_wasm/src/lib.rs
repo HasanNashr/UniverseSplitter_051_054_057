@@ -3,6 +3,7 @@ mod battle_art;
 mod gfx;
 mod linalg;
 mod party;
+mod party_art;
 mod world;
 
 use linalg::{trainer_can_see, Vec2};
@@ -28,6 +29,7 @@ const STRIKE_TIME: u16 = 24;
 const STRIKE_WINDOW: std::ops::RangeInclusive<u16> = 6..=12;
 const DODGE_WINDOW: u16 = 10;
 const PARRY_WINDOW: u16 = 5;
+const BREAK_MAX: u8 = 3;
 
 fn boosted(value: i32, boost: i32) -> i32 {
     value * (10 + 5 * boost) / 10
@@ -124,6 +126,7 @@ enum BattlePhase {
     PlayerAnim,
     EnemyWindup,
     EnemyAnim,
+    Broken,
     Won,
     Lost,
 }
@@ -153,6 +156,10 @@ struct Battle {
     turn: usize,
     target: usize,
     reaction: Reaction,
+    break_gauge: u8,
+    next_target: usize,
+    break_recovery: bool,
+    heal_target: usize,
     effect: SkillKind,
     strike_damage: i32,
     strike_timing: Option<bool>,
@@ -205,6 +212,7 @@ pub struct GameEngine {
     battle: Option<Battle>,
     encounter_cd: u16,
     sfx: u8,
+    timing_assist: bool,
 }
 
 #[wasm_bindgen]
@@ -247,6 +255,7 @@ impl GameEngine {
             battle: None,
             encounter_cd: 0,
             sfx: 0,
+            timing_assist: false,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -364,6 +373,31 @@ impl GameEngine {
         self.battle.is_some()
     }
 
+    pub fn set_timing_assist(&mut self, enabled: bool) {
+        self.timing_assist = enabled;
+    }
+
+    pub fn get_active_ally(&self) -> i32 {
+        self.battle.as_ref().map_or(-1, |b| match b.phase {
+            BattlePhase::EnemyWindup | BattlePhase::EnemyAnim => b.target as i32,
+            BattlePhase::Menu | BattlePhase::PlayerPrep | BattlePhase::PlayerAnim => {
+                match b.order.get(b.turn) {
+                    Some(BattleActor::Ally(i)) => *i as i32,
+                    _ => -1,
+                }
+            }
+            _ => -1,
+        })
+    }
+
+    pub fn get_ally_hp(&self, index: usize) -> i32 {
+        self.allies.get(index).map_or(0, |a| a.hp)
+    }
+
+    pub fn get_ally_max_hp(&self, index: usize) -> i32 {
+        self.allies.get(index).map_or(0, |a| a.max_hp)
+    }
+
     /// Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
     pub fn take_sfx(&mut self) -> u8 {
         let code = self.sfx;
@@ -385,7 +419,7 @@ impl GameEngine {
                 "{} ({})  HP {}/{}  AP {}  BP {}\n",
                 def.name, def.role, ally.hp, ally.max_hp, b.ap, b.bp
             );
-            text.push_str(&format!("Boost x{} (atas/bawah)\n", b.boost));
+            text.push_str(&format!("Boost x{} · Break {}/{}\n", b.boost, b.break_gauge, BREAK_MAX));
             for (i, skill) in def.skills.iter().enumerate() {
                 if i == b.menu as usize {
                     text.push_str(&format!("[{} · {} AP] ", skill.name, skill.cost));
@@ -393,12 +427,22 @@ impl GameEngine {
                     text.push_str(&format!("{} ", skill.name));
                 }
             }
+            if def.skills[b.menu as usize].kind == SkillKind::Heal {
+                if let Some(target) = self.injured_ally() {
+                    text.push_str(&format!("\nPulihkan {}", party::PARTY[target].name));
+                } else {
+                    text.push_str("\nTidak ada rekan yang perlu dipulihkan.");
+                }
+            }
+            if b.message != "Pilih aksi." {
+                text.push_str(&format!("\n{}", b.message));
+            }
             text
         } else if b.phase == BattlePhase::PlayerPrep {
             match b.strike_timing {
                 Some(true) => "Timing tepat!".into(),
                 Some(false) => "Timing meleset — serangan normal.".into(),
-                None if STRIKE_WINDOW.contains(&b.timer) => "SEKARANG · Spasi!".into(),
+                None if self.strike_ready(b.timer) => "SEKARANG · Spasi / A!".into(),
                 None => "Tekan Spasi sekali saat indikator berubah emas.".into(),
             }
         } else if b.phase == BattlePhase::EnemyWindup {
@@ -406,8 +450,8 @@ impl GameEngine {
                 Reaction::Dodge => "Elak siap!",
                 Reaction::Parry => "Parry siap!",
                 Reaction::Miss => "Terlalu cepat!",
-                Reaction::Pending if b.timer <= PARRY_WINDOW => "SEKARANG · P: Parry / Z: Elak",
-                Reaction::Pending if b.timer <= DODGE_WINDOW => "Z: Elak sekarang · Tunggu kilat untuk P",
+                Reaction::Pending if b.timer <= self.parry_window() => "SEKARANG · P: Parry / Z/B: Elak",
+                Reaction::Pending if b.timer <= self.dodge_window() => "Z/B: Elak sekarang · Tunggu kilat untuk P",
                 Reaction::Pending => "Bersiap · Z: Elak / P: Parry",
             };
             format!("Target: {}\n{}", party::PARTY[b.target].name, prompt)
@@ -881,11 +925,16 @@ impl GameEngine {
     fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
         self.sfx = 5;
-        let enemy_speed = e.speed;
+        // Patrol speed is measured in pixels per frame, not initiative points.
+        let (enemy_speed, enemy_atk) = match e.kind {
+            1 => (8.0, 13),
+            2 => (8.5, 15),
+            _ => (7.5, 11),
+        };
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
-            enemy_atk: 10,
+            enemy_atk,
             enemy_speed,
             foe: BattleFoe::Enemy(idx),
             kind: e.kind,
@@ -902,6 +951,10 @@ impl GameEngine {
             effect: SkillKind::Attack,
             strike_damage: 0,
             strike_timing: None,
+            break_gauge: 0,
+            next_target: 0,
+            break_recovery: false,
+            heal_target: 0,
             remove_enemy: false,
             message: "Musuh menghadang!",
         });
@@ -909,7 +962,7 @@ impl GameEngine {
 
     fn start_trainer_battle(&mut self, idx: usize) {
         self.sfx = 5;
-        let enemy_speed = self.trainers[idx].speed;
+        let enemy_speed = 6.5;
         self.battle = Some(Battle {
             enemy_hp: 50,
             enemy_max: 50,
@@ -930,6 +983,10 @@ impl GameEngine {
             effect: SkillKind::Attack,
             strike_damage: 0,
             strike_timing: None,
+            break_gauge: 0,
+            next_target: 0,
+            break_recovery: false,
+            heal_target: 0,
             remove_enemy: false,
             message: "Pengawas menghadang!",
         });
@@ -994,18 +1051,25 @@ impl GameEngine {
                 b.message = "Pilih aksi.";
             }
             BattleActor::Enemy => {
-                let alive: Vec<usize> = self
+                if b.break_gauge == BREAK_MAX && !b.break_recovery {
+                    b.break_gauge = 0;
+                    b.break_recovery = true;
+                    b.phase = BattlePhase::Broken;
+                    b.timer = 35;
+                    b.message = "Break! Musuh kehilangan giliran.";
+                    self.sfx = 2;
+                    return;
+                }
+                b.target = self
                     .allies
                     .iter()
                     .enumerate()
                     .filter(|(_, a)| !a.downed)
+                    .min_by_key(|(i, _)| (*i + self.allies.len() - b.next_target) % self.allies.len())
                     .map(|(i, _)| i)
-                    .collect();
-                b.target = alive
-                    .iter()
-                    .copied()
-                    .min_by_key(|i| self.allies[*i].hp)
                     .unwrap_or(0);
+                b.next_target = (b.target + 1) % self.allies.len();
+                b.break_recovery = false;
                 b.phase = BattlePhase::EnemyWindup;
                 b.timer = 45;
                 b.reaction = Reaction::Pending;
@@ -1017,6 +1081,25 @@ impl GameEngine {
     fn next_turn(&mut self, b: &mut Battle) {
         b.turn += 1;
         self.begin_turn(b);
+    }
+
+    fn injured_ally(&self) -> Option<usize> {
+        self.allies.iter().enumerate()
+            .filter(|(_, ally)| !ally.downed && ally.hp < ally.max_hp)
+            .min_by(|(_, a), (_, b)| (a.hp * b.max_hp).cmp(&(b.hp * a.max_hp)))
+            .map(|(i, _)| i)
+    }
+
+    fn strike_ready(&self, timer: u16) -> bool {
+        if self.timing_assist { (3..=18).contains(&timer) } else { STRIKE_WINDOW.contains(&timer) }
+    }
+
+    fn parry_window(&self) -> u16 {
+        if self.timing_assist { 13 } else { PARRY_WINDOW }
+    }
+
+    fn dodge_window(&self) -> u16 {
+        if self.timing_assist { 21 } else { DODGE_WINDOW }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1051,6 +1134,7 @@ impl GameEngine {
                 let count = skills.len() as u8;
                 if left || right {
                     b.menu = (b.menu + if right { 1 } else { count - 1 }) % count;
+                    b.message = "Pilih aksi.";
                     self.sfx = 6;
                 }
                 if up {
@@ -1065,7 +1149,11 @@ impl GameEngine {
 
                 if a {
                     let skill = skills[b.menu as usize];
-                    if b.ap < skill.cost {
+                    let recipient = if skill.kind == SkillKind::Heal { self.injured_ally() } else { None };
+                    if skill.kind == SkillKind::Heal && recipient.is_none() {
+                        b.message = "Tidak memakai AP.";
+                        self.sfx = 6;
+                    } else if b.ap < skill.cost {
                         b.message = "AP tidak cukup!";
                         self.sfx = 6;
                     } else {
@@ -1083,7 +1171,8 @@ impl GameEngine {
                             }
                             SkillKind::Heal => {
                                 let heal = boosted(skill.power, boost);
-                                let ally = &mut self.allies[idx];
+                                b.heal_target = recipient.unwrap_or(idx);
+                                let ally = &mut self.allies[b.heal_target];
                                 ally.hp = (ally.hp + heal).min(ally.max_hp);
                                 b.message = "HP pulih!";
                                 self.sfx = 2;
@@ -1103,6 +1192,7 @@ impl GameEngine {
                     let atk = self.allies[idx].atk;
                     b.ap = (b.ap + 1).min(MAX_AP);
                     b.enemy_hp -= 8 + atk / 2;
+                    b.break_gauge = (b.break_gauge + 1).min(BREAK_MAX);
                     b.message = "Serangan cepat!";
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
@@ -1120,13 +1210,15 @@ impl GameEngine {
             }
             BattlePhase::PlayerPrep => {
                 if a && b.strike_timing.is_none() {
-                    b.strike_timing = Some(STRIKE_WINDOW.contains(&b.timer));
+                    b.strike_timing = Some(self.strike_ready(b.timer));
                 }
                 b.timer = b.timer.saturating_sub(1);
                 if b.timer == 0 {
                     let precise = b.strike_timing == Some(true);
                     let damage = if precise { b.strike_damage * 5 / 4 } else { b.strike_damage };
                     b.enemy_hp -= damage;
+                    let pressure = if b.effect == SkillKind::Heavy { 2 } else { 1 };
+                    b.break_gauge = (b.break_gauge + pressure).min(BREAK_MAX);
                     b.message = if precise { "Tepat waktu · +25% daya!" } else { "Serangan kena!" };
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
@@ -1150,9 +1242,9 @@ impl GameEngine {
             }
             BattlePhase::EnemyWindup => {
                 if b.reaction == Reaction::Pending && (p || b_btn) {
-                    b.reaction = if p && b.timer <= PARRY_WINDOW {
+                    b.reaction = if p && b.timer <= self.parry_window() {
                         Reaction::Parry
-                    } else if !p && b.timer <= DODGE_WINDOW {
+                    } else if !p && b.timer <= self.dodge_window() {
                         Reaction::Dodge
                     } else {
                         Reaction::Miss
@@ -1210,6 +1302,12 @@ impl GameEngine {
                     } else {
                         self.next_turn(&mut b);
                     }
+                }
+            }
+            BattlePhase::Broken => {
+                b.timer = b.timer.saturating_sub(1);
+                if b.timer == 0 {
+                    self.next_turn(&mut b);
                 }
             }
             BattlePhase::Won => {
@@ -1547,6 +1645,7 @@ impl GameEngine {
         let active = order.get(turn).copied();
         let gold = [255, 219, 136, 255];
         let ice = [107, 229, 252, 255];
+        let (strike_ready, parry_window, dodge_window) = (self.strike_ready(timer), self.parry_window(), self.dodge_window());
         let camera = match phase {
             BattlePhase::Intro => timer as i32 / 3,
             BattlePhase::PlayerPrep => -i32::from(STRIKE_TIME - timer) / 3,
@@ -1559,6 +1658,7 @@ impl GameEngine {
         stage.backdrop(self.map_idx, camera, self.frame);
         let spots = [(30, 44), (63, 55), (16, 75), (49, 87)];
         let mut actor_pos = (82, 70);
+        let mut heal_pos = actor_pos;
         let mut target_pos = (spots[b.target].0 + camera + 16, spots[b.target].1 + 17);
         for (i, ally) in self.allies.iter().enumerate() {
             let (x, y) = spots[i];
@@ -1577,7 +1677,10 @@ impl GameEngine {
                 continue;
             }
             let bob = Self::breath(self.frame + i as u32 * 11, 50);
-            gfx::player_scaled_variant(stage.0, WIDTH, HEIGHT, x, y - bob, gfx::Facing::Right, ally.variant, 2);
+            party_art::draw(
+                &mut stage, x + 4, y + 7 - bob, ally.variant,
+                acting && attacking && matches!(phase, BattlePhase::PlayerPrep | BattlePhase::PlayerAnim),
+            );
             if acting {
                 actor_pos = (x + 16, y + 16);
                 stage.block(x + 13, y - 6, 6, 2, gold);
@@ -1585,6 +1688,9 @@ impl GameEngine {
             }
             if i == b.target {
                 target_pos = (x + 16, y + 17);
+            }
+            if i == b.heal_target {
+                heal_pos = (x + 16, y + 16);
             }
             if ally.guarding {
                 stage.halo((x + 17, y + 18), 16, ice, 90, true);
@@ -1615,11 +1721,11 @@ impl GameEngine {
                 let color = match b.strike_timing {
                     Some(true) => ice,
                     Some(false) => [198, 120, 130, 255],
-                    None if STRIKE_WINDOW.contains(&timer) => gold,
+                    None if strike_ready => gold,
                     None => [163, 185, 201, 255],
                 };
                 stage.halo(foe_pos, 15 + i32::from(timer), color, 230, true);
-                if STRIKE_WINDOW.contains(&timer) && b.strike_timing.is_none() {
+                if strike_ready && b.strike_timing.is_none() {
                     stage.halo(foe_pos, 15, gold, 225, false);
                 }
             }
@@ -1634,14 +1740,14 @@ impl GameEngine {
                     }
                     SkillKind::Heal => {
                         let color = [126, 255, 177, 255];
-                        stage.halo((actor_pos.0, actor_pos.1 + 12 - age / 2), 12 + age / 3, color, (245 - age * 6) as u8, false);
-                        stage.sparks((actor_pos.0, actor_pos.1 - age / 3), age, color);
+                        stage.halo((heal_pos.0, heal_pos.1 + 12 - age / 2), 12 + age / 3, color, (245 - age * 6) as u8, false);
+                        stage.sparks((heal_pos.0, heal_pos.1 - age / 3), age, color);
                     }
                     SkillKind::Guard => stage.halo(actor_pos, 16 + age / 4, ice, (255 - age * 5) as u8, true),
                 }
             }
             BattlePhase::EnemyWindup => {
-                let color = if timer <= PARRY_WINDOW { gold } else if timer <= DODGE_WINDOW { ice } else { [255, 155, 126, 255] };
+                let color = if timer <= parry_window { gold } else if timer <= dodge_window { ice } else { [255, 155, 126, 255] };
                 stage.halo(target_pos, 17 + i32::from(timer) / 3, color, 215, true);
                 stage.block(ex + 19, ey - 13, 2, 7, color);
                 stage.block(ex + 19, ey - 4, 2, 2, color);
@@ -1657,6 +1763,7 @@ impl GameEngine {
                     _ => stage.slash(target_pos, age, [255, 116, 105, 255], true),
                 }
             }
+            BattlePhase::Broken => stage.sparks(foe_pos, 35 - i32::from(timer), gold),
             _ => {}
         }
 
@@ -1667,6 +1774,10 @@ impl GameEngine {
         stage.block(169, 7, 62, 6, [60, 20, 25, 255]);
         let ew = (62.0 * enemy_hp as f32 / enemy_max as f32).clamp(0.0, 62.0) as i32;
         stage.block(169, 7, ew, 6, [232, 101, 110, 255]);
+        for pip in 0..BREAK_MAX {
+            let color = if pip < b.break_gauge { gold } else { [58, 64, 77, 255] };
+            stage.block(170 + i32::from(pip) * 20, 18, 17, 3, color);
+        }
 
         for (i, actor) in order.iter().enumerate() {
             let x = 6 + i as i32 * 9;
@@ -2232,6 +2343,78 @@ mod battle_tests {
         let engine = GameEngine::new(112.0, 120.0);
         assert_eq!(engine.allies.len(), 4);
         assert!(engine.allies.iter().all(|ally| ally.hp > 0 && !ally.downed));
+    }
+
+    #[test]
+    fn heal_targets_injured_teammate_instead_of_full_health_caster() {
+        let mut engine = enemy_windup();
+        let mut battle = engine.battle.take().unwrap();
+        engine.begin_turn(&mut battle);
+        engine.allies[2].hp = 20;
+        battle.menu = 1;
+        engine.battle = Some(battle);
+        battle_tick(&mut engine, BTN_A);
+        assert_eq!(engine.allies[2].hp, 45);
+        assert_eq!(engine.allies[1].hp, 70);
+    }
+
+    #[test]
+    fn healing_a_full_party_does_not_consume_ap_or_turn() {
+        let mut engine = enemy_windup();
+        let mut battle = engine.battle.take().unwrap();
+        engine.begin_turn(&mut battle);
+        battle.menu = 1;
+        engine.battle = Some(battle);
+        battle_tick(&mut engine, BTN_A);
+        let battle = engine.battle.as_ref().unwrap();
+        assert_eq!(battle.ap, 3);
+        assert!(battle.phase == BattlePhase::Menu);
+    }
+
+    #[test]
+    fn sustained_pressure_skips_one_enemy_action_then_recovers() {
+        let mut engine = enemy_windup();
+        let mut battle = engine.battle.take().unwrap();
+        battle.enemy_hp = 200;
+        engine.begin_turn(&mut battle);
+        engine.battle = Some(battle);
+        // Lina's heavy attack, then Sari's quick attack, fill the Break gauge.
+        battle_tick(&mut engine, BTN_A);
+        for _ in 0..54 { battle_tick(&mut engine, 0); }
+        battle_tick(&mut engine, BTN_B);
+        for _ in 0..25 { battle_tick(&mut engine, 0); }
+        assert!(engine.get_battle_text().contains("giliran"));
+        for _ in 0..35 { battle_tick(&mut engine, 0); }
+        let mut battle = engine.battle.take().unwrap();
+        battle.break_gauge = BREAK_MAX;
+        battle.turn = battle.order.iter().position(|a| *a == BattleActor::Enemy).unwrap();
+        engine.begin_turn(&mut battle);
+        assert!(battle.phase == BattlePhase::EnemyWindup);
+    }
+
+    #[test]
+    fn early_encounter_gives_a_player_without_qte_a_chance_to_react() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.start_enemy_battle(0);
+        for _ in 0..50 { battle_tick(&mut engine, 0); }
+        battle_tick(&mut engine, BTN_A);
+        for _ in 0..54 { battle_tick(&mut engine, 0); }
+        assert!(engine.battle.as_ref().unwrap().phase == BattlePhase::EnemyWindup);
+    }
+
+    #[test]
+    fn timing_assist_accepts_parry_earlier_and_matches_the_prompt() {
+        let mut engine = enemy_windup();
+        engine.set_timing_assist(true);
+        let hp = engine.get_ally_hp(1);
+        for _ in 0..33 { battle_tick(&mut engine, 0); }
+        assert!(engine.get_battle_text().contains("SEKARANG"));
+        assert_eq!(engine.get_active_ally(), 1);
+        battle_tick(&mut engine, BTN_P);
+        for _ in 0..11 { battle_tick(&mut engine, 0); }
+        assert_eq!(engine.get_ally_hp(1), hp);
+        assert!(engine.get_battle_text().contains("+1 AP"));
     }
 
     #[test]
