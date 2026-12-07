@@ -58,6 +58,11 @@
         <p id="hud">Login untuk mulai bermain.</p>
       </div>
 
+      <section class="chapter-note" aria-labelledby="chapter-heading">
+        <h2 id="chapter-heading">Catatan Bab</h2>
+        <p id="chapter-text"></p>
+      </section>
+
       <section class="battle-panel panel" id="battle-panel" aria-labelledby="battle-heading" hidden>
         <div class="battle-heading-row">
           <h2 id="battle-heading"><span aria-hidden="true">✧</span> Pertarungan</h2>
@@ -155,6 +160,23 @@
         <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu ekspedisi</h2>
         <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
       </div>
+      <section aria-labelledby="talisman-heading">
+        <h3 id="talisman-heading" class="eyebrow">Perlengkapan talisman</h3>
+        <fieldset class="talisman-options" aria-describedby="talisman-description">
+          <legend class="sr-only">Pilih satu talisman</legend>
+          <label><input type="radio" name="talisman" value="0" checked disabled /><span><strong>Tanpa talisman</strong><small>Tidak ada bonus.</small></span></label>
+          <label><input type="radio" name="talisman" value="1" disabled /><span><strong>Pelita</strong><small>+1 AP saat pertarungan dimulai.</small></span></label>
+          <label><input type="radio" name="talisman" value="2" disabled /><span><strong>Tameng</strong><small>Mengurangi kerusakan saat elakan atau parry gagal.</small></span></label>
+          <label><input type="radio" name="talisman" value="3" disabled /><span><strong>Kompas</strong><small>+1 BP saat pertarungan dimulai.</small></span></label>
+        </fieldset>
+        <p id="talisman-description">Semua tersedia sejak awal. Satu pilihan per akun, disimpan hanya di peramban ini.</p>
+        <p id="talisman-status" role="status"></p>
+      </section>
+      <section aria-labelledby="menu-chapter-heading">
+        <h3 id="menu-chapter-heading" class="eyebrow">Catatan Bab</h3>
+        <p id="menu-chapter-text"></p>
+        <p>Progres bab disimpan per akun hanya di peramban ini.</p>
+      </section>
       <section aria-labelledby="settings-heading">
         <h3 id="settings-heading" class="eyebrow">Pengaturan</h3>
         <div class="field-settings">
@@ -187,6 +209,7 @@
 
   <script type="module">
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
+    import { bindChapterNote, bindTalisman, restoreStoryProgress } from './expedition.mjs';
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
@@ -213,16 +236,22 @@
     const menuBtn = document.getElementById('btn-menu');
     const journalCount = document.getElementById('journal-count');
     const journalList = document.getElementById('journal-list');
+    const chapterText = document.getElementById('chapter-text');
+    const menuChapterText = document.getElementById('menu-chapter-text');
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let storage;
-    try { storage = window.localStorage; } catch { /* The journal and timing assist still work in memory. */ }
+    try { storage = window.localStorage; } catch { /* Local features still work in memory. */ }
     const attachTimingAssist = bindTimingAssist(document.getElementById('timing-assist'), storage);
+    const attachTalisman = bindTalisman(document.querySelectorAll('input[name="talisman"]'), document.getElementById('talisman-status'), storage);
+    const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
       ['#efd195', 'Permukiman Kakek Vektor dengan jalan batu di antara kebun.'],
       ['#c5e7a5', 'Rimbun pepohonan dengan pelatih yang mengawasi jalan.'],
       ['#b6e7f5', 'Jalur tepi air dengan peti dan lempeng batu.'],
       ['#dabef8', 'Lorong batu dengan hembusan angin dan kristal.'],
+      ['#e0c08a', 'Reruntuhan bergema: angin di lorong, es yang membuat meluncur.'],
+      ['#b8c6f5', 'Menara Prisma tempat kristal memancarkan cahaya.'],
     ];
 
     let engine = null;
@@ -427,6 +456,8 @@
         }
         engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
+        attachTalisman(engine, userId);
+        const syncStoryProgress = restoreStoryProgress(engine, storage, userId);
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
         lastDialogue = '';
@@ -466,6 +497,8 @@
               acc -= STEP;
               steps += 1;
             }
+            if (steps > 0 && !fieldMenu.open) syncStoryProgress();
+            drawChapterNote(engine);
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
             const spotted = engine.is_spotted();
@@ -585,6 +618,7 @@
           cancelAnimationFrame(animId);
           engine = null;
           attachTimingAssist(null);
+          attachTalisman(null);
           gameInput.clear();
           regionRow.hidden = true;
           if (fieldMenu.open) fieldMenu.close();

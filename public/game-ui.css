@@ -69,6 +69,12 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
 #field-menu h3 { margin: 0 0 8px; }
 #field-menu p, #journal-list small { color: var(--muted); font-size: .8rem; }
 #field-menu p { margin: 8px 0 0; }
+.talisman-options { display: grid; gap: 6px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.talisman-options label { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--well); cursor: pointer; }
+.talisman-options label:has(input:checked) { border-color: var(--mint); background: #303c35; }
+.talisman-options label:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.talisman-options input { flex: 0 0 auto; margin: 0; inline-size: 1rem; block-size: 1rem; accent-color: var(--mint); }
+.talisman-options small { display: block; color: var(--muted); }
 #journal-list { margin: 0; padding: 0; list-style: none; }
 #journal-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 #journal-list li[aria-current="location"] strong { color: var(--gold); }
@@ -81,6 +87,10 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 3/2; image-ren
 #dlg-hint { color: #603842; font-size: .75rem; text-align: right; margin-top: .35em; }
 #hud { margin: 10px 0 0; color: var(--muted); font-size: .87rem; }
 #hud.warning { color: var(--danger); }
+.chapter-note { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: var(--well); }
+.chapter-note h2 { margin: 0 0 4px; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.chapter-note p { margin: 0; color: var(--ink); font-size: .9rem; }
+.in-battle .chapter-note { display: none; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); padding: clamp(8px, 1.5vw, 13px); min-width: 0; }
 .panel h2 { margin: 0 0 8px; font: 700 1.22rem/1.05 var(--title); }
