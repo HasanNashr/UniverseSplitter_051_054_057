@@ -152,6 +152,7 @@ struct Battle {
     timer: u16,
     menu: u8,
     boost: u8,
+    boost_fx: u8,
     ap: i32,
     bp: i32,
     order: Vec<BattleActor>,
@@ -175,6 +176,22 @@ pub struct SaveState {
     pub pos_x: f32,
     pub pos_y: f32,
     pub map_id: String,
+}
+
+impl Battle {
+    fn adjust_boost(&mut self, delta: i32) -> bool {
+        let cap = i32::from(MAX_BOOST).min(self.bp);
+        let next = i32::from(self.boost).saturating_add(delta).clamp(0, cap) as u8;
+        let changed = self.boost != next;
+        self.boost = next;
+        changed
+    }
+
+    fn spend_boost(&mut self) -> i32 {
+        self.boost_fx = std::mem::take(&mut self.boost);
+        self.bp -= i32::from(self.boost_fx);
+        i32::from(self.boost_fx)
+    }
 }
 
 #[wasm_bindgen]
@@ -219,6 +236,8 @@ pub struct GameEngine {
     encounter_cd: u16,
     sfx: u8,
     timing_assist: bool,
+    external_battle_hud: bool,
+    reduced_battle_motion: bool,
 }
 
 #[wasm_bindgen]
@@ -268,6 +287,8 @@ impl GameEngine {
             encounter_cd: 0,
             sfx: 0,
             timing_assist: false,
+            external_battle_hud: false,
+            reduced_battle_motion: false,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -473,6 +494,14 @@ impl GameEngine {
         self.timing_assist = enabled;
     }
 
+    pub fn set_external_battle_hud(&mut self, enabled: bool) {
+        self.external_battle_hud = enabled;
+    }
+
+    pub fn set_reduced_battle_motion(&mut self, enabled: bool) {
+        self.reduced_battle_motion = enabled;
+    }
+
     pub fn get_active_ally(&self) -> i32 {
         self.battle.as_ref().map_or(-1, |b| match b.phase {
             BattlePhase::EnemyWindup | BattlePhase::EnemyAnim => b.target as i32,
@@ -492,6 +521,57 @@ impl GameEngine {
 
     pub fn get_ally_max_hp(&self, index: usize) -> i32 {
         self.allies.get(index).map_or(0, |a| a.max_hp)
+    }
+
+    pub fn get_battle_ui(&self) -> String {
+        let Some(b) = self.battle.as_ref() else { return "null".into() };
+        let phase = match b.phase {
+            BattlePhase::Intro => "intro",
+            BattlePhase::Menu => "menu",
+            BattlePhase::PlayerPrep => "strike",
+            BattlePhase::PlayerAnim => "player",
+            BattlePhase::EnemyWindup => "enemy",
+            BattlePhase::EnemyAnim => "resolve",
+            BattlePhase::Broken => "broken",
+            BattlePhase::Won => "won",
+            BattlePhase::Lost => "lost",
+        };
+        let foe = match b.kind { 1 => "Roh Danau", 2 => "Kelelawar Gua", 3 => "Pengawas", _ => "Lumut Liar" };
+        let actor = self.get_active_ally();
+        let skills: Vec<_> = if b.phase == BattlePhase::Menu && actor >= 0 {
+            party::PARTY[actor as usize].skills.iter().map(|s| {
+                serde_json::json!({"name": s.name, "cost": s.cost})
+            }).collect()
+        } else { Vec::new() };
+        let order: Vec<_> = b.order.iter().skip(b.turn).filter_map(|actor| match actor {
+            BattleActor::Ally(i) if !self.allies[*i].downed => Some(*i as i32),
+            BattleActor::Enemy => Some(-1),
+            _ => None,
+        }).collect();
+        serde_json::json!({"phase": phase, "actor": actor, "foe": foe,
+            "hp": b.enemy_hp.max(0), "max_hp": b.enemy_max, "ap": b.ap, "bp": b.bp,
+            "boost": b.boost, "boost_fx": b.boost_fx, "break_gauge": b.break_gauge,
+            "skills": skills, "selected": b.menu, "order": order}).to_string()
+    }
+
+    pub fn select_battle_skill(&mut self, index: usize) -> bool {
+        let Some(b) = self.battle.as_mut() else { return false };
+        if b.phase != BattlePhase::Menu { return false; }
+        let Some(BattleActor::Ally(actor)) = b.order.get(b.turn) else { return false };
+        if index >= party::PARTY[*actor].skills.len() { return false; }
+        if b.menu as usize != index {
+            b.menu = index as u8;
+            b.message = "Pilih aksi.";
+            self.sfx = 6;
+        }
+        true
+    }
+
+    pub fn adjust_battle_boost(&mut self, delta: i32) -> bool {
+        let Some(b) = self.battle.as_mut() else { return false };
+        if b.phase != BattlePhase::Menu || !b.adjust_boost(delta) { return false; }
+        self.sfx = if delta > 0 { 9 } else { 6 };
+        true
     }
 
     /// Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
@@ -1073,7 +1153,7 @@ impl GameEngine {
             menu: 0,
             boost: 0,
             ap: 3,
-            bp: 0,
+            bp: 1,
             order: self.build_order(enemy_speed),
             turn: 0,
             target: 0,
@@ -1086,6 +1166,7 @@ impl GameEngine {
             break_recovery: false,
             heal_target: 0,
             remove_enemy: false,
+            boost_fx: 0,
             message: "Musuh menghadang!",
         });
     }
@@ -1105,7 +1186,7 @@ impl GameEngine {
             menu: 0,
             boost: 0,
             ap: 3,
-            bp: 0,
+            bp: 1,
             order: self.build_order(enemy_speed),
             turn: 0,
             target: 0,
@@ -1118,6 +1199,7 @@ impl GameEngine {
             break_recovery: false,
             heal_target: 0,
             remove_enemy: false,
+            boost_fx: 0,
             message: "Pengawas menghadang!",
         });
     }
@@ -1172,6 +1254,7 @@ impl GameEngine {
         if b.turn >= b.order.len() {
             return;
         }
+        b.boost_fx = 0;
         match b.order[b.turn] {
             BattleActor::Ally(i) => {
                 self.allies[i].guarding = false;
@@ -1267,14 +1350,8 @@ impl GameEngine {
                     b.message = "Pilih aksi.";
                     self.sfx = 6;
                 }
-                if up {
-                    let cap = MAX_BOOST.min(b.bp.max(0) as u8);
-                    b.boost = (b.boost + 1).min(cap);
-                    self.sfx = 6;
-                }
-                if down {
-                    b.boost = b.boost.saturating_sub(1);
-                    self.sfx = 6;
+                if up != down && b.adjust_boost(if up { 1 } else { -1 }) {
+                    self.sfx = if up { 9 } else { 6 };
                 }
 
                 if a {
@@ -1288,7 +1365,7 @@ impl GameEngine {
                         self.sfx = 6;
                     } else {
                         b.ap -= skill.cost;
-                        let boost = b.boost as i32;
+                        let boost = if skill.kind == SkillKind::Guard { 0 } else { b.spend_boost() };
                         b.effect = skill.kind;
                         b.phase = BattlePhase::PlayerAnim;
                         b.timer = 30;
@@ -1313,17 +1390,15 @@ impl GameEngine {
                                 self.sfx = 2;
                             }
                         }
-                        if skill.kind != SkillKind::Guard {
-                            b.bp -= boost;
-                        }
                         b.boost = 0;
                     }
                 } else if b_btn {
                     let atk = self.allies[idx].atk;
                     b.ap = (b.ap + 1).min(MAX_AP);
-                    b.enemy_hp -= 8 + atk / 2;
+                    let boost = b.spend_boost();
+                    b.enemy_hp -= boosted(8 + atk / 2, boost);
                     b.break_gauge = (b.break_gauge + 1).min(BREAK_MAX);
-                    b.message = "Serangan cepat!";
+                    b.message = if boost > 0 { "Serangan Boost!" } else { "Serangan cepat!" };
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
                     b.effect = SkillKind::Attack;
@@ -1349,7 +1424,7 @@ impl GameEngine {
                     b.enemy_hp -= damage;
                     let pressure = if b.effect == SkillKind::Heavy { 2 } else { 1 };
                     b.break_gauge = (b.break_gauge + pressure).min(BREAK_MAX);
-                    b.message = if precise { "Tepat waktu · +25% daya!" } else { "Serangan kena!" };
+                    b.message = if precise { "Tepat waktu · +25% daya!" } else if b.boost_fx > 0 { "Serangan Boost!" } else { "Serangan kena!" };
                     self.sfx = 1;
                     b.phase = BattlePhase::PlayerAnim;
                     b.timer = 30;
@@ -1908,16 +1983,18 @@ impl GameEngine {
         let gold = [255, 219, 136, 255];
         let ice = [107, 229, 252, 255];
         let (strike_ready, parry_window, dodge_window) = (self.strike_ready(timer), self.parry_window(), self.dodge_window());
-        let camera = match phase {
+        let reduced = self.reduced_battle_motion;
+        let anim_frame = if reduced { 0 } else { self.frame };
+        let camera = if reduced { 0 } else { match phase {
             BattlePhase::Intro => timer as i32 / 3,
             BattlePhase::PlayerPrep => -i32::from(STRIKE_TIME - timer) / 3,
             BattlePhase::PlayerAnim => -i32::from(timer) / 3,
             BattlePhase::EnemyWindup => (45 - i32::from(timer)) / 4,
             BattlePhase::EnemyAnim => i32::from(timer) / 3,
             _ => 0,
-        };
+        }};
         let mut stage = battle_art::Stage(&mut self.buffer);
-        stage.backdrop(self.map_idx, camera, self.frame);
+        stage.backdrop(self.map_idx, camera, anim_frame);
         let spots = [(30, 44), (63, 55), (16, 75), (49, 87)];
         let mut actor_pos = (82, 70);
         let mut heal_pos = actor_pos;
@@ -1926,19 +2003,23 @@ impl GameEngine {
             let (x, y) = spots[i];
             let acting = active == Some(BattleActor::Ally(i));
             let attacking = matches!(b.effect, SkillKind::Attack | SkillKind::Heavy);
-            let slide = match phase {
+            let slide = if reduced { 0 } else { match phase {
                 BattlePhase::PlayerPrep if acting => (STRIKE_TIME - timer) as i32,
                 BattlePhase::PlayerAnim if acting && attacking => i32::from(timer) * 2,
                 BattlePhase::EnemyAnim if i == b.target && b.reaction == Reaction::Dodge => -i32::from(timer) / 2,
                 _ => 0,
-            };
+            }};
             let (x, y) = (x + camera + slide, y);
             stage.floor_shadow(x + 2, y + 30, 27);
             if ally.downed {
                 stage.veil(x + 8, y + 22, 17, 4, [169, 110, 129, 255], 175);
                 continue;
             }
-            let bob = Self::breath(self.frame + i as u32 * 11, 50);
+            let bob = Self::breath(anim_frame + i as u32 * 11, 50);
+            if acting && matches!(phase, BattlePhase::Menu | BattlePhase::PlayerPrep) {
+                let tier = if phase == BattlePhase::Menu { b.boost } else { b.boost_fx };
+                stage.boost_aura((x + 16, y + 16), tier, anim_frame);
+            }
             party_art::draw(
                 &mut stage, x + 4, y + 7 - bob, ally.variant,
                 acting && attacking && matches!(phase, BattlePhase::PlayerPrep | BattlePhase::PlayerAnim),
@@ -1959,20 +2040,20 @@ impl GameEngine {
             }
         }
 
-        let ex = 166 + camera - match phase {
+        let ex = if reduced { 166 } else { 166 + camera - match phase {
             BattlePhase::EnemyWindup => (45 - i32::from(timer)) / 2,
             BattlePhase::EnemyAnim => (i32::from(timer) - 13).max(0) * 3,
             _ => 0,
         } + if matches!(phase, BattlePhase::PlayerAnim | BattlePhase::EnemyAnim) && timer > 25 {
             i32::from(timer % 4) - 2
-        } else { 0 };
-        let ey = 57 - Self::breath(self.frame, 46);
+        } else { 0 }};
+        let ey = 57 - Self::breath(anim_frame, 46);
         let foe_pos = (ex + 20, ey + 17);
         stage.floor_shadow(ex + 2, ey + 37, 37);
         if b.kind == 3 {
             gfx::trainer_scaled(stage.0, WIDTH, HEIGHT, ex - 5, ey - 9, gfx::Facing::Left, 3);
         } else {
-            stage.monster(ex, ey, b.kind, self.frame, phase == BattlePhase::PlayerAnim && timer >= 28 && matches!(b.effect, SkillKind::Attack | SkillKind::Heavy));
+            stage.monster(ex, ey, b.kind, anim_frame, !reduced && phase == BattlePhase::PlayerAnim && timer >= 28 && matches!(b.effect, SkillKind::Attack | SkillKind::Heavy));
         }
         match phase {
             BattlePhase::Intro => {
@@ -1993,6 +2074,12 @@ impl GameEngine {
             }
             BattlePhase::PlayerAnim => {
                 let age = 30 - i32::from(timer);
+                let impact = if b.effect == SkillKind::Heal { heal_pos } else { foe_pos };
+                if reduced && b.boost_fx > 0 {
+                    stage.halo(impact, 15 + i32::from(b.boost_fx) * 3, gold, 120, true);
+                } else {
+                    stage.boost_impact(impact, b.boost_fx, age);
+                }
                 match b.effect {
                     SkillKind::Attack => stage.slash(foe_pos, age, if active == Some(BattleActor::Ally(3)) { ice } else { gold }, false),
                     SkillKind::Heavy => {
@@ -2030,6 +2117,9 @@ impl GameEngine {
         }
 
         // Leave the status strip and turn timeline stationary while the stage moves.
+        if self.external_battle_hud {
+            return;
+        }
         stage.veil(0, 0, 240, 34, [12, 18, 29, 255], 205);
         stage.block(0, 34, 240, 1, [96, 100, 104, 255]);
         stage.block(168, 6, 64, 8, [20, 20, 30, 255]);
@@ -2831,6 +2921,46 @@ mod battle_tests {
             }
         }
         assert!(colors.len() > 18, "hanya {} warna, latar terlalu datar", colors.len());
+    }
+
+    #[test]
+    fn command_ui_is_phase_aware_and_mouse_selection_is_bounded() {
+        let mut engine = enemy_windup();
+        assert!(engine.get_battle_ui().contains("\"phase\":\"enemy\""));
+        assert!(!engine.select_battle_skill(1));
+        let mut battle = engine.battle.take().unwrap();
+        engine.begin_turn(&mut battle);
+        battle.bp = 2;
+        engine.battle = Some(battle);
+        assert!(engine.select_battle_skill(1));
+        assert!(!engine.select_battle_skill(99));
+        assert!(engine.adjust_battle_boost(99));
+        assert!(!engine.adjust_battle_boost(1));
+        let ui: serde_json::Value = serde_json::from_str(&engine.get_battle_ui()).unwrap();
+        assert_eq!(ui["actor"], 1);
+        assert_eq!(ui["selected"], 1);
+        assert_eq!(ui["boost"], 2);
+        assert_eq!(ui["skills"][1]["name"], "SEMBUH");
+    }
+
+    #[test]
+    fn boost_preview_and_released_attack_have_distinct_frames() {
+        let mut engine = enemy_windup();
+        let mut battle = engine.battle.take().unwrap();
+        engine.begin_turn(&mut battle);
+        battle.bp = 3;
+        engine.battle = Some(battle);
+        engine.render();
+        let normal = engine.buffer.clone();
+        engine.adjust_battle_boost(3);
+        engine.render();
+        assert_ne!(engine.buffer, normal);
+        battle_tick(&mut engine, BTN_B);
+        let battle = engine.battle.as_ref().unwrap();
+        assert_eq!(battle.bp, 0);
+        assert_eq!(battle.boost_fx, 3);
+        assert!(battle.enemy_hp < 50 - 15);
+        assert_eq!(battle.boost, 0);
     }
 
     #[test]

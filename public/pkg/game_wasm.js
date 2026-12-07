@@ -12,6 +12,14 @@ export class GameEngine {
         wasm.__wbg_gameengine_free(ptr, 0);
     }
     /**
+     * @param {number} delta
+     * @returns {boolean}
+     */
+    adjust_battle_boost(delta) {
+        const ret = wasm.gameengine_adjust_battle_boost(this.__wbg_ptr, delta);
+        return ret !== 0;
+    }
+    /**
      * @returns {number}
      */
     get_active_ally() {
@@ -42,6 +50,21 @@ export class GameEngine {
         let deferred1_1;
         try {
             const ret = wasm.gameengine_get_battle_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get_battle_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_battle_ui(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -254,6 +277,20 @@ export class GameEngine {
         wasm.gameengine_restore_stage_state(this.__wbg_ptr, ptr0, len0);
     }
     /**
+     * @param {number} index
+     * @returns {boolean}
+     */
+    select_battle_skill(index) {
+        const ret = wasm.gameengine_select_battle_skill(this.__wbg_ptr, index);
+        return ret !== 0;
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_external_battle_hud(enabled) {
+        wasm.gameengine_set_external_battle_hud(this.__wbg_ptr, enabled);
+    }
+    /**
      * @param {number} mask
      */
     set_input(mask) {
@@ -267,6 +304,12 @@ export class GameEngine {
      */
     set_map(map_idx, x, y) {
         wasm.gameengine_set_map(this.__wbg_ptr, map_idx, x, y);
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_reduced_battle_motion(enabled) {
+        wasm.gameengine_set_reduced_battle_motion(this.__wbg_ptr, enabled);
     }
     /**
      * @param {boolean} enabled

@@ -4,10 +4,12 @@
 export class GameEngine {
     free(): void;
     [Symbol.dispose](): void;
+    adjust_battle_boost(delta: number): boolean;
     get_active_ally(): number;
     get_ally_hp(index: number): number;
     get_ally_max_hp(index: number): number;
     get_battle_text(): string;
+    get_battle_ui(): string;
     get_buffer_ptr(): number;
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
@@ -35,11 +37,14 @@ export class GameEngine {
      * Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
      */
     restore_stage_state(state: string): void;
+    select_battle_skill(index: number): boolean;
+    set_external_battle_hud(enabled: boolean): void;
     set_input(mask: number): void;
     /**
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
      */
     set_map(map_idx: number, x: number, y: number): void;
+    set_reduced_battle_motion(enabled: boolean): void;
     set_timing_assist(enabled: boolean): void;
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
@@ -53,10 +58,12 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_gameengine_free: (a: number, b: number) => void;
+    readonly gameengine_adjust_battle_boost: (a: number, b: number) => number;
     readonly gameengine_get_active_ally: (a: number) => number;
     readonly gameengine_get_ally_hp: (a: number, b: number) => number;
     readonly gameengine_get_ally_max_hp: (a: number, b: number) => number;
     readonly gameengine_get_battle_text: (a: number) => [number, number];
+    readonly gameengine_get_battle_ui: (a: number) => [number, number];
     readonly gameengine_get_buffer_ptr: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
@@ -77,8 +84,11 @@ export interface InitOutput {
     readonly gameengine_is_spotted: (a: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
     readonly gameengine_restore_stage_state: (a: number, b: number, c: number) => void;
+    readonly gameengine_select_battle_skill: (a: number, b: number) => number;
+    readonly gameengine_set_external_battle_hud: (a: number, b: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
+    readonly gameengine_set_reduced_battle_motion: (a: number, b: number) => void;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;

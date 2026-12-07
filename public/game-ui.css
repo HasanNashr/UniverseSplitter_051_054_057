@@ -45,26 +45,30 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
 .wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; white-space: nowrap; font: 700 clamp(1.05rem, 3vw, 1.6rem)/1 var(--title); }
 .wordmark span { color: var(--gold); }
 .topbar-right { display: flex; align-items: center; gap: clamp(4px, 1vw, 9px); }
-.topbar-right button, .timing-option, #journal-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .38em; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 0 9px; color: var(--ink); white-space: nowrap; font-size: .8rem; }
-.topbar-right button:hover:not(:disabled), .timing-option:hover, #journal-toggle:hover { border-color: var(--gold); }
-#btn-mute { width: 44px; font-size: 1.2rem; }
+.topbar-right button, .timing-option, .field-menu-head button, .field-settings button { display: inline-flex; align-items: center; justify-content: center; gap: .38em; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 0 9px; color: var(--ink); white-space: nowrap; font-size: .8rem; }
+.topbar-right button:hover:not(:disabled), .timing-option:hover, #field-menu button:hover { border-color: var(--gold); }
 #btn-save { background: var(--gold); color: #241b27; }
 .timing-option:has(input:checked) { background: #303c35; border-color: var(--mint); }
 .timing-option input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--mint); }
 
-.screen { width: min(1090px + var(--gutter) * 2, 100%); margin-inline: auto; padding: var(--gutter) var(--gutter) 0; display: grid; grid-template: 'stage party' auto 'stage battle' 1fr / minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.screen { width: min(1090px + var(--gutter) * 2, 100%); margin-inline: auto; padding: var(--gutter) var(--gutter) 0; display: grid; grid-template-areas: 'stage party'; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.in-battle .screen { grid-template-areas: 'stage battle' 'stage party'; grid-template-rows: auto 1fr; }
+.in-battle .region-row { display: none; }
 .stage { grid-area: stage; min-width: 0; }
 .region-row { position: relative; min-height: 53px; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .region-card { min-width: 0; }
 #region-kicker { display: block; color: var(--region, var(--gold)); }
 #region-name { display: block; font: 700 clamp(1.15rem, 3vw, 1.65rem)/1.15 var(--title); overflow-wrap: anywhere; }
-#journal { flex: none; }
-#journal-toggle { list-style: none; }
-#journal-toggle::-webkit-details-marker { display: none; }
-#journal[open] #journal-toggle { border-color: var(--gold); }
-.journal-panel { position: absolute; z-index: 2; right: 0; top: calc(100% + 3px); width: min(330px, 100%); max-height: 45dvh; overflow-y: auto; padding: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 4px 4px 0 #101015; }
-.journal-panel p, #journal-list small { color: var(--muted); font-size: .8rem; }
-.journal-panel p { margin: 8px 0 0; }
+#field-menu { width: min(460px, calc(100% - 2 * var(--gutter))); max-height: calc(100dvh - 2 * var(--gutter)); padding: clamp(12px, 4vw, 24px); border: 1px solid #c29a68; color: var(--ink); box-shadow: 5px 5px 0 #101015; }
+#field-menu::backdrop { background: #100f17c9; }
+.field-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.field-menu-head h2 { margin: 0; }
+.field-settings { display: flex; gap: 8px; flex-wrap: wrap; }
+.field-settings button[aria-pressed='true'] { background: #303c35; border-color: var(--mint); }
+#field-menu section { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+#field-menu h3 { margin: 0 0 8px; }
+#field-menu p, #journal-list small { color: var(--muted); font-size: .8rem; }
+#field-menu p { margin: 8px 0 0; }
 #journal-list { margin: 0; padding: 0; list-style: none; }
 #journal-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 #journal-list li[aria-current="location"] strong { color: var(--gold); }
@@ -105,12 +109,42 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 3/2; image-ren
 .party-card[data-state='low'] meter::-webkit-meter-optimum-value { background: var(--danger); }
 .party-card[data-state='low'] meter::-moz-meter-bar { background: var(--danger); }
 
-.battle-panel { grid-area: battle; border-color: #9c805d; }
-#battle-text { min-height: 6.2em; padding: 8px; background: var(--well); border: 1px solid #4b4653; font: 700 clamp(.73rem, 2.7vw, .87rem)/1.42 var(--mono); color: var(--ink); }
-.battle-keys { margin: 8px 0 0; color: var(--muted); font-size: .75rem; line-height: 1.8; }
-.battle-keys span { display: inline-block; white-space: nowrap; margin-left: .3em; }
+.battle-panel { grid-area: battle; padding: clamp(10px, 1.6vw, 17px); border-color: #aa8b60; background: #201c29; box-shadow: inset 0 0 0 3px #16141f, inset 0 0 0 4px #594937, 4px 4px 0 #111118; }
+.battle-heading-row, .battle-matchup, .battle-execute { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; }
+.battle-heading-row { padding-bottom: 6px; border-bottom: 1px solid #594937; }
+.battle-heading-row h2 { margin: 0; }
+.battle-heading-row h2 span { color: var(--gold); }
+.battle-matchup { margin-top: 6px; overflow-wrap: anywhere; }
+#battle-actor { color: var(--mint); }
+#battle-actor:empty { display: none; }
+#battle-foe { color: var(--danger); font-weight: 700; }
+#battle-foe-hp { width: 100%; height: 7px; display: block; accent-color: var(--danger); margin-top: 3px; }
+#battle-resources { margin: 4px 0 6px; color: var(--ink); font: 700 .73rem/1.4 var(--mono); }
+.battle-timeline { margin-top: 7px; }
+#battle-order { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 3px 0 0; padding: 0; }
+#battle-order li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; padding: 2px 6px; border: 1px solid #61576d; color: var(--muted); font: 700 .69rem/1.25 var(--mono); }
+#battle-order .foe-turn { color: var(--danger); }
+#battle-order [aria-current='step'] { color: #211927; background: var(--gold); border-color: var(--gold); }
+#battle-text { margin-top: 8px; min-height: 2.2em; padding: 5px 7px; background: var(--well); border: 1px solid #4b4653; font: 700 clamp(.73rem, 2.7vw, .87rem)/1.35 var(--mono); color: var(--ink); }
+#battle-commands, #battle-reactions { margin-top: 7px; }
+#battle-skills, .battle-shortcuts, #battle-reactions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+#battle-skills { grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); margin: 5px 0; }
+#battle-reactions [data-command='timing'] { grid-column: 1 / -1; }
+.battle-panel button { min-width: 0; min-height: 44px; color: var(--ink); border: 1px solid #6a5b70; background: #30283a; padding: 3px 7px; font-weight: 700; line-height: 1.18; overflow-wrap: anywhere; touch-action: manipulation; }
+.battle-panel button:hover:not(:disabled) { border-color: var(--gold); }
+.battle-panel button:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--gold); }
+.battle-panel button[aria-pressed='true'] { background: #443647; border-color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+.battle-panel button.timing-now, .battle-panel [data-command='confirm']:not(:disabled) { background: var(--gold); color: #211927; border-color: var(--gold); }
+.battle-panel :is(.timing-now, [data-command='confirm']:not(:disabled)) kbd { color: inherit; }
+.battle-skill small { display: block; margin-top: 3px; color: var(--gold); font: 700 .68rem var(--mono); }
+.boost-control { display: flex; align-items: center; gap: 5px; }
+.boost-control button { min-width: 44px; }
+#battle-boost { min-width: 8ch; text-align: center; font: 700 .72rem var(--mono); }
+.battle-execute > button { flex: 1 0 auto; }
+#battle-skill-caption { margin: 4px 0 0; color: var(--danger); font-size: .75rem; }
+#battle-skill-caption:empty { display: none; }
+.battle-keys { display: flex; gap: 2px 9px; flex-wrap: wrap; margin: 6px 0 0; color: var(--muted); font-size: .74rem; }
 kbd { font: 700 .69rem/1 var(--mono); color: var(--gold); }
-.mobile-break { display: none; }
 .game-footer { display: flex; flex-wrap: wrap; gap: 3px 10px; justify-content: space-between; width: min(1090px + var(--gutter) * 2, 100%); padding: 0 var(--gutter); margin: 10px auto; font: .72rem/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 #save-msg { color: var(--mint); }
 
@@ -130,14 +164,15 @@ kbd { font: 700 .69rem/1 var(--mono); color: var(--gold); }
 .controls.battle .battle-label { display: inline; }
 .controls.battle .field-label { display: none; }
 .controls.battle .dpad { grid-template-areas: 'north south' 'west east'; grid-template-columns: repeat(2, minmax(44px, 54px)); }
+.in-battle:has(#battle-panel[data-phase]:not([data-phase=''])) .controls { display: none; }
 
 @media (pointer: coarse), (max-width: 740px) {
   .controls { display: flex; position: sticky; bottom: 0; z-index: 3; }
 }
 @media (max-width: 740px) {
-  .screen { grid-template: 'stage' 'battle' 'party' / minmax(0, 1fr); }
-  .screen:not(:has(#battle-panel:not([hidden]))) { grid-template: 'stage' 'party' / minmax(0, 1fr); }
-  .mobile-break { display: inline; }
+  .screen { grid-template-areas: 'stage' 'party'; grid-template-columns: minmax(0, 1fr); }
+  .in-battle .screen { grid-template-areas: 'stage' 'battle' 'party'; grid-template-rows: auto; }
+  .in-battle canvas { width: min(100%, 60svh); margin-inline: auto; }
 }
 @media (max-width: 480px) {
   .topbar { padding-block: 5px; }
