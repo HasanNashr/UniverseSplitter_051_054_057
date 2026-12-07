@@ -31,6 +31,19 @@ test('the battle card reads structured skill, resource, and timeline data from W
   assert.equal(ui.readBattleState({ get_battle_ui: () => 'bad JSON' }), null);
 });
 
+test('weakness icons stay hidden until the matching hit reveals them', () => {
+  assert.equal(typeof ui.weaknessLabel, 'function', 'missing the weakness label helper');
+  assert.equal(ui.weaknessLabel({ ...menu, weak: 3, revealed: 0 }), 'Serang ? · Berat ?');
+  assert.equal(ui.weaknessLabel({ ...menu, weak: 3, revealed: 1, broken: true }), 'Serang ✓ · Berat ? · BREAK!');
+  assert.equal(ui.weaknessLabel({ ...menu, weak: 0 }), '');
+});
+
+test('the battle card labels only active effects and shows their remaining turns', () => {
+  assert.equal(ui.statusLabel(menu), '');
+  assert.equal(ui.statusLabel({ ...menu, burn: 2, poison: 3 }), 'Bakar (2) · Racun (3)');
+  assert.equal(ui.statusLabel({ ...menu, burn: 0, poison: 1 }), 'Racun (1)');
+});
+
 test('mouse skill selection previews a skill without spending a turn, then confirm taps A', () => {
   assert.equal(typeof ui.runBattleCommand, 'function', 'missing the mouse-to-engine command bridge');
   const { act, calls, gameInput, engine } = battleFixture();
@@ -71,6 +84,14 @@ test('quick command taps go through the same input bits as keyboard actions, onl
     assert.equal(gameInput.takeStep(), bit, `${phase}/${command}`);
     assert.equal(gameInput.takeStep(), 0);
   }
+});
+
+test('skill captions show actual outcomes and explain unavailable actions', () => {
+  const caption = preview => ui.skillCaption({ ...menu, preview }, ['Vektor', 'Lina']);
+  assert.match(caption({ kind: 'damage', normal: 17, precise: 21 }), /AP tidak cukup.*17.*21/);
+  assert.match(caption({ kind: 'heal', target: 1, amount: 3 }), /Lina.*3 HP/);
+  assert.match(caption({ kind: 'heal', target: null, amount: 0 }), /Tidak ada rekan/);
+  assert.match(caption({ kind: 'guard', normal: 11, guarded: 5 }), /11.*5/);
 });
 
 test('the live page initializes battle controls and provides a field-only modal menu', () => {

@@ -119,6 +119,30 @@ test('the game page connects motion preference and journals to actual WASM frame
   assert.match(html, /<dialog[^>]*id="field-menu"[^>]*>\s*[\s\S]*?<ul id="journal-list"><\/ul>[\s\S]*?<\/dialog>/);
 });
 
+test('each region has a distinct still landmark stamped onto the world layer', async () => {
+  const { createFieldRenderer } = await import('../public/exploration.mjs');
+  const motifs = new Set();
+  for (let map = 0; map < 6; map++) {
+    const { ctx, trace, makeCanvas } = canvasFixture();
+    const render = createFieldRenderer(ctx, makeCanvas);
+    const frame = { data: new Uint8ClampedArray(240 * 160 * 4) };
+    function marks(ts, reduced) {
+      trace.length = 0;
+      render(frame, { map, x: 112, y: 96, reduced, ts });
+      const stage = trace.find(c => c.canvas === 'display' && c.method === 'drawImage').args[0].id;
+      return trace.filter(c => c.canvas === stage && c.method === 'fillRect').map(c => c.args);
+    }
+    const still = marks(0, true);
+    assert.ok(still.length >= 3 && still.length <= 32, `sparse map ${map} detail`);
+    for (const [x,y,w,h] of still) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x+w <= 240 && y+h <= 160);
+    assert.deepEqual(marks(4000, true), still);
+    assert.deepEqual(marks(500, false), still, 'landmarks stay tied to terrain when the camera moves');
+    const [ox, oy] = still[0];
+    motifs.add(JSON.stringify(still.map(([x,y,w,h]) => [x-ox,y-oy,w,h])));
+  }
+  assert.equal(motifs.size, 6, 'different shapes, not only different tints');
+});
+
 // Recording context lets Node assert the real layer ordering without a browser.
 function canvasFixture() {
   const trace = [];

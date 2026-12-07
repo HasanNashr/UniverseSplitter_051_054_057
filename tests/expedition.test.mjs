@@ -105,3 +105,156 @@ test('chapter notes use the current quest text in the play area and in the menu'
   render(engine);
   for (const history of updates) assert.deepEqual(history, ['Cari Kristal Proyeksi.', 'Lanjutkan ke Menara Prisma.']);
 });
+
+test('secondary jobs load per account and save only for that account', async () => {
+  const html = await page();
+  assert.match(html, /bindJobs\(\[\.\.\.document\.querySelectorAll\('\.job-options select'\)\]/);
+  assert.match(html, /attachJobs\(engine, userId\)/);
+  assert.match(html, /attachJobs\(null\)/);
+
+  const { bindJobs } = await import('../public/expedition.mjs');
+  const names = ['Penebas', 'Penyihir', 'Penjaga', 'Penyembuh'];
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  const makeSelect = ally => {
+    const options = [255, 0, 1, 2, 3].map(value => ({
+      value: String(value),
+      textContent: value === 255 ? 'Tidak ada' : names[value],
+      disabled: false,
+    }));
+    const select = Object.assign(new EventTarget(), {
+      dataset: { ally: String(ally), name: `Ally${ally}` },
+      options,
+      value: '255',
+      disabled: true,
+    });
+    Object.defineProperty(select, 'selectedIndex', {
+      get() { return options.findIndex(option => option.value === this.value); },
+    });
+    return select;
+  };
+  const selects = [0, 1, 2, 3].map(makeSelect);
+  const status = { textContent: '' };
+  const calls = [];
+  const engine = {
+    get_job_ui: () => JSON.stringify({ jobs: names, allies: names.map(base => ({ base })) }),
+    set_secondary_job: (ally, job) => { calls.push(['set', ally, job]); return job !== ally; },
+    clear_secondary_job: ally => { calls.push(['clear', ally]); return true; },
+  };
+
+  const attach = bindJobs(selects, status, storage);
+  attach(null);
+  assert.ok(selects.every(select => select.disabled));
+
+  attach(engine, 51);
+  assert.ok(selects.every(select => !select.disabled));
+  assert.ok(selects[0].options.find(option => option.value === '0').disabled, 'job utama tidak boleh dipilih');
+
+  selects[0].value = '1';
+  selects[0].dispatchEvent(new Event('change'));
+  assert.deepEqual(calls.at(-1), ['set', 0, 1]);
+  assert.equal(data.get('vector-valley:jobs:v1:51'), '1,255,255,255');
+
+  selects[0].value = '0';
+  selects[0].dispatchEvent(new Event('change'));
+  assert.match(status.textContent, /tidak dapat/);
+
+  const reloaded = selects.map((_, ally) => makeSelect(ally));
+  bindJobs(reloaded, status, storage)(engine, 51);
+  assert.equal(reloaded[0].value, '1', 'job tersimpan dipulihkan untuk akun yang sama');
+  bindJobs(reloaded, status, storage)(engine, 54);
+  assert.equal(reloaded[0].value, '255', 'akun lain tidak mewarisi job');
+});
+
+test('equipment is restored per account and a rejected change leaves the saved choice intact', async () => {
+  const { bindEquipment } = await import('../public/expedition.mjs');
+  assert.equal(typeof bindEquipment, 'function');
+  const html = await page();
+  assert.match(html, /attachEquipment\(engine, userId\)/);
+  assert.match(html, /attachEquipment\(null\)/);
+  const items = [
+    { name: 'Tanpa perlengkapan', atk: 0, def: 0 },
+    { name: 'Lencana Daya', atk: 4, def: 0 },
+    { name: 'Jubah Pelindung', atk: 0, def: 4 },
+  ];
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  const selects = [0, 1, 2, 3].map(ally => Object.assign(new EventTarget(), {
+    dataset: { ally: String(ally), name: `Ally${ally}` },
+    ownerDocument: { createElement: () => ({}) },
+    replaceChildren(...options) { this.options = options; },
+  }));
+  const status = { textContent: '' };
+  let battle = false;
+  const equipped = [0, 0, 0, 0];
+  const engine = {
+    get_equipment_ui: () => JSON.stringify({ items, equipped }),
+    set_equipment(ally, item) {
+      if (battle) return false;
+      equipped[ally] = item;
+      return true;
+    },
+  };
+  const attach = bindEquipment(selects, status, storage);
+  const change = (ally, item) => {
+    selects[ally].value = String(item);
+    selects[ally].dispatchEvent(new Event('change'));
+  };
+  attach(engine, 51);
+  assert.match(selects[1].options[1].textContent, /Lencana Daya.*\+4 ATK/);
+  change(1, 1);
+  change(2, 2);
+  battle = true;
+  change(1, 2);
+  assert.equal(selects[1].value, '1');
+  assert.match(status.textContent, /tidak dapat/);
+  assert.deepEqual(equipped, [0, 1, 2, 0]);
+  battle = false;
+  attach(engine, 54);
+  assert.deepEqual(equipped, [0, 0, 0, 0]);
+  attach(engine, 51);
+  assert.deepEqual(equipped, [0, 1, 2, 0]);
+  attach(null);
+  assert.ok(selects.every(select => select.disabled));
+});
+
+test('job progress persists only when it changes and restores for the same account', async () => {
+  const { restoreJobProgress } = await import('../public/expedition.mjs');
+  assert.equal(typeof restoreJobProgress, 'function');
+  const html = await page();
+  assert.match(html, /restoreJobProgress\(engine, storage, userId\)/);
+  assert.match(html, /if \(wasInBattle && !inBattle\) syncJobProgress\(\)/);
+  assert.match(html, /<ul id="job-progress"/);
+  const zero = '[[0]]';
+  const earned = '[[2]]';
+  const data = new Map();
+  const writes = [];
+  const storage = {
+    getItem: key => data.get(key),
+    setItem(key, value) { data.set(key, value); writes.push(value); },
+  };
+  const makeEngine = () => ({
+    progress: zero,
+    get_job_progress() { return this.progress; },
+    restore_job_progress(raw) {
+      if (raw !== '' && raw !== earned) return false;
+      this.progress = raw || zero;
+      return true;
+    },
+  });
+  const first = makeEngine();
+  const sync = restoreJobProgress(first, storage, 51);
+  sync();
+  first.progress = earned;
+  sync();
+  sync();
+  assert.deepEqual(writes, [earned]);
+  const reloaded = makeEngine();
+  restoreJobProgress(reloaded, storage, 51);
+  assert.equal(reloaded.progress, earned);
+  restoreJobProgress(reloaded, storage, 54);
+  assert.equal(reloaded.progress, zero);
+  data.set('vector-valley:job-progress:v1:54', 'corrupt');
+  restoreJobProgress(reloaded, storage, 54);
+  assert.equal(reloaded.progress, zero);
+});
