@@ -116,7 +116,7 @@ test('the game page connects motion preference and journals to actual WASM frame
   assert.match(html, /journal\.visit\(map, mapName\)/);
   assert.match(html, /renderField\(new ImageData\(px, WIDTH, HEIGHT\), \{/);
   assert.match(html, /reduced: motionPreference\.matches/);
-  assert.match(html, /<summary[^>]*id="journal-toggle"/);
+  assert.match(html, /<dialog[^>]*id="field-menu"[^>]*>\s*[\s\S]*?<ul id="journal-list"><\/ul>[\s\S]*?<\/dialog>/);
 });
 
 // Recording context lets Node assert the real layer ordering without a browser.

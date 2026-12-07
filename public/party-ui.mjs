@@ -79,3 +79,181 @@ export function createRoster(cards) {
     });
   };
 }
+
+const PHASE_LABEL = Object.freeze({
+  intro: 'Pertarungan dimulai', menu: 'Pilih aksi', strike: 'Timing serangan',
+  player: 'Aksi regu', enemy: 'Serangan lawan', resolve: 'Hasil serangan',
+  broken: 'Lawan terpatahkan', won: 'Menang', lost: 'Kalah',
+});
+const BOOST_LIMIT = 3;
+const MASKS = new Map([
+  ['attack', ['menu', 32]], ['guard', ['menu', 64]], ['confirm', ['menu', 16]],
+  ['timing', ['strike', 16]], ['elak', ['enemy', 32]], ['parry', ['enemy', 64]],
+]);
+
+function parseBattleState(raw) {
+  try {
+    const state = JSON.parse(raw ?? 'null');
+    return state && Object.hasOwn(PHASE_LABEL, state.phase) ? state : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readBattleState(engine) {
+  return parseBattleState(engine?.get_battle_ui?.());
+}
+
+function canBoost(state, delta) {
+  return delta > 0 ? state.boost < Math.min(state.bp, BOOST_LIMIT) : state.boost > 0;
+}
+
+function affordableSkill(state) {
+  const skill = state.skills?.[state.selected];
+  return Boolean(skill && skill.cost <= state.ap);
+}
+
+export function runBattleCommand(engine, gameInput, command, index) {
+  const state = readBattleState(engine);
+  if (!state) return;
+  if (state.phase === 'menu') {
+    if (command === 'select' && Number.isInteger(index) && state.skills?.[index]) {
+      engine.select_battle_skill?.(index);
+    }
+    if (command === 'boost-up' && canBoost(state, 1)) engine.adjust_battle_boost?.(1);
+    if (command === 'boost-down' && canBoost(state, -1)) engine.adjust_battle_boost?.(-1);
+  }
+  const action = MASKS.get(command);
+  if (!action || action[0] !== state.phase || (command === 'confirm' && !affordableSkill(state))) return;
+  const source = `battle:${command}`;
+  gameInput.press(source, action[1]);
+  gameInput.release(source);
+}
+
+// The log describes timing; the phase and available commands come from structured state.
+function contextualPrompt(state, text) {
+  if (state.phase !== 'menu') return text;
+  const lines = text.split('\n');
+  // Older combat logs include duplicate stats and skill rows before the actual prompt.
+  if (lines[1]?.startsWith('Boost x') && lines[2]?.includes(' AP]')) {
+    return lines.slice(3).join('\n').trim() || 'Pilih aksi.';
+  }
+  return text || 'Pilih aksi.';
+}
+
+export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusGame }) {
+  const get = id => panel.querySelector(`#${id}`);
+  const info = get('battle-info');
+  const menu = get('battle-commands');
+  const reactions = get('battle-reactions');
+  const fallback = get('battle-keys');
+  const prompt = get('battle-text');
+  const skillList = get('battle-skills');
+  const timeline = get('battle-order');
+  const doc = panel.ownerDocument;
+  const phaseLabel = get('battle-phase');
+  const foe = get('battle-foe');
+  const foeHp = get('battle-foe-hp');
+  const actor = get('battle-actor');
+  const resources = get('battle-resources');
+  const boost = get('battle-boost');
+  const captions = get('battle-skill-caption');
+  const buttons = Object.fromEntries([...panel.querySelectorAll('[data-command]')].map(btn => [btn.dataset.command, btn]));
+  let previousRaw;
+  let previousText;
+  let previousEngine;
+  let previousSkills;
+  let previousOrder;
+  let skillButtons = [];
+
+  panel.addEventListener('click', event => {
+    const button = event.target.closest('button[data-command]');
+    if (!button || button.disabled || button.closest('[hidden]')) return;
+    runBattleCommand(getEngine(), gameInput, button.dataset.command, Number(button.dataset.skillIndex));
+    if (event.detail > 0) focusGame();
+  });
+
+  return (engine, text) => {
+    const raw = engine?.get_battle_ui?.();
+    if (engine === previousEngine && raw === previousRaw && text === previousText) return;
+    previousEngine = engine;
+    previousRaw = raw;
+    previousText = text;
+    const state = parseBattleState(raw);
+    const menuOpen = state?.phase === 'menu';
+    const strike = state?.phase === 'strike';
+    const enemy = state?.phase === 'enemy';
+    const hadFocus = panel.contains(doc.activeElement);
+    info.hidden = !state;
+    menu.hidden = !menuOpen;
+    reactions.hidden = !(strike || enemy);
+    fallback.hidden = Boolean(state);
+    const message = state ? contextualPrompt(state, text) : text;
+    if (prompt.textContent !== message) prompt.textContent = message;
+    panel.dataset.phase = state?.phase ?? '';
+    if (!state) {
+      if (hadFocus) focusGame();
+      return;
+    }
+
+    phaseLabel.textContent = PHASE_LABEL[state.phase];
+    foe.textContent = `${state.foe} · ${state.hp}/${state.max_hp} HP`;
+    foeHp.max = state.max_hp;
+    foeHp.value = state.hp;
+    const actorName = partyNames[state.actor];
+    actor.textContent = actorName && (enemy || state.phase === 'resolve') ? `Target: ${actorName}` : actorName || '';
+    resources.textContent = `AP ${state.ap} · BP ${state.bp} · Break ${state.break_gauge}/3`;
+
+    const order = state.order ?? [];
+    const orderKey = JSON.stringify([order, state.foe]);
+    if (orderKey !== previousOrder) {
+      previousOrder = orderKey;
+      timeline.replaceChildren(...order.map((entry, ix) => {
+        const item = doc.createElement('li');
+        item.textContent = entry === -1 ? state.foe : partyNames[entry] ?? '—';
+        if (entry === -1) item.classList.add('foe-turn');
+        if (ix === 0) item.setAttribute('aria-current', 'step');
+        return item;
+      }));
+    }
+    if (menuOpen) {
+      const skills = state.skills ?? [];
+      const skillKey = JSON.stringify(skills);
+      if (skillKey !== previousSkills) {
+        previousSkills = skillKey;
+        skillButtons = skills.map((skill, ix) => {
+          const button = doc.createElement('button');
+          const cost = doc.createElement('small');
+          button.type = 'button';
+          button.className = 'battle-skill';
+          button.dataset.command = 'select';
+          button.dataset.skillIndex = ix;
+          cost.textContent = `${skill.cost} AP`;
+          button.append(skill.name, cost);
+          return button;
+        });
+        skillList.replaceChildren(...skillButtons);
+      }
+      skillButtons.forEach((button, ix) => button.setAttribute('aria-pressed', String(ix === state.selected)));
+      boost.textContent = `Boost ${state.boost}/${Math.min(state.bp, BOOST_LIMIT)}`;
+      buttons['boost-up'].disabled = !canBoost(state, 1);
+      buttons['boost-down'].disabled = !canBoost(state, -1);
+      buttons.confirm.disabled = !affordableSkill(state);
+      captions.textContent = skills[state.selected]?.cost > state.ap ? 'AP tidak cukup.' : '';
+    }
+
+    buttons.timing.hidden = !strike;
+    buttons.elak.hidden = !enemy;
+    buttons.parry.hidden = !enemy;
+    const cue = text.split('\n').at(-1);
+    const now = cue.startsWith('SEKARANG');
+    buttons.timing.classList.toggle('timing-now', strike && now);
+    buttons.elak.classList.toggle('timing-now', enemy && (now || cue.startsWith('Z/B: Elak sekarang')));
+    buttons.parry.classList.toggle('timing-now', enemy && now);
+    buttons.timing.disabled = strike && (cue.startsWith('Timing tepat') || cue.startsWith('Timing meleset'));
+    buttons.elak.disabled = buttons.parry.disabled = enemy && /^(Elak siap|Parry siap|Terlalu cepat)/.test(cue);
+    if (hadFocus && (doc.activeElement === doc.body || doc.activeElement.closest('[hidden]') || doc.activeElement.disabled)) {
+      focusGame();
+    }
+  };
+}

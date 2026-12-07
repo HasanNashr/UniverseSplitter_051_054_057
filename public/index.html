@@ -25,9 +25,7 @@
     <header class="topbar">
       <a class="wordmark" href="#gba"><span aria-hidden="true">✦</span><strong>Vector Valley</strong></a>
       <div class="topbar-right">
-        <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
-        <span class="sr-only" id="timing-description">Memperlebar jendela timing serangan, elakan, dan parry.</span>
-        <button id="btn-mute" type="button" aria-label="Bisukan suara" aria-pressed="false" title="Bisukan suara">♪</button>
+        <button id="btn-menu" type="button" aria-haspopup="dialog">Menu <kbd>Esc</kbd></button>
         <button id="btn-save" type="button" disabled>Simpan</button>
       </div>
     </header>
@@ -39,14 +37,6 @@
             <span id="region-kicker" class="eyebrow"></span>
             <strong id="region-name"></strong>
           </div>
-          <details id="journal">
-            <summary id="journal-toggle">Jurnal <span id="journal-count"></span></summary>
-            <div class="journal-panel">
-              <strong>Wilayah yang dikunjungi</strong>
-              <ul id="journal-list"></ul>
-              <p>Jurnal disimpan di peramban ini.</p>
-            </div>
-          </details>
         </div>
         <div class="screen-inner">
           <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
@@ -60,9 +50,43 @@
       </div>
 
       <section class="battle-panel panel" id="battle-panel" aria-labelledby="battle-heading" hidden>
-        <h2 id="battle-heading"><span class="panel-number" aria-hidden="true">02 /</span> Pertarungan</h2>
-        <div id="battle-text"></div>
-        <p class="battle-keys"><kbd>←</kbd> <kbd>→</kbd> Skill <span><kbd>↑</kbd> <kbd>↓</kbd> Boost</span><br class="mobile-break" /> <span><kbd>Spasi</kbd> Skill/Timing</span> <span><kbd>Z</kbd> Serang/Elak</span> <span><kbd>P</kbd> Jaga/Parry</span></p>
+        <div class="battle-heading-row">
+          <h2 id="battle-heading"><span aria-hidden="true">✧</span> Pertarungan</h2>
+          <span id="battle-phase" class="eyebrow"></span>
+        </div>
+        <div id="battle-info" hidden>
+          <div class="battle-matchup"><strong id="battle-actor"></strong><span id="battle-foe"></span></div>
+          <progress id="battle-foe-hp" aria-label="HP lawan" max="1" value="0"></progress>
+          <p id="battle-resources"></p>
+          <div class="battle-timeline">
+            <span id="battle-order-heading" class="eyebrow">Urutan giliran</span>
+            <ol id="battle-order" aria-labelledby="battle-order-heading"></ol>
+          </div>
+        </div>
+        <div id="battle-text" aria-live="polite" aria-atomic="true"></div>
+        <div id="battle-commands" hidden>
+          <div class="battle-shortcuts">
+            <button type="button" data-command="attack">Serang <kbd>Z</kbd></button>
+            <button type="button" data-command="guard">Jaga <kbd>P</kbd></button>
+          </div>
+          <div id="battle-skills" role="group" aria-label="Pilihan skill"></div>
+          <div class="battle-execute">
+            <div class="boost-control" role="group" aria-label="Boost">
+              <button type="button" data-command="boost-down" aria-label="Kurangi Boost">−</button>
+              <strong id="battle-boost"></strong>
+              <button type="button" data-command="boost-up" aria-label="Tambah Boost">+</button>
+            </div>
+            <button type="button" data-command="confirm" aria-describedby="battle-skill-caption">Pakai skill <kbd>Spasi</kbd></button>
+          </div>
+          <p id="battle-skill-caption"></p>
+          <p class="battle-keys"><span><kbd>A</kbd>/<kbd>D</kbd> Pilih skill</span><span><kbd>W</kbd>/<kbd>S</kbd> Ubah Boost</span></p>
+        </div>
+        <div id="battle-reactions" role="group" aria-label="Reaksi timing" hidden>
+          <button type="button" data-command="timing">Timing serangan <kbd>Spasi</kbd></button>
+          <button type="button" data-command="elak">Elak <kbd>Z</kbd></button>
+          <button type="button" data-command="parry">Parry <kbd>P</kbd></button>
+        </div>
+        <p id="battle-keys" class="battle-keys"><span><kbd>A</kbd>/<kbd>D</kbd> Skill</span><span><kbd>W</kbd>/<kbd>S</kbd> Boost</span><span><kbd>Spasi</kbd> Skill/Timing</span><span><kbd>Z</kbd> Serang/Elak</span><span><kbd>P</kbd> Jaga/Parry</span></p>
       </section>
 
       <section class="party-panel panel" aria-labelledby="party-heading">
@@ -117,6 +141,26 @@
       <span id="save-msg" role="status"></span>
     </footer>
 
+    <dialog id="field-menu" class="panel" aria-labelledby="field-menu-heading">
+      <div class="field-menu-head">
+        <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu ekspedisi</h2>
+        <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
+      </div>
+      <section aria-labelledby="settings-heading">
+        <h3 id="settings-heading" class="eyebrow">Pengaturan</h3>
+        <div class="field-settings">
+          <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
+          <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
+        </div>
+        <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
+      </section>
+      <section aria-labelledby="journal-heading">
+        <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
+        <ul id="journal-list"></ul>
+        <p>Jurnal disimpan di peramban ini.</p>
+      </section>
+    </dialog>
+
     <div class="controls" role="group" aria-label="Kontrol permainan">
       <div class="dpad">
         <button class="btn" data-bit="1" type="button" aria-label="Atas">▲<small class="battle-label">Boost +</small></button>
@@ -134,7 +178,7 @@
 
   <script type="module">
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
-    import { bindTimingAssist, createGameInput, createRoster } from './party-ui.mjs';
+    import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
     const gameShell = document.getElementById('game-shell');
@@ -147,7 +191,6 @@
     const dlgSpeakerEl = document.getElementById('dlg-speaker');
     const dlgTextEl = document.getElementById('dlg-text');
     const battlePanel = document.getElementById('battle-panel');
-    const battleTextEl = document.getElementById('battle-text');
     const loginBtn = document.getElementById('btn-go');
     const saveBtn = document.getElementById('btn-save');
     const muteBtn = document.getElementById('btn-mute');
@@ -157,8 +200,8 @@
     const regionRow = document.getElementById('region-row');
     const regionKicker = document.getElementById('region-kicker');
     const regionName = document.getElementById('region-name');
-    const journalEl = document.getElementById('journal');
-    const journalToggle = document.getElementById('journal-toggle');
+    const fieldMenu = document.getElementById('field-menu');
+    const menuBtn = document.getElementById('btn-menu');
     const journalCount = document.getElementById('journal-count');
     const journalList = document.getElementById('journal-list');
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -176,6 +219,11 @@
     let engine = null;
     let animId = null;
     const gameInput = createGameInput();
+    const focusGame = () => canvas.focus({ preventScroll: true });
+    const drawBattle = createBattleUI(battlePanel, {
+      partyNames: [...document.querySelectorAll('.party-info strong')].map(name => name.textContent),
+      getEngine: () => engine, gameInput, focusGame,
+    });
     let spottedCount = 0;
     let wasSpotted = false;
     let lastDialogue = '';
@@ -258,27 +306,46 @@
         case 6: tone(900, 0.035, 'square', 0.025); break;
         case 7: tone(520, 0.04, 'triangle', 0.03); break;
         case 8: tone(300, 0.1, 'sine', 0.04); tone(450, 0.1, 'sine', 0.03, 0.08); break;
+        case 9: tone(460, 0.1, 'triangle', 0.05); tone(720, 0.13, 'triangle', 0.045, 0.045); break;
       }
     }
 
     muteBtn.addEventListener('click', () => {
       muted = !muted;
-      muteBtn.textContent = muted ? '♪̸' : '♪';
       muteBtn.setAttribute('aria-pressed', String(muted));
       if (!muted) ensureAudio();
     });
 
+    motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
+
+    function openFieldMenu() {
+      if (!engine || engine.is_battle() || fieldMenu.open) return;
+      gameInput.clear();
+      fieldMenu.showModal();
+    }
+
+    menuBtn.addEventListener('click', openFieldMenu);
+    fieldMenu.addEventListener('close', () => {
+      gameInput.clear();
+      if (engine) focusGame();
+    });
+
     window.addEventListener('keydown', (e) => {
       if (!engine) return;
-      if (e.code === 'Escape' && journalEl.open) {
-        journalEl.open = false;
+      if (e.code === 'Escape') {
+        // Let the native dialog handle Escape while open.
+        if (fieldMenu.open) {
+          if (e.repeat) e.preventDefault();
+        } else if (!engine.is_battle()) {
+          e.preventDefault();
+          if (!e.repeat) openFieldMenu();
+        }
         return;
       }
+      if (fieldMenu.open || e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('input,button,summary,a')) return;
       if (keys[e.code]) {
         e.preventDefault();
-        journalEl.open = false;
-        if (document.activeElement === journalToggle) journalToggle.blur();
         if (!e.repeat) gameInput.press(`key:${e.code}`, keys[e.code]);
       }
     });
@@ -290,10 +357,8 @@
     document.querySelectorAll('[data-bit]').forEach((btn) => {
       const bit = Number(btn.dataset.bit);
       btn.addEventListener('pointerdown', (e) => {
-        if (!engine || e.button !== 0) return;
+        if (!engine || fieldMenu.open || e.button !== 0) return;
         e.preventDefault();
-        journalEl.open = false;
-        if (document.activeElement === journalToggle) journalToggle.blur();
         btn.setPointerCapture(e.pointerId);
         gameInput.press(`pointer:${e.pointerId}`, bit);
       });
@@ -304,7 +369,7 @@
         gameInput.release(`pointer:${e.pointerId}`);
       });
       btn.addEventListener('click', (e) => {
-        if (!engine || e.detail !== 0) return;
+        if (!engine || fieldMenu.open || e.detail !== 0) return;
         const source = `button:${bit}`;
         gameInput.press(source, bit);
         gameInput.release(source);
@@ -345,6 +410,8 @@
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
         attachTimingAssist(engine);
+        engine.set_external_battle_hud?.(true);
+        engine.set_reduced_battle_motion?.(motionPreference.matches);
         const savedMap = Number(data.map_id);
         if (Number.isInteger(savedMap) && savedMap > 0) {
           engine.set_map(savedMap, data.pos_x, data.pos_y);
@@ -360,7 +427,7 @@
         gameShell.inert = false;
         saveBtn.disabled = false;
         statusEl.textContent = `ID pengguna: ${userId}`;
-        canvas.focus({ preventScroll: true });
+        focusGame();
 
         const ctx = canvas.getContext('2d');
         const renderField = createFieldRenderer(ctx);
@@ -368,7 +435,6 @@
         let lastMap = null;
         let mapName = '';
         let wasInBattle = null;
-        journalEl.open = false;
 
         const STEP = 1000 / 60;
         let lastTs = 0;
@@ -383,8 +449,10 @@
             acc += dt;
             let steps = 0;
             while (acc >= STEP && steps < 5) {
-              engine.set_input(gameInput.takeStep());
-              engine.update();
+              if (!fieldMenu.open) {
+                engine.set_input(gameInput.takeStep());
+                engine.update();
+              }
               acc -= STEP;
               steps += 1;
             }
@@ -430,17 +498,15 @@
               controlsEl.classList.toggle('battle', inBattle);
               battlePanel.hidden = !inBattle;
               gameShell.classList.toggle('in-battle', inBattle);
-              if (inBattle) {
-                journalEl.open = false;
-                if (document.activeElement === journalToggle) journalToggle.blur();
-              }
+              menuBtn.disabled = inBattle;
+              if (inBattle && (document.activeElement === menuBtn || controlsEl.contains(document.activeElement))) focusGame();
             }
 
             drawRoster(engine, inBattle);
             const speaker = inBattle ? '' : engine.get_dialogue_speaker();
             const dlgText = inBattle ? '' : engine.get_dialogue_text();
             const battleText = inBattle ? engine.get_battle_text() : '';
-            if (battleTextEl.textContent !== battleText) battleTextEl.textContent = battleText;
+            drawBattle(engine, battleText);
             const dlgKey = `${speaker}\n${dlgText}`;
             if (dlgKey !== lastDialogue) {
               lastDialogue = dlgKey;
@@ -510,7 +576,7 @@
           attachTimingAssist(null);
           gameInput.clear();
           regionRow.hidden = true;
-          journalEl.open = false;
+          if (fieldMenu.open) fieldMenu.close();
           gameShell.inert = true;
           loginBox.hidden = false;
           statusEl.textContent = 'Belum login';
