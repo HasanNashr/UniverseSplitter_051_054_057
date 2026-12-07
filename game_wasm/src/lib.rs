@@ -1,9 +1,11 @@
 mod assets;
 mod gfx;
 mod linalg;
+mod party;
 mod world;
 
 use linalg::{trainer_can_see, Vec2};
+use party::SkillKind;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 use world::{MAPS, MAP_H, MAP_W};
@@ -17,6 +19,14 @@ const BTN_RIGHT: u8 = 1 << 3;
 const BTN_A: u8 = 1 << 4;
 const BTN_B: u8 = 1 << 5;
 const BTN_P: u8 = 1 << 6;
+
+const MAX_AP: i32 = 5;
+const MAX_BP: i32 = 5;
+const MAX_BOOST: u8 = 3;
+
+fn boosted(value: i32, boost: i32) -> i32 {
+    value * (10 + 5 * boost) / 10
+}
 
 #[derive(Clone, Copy)]
 struct Trainer {
@@ -68,6 +78,39 @@ enum BattleFoe {
     Trainer(usize),
 }
 
+#[derive(Clone, Copy)]
+struct Ally {
+    hp: i32,
+    max_hp: i32,
+    atk: i32,
+    def: i32,
+    speed: f32,
+    variant: u8,
+    guarding: bool,
+    downed: bool,
+}
+
+impl Ally {
+    fn from_def(d: &party::AllyDef) -> Self {
+        Self {
+            hp: d.max_hp,
+            max_hp: d.max_hp,
+            atk: d.atk,
+            def: d.def,
+            speed: d.speed,
+            variant: d.variant,
+            guarding: false,
+            downed: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum BattleActor {
+    Ally(usize),
+    Enemy,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum BattlePhase {
     Intro,
@@ -83,12 +126,18 @@ struct Battle {
     enemy_hp: i32,
     enemy_max: i32,
     enemy_atk: i32,
+    enemy_speed: f32,
     foe: BattleFoe,
     kind: u8,
     phase: BattlePhase,
     timer: u16,
     menu: u8,
-    parry_ok: bool,
+    boost: u8,
+    ap: i32,
+    bp: i32,
+    order: Vec<BattleActor>,
+    turn: usize,
+    target: usize,
     remove_enemy: bool,
     message: &'static str,
 }
@@ -131,7 +180,10 @@ pub struct GameEngine {
     prev_p: bool,
     prev_left: bool,
     prev_right: bool,
+    prev_up: bool,
+    prev_down: bool,
     enemies: Vec<Enemy>,
+    allies: Vec<Ally>,
     battle: Option<Battle>,
     encounter_cd: u16,
     sfx: u8,
@@ -158,8 +210,8 @@ impl GameEngine {
             portal_lock: 0,
             crates: Vec::new(),
             push_lock: 0,
-            hp: 100,
-            max_hp: 100,
+            hp: party::PARTY[0].max_hp,
+            max_hp: party::PARTY[0].max_hp,
             stamina: 100.0,
             attack_timer: 0,
             parry_timer: 0,
@@ -170,7 +222,10 @@ impl GameEngine {
             prev_p: false,
             prev_left: false,
             prev_right: false,
+            prev_up: false,
+            prev_down: false,
             enemies: Vec::new(),
+            allies: party::PARTY.iter().map(Ally::from_def).collect(),
             battle: None,
             encounter_cd: 0,
             sfx: 0,
@@ -303,13 +358,21 @@ impl GameEngine {
             return String::new();
         };
         if b.phase == BattlePhase::Menu {
-            let opts = ["SERANG", "KABUR"];
-            let mut text = String::from("Pilih aksi:\n");
-            for (i, opt) in opts.iter().enumerate() {
+            let Some(BattleActor::Ally(idx)) = b.order.get(b.turn).copied() else {
+                return b.message.to_string();
+            };
+            let def = &party::PARTY[idx];
+            let ally = &self.allies[idx];
+            let mut text = format!(
+                "{} ({})  HP {}/{}  AP {}  BP {}\n",
+                def.name, def.role, ally.hp, ally.max_hp, b.ap, b.bp
+            );
+            text.push_str(&format!("Boost x{} (atas/bawah)\n", b.boost));
+            for (i, skill) in def.skills.iter().enumerate() {
                 if i == b.menu as usize {
-                    text.push_str(&format!("[{}] ", opt));
+                    text.push_str(&format!("[{}] ", skill.name));
                 } else {
-                    text.push_str(&format!("{} ", opt));
+                    text.push_str(&format!("{} ", skill.name));
                 }
             }
             text
@@ -341,6 +404,14 @@ impl GameEngine {
         let right_pressed = right && !self.prev_right;
         self.prev_right = right;
 
+        let up = self.input_mask & BTN_UP != 0;
+        let up_pressed = up && !self.prev_up;
+        self.prev_up = up;
+
+        let down = self.input_mask & BTN_DOWN != 0;
+        let down_pressed = down && !self.prev_down;
+        self.prev_down = down;
+
         if self.dialogue.is_some() {
             if a_pressed {
                 self.advance_dialogue();
@@ -350,7 +421,15 @@ impl GameEngine {
         }
 
         if self.battle.is_some() {
-            self.update_battle(a_pressed, b_pressed, p_pressed, left_pressed, right_pressed);
+            self.update_battle(
+                a_pressed,
+                b_pressed,
+                p_pressed,
+                left_pressed,
+                right_pressed,
+                up_pressed,
+                down_pressed,
+            );
             return;
         }
 
@@ -752,6 +831,8 @@ impl GameEngine {
         self.invuln = 90;
         self.attack_timer = 0;
         self.parry_timer = 0;
+        self.allies = party::PARTY.iter().map(Ally::from_def).collect();
+        self.max_hp = self.allies[0].max_hp;
         let spawn = MAPS[self.map_idx].spawn;
         self.player_pos = Vec2::new(spawn.0, spawn.1);
         self.player_vel = Vec2::new(0.0, 0.0);
@@ -765,16 +846,23 @@ impl GameEngine {
     fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
         self.sfx = 5;
+        let enemy_speed = e.speed;
         self.battle = Some(Battle {
             enemy_hp: e.hp,
             enemy_max: e.max_hp,
             enemy_atk: 10,
+            enemy_speed,
             foe: BattleFoe::Enemy(idx),
             kind: e.kind,
             phase: BattlePhase::Intro,
             timer: 50,
             menu: 0,
-            parry_ok: false,
+            boost: 0,
+            ap: 3,
+            bp: 0,
+            order: self.build_order(enemy_speed),
+            turn: 0,
+            target: 0,
             remove_enemy: false,
             message: "Musuh menghadang!",
         });
@@ -782,22 +870,122 @@ impl GameEngine {
 
     fn start_trainer_battle(&mut self, idx: usize) {
         self.sfx = 5;
+        let enemy_speed = self.trainers[idx].speed;
         self.battle = Some(Battle {
             enemy_hp: 50,
             enemy_max: 50,
             enemy_atk: 8,
+            enemy_speed,
             foe: BattleFoe::Trainer(idx),
             kind: 3,
             phase: BattlePhase::Intro,
             timer: 50,
             menu: 0,
-            parry_ok: false,
+            boost: 0,
+            ap: 3,
+            bp: 0,
+            order: self.build_order(enemy_speed),
+            turn: 0,
+            target: 0,
             remove_enemy: false,
             message: "Pengawas menghadang!",
         });
     }
 
-    fn update_battle(&mut self, a: bool, b_btn: bool, p: bool, left: bool, right: bool) {
+    fn build_order(&self, enemy_speed: f32) -> Vec<BattleActor> {
+        let mut order: Vec<BattleActor> = self
+            .allies
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| !a.downed)
+            .map(|(i, _)| BattleActor::Ally(i))
+            .collect();
+        order.push(BattleActor::Enemy);
+        order.sort_by(|a, b| {
+            let sa = match a {
+                BattleActor::Ally(i) => self.allies[*i].speed,
+                BattleActor::Enemy => enemy_speed,
+            };
+            let sb = match b {
+                BattleActor::Ally(i) => self.allies[*i].speed,
+                BattleActor::Enemy => enemy_speed,
+            };
+            sb.partial_cmp(&sa).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        order
+    }
+
+    fn begin_turn(&mut self, b: &mut Battle) {
+        if self.allies.iter().all(|a| a.downed) {
+            b.phase = BattlePhase::Lost;
+            b.timer = 50;
+            b.message = "Party pingsan...";
+            return;
+        }
+        while b.turn < b.order.len() {
+            match b.order[b.turn] {
+                BattleActor::Ally(i) if self.allies[i].downed => b.turn += 1,
+                _ => break,
+            }
+        }
+        if b.turn >= b.order.len() {
+            b.bp = (b.bp + 1).min(MAX_BP);
+            b.order = self.build_order(b.enemy_speed);
+            b.turn = 0;
+            while b.turn < b.order.len() {
+                match b.order[b.turn] {
+                    BattleActor::Ally(i) if self.allies[i].downed => b.turn += 1,
+                    _ => break,
+                }
+            }
+        }
+        if b.turn >= b.order.len() {
+            return;
+        }
+        match b.order[b.turn] {
+            BattleActor::Ally(i) => {
+                self.allies[i].guarding = false;
+                b.phase = BattlePhase::Menu;
+                b.menu = 0;
+                b.boost = 0;
+                b.message = "Pilih aksi.";
+            }
+            BattleActor::Enemy => {
+                let alive: Vec<usize> = self
+                    .allies
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, a)| !a.downed)
+                    .map(|(i, _)| i)
+                    .collect();
+                b.target = alive
+                    .iter()
+                    .copied()
+                    .min_by_key(|i| self.allies[*i].hp)
+                    .unwrap_or(0);
+                b.phase = BattlePhase::EnemyWindup;
+                b.timer = 45;
+                b.message = "Musuh menyerang!";
+            }
+        }
+    }
+
+    fn next_turn(&mut self, b: &mut Battle) {
+        b.turn += 1;
+        self.begin_turn(b);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn update_battle(
+        &mut self,
+        a: bool,
+        b_btn: bool,
+        p: bool,
+        left: bool,
+        right: bool,
+        up: bool,
+        down: bool,
+    ) {
         let Some(mut b) = self.battle.take() else {
             return;
         };
@@ -807,35 +995,81 @@ impl GameEngine {
                     b.timer -= 1;
                 }
                 if b.timer == 0 {
-                    b.phase = BattlePhase::Menu;
-                    b.message = "Pilih aksi.";
+                    self.begin_turn(&mut b);
                 }
             }
             BattlePhase::Menu => {
-                self.stamina = (self.stamina + 0.05).min(100.0);
-                if left {
-                    b.menu = (b.menu + 1) % 2;
+                let BattleActor::Ally(idx) = b.order[b.turn] else {
+                    self.battle = Some(b);
+                    return;
+                };
+                let skills = party::PARTY[idx].skills;
+                let count = skills.len() as u8;
+                if left || right {
+                    b.menu = (b.menu + 1) % count;
                     self.sfx = 6;
                 }
-                if right {
-                    b.menu = (b.menu + 1) % 2;
+                if up {
+                    let cap = MAX_BOOST.min(b.bp.max(0) as u8);
+                    b.boost = (b.boost + 1).min(cap);
                     self.sfx = 6;
                 }
-                if a || b_btn {
-                    match b.menu {
-                        0 => {
-                            b.enemy_hp -= 15;
-                            b.phase = BattlePhase::PlayerAnim;
-                            b.timer = 45;
-                            b.message = "Kamu menyerang!";
-                            self.sfx = 1;
+                if down {
+                    b.boost = b.boost.saturating_sub(1);
+                    self.sfx = 6;
+                }
+
+                if a {
+                    let skill = skills[b.menu as usize];
+                    if b.ap < skill.cost {
+                        b.message = "AP tidak cukup!";
+                        self.sfx = 6;
+                    } else {
+                        b.ap -= skill.cost;
+                        let boost = b.boost as i32;
+                        match skill.kind {
+                            SkillKind::Attack | SkillKind::Heavy => {
+                                let dmg =
+                                    boosted(skill.power + self.allies[idx].atk / 2, boost);
+                                b.enemy_hp -= dmg;
+                                b.message = "Serangan kena!";
+                                self.sfx = 1;
+                            }
+                            SkillKind::Heal => {
+                                let heal = boosted(skill.power, boost);
+                                let ally = &mut self.allies[idx];
+                                ally.hp = (ally.hp + heal).min(ally.max_hp);
+                                b.message = "HP pulih!";
+                                self.sfx = 2;
+                            }
+                            SkillKind::Guard => {
+                                self.allies[idx].guarding = true;
+                                b.message = "Bersiap menangkis.";
+                                self.sfx = 2;
+                            }
                         }
-                        _ => {
-                            b.phase = BattlePhase::Won;
-                            b.timer = 30;
-                            b.message = "Kamu kabur dari pertarungan.";
+                        if skill.kind != SkillKind::Guard {
+                            b.bp -= boost;
                         }
+                        b.boost = 0;
+                        b.phase = BattlePhase::PlayerAnim;
+                        b.timer = 30;
                     }
+                } else if b_btn {
+                    let atk = self.allies[idx].atk;
+                    b.ap = (b.ap + 1).min(MAX_AP);
+                    b.enemy_hp -= 8 + atk / 2;
+                    b.message = "Serangan cepat!";
+                    self.sfx = 1;
+                    b.phase = BattlePhase::PlayerAnim;
+                    b.timer = 25;
+                } else if p {
+                    self.allies[idx].guarding = true;
+                    b.ap = (b.ap + 1).min(MAX_AP);
+                    b.message = "Bersiap menangkis.";
+                    self.sfx = 2;
+                    b.phase = BattlePhase::PlayerAnim;
+                    b.timer = 20;
                 }
             }
             BattlePhase::PlayerAnim => {
@@ -849,42 +1083,37 @@ impl GameEngine {
                         b.timer = 40;
                         b.message = "Musuh kalah!";
                     } else {
-                        b.phase = BattlePhase::EnemyWindup;
-                        b.timer = 65;
-                        b.message = "Musuh bersiap! Tekan P tepat waktu.";
+                        self.next_turn(&mut b);
                     }
                 }
             }
             BattlePhase::EnemyWindup => {
-                if p && !b.parry_ok {
-                    if self.stamina < 25.0 {
-                        b.message = "Stamina tidak cukup untuk parry!";
-                        self.sfx = 6;
-                    } else if b.timer <= 26 {
-                        b.parry_ok = true;
-                        b.message = "Parry!";
-                        self.stamina -= 25.0;
-                        self.sfx = 2;
-                    } else {
-                        b.message = "Terlalu cepat! Tunggu tanda seru menyala.";
-                        self.sfx = 6;
-                    }
-                }
                 if b.timer > 0 {
                     b.timer -= 1;
                 }
                 if b.timer == 0 {
-                    if b.parry_ok {
-                        b.message = "Parry berhasil! Musuh terhuyung.";
-                        self.sfx = 2;
-                    } else {
-                        self.hp -= b.enemy_atk;
-                        self.hurt_flash = 12;
-                        b.message = "Kamu terkena serangan!";
-                        self.sfx = 3;
+                    let t = b.target.min(self.allies.len().saturating_sub(1));
+                    let def = self.allies[t].def;
+                    let guarding = self.allies[t].guarding;
+                    let mut dmg = (b.enemy_atk - def / 2).max(1);
+                    if guarding {
+                        dmg = (dmg / 2).max(1);
                     }
+                    self.allies[t].guarding = false;
+                    self.allies[t].hp -= dmg;
+                    if self.allies[t].hp <= 0 {
+                        self.allies[t].hp = 0;
+                        self.allies[t].downed = true;
+                    }
+                    self.hurt_flash = 12;
+                    self.sfx = 3;
+                    b.message = if guarding {
+                        "Ditangkis sebagian!"
+                    } else {
+                        "Serangan musuh kena!"
+                    };
                     b.phase = BattlePhase::EnemyAnim;
-                    b.timer = 45;
+                    b.timer = 35;
                 }
             }
             BattlePhase::EnemyAnim => {
@@ -892,15 +1121,12 @@ impl GameEngine {
                     b.timer -= 1;
                 }
                 if b.timer == 0 {
-                    if self.hp <= 0 {
+                    if self.allies.iter().all(|ally| ally.downed) {
                         b.phase = BattlePhase::Lost;
                         b.timer = 50;
-                        b.message = "Kamu pingsan...";
+                        b.message = "Party pingsan...";
                     } else {
-                        b.phase = BattlePhase::Menu;
-                        b.menu = 0;
-                        b.parry_ok = false;
-                        b.message = "Pilih aksi.";
+                        self.next_turn(&mut b);
                     }
                 }
             }
@@ -928,6 +1154,14 @@ impl GameEngine {
                             }
                         }
                     }
+                    for ally in self.allies.iter_mut() {
+                        if ally.downed {
+                            ally.downed = false;
+                            ally.hp = (ally.max_hp / 4).max(1);
+                        }
+                    }
+                    self.hp = self.allies[0].hp.max(1);
+                    self.max_hp = self.allies[0].max_hp;
                     self.encounter_cd = 120;
                     self.battle = None;
                     self.render();
@@ -1225,12 +1459,23 @@ impl GameEngine {
     }
 
     fn draw_battle(&mut self) {
-        let (enemy_hp, enemy_max, phase, timer, kind, parry_ok) = {
+        let (enemy_hp, enemy_max, phase, timer, kind, order, turn, ap, bp) = {
             let Some(b) = self.battle.as_ref() else {
                 return;
             };
-            (b.enemy_hp, b.enemy_max, b.phase, b.timer, b.kind, b.parry_ok)
+            (
+                b.enemy_hp,
+                b.enemy_max,
+                b.phase,
+                b.timer,
+                b.kind,
+                b.order.clone(),
+                b.turn,
+                b.ap,
+                b.bp,
+            )
         };
+        let active = order.get(turn).copied();
 
         gfx::rect_blend(
             &mut self.buffer,
@@ -1263,7 +1508,36 @@ impl GameEngine {
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 116, 54, 8, 8, [255, 220, 80, 255]);
         }
 
-        gfx::player_scaled(&mut self.buffer, WIDTH, HEIGHT, 34, 76 - Self::breath(self.frame, 50), gfx::Facing::Right, 3);
+        let spots = [(18, 42), (52, 56), (18, 76), (52, 90)];
+        for (i, ally) in self.allies.iter().enumerate() {
+            let (px, py) = spots[i];
+            if ally.downed {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 8, py + 12, 16, 2, [120, 60, 70, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 14, py + 6, 2, 14, [120, 60, 70, 255]);
+                continue;
+            }
+            let bob = Self::breath(self.frame + i as u32 * 11, 50);
+            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, px + 3, py + 14);
+            gfx::player_scaled_variant(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                px,
+                py - bob,
+                gfx::Facing::Right,
+                ally.variant,
+                2,
+            );
+            if ally.guarding {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 26, py + 2, 3, 8, [140, 200, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 25, py + 4, 5, 4, [140, 200, 255, 255]);
+            }
+            if active == Some(BattleActor::Ally(i)) {
+                let pulse = if (self.frame / 10) % 2 == 0 { 0 } else { 1 };
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 13, py - 8 - pulse, 6, 2, [255, 220, 80, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px + 14, py - 6 - pulse, 4, 2, [255, 220, 80, 255]);
+            }
+        }
 
         let ex = 158;
         let ey = 66;
@@ -1290,10 +1564,10 @@ impl GameEngine {
         };
         let (sx, sy) = {
             let lunge = match phase {
-                // Musuh maju perlahan saat jendela parry terbuka.
+                // Musuh maju perlahan sebelum menyerang.
                 BattlePhase::EnemyWindup => {
-                    if timer <= 22 {
-                        ((22 - timer) / 3) as i32
+                    if timer <= 20 {
+                        ((20 - timer) / 3) as i32
                     } else {
                         0
                     }
@@ -1396,37 +1670,6 @@ impl GameEngine {
             }
         }
 
-        // Bar waktu parry: penanda bergerak masuk ke zona kuning.
-        if phase == BattlePhase::EnemyWindup {
-            let bx = 30;
-            let by = 62;
-            let bw = 40;
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx - 1, by - 1, bw + 2, 5, [20, 20, 30, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, by, bw, 3, [50, 50, 70, 255]);
-            let zone = (bw * 26 / 65) as i32;
-            let in_zone = timer <= 26;
-            let zone_color = if in_zone {
-                [255, 230, 90, 255]
-            } else {
-                [140, 120, 60, 255]
-            };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, by, zone, 3, zone_color);
-            let cursor = (bw as f32 * timer as f32 / 65.0) as i32;
-            gfx::rect(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
-                bx + cursor.clamp(0, bw - 2),
-                by - 1,
-                2,
-                5,
-                [255, 255, 255, 255],
-            );
-            if parry_ok {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 36, 70, 28, 2, [140, 200, 255, 255]);
-            }
-        }
-
         if phase == BattlePhase::PlayerAnim {
             let t = timer as i32;
             gfx::rect(
@@ -1441,19 +1684,76 @@ impl GameEngine {
             );
         }
         if phase == BattlePhase::EnemyWindup {
-            let color = if timer <= 22 {
+            let color = if timer <= 20 {
                 [255, 220, 80, 255]
             } else {
                 [255, 160, 80, 255]
             };
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey - 18, 4, 10, color);
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, ex + 18, ey - 6, 4, 4, color);
-            if timer <= 22 {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 74, 84, 4, 24, [140, 200, 255, 255]);
+        }
+
+        for (i, actor) in order.iter().enumerate() {
+            let x = 6 + i as i32 * 9;
+            let col = match actor {
+                BattleActor::Ally(idx) => match self.allies[*idx].variant {
+                    1 => [90, 150, 230, 255],
+                    2 => [90, 200, 120, 255],
+                    3 => [180, 110, 230, 255],
+                    4 => [80, 200, 210, 255],
+                    _ => [230, 120, 90, 255],
+                },
+                BattleActor::Enemy => [220, 70, 70, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, 6, 6, 6, [20, 20, 30, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, 7, 4, 4, col);
+            if Some(*actor) == active {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x - 1, 5, 8, 8, [255, 255, 255, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, 6, 6, 6, col);
             }
         }
 
-        self.draw_bars();
+        for (i, ally) in self.allies.iter().enumerate() {
+            let x = 6 + (i as i32 % 2) * 60;
+            let y = 18 + (i as i32 / 2) * 9;
+            let col = match ally.variant {
+                1 => [90, 150, 230, 255],
+                2 => [90, 200, 120, 255],
+                3 => [180, 110, 230, 255],
+                4 => [80, 200, 210, 255],
+                _ => [230, 120, 90, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 6, 6, col);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y + 1, 50, 4, [20, 20, 30, 255]);
+            let w = (50.0 * ally.hp as f32 / ally.max_hp as f32).clamp(0.0, 50.0) as i32;
+            let hp_col = if ally.downed {
+                [70, 40, 50, 255]
+            } else if ally.hp * 3 < ally.max_hp {
+                [230, 90, 70, 255]
+            } else {
+                [90, 200, 120, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y + 1, w, 4, hp_col);
+        }
+
+        for i in 0..MAX_AP {
+            let x = 130 + i * 8;
+            let c = if i < ap {
+                [90, 180, 250, 255]
+            } else {
+                [40, 45, 60, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, 18, 6, 6, c);
+        }
+        for i in 0..MAX_BP {
+            let x = 130 + i * 8;
+            let c = if i < bp {
+                [250, 210, 90, 255]
+            } else {
+                [40, 45, 60, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, 28, 6, 6, c);
+        }
     }
 
     fn draw_enemies(&mut self) {
@@ -1856,6 +2156,46 @@ impl GameEngine {
         }
 
         self.draw_bars();
+    }
+}
+
+#[cfg(test)]
+mod battle_tests {
+    use super::*;
+
+    #[test]
+    fn party_starts_with_four_members() {
+        let engine = GameEngine::new(112.0, 120.0);
+        assert_eq!(engine.allies.len(), 4);
+        assert!(engine.allies.iter().all(|ally| ally.hp > 0 && !ally.downed));
+    }
+
+    #[test]
+    fn turn_order_sorts_by_speed_descending() {
+        let engine = GameEngine::new(112.0, 120.0);
+        let order = engine.build_order(5.0);
+        assert_eq!(order.len(), 5);
+        assert_eq!(order[0], BattleActor::Ally(1));
+        assert_eq!(order[1], BattleActor::Ally(3));
+        assert_eq!(order[2], BattleActor::Ally(0));
+        assert_eq!(order[3], BattleActor::Enemy);
+        assert_eq!(order[4], BattleActor::Ally(2));
+    }
+
+    #[test]
+    fn downed_allies_are_skipped() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.allies[1].downed = true;
+        let order = engine.build_order(5.0);
+        assert!(!order.contains(&BattleActor::Ally(1)));
+        assert_eq!(order.len(), 4);
+    }
+
+    #[test]
+    fn boost_scales_values() {
+        assert_eq!(boosted(20, 0), 20);
+        assert_eq!(boosted(20, 1), 30);
+        assert_eq!(boosted(20, 3), 50);
     }
 }
 

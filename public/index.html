@@ -266,10 +266,24 @@
 
         const ctx = document.getElementById('gba').getContext('2d');
 
-        function loop() {
+        const STEP = 1000 / 60;
+        let lastTs = 0;
+        let acc = 0;
+
+        function loop(ts) {
           try {
+            if (!lastTs) lastTs = ts;
+            let dt = ts - lastTs;
+            lastTs = ts;
+            if (dt > 200) dt = 200;
+            acc += dt;
             engine.set_input(mask);
-            engine.update();
+            let steps = 0;
+            while (acc >= STEP && steps < 5) {
+              engine.update();
+              acc -= STEP;
+              steps += 1;
+            }
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
             const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), 240 * 160 * 4);
@@ -303,7 +317,7 @@
             statusEl.textContent = `ID pengguna: ${userId} | ${engine.get_map_name()} | HP: ${hp} | Stamina: ${stamina} | Terdeteksi: ${spottedCount}${item ? ` | Item: ${item}` : ''}`;
             hudEl.style.color = spotted ? '#f7768e' : '#a9b1d6';
             if (inBattle) {
-              hudEl.textContent = 'A: pilih aksi | B: serang cepat | P: parry saat tanda seru menyala | Kiri/kanan: menu';
+              hudEl.textContent = 'Kiri/kanan: skill | Atas/bawah: Boost | A: pakai | B: serang cepat | P: tangkis';
             } else if (spotted) {
               hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
             } else if (dlgText) {

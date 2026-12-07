@@ -226,6 +226,7 @@ pub fn trainer_variant(
 }
 
 /// Sprite pemain diperbesar untuk layar pertarungan.
+#[allow(dead_code)]
 pub fn player_scaled(
     buf: &mut [u8],
     stride: usize,
@@ -235,6 +236,21 @@ pub fn player_scaled(
     facing: Facing,
     scale: i32,
 ) {
+    player_scaled_variant(buf, stride, height, x, y, facing, 4, scale);
+}
+
+/// Sprite anggota party diperbesar dengan variasi palet.
+#[allow(clippy::too_many_arguments)]
+pub fn player_scaled_variant(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    variant: u8,
+    scale: i32,
+) {
     blit_scaled(
         buf,
         stride,
@@ -242,7 +258,7 @@ pub fn player_scaled(
         x,
         y,
         &assets::PLAYER[facing_index(facing)],
-        4,
+        variant,
         scale,
     );
 }
