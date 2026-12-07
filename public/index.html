@@ -17,13 +17,14 @@
       <div class="login-hill front"></div>
       <div class="login-ground"></div>
     </div>
-    <section class="login-panel" aria-labelledby="login-title">
+    <section class="login-panel jrpg-frame" aria-labelledby="login-title">
       <p class="eyebrow">Catatan Ekspedisi</p>
       <h1 id="login-title">Vector Valley</h1>
+      <div class="login-divider" aria-hidden="true"></div>
       <p class="login-intro">Kristal di timur mulai redup. Empat pengembara berangkat dari Kampung Vektor untuk mencari tahu sebabnya.</p>
       <form id="login-form">
-        <label>Nama pengguna / NIM<input id="uname" autocomplete="username" required /></label>
-        <label>Kata sandi<input id="upass" type="password" autocomplete="current-password" required /></label>
+        <label>Nama pengguna atau NIM<input id="uname" autocomplete="username" placeholder="Contoh: 051" required /></label>
+        <label>Kata sandi<input id="upass" type="password" autocomplete="current-password" placeholder="Kata sandi akunmu" required /></label>
         <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
       <p id="login-error" role="alert"></p>
@@ -34,6 +35,8 @@
     <header class="topbar">
       <a class="wordmark" href="#gba"><span aria-hidden="true">✦</span><strong>Vector Valley</strong></a>
       <div class="topbar-right">
+        <button id="btn-one-screen" type="button" aria-pressed="false">Satu layar</button>
+        <button id="btn-fullscreen" type="button" aria-pressed="false"><span data-fullscreen-label>Layar penuh</span> <kbd>F</kbd></button>
         <button id="btn-menu" type="button" aria-haspopup="dialog">Menu <kbd>Esc</kbd></button>
         <button id="btn-save" type="button" disabled>Simpan</button>
       </div>
@@ -49,7 +52,7 @@
         </div>
         <div class="screen-inner">
           <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
-          <div id="dialogue" hidden>
+          <div id="dialogue" class="jrpg-frame" hidden>
             <div id="dlg-speaker"></div>
             <div id="dlg-text"></div>
             <div id="dlg-hint">A / Spasi &#9656;</div>
@@ -63,7 +66,7 @@
         <p id="chapter-text"></p>
       </section>
 
-      <section class="battle-panel panel" id="battle-panel" aria-labelledby="battle-heading" hidden>
+      <section class="battle-panel panel jrpg-frame" id="battle-panel" aria-labelledby="battle-heading" hidden>
         <div class="battle-heading-row">
           <h2 id="battle-heading"><span aria-hidden="true">✧</span> Pertarungan</h2>
           <span id="battle-phase" class="eyebrow"></span>
@@ -155,17 +158,21 @@
       <span id="save-msg" role="status"></span>
     </footer>
 
-    <dialog id="field-menu" class="panel" aria-labelledby="field-menu-heading">
-      <div class="field-menu-head">
-        <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu ekspedisi</h2>
+    <dialog id="field-menu" class="panel jrpg-frame" aria-labelledby="field-menu-heading">
+      <div class="field-menu-head ff-bar">
+        <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu</h2>
         <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
       </div>
-      <nav id="expedition-nav" aria-label="Halaman menu ekspedisi">
-        <button type="button" data-menu-target="journal">Jurnal</button>
-        <button type="button" data-menu-target="gear">Bekal</button>
-        <button type="button" data-menu-target="jobs">Job</button>
-        <button type="button" data-menu-target="settings">Setelan</button>
-      </nav>
+      <div class="ff-layout">
+        <ul id="menu-party" aria-label="Status regu"></ul>
+        <nav id="expedition-nav" class="ff-command" aria-label="Halaman menu ekspedisi">
+          <button type="button" data-menu-target="journal">Jurnal</button>
+          <button type="button" data-menu-target="gear">Bekal</button>
+          <button type="button" data-menu-target="jobs">Job</button>
+          <button type="button" data-menu-target="settings">Setelan</button>
+        </nav>
+      </div>
+      <div class="ff-pages">
       <section data-menu-page="gear" aria-labelledby="talisman-heading">
         <h3 id="talisman-heading" class="eyebrow">Perlengkapan talisman</h3>
         <fieldset class="talisman-options" aria-describedby="talisman-description">
@@ -243,6 +250,7 @@
         <ul id="journal-list"></ul>
         <p>Jurnal disimpan di peramban ini.</p>
       </section>
+      </div>
     </dialog>
 
     <div class="controls" role="group" aria-label="Kontrol permainan">
@@ -261,16 +269,36 @@
     </div>
   </div>
 
+  <script>
+    // Tampilkan kesalahan skrip di area login, bukan diam-diam memuat ulang halaman.
+    window.__bootError = '';
+    const showBootError = (message) => {
+      window.__bootError = message;
+      const box = document.getElementById('login-error');
+      if (box) box.textContent = `Kesalahan skrip: ${message}`;
+    };
+    addEventListener('error', (event) => showBootError(event.message || String(event.error || 'tidak diketahui')));
+    addEventListener('unhandledrejection', (event) => showBootError(String(event.reason)));
+    // Cegah formulir memuat ulang halaman bila skrip permainan gagal dimuat.
+    document.getElementById('login-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!window.__moduleReady && !window.__bootError) {
+        showBootError('Skrip permainan belum siap. Muat ulang halaman (Ctrl+F5).');
+      }
+    });
+  </script>
   <script type="module">
     import { createScore, musicPreference } from './audio.mjs';
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
-    import { bindFieldPages } from './field-pages.mjs';
-    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
+    import { bindFieldPages, bindFullscreen, bindOneScreen } from './field-pages.mjs';
+    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
     bindFieldPages(document.querySelectorAll('#expedition-nav button'), document.querySelectorAll('[data-menu-page]'));
+    const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
     const gameShell = document.getElementById('game-shell');
+    bindOneScreen(document.getElementById('btn-one-screen'), gameShell);
     const canvas = document.getElementById('gba');
     const loginErr = document.getElementById('login-error');
     const statusEl = document.getElementById('status');
@@ -302,6 +330,7 @@
     const attachTalisman = bindTalisman(document.querySelectorAll('input[name="talisman"]'), document.getElementById('talisman-status'), storage);
     const attachJobs = bindJobs([...document.querySelectorAll('.job-options select')], document.getElementById('job-status'), storage);
     const jobProgress = document.getElementById('job-progress');
+    const menuParty = document.getElementById('menu-party');
     document.querySelector('.job-options').addEventListener('change', () => renderJobProgress(jobProgress, engine));
     const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
@@ -313,6 +342,8 @@
       ['#dabef8', 'Lorong batu dengan hembusan angin dan kristal.'],
       ['#e0c08a', 'Reruntuhan bergema: angin di lorong, es yang membuat meluncur.'],
       ['#b8c6f5', 'Menara Prisma tempat kristal memancarkan cahaya.'],
+      ['#f2c9a2', 'Pasar Titik: persimpangan kota dengan penginapan, pedagang, dan air mancur.'],
+      ['#a9dbe2', 'Pelabuhan Titik: dermaga berangin dan gerbang teluk yang tersegel.'],
     ];
 
     let engine = null;
@@ -360,12 +391,17 @@
 
     function ensureAudio() {
       if (muted || document.hidden) return;
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        audioCtx = new AC();
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch {
+        // Audio gagal dibuat: permainan tetap berjalan tanpa suara.
+        audioCtx = null;
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
 
     function tone(freq, dur, type = 'square', vol = 0.04, delay = 0, endFreq) {
@@ -479,13 +515,17 @@
       if (!engine || engine.is_battle() || fieldMenu.open) return;
       gameInput.clear();
       renderJobProgress(jobProgress, engine);
+      renderMenuParty(menuParty, engine);
       fieldMenu.showModal();
+      ensureAudio();
+      tone(520, 0.05, 'triangle', 0.03);
     }
 
     menuBtn.addEventListener('click', openFieldMenu);
     fieldMenu.addEventListener('close', () => {
       gameInput.clear();
       if (engine) focusGame();
+      tone(380, 0.06, 'triangle', 0.025);
     });
 
     window.addEventListener('keydown', (e) => {
@@ -501,6 +541,11 @@
         return;
       }
       if (fieldMenu.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'KeyF' && !e.repeat && !e.target.closest?.('input,button,summary,a')) {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('input,button,summary,a')) return;
       if (keys[e.code]) {
         e.preventDefault();
@@ -537,11 +582,11 @@
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (loginBtn.disabled) return;
-      ensureAudio();
       loginBtn.disabled = true;
       loginErr.textContent = '';
 
       try {
+        ensureAudio();
         const resp = await fetch('/api/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -782,6 +827,7 @@
         saveBtn.disabled = !engine;
       }
     });
+    window.__moduleReady = true;
   </script>
 </body>
 </html>

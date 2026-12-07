@@ -6,3 +6,33 @@ export function bindFieldPages(buttons, sections) {
   for (const button of buttons) button.addEventListener('click', () => show(button.dataset.menuTarget));
   show('journal');
 }
+
+// Mode satu layar: regu, wilayah, dan catatan bab menumpuk di atas layar permainan.
+export function bindOneScreen(button, shell) {
+  button.addEventListener('click', () => {
+    const on = shell.classList.toggle('one-screen');
+    button.setAttribute('aria-pressed', String(on));
+  });
+}
+
+// Tombol layar penuh mengikuti API browser; disembunyikan bila tidak didukung (misalnya iOS Safari lama).
+export function bindFullscreen(button, doc = document) {
+  const root = doc.documentElement;
+  const label = button.querySelector?.('[data-fullscreen-label]');
+  const supported = typeof root.requestFullscreen === 'function';
+  button.hidden = !supported;
+  const sync = () => {
+    const on = Boolean(doc.fullscreenElement);
+    button.setAttribute('aria-pressed', String(on));
+    if (label) label.textContent = on ? 'Keluar layar penuh' : 'Layar penuh';
+  };
+  function toggle() {
+    if (!supported) return;
+    if (doc.fullscreenElement) doc.exitFullscreen?.();
+    else root.requestFullscreen().catch(() => {});
+  }
+  button.addEventListener('click', toggle);
+  doc.addEventListener('fullscreenchange', sync);
+  sync();
+  return toggle;
+}

@@ -169,6 +169,41 @@ export function renderJobProgress(list, engine) {
   }));
 }
 
+// Baris status regu untuk menu jeda bergaya JRPG klasik: nama, level, HP, JP.
+export function menuPartyRows(engine) {
+  let allies;
+  try {
+    allies = JSON.parse(engine?.get_job_ui?.() ?? '{}').allies;
+  } catch {
+    allies = undefined;
+  }
+  if (!Array.isArray(allies)) return [];
+  return allies.map(ally => ({
+    name: ally.name,
+    level: ally.primary_progress?.level ?? 1,
+    jp: ally.primary_progress?.jp ?? 0,
+    hp: engine.get_ally_hp?.(ally.ally) ?? 0,
+    maxHp: engine.get_ally_max_hp?.(ally.ally) ?? 0,
+  }));
+}
+
+export function renderMenuParty(list, engine) {
+  const doc = list.ownerDocument;
+  list.replaceChildren(...menuPartyRows(engine).map(row => {
+    const item = doc.createElement('li');
+    const name = doc.createElement('strong');
+    name.textContent = row.name;
+    const hp = doc.createElement('meter');
+    hp.max = Math.max(1, row.maxHp);
+    hp.value = Math.min(row.hp, row.maxHp);
+    hp.setAttribute('aria-label', `HP ${row.name}`);
+    const stats = doc.createElement('small');
+    stats.textContent = `Lv ${row.level} · HP ${row.hp}/${row.maxHp} · JP ${row.jp}`;
+    item.append(name, hp, stats);
+    return item;
+  }));
+}
+
 export function restoreStoryProgress(engine, storage, userId) {
   if (typeof engine.set_story_flags !== 'function' || typeof engine.get_story_flags !== 'function') return () => {};
   const key = `vector-valley:story:v1:${userId}`;
