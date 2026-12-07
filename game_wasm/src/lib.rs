@@ -381,6 +381,7 @@ pub struct GameEngine {
     sfx: u8,
     timing_assist: bool,
     external_battle_hud: bool,
+    external_field_hud: bool,
     reduced_battle_motion: bool,
     talisman: u8,
     equipment: [usize; 4],
@@ -443,6 +444,7 @@ impl GameEngine {
             sfx: 0,
             timing_assist: false,
             external_battle_hud: false,
+            external_field_hud: false,
             reduced_battle_motion: false,
             talisman: 0,
             equipment: [0; 4],
@@ -934,6 +936,13 @@ impl GameEngine {
             "allies": allies,
         })
         .to_string()
+    }
+
+    pub fn set_external_field_hud(&mut self, enabled: bool) {
+        self.external_field_hud = enabled;
+        if self.battle.is_none() {
+            self.render();
+        }
     }
 
     pub fn set_external_battle_hud(&mut self, enabled: bool) {
@@ -3607,7 +3616,9 @@ impl GameEngine {
             gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, WIDTH as i32 - 2, 0, 2, HEIGHT as i32, red, a);
         }
 
-        self.draw_bars();
+        if !self.external_field_hud {
+            self.draw_bars();
+        }
     }
 }
 

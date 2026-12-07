@@ -54,7 +54,7 @@ test('the journal stays usable when browser storage throws or contains bad data'
   }
 });
 
-test('field compositor restores the original HUD and detection warning after grading the map', async () => {
+test('field compositor preserves the full map and restores only the detection warning', async () => {
   const { createFieldRenderer } = await import('../public/exploration.mjs');
   const { ctx, trace, makeCanvas } = canvasFixture();
   const render = createFieldRenderer(ctx, makeCanvas);
@@ -62,23 +62,29 @@ test('field compositor restores the original HUD and detection warning after gra
   render(frame, { map: 3, x: 110, y: 50, dt: 16, spotted: true, ts: 300 });
   const raw = trace.find(line => line.method === 'putImageData').canvas;
   const drawn = trace.filter(call => call.canvas === 'display' && call.method === 'drawImage');
-  assert.notEqual(drawn[0].args[0].id, raw, 'the zoomed layer must not contain the embedded HUD');
+  const stage = drawn[0].args[0].id;
+  assert.notEqual(stage, raw, 'warning strips come from the raw frame');
+  assert.deepEqual(trace.filter(call => call.canvas === stage && ['putImageData', 'drawImage'].includes(call.method)),
+    [{ canvas: stage, method: 'putImageData', args: [frame, 0, 0] }],
+    'the graded map must use the full frame without substituting the old HUD strips');
   assert.deepEqual(drawn.filter(call => call.args[0].id === raw).map(call => call.args.slice(1)), [
     [0, 0, 240, 2, 0, 0, 240, 2], [0, 158, 240, 2, 0, 158, 240, 2],
     [0, 0, 2, 160, 0, 0, 2, 160], [238, 0, 2, 160, 238, 0, 2, 160],
-    [6, 6, 64, 8, 6, 6, 64, 8], [6, 16, 64, 8, 6, 16, 64, 8],
   ]);
   assert.equal(trace.filter(call => call.canvas === 'display').at(-1), drawn.at(-1));
 });
 
-test('battle draws the untouched framebuffer', async () => {
+test('battle and older builds with embedded HUD draw the untouched framebuffer', async () => {
   const { createFieldRenderer } = await import('../public/exploration.mjs');
   const { ctx, trace, makeCanvas } = canvasFixture();
   const render = createFieldRenderer(ctx, makeCanvas);
   const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
-  render(frame, { battle: true });
-  const output = trace.filter(call => call.canvas === 'display');
-  assert.deepEqual(output, [{ canvas: 'display', method: 'putImageData', args: [frame, 0, 0] }]);
+  for (const options of [{ battle: true }, { embeddedHud: true, map: 0, x: 205, y: 65 }]) {
+    trace.length = 0;
+    render(frame, options);
+    const output = trace.filter(call => call.canvas === 'display');
+    assert.deepEqual(output, [{ canvas: 'display', method: 'putImageData', args: [frame, 0, 0] }]);
+  }
 });
 
 test('reduced motion retains a still full-map field view without particle drawing', async () => {
@@ -110,7 +116,7 @@ test('field projects a blended depth layer from the map without softening the ma
 test('the game page connects motion preference and journals to actual WASM frames and map IDs', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /import \{[^}]*createFieldRenderer[^}]*\} from '\.\/exploration\.mjs'/);
+  assert.match(html, /import \{[^}]*createFieldRenderer[^}]*\} from '\.\/exploration\.mjs(?:\?[^']+)?'/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
   assert.match(html, /const map = engine\.get_map_index\(\)/);
   assert.match(html, /journal\.visit\(map, mapName\)/);

@@ -3,14 +3,23 @@
 export function renderWorldRoutes(list, entries, current) {
   const known = new Map(entries.map(({ map, name }) => [map, name]));
   const doc = list.ownerDocument;
-  list.replaceChildren(...routes.flatMap((neighbors, id) => {
-    if (!known.has(id)) return [];
+  list.replaceChildren(...routes.map((neighbors, id) => {
     const row = doc.createElement('li');
     const name = doc.createElement('strong');
-    name.textContent = known.get(id);
+    const links = doc.createElement('span');
+    row.dataset.region = id;
+    name.textContent = known.get(id) ?? '?';
+    if (!known.has(id)) {
+      row.dataset.unknown = '';
+      row.setAttribute('aria-label', 'Wilayah belum dijelajahi');
+    } else {
+      const destinations = neighbors.map(next => known.get(next) ?? 'wilayah belum dijelajahi');
+      links.className = 'sr-only';
+      links.textContent = ` Terhubung ke ${destinations.join(', ')}.`;
+    }
     if (id === current) row.setAttribute('aria-current', 'location');
-    row.append(name, ' → ', neighbors.map(next => known.get(next) ?? 'Belum dijelajahi').join(' / '));
-    return [row];
+    row.append(name, links);
+    return row;
   }));
 }
 

@@ -126,7 +126,7 @@ test('the live game connects roster, timing setting, and original WASM combat te
   assert.match(html, /drawRoster\(engine, inBattle\)/);
   assert.match(html, /inBattle \? engine\.get_battle_text\(\)/);
   assert.match(html, /id="battle-text"/);
-  assert.match(html, /href="\.\/game-ui\.css"/);
+  assert.match(html, /href="\.\/game-ui\.css(?:\?[^"]+)?"/);
 });
 
 test('older engine bundles render unknown HP without inventing battle state', async () => {

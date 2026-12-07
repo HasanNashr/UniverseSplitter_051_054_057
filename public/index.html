@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vector Valley</title>
   <link rel="icon" href="./ui/cursor.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./game-ui.css" />
+  <link rel="stylesheet" href="./game-ui.css?v=title-layout" />
 </head>
 <body>
   <div id="login-box">
@@ -20,7 +20,7 @@
     </div>
     <section class="login-panel jrpg-frame" aria-labelledby="login-title">
       <p class="eyebrow">Catatan Ekspedisi</p>
-      <h1 id="login-title">Vector Valley</h1>
+      <h1 id="login-title">Vector <span>Valley</span></h1>
       <div class="login-divider" aria-hidden="true"></div>
       <p class="login-intro">Kristal di timur mulai redup. Empat pengembara berangkat dari Kampung Vektor untuk mencari tahu sebabnya.</p>
       <nav id="title-menu" aria-label="Menu utama">
@@ -79,6 +79,10 @@
             <span id="region-kicker" class="eyebrow"></span>
             <strong id="region-name"></strong>
           </div>
+          <div id="field-vitals" hidden>
+            <div><label for="field-hp">HP</label><span id="field-hp-value"></span><meter id="field-hp" max="1" value="0"></meter></div>
+            <div><label for="field-stamina">Stamina</label><span id="field-stamina-value"></span><meter id="field-stamina" max="100" value="0"></meter></div>
+          </div>
           <div id="minimap" role="img" aria-label="Peta mini wilayah. Titik putih: posisimu. Emas: NPC. Biru: portal. Merah: musuh. Coklat: peti." title="Titik putih: kamu · emas: NPC · biru: portal · merah: musuh · coklat: peti"></div>
         </div>
         <div class="screen-inner">
@@ -89,7 +93,7 @@
           <div id="dialogue" class="jrpg-frame" hidden>
             <div id="dlg-speaker"></div>
             <div id="dlg-text"></div>
-            <div id="dlg-hint">Spasi / Enter &#9656;</div>
+            <div id="dlg-hint"><span class="keyboard-hint">Spasi / Enter</span><span class="touch-hint">Tombol A</span> &#9656;</div>
           </div>
         </div>
         <p id="hud">Login untuk mulai bermain.</p>
@@ -108,7 +112,12 @@
         <div id="battle-info" hidden>
           <div class="battle-matchup"><strong id="battle-actor"></strong><span id="battle-foe"></span></div>
           <progress id="battle-foe-hp" aria-label="HP lawan" max="1" value="0"></progress>
-          <p id="battle-resources"></p>
+          <div id="battle-resources">
+            <span><small>AP</small><strong id="battle-ap"></strong></span>
+            <span><small>BP</small><strong id="battle-bp"></strong></span>
+            <span><small>Break</small><strong id="battle-break"></strong></span>
+            <p id="battle-effects"></p>
+          </div>
           <div class="battle-timeline">
             <span id="battle-order-heading" class="eyebrow">Urutan giliran</span>
             <ol id="battle-order" aria-labelledby="battle-order-heading"></ol>
@@ -141,12 +150,12 @@
       </section>
 
       <section class="party-panel panel" aria-labelledby="party-heading">
-        <h2 id="party-heading"><span class="panel-number" aria-hidden="true">01 /</span> Regu</h2>
+        <h2 id="party-heading">Regu</h2>
         <ul class="party-grid">
           <li class="party-card vektor">
             <div class="party-art">
               <img class="party-portrait" src="./portraits/vektor.svg" width="128" height="120" alt="" />
-              <span class="party-number" aria-hidden="true">01</span>
+
               <span class="turn-flag" aria-hidden="true">Aktif</span>
             </div>
             <div class="party-info"><strong>Vektor</strong><small>Penebas</small>
@@ -156,7 +165,7 @@
           <li class="party-card lina">
             <div class="party-art">
               <img class="party-portrait" src="./portraits/lina.svg" width="128" height="120" alt="" />
-              <span class="party-number" aria-hidden="true">02</span>
+
               <span class="turn-flag" aria-hidden="true">Aktif</span>
             </div>
             <div class="party-info"><strong>Lina</strong><small>Penyihir</small>
@@ -166,7 +175,7 @@
           <li class="party-card bram">
             <div class="party-art">
               <img class="party-portrait" src="./portraits/bram.svg" width="128" height="120" alt="" />
-              <span class="party-number" aria-hidden="true">03</span>
+
               <span class="turn-flag" aria-hidden="true">Aktif</span>
             </div>
             <div class="party-info"><strong>Bram</strong><small>Penjaga</small>
@@ -176,7 +185,7 @@
           <li class="party-card sari">
             <div class="party-art">
               <img class="party-portrait" src="./portraits/sari.svg" width="128" height="120" alt="" />
-              <span class="party-number" aria-hidden="true">04</span>
+
               <span class="turn-flag" aria-hidden="true">Aktif</span>
             </div>
             <div class="party-info"><strong>Sari</strong><small>Penyembuh</small>
@@ -194,7 +203,7 @@
 
     <dialog id="field-menu" class="panel jrpg-frame" aria-labelledby="field-menu-heading">
       <div class="field-menu-head ff-bar">
-        <h2 id="field-menu-heading"><span class="panel-number" aria-hidden="true">✦</span> Menu</h2>
+        <h2 id="field-menu-heading">Menu ekspedisi</h2>
         <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
       </div>
       <div class="ff-layout">
@@ -290,9 +299,9 @@
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
           <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
-          <label class="timing-option">Volume musik <input id="music-volume" type="range" min="0" max="100" step="5" value="100" /></label>
-          <label class="timing-option">Volume efek <input id="sfx-volume" type="range" min="0" max="100" step="5" value="100" /></label>
-          <label class="timing-option">Volume utama <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
+          <label class="timing-option">Volume musik <input id="music-volume" type="range" min="0" max="100" step="5" value="100" /><output for="music-volume" aria-hidden="true"></output></label>
+          <label class="timing-option">Volume efek <input id="sfx-volume" type="range" min="0" max="100" step="5" value="100" /><output for="sfx-volume" aria-hidden="true"></output></label>
+          <label class="timing-option">Volume utama <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /><output for="volume" aria-hidden="true"></output></label>
         </div>
         <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
       </section>
@@ -300,7 +309,7 @@
         <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
         <ul id="journal-list"></ul>
         <h3 class="eyebrow">Peta jalur dunia</h3>
-        <ul id="world-routes"></ul>
+        <ul id="world-routes" aria-label="Wilayah dan koneksi antarjalur"></ul>
         <section aria-labelledby="harbor-heading">
           <h3 id="harbor-heading" class="eyebrow">Misi sampingan · Arus di Dermaga</h3>
           <p id="harbor-progress"></p>
@@ -356,10 +365,14 @@
   </script>
   <script type="module">
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
-    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs';
+    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs?v=field-hud';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
-    bindFieldPages(document.querySelectorAll('#expedition-nav button'), document.querySelectorAll('[data-menu-page]'));
+    bindFieldPages(
+      document.querySelectorAll('#expedition-nav button'),
+      document.querySelectorAll('[data-menu-page]'),
+      document.querySelector('.ff-pages'),
+    );
     bindTitleMenu(document.querySelectorAll('#title-menu button'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindSupplies } from './supplies.mjs';
@@ -376,6 +389,11 @@
       document.getElementById('battle-result'),
     );
     const loginErr = document.getElementById('login-error');
+    const fieldVitals = document.getElementById('field-vitals');
+    const fieldHp = document.getElementById('field-hp');
+    const fieldHpValue = document.getElementById('field-hp-value');
+    const fieldStamina = document.getElementById('field-stamina');
+    const fieldStaminaValue = document.getElementById('field-stamina-value');
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
     const saveMsgEl = document.getElementById('save-msg');
@@ -400,6 +418,7 @@
     const chapterText = document.getElementById('chapter-text');
     const menuChapterText = document.getElementById('menu-chapter-text');
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touchPreference = matchMedia('(pointer: coarse)');
     let storage;
     try { storage = window.localStorage; } catch { /* Local features still work in memory. */ }
     const attachTimingAssist = bindTimingAssist(document.getElementById('timing-assist'), storage);
@@ -614,22 +633,22 @@
     });
 
     for (const [id, preference, gain] of [
+      ['volume', volume, () => masterGain],
       ['music-volume', musicVolume, () => musicGain],
       ['sfx-volume', sfxVolume, () => sfxGain],
     ]) {
       const input = document.getElementById(id);
+      const value = document.querySelector(`output[for="${id}"]`);
+      const showVolume = () => { value.textContent = `${input.value}%`; };
       input.value = String(Math.round(preference.get() * 100));
+      showVolume();
       input.addEventListener('input', () => {
         preference.set(Number(input.value) / 100);
-        if (gain()) gain().gain.value = preference.get();
+        const node = gain();
+        if (node) node.gain.value = preference.get();
+        showVolume();
       });
     }
-    const volumeInput = document.getElementById('volume');
-    volumeInput.value = String(Math.round(volume.get() * 100));
-    volumeInput.addEventListener('input', () => {
-      volume.set(Number(volumeInput.value) / 100);
-      if (masterGain) masterGain.gain.value = volume.get();
-    });
 
     motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
 
@@ -754,6 +773,9 @@
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
         attachTimingAssist(engine);
         engine.set_external_battle_hud?.(true);
+        const externalHud = typeof engine.set_external_field_hud === 'function';
+        engine.set_external_field_hud?.(true);
+        fieldVitals.hidden = !externalHud;
         engine.set_reduced_battle_motion?.(motionPreference.matches);
         const savedMap = Number(data.map_id);
         if (Number.isInteger(savedMap) && savedMap > 0) {
@@ -827,7 +849,7 @@
             const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), WIDTH * HEIGHT * 4);
             renderField(new ImageData(px, WIDTH, HEIGHT), {
               map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
-              reduced: motionPreference.matches, dt, ts,
+              reduced: motionPreference.matches, dt, ts, embeddedHud: !externalHud,
             });
             if (map !== lastMap) {
               lastMap = map;
@@ -887,24 +909,36 @@
             const item = engine.get_item_text();
             const hp = engine.get_hp();
             const stamina = Math.round(engine.get_stamina());
+            if (externalHud && !inBattle) {
+              const maxHp = Math.max(1, engine.get_ally_max_hp(0));
+              if (fieldHp.max !== maxHp) fieldHp.max = maxHp;
+              if (fieldHp.value !== hp) fieldHp.value = hp;
+              const hpLabel = `${hp}/${maxHp}`;
+              if (fieldHpValue.textContent !== hpLabel) fieldHpValue.textContent = hpLabel;
+              if (fieldStamina.value !== stamina) fieldStamina.value = stamina;
+              const staminaLabel = `${stamina}%`;
+              if (fieldStaminaValue.textContent !== staminaLabel) fieldStaminaValue.textContent = staminaLabel;
+            }
             const status = `ID ${userId} · HP ${hp} · Stamina ${stamina} · Terdeteksi ${spottedCount}${item ? ` · Item: ${item}` : ''}`;
             if (statusEl.textContent !== status) statusEl.textContent = status;
+            const touch = touchPreference.matches;
+            const actionKey = touch ? 'tombol A' : 'Spasi / Enter';
+            let hint = '';
+            if (spotted && !inBattle) {
+              hint = 'Terdeteksi oleh pengawas!';
+            } else if (dlgText) {
+              hint = `Tekan ${actionKey} untuk melanjutkan dialog.`;
+            } else if (!inBattle && nearNpc) {
+              const pathHint = engine.get_path_hint();
+              hint = `Tekan ${actionKey} untuk berinteraksi dengan ${nearNpc}.${pathHint ? ` \u00b7 ${pathHint}` : ''}`;
+            } else if (!inBattle && stamina < 99) {
+              hint = touch ? 'B: serang \u00b7 P: tangkis saat lawan bersiap.' : 'Z: serang \u00b7 P: tangkis saat lawan bersiap.';
+            } else if (!inBattle) {
+              hint = touch ? '\u00bb Tahan untuk lari \u00b7 A Interaksi' : 'Shift: lari \u00b7 Esc: menu';
+            }
             hudEl.classList.toggle('warning', spotted && !inBattle);
             hudEl.hidden = inBattle;
-            if (inBattle) {
-              hudEl.textContent = '';
-            } else if (spotted) {
-              hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
-            } else if (dlgText) {
-              hudEl.textContent = 'Tekan Spasi / Enter untuk melanjutkan dialog.';
-            } else if (nearNpc) {
-              const pathHint = engine.get_path_hint();
-              hudEl.textContent = `Tekan Spasi / Enter untuk bicara dengan ${nearNpc}.${pathHint ? ` · ${pathHint}` : ''}`;
-            } else if (stamina < 99) {
-              hudEl.textContent = 'B / Z: serang | P / X: parry saat musuh bersiap (tanda seru kuning).';
-            } else {
-              hudEl.textContent = 'Shift: lari · Esc: menu';
-            }
+            if (hudEl.textContent !== hint) hudEl.textContent = hint;
             animId = requestAnimationFrame(loop);
           } catch (err) {
             hudEl.hidden = false;

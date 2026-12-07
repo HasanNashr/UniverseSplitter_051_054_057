@@ -109,5 +109,6 @@ test('the live page initializes battle controls and provides a field-only modal 
   assert.match(html, /if \(!fieldMenu\.open\) \{\s*engine\.set_input/);
   assert.match(html, /KeyW: 1[\s\S]+KeyS: 2[\s\S]+KeyA: 4[\s\S]+KeyD: 8/);
   assert.doesNotMatch(html, /A \/ Spasi/, 'petunjuk menyesatkan: huruf A menggerakkan ke kiri');
-  assert.match(html, /id="dlg-hint">Spasi \/ Enter/);
+  assert.match(html, /id="dlg-hint">.*class="keyboard-hint">Spasi \/ Enter/);
+  assert.match(html, /id="dlg-hint">.*class="touch-hint">Tombol A/);
 });

@@ -74,7 +74,6 @@ export function createJournal(storage, userId) {
   };
 }
 
-const HUD = [[6, 6, 64, 8], [6, 16, 64, 8]];
 const WARNING = [[0, 0, 240, 2], [0, 158, 240, 2], [0, 0, 2, 160], [238, 0, 2, 160]];
 const PALETTES = [
   { shadow: '39, 31, 66', light: '255, 213, 141', mist: '209, 147, 102', sun: [172, 37, 132] },
@@ -129,22 +128,19 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     ]),
   }));
 
-  return (frame, { map, x, y, battle = false, spotted = false, reduced = false, dt = 0, ts = 0 }) => {
-    const view = camera({ map, x, y, active: !battle, reduced, dt });
-    if (battle) {
+  return (frame, { map, x, y, battle = false, spotted = false, reduced = false, dt = 0, ts = 0, embeddedHud = false }) => {
+    const directFrame = battle || embeddedHud;
+    const view = camera({ map, x, y, active: !directFrame, reduced, dt });
+    if (directFrame) {
       ctx.putImageData(frame, 0, 0);
       return;
     }
 
     const palette = PALETTES[map] ?? PALETTES[0];
     const grade = grades[map] ?? grades[0];
-    rawCtx.putImageData(frame, 0, 0);
-    stageCtx.drawImage(raw, 0, 0);
-    // The two opaque bars cover a boundary strip in the flattened Rust frame.
-    // Patch only those rectangles with an aligned strip from the same rows.
-    for (const [sx, sy, w, h] of HUD) {
-      stageCtx.drawImage(raw, sx + 144, sy, w, h, sx, sy, w, h);
-    }
+    // Both layers use the current frame at its original coordinates.
+    if (spotted) rawCtx.putImageData(frame, 0, 0);
+    stageCtx.putImageData(frame, 0, 0);
     const landmark = LANDMARKS[map];
     if (landmark) {
       stageCtx.fillStyle = landmark[0];
@@ -185,9 +181,8 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     // Bloom extracts the bright pixels only; the actual scene stays sharp.
     for (let by = 0; by < bloom.height; by++) {
       for (let bx = 0; bx < bloom.width; bx++) {
-        let px = bx * 4 + 2;
+        const px = bx * 4 + 2;
         const py = by * 4 + 2;
-        if (px >= 6 && px < 70 && (py >= 6 && py < 14 || py >= 16 && py < 24)) px += 144;
         const from = (py * WIDTH + px) * 4;
         const to = (by * bloom.width + bx) * 4;
         const r = frame.data[from], g = frame.data[from + 1], b = frame.data[from + 2];
@@ -224,7 +219,6 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     if (spotted) {
       for (const rect of WARNING) ctx.drawImage(raw, ...rect, ...rect);
     }
-    for (const rect of HUD) ctx.drawImage(raw, ...rect, ...rect);
   };
 }
 

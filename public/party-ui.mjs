@@ -185,7 +185,10 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   const foe = get('battle-foe');
   const foeHp = get('battle-foe-hp');
   const actor = get('battle-actor');
-  const resources = get('battle-resources');
+  const ap = get('battle-ap');
+  const bp = get('battle-bp');
+  const breakGauge = get('battle-break');
+  const effects = get('battle-effects');
   const boost = get('battle-boost');
   const captions = get('battle-skill-caption');
   const buttons = Object.fromEntries([...panel.querySelectorAll('[data-command]')].map(btn => [btn.dataset.command, btn]));
@@ -234,7 +237,10 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     actor.textContent = actorName && (enemy || state.phase === 'resolve') ? `Target: ${actorName}` : actorName || '';
     const weak = weaknessLabel(state);
     const status = statusLabel(state);
-    resources.textContent = `AP ${state.ap} · BP ${state.bp} · Break ${state.break_gauge}/3${weak ? ` · Lemah: ${weak}` : ''}${status ? ` · ${status}` : ''}`;
+    ap.textContent = state.ap;
+    bp.textContent = state.bp;
+    breakGauge.textContent = `${state.break_gauge}/3`;
+    effects.textContent = [weak && `Lemah: ${weak}`, status].filter(Boolean).join(' · ');
 
     const order = state.order ?? [];
     const orderKey = JSON.stringify([order, state.foe]);

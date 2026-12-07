@@ -63,7 +63,10 @@ impl Stage<'_> {
     }
 
     pub fn backdrop(&mut self, map: usize, camera: i32, frame: u32) {
-        let (r, g, b) = [(30, 48, 53), (21, 43, 48), (27, 43, 66), (43, 34, 64), (56, 40, 38), (32, 40, 74)]
+        let (r, g, b) = [
+            (42, 55, 38), (20, 51, 45), (27, 43, 66), (43, 34, 64),
+            (56, 40, 38), (32, 40, 74), (61, 47, 36), (24, 54, 61),
+        ]
             .get(map)
             .copied()
             .unwrap_or((30, 48, 53));
@@ -84,6 +87,17 @@ impl Stage<'_> {
             5 => [72, 88, 136, 255],
             _ => [39, 75, 68, 255],
         };
+        // Low, diffuse illumination behind the scenery leaves silhouettes legible.
+        let gleam = match map {
+            2 | 7 => [142, 202, 222, 255],
+            3 | 5 => [184, 151, 236, 255],
+            _ => [226, 184, 110, 255],
+        };
+        for band in 0..7 {
+            let elevation = 25 + band * 5;
+            let extent = 17 + band * 10;
+            self.veil(148 - extent + camera / 8, elevation, extent * 2, 5, gleam, 15);
+        }
         for col in 0..64 {
             let slope = (col * 7 % 23 - 11_i32).abs();
             let top = 51 + slope + (col * 3 % 13) / 2;
@@ -105,11 +119,25 @@ impl Stage<'_> {
                     }
                     self.block(x + 8, 63 + i % 9, 2, 9, rim);
                 }
+                4..=7 => {
+                    let top = 40 + i * 7 % 29;
+                    self.block(x, top + 7, 19 + i % 5, 79 - top, dark);
+                    self.block(x - 2, top + 3, 23, 4, rim);
+                    self.block(x + 3, top, 13, 3, dark);
+                    self.veil(x + 5, top + 12, 2, 66 - top, gleam, 57);
+                    self.veil(x + 12, top + 16, 3, 4, gleam, 96);
+                }
                 _ => {
                     self.block(x + 2, 85 - h, 8 + i % 4, h, dark);
                     self.block(x + 4, 86 - h, 2, h - 10, rim);
                     self.block(x - 7, 74 - h, 26, 9, dark);
                     self.block(x - 10, 83 - h, 32, 11, dark);
+                    for cluster in 0..5 {
+                        let branch = (i * 17 + cluster * 19) % 25;
+                        let canopy = 76 - h + (cluster * 7 + i) % 15;
+                        self.veil(x - 9 + branch, canopy, 6, 2, ridge, 116);
+                        self.veil(x - 8 + branch, canopy - 1, 3, 1, gleam, 37);
+                    }
                 }
             }
             self.veil(0, 71 + i, 240, 1, [114, 173, 165, 255], 14 + (i * 3) as u8);
@@ -128,6 +156,12 @@ impl Stage<'_> {
             let y = 112 + i * 13 % 45;
             self.veil(x, y, 5 + (y - 112) / 6, 1, ridge, 185);
             self.veil(x + 3, y + 1, 2, 1, [126, 155, 149, 255], 70);
+        }
+        for i in 0..30 {
+            let x = (i * 83 + 11) % 238 + camera / 3;
+            let y = 94 + (i * 37 + 9) % 62;
+            self.veil(x, y, 3 + i % 3, 1, gleam, 45);
+            self.veil(x + 1, y - 1, 1, 1, gleam, 52);
         }
         for i in 0..32u32 {
             let x = ((i * 59 + frame / (4 + i % 5)) % 240) as i32 + camera / 2;
