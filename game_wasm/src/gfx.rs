@@ -229,7 +229,7 @@ fn facing_index(facing: Facing) -> usize {
 }
 
 pub fn tile(buf: &mut [u8], stride: usize, height: usize, tx: i32, ty: i32, tile: u8) {
-    let idx = (tile as usize).min(7);
+    let idx = (tile as usize).min(assets::TILES.len() - 1);
     blit(buf, stride, height, tx * 16, ty * 16, &assets::TILES[idx], 0);
 }
 
