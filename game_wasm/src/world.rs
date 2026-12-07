@@ -11,6 +11,12 @@ pub const FLAG_ENDING: u8 = 2;
 pub const FLAG_KEY: u8 = 4;
 /// Relik dari peti di Reruntuhan Resonansi.
 pub const FLAG_RELIC: u8 = 8;
+/// Kenang-kenangan dari peti di Pasar Titik.
+pub const FLAG_TOKEN: u8 = 16;
+/// Restu Juru Catat Pelabuhan: membuka gerbang teluk tersegel.
+pub const FLAG_BLESSING: u8 = 32;
+/// Kerang dari peti di teluk tersegel.
+pub const FLAG_SHELL: u8 = 64;
 
 /// Aksi jalur saat berbicara dengan NPC (0 = tidak ada).
 pub const PATH_NONE: u8 = 0;
@@ -22,6 +28,8 @@ pub const PATH_STEAL: u8 = 2;
 pub const PATH_HEAL: u8 = 3;
 /// Istirahat gratis di penginapan.
 pub const PATH_REST: u8 = 4;
+/// Juru catat: memeriksa catatan ekspedisi dan membuka gerbang teluk.
+pub const PATH_REPORT: u8 = 5;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -273,6 +281,14 @@ static LAKE_PORTALS: &[Portal] = &[
         target: 3,
         spawn: (24.0, 48.0),
     },
+    Portal {
+        x: 96,
+        y: 144,
+        w: 32,
+        h: 16,
+        target: 6,
+        spawn: (112.0, 24.0),
+    },
 ];
 
 static CAVE_PORTALS: &[Portal] = &[
@@ -320,6 +336,207 @@ static TOWER_PORTALS: &[Portal] = &[Portal {
     h: 16,
     target: 4,
     spawn: (192.0, 80.0),
+}];
+
+static MARKET_PORTALS: &[Portal] = &[
+    Portal {
+        x: 96,
+        y: 0,
+        w: 32,
+        h: 16,
+        target: 2,
+        spawn: (112.0, 128.0),
+    },
+    Portal {
+        x: 160,
+        y: 144,
+        w: 32,
+        h: 16,
+        target: 7,
+        spawn: (112.0, 24.0),
+    },
+];
+
+static MARKET_NPCS: &[NpcDef] = &[
+    NpcDef {
+        name: "Penginapan Pasar",
+        x: 32.0,
+        y: 64.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 4,
+        lines: &["Kamar belakang kosong. Istirahat dulu sebelum jalan jauh."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Tidur di penginapan pasar: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Pedagang Titik",
+        x: 192.0,
+        y: 112.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 2,
+        lines: &[
+            "Barang dari menara itu aneh: kristal yang dingin tak pernah basah.",
+            "Aku mencatat semuanya. Kalau mau, tanyakan apa saja.",
+        ],
+        repeat_lines: &["Catatanku masih rapi. Tanyakan lagi kalau perlu."],
+        set_flag: 0,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik: peti tua di sudut selatan pasar menyimpan surat dagang bertanda laut.",
+    },
+    NpcDef {
+        name: "Anak Pasar",
+        x: 144.0,
+        y: 112.0,
+        dir_x: 0.0,
+        dir_y: -1.0,
+        variant: 2,
+        lines: &["Ada air mancur di tengah pasar. Dulu bapakku bilang airnya menyembuhkan."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari memulihkan tenagamu di tepi air mancur: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Musafir",
+        x: 64.0,
+        y: 128.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 0,
+        lines: &[
+            "Jalan dari sini bercabang ke hutan, danau, gua, sampai menara.",
+            "Tidak ada urutan yang salah. Ikuti saja jalan yang paling ingin kau lihat.",
+        ],
+        repeat_lines: &["Peta lama di tasmu masih benar arahnya."],
+        set_flag: 0,
+        path_action: PATH_NONE,
+        path_text: "",
+    },
+];
+
+static MARKET_SIGNS: &[SignDef] = &[SignDef {
+    x: 4,
+    y: 5,
+    text: "Pasar Titik. Vektor: Kota ini berdiri di persimpangan: hutan di barat, danau di utara, dan jalur gua di timur.",
+}];
+
+static MARKET_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 13,
+    y: 8,
+    flag: FLAG_TOKEN,
+    text: "Surat dagang tua: 'Bagi pengembara yang membaca ini, ambil koin perak di sudut peti.'",
+}];
+
+static HARBOR_PORTALS: &[Portal] = &[Portal {
+    x: 96,
+    y: 0,
+    w: 32,
+    h: 16,
+    target: 6,
+    spawn: (160.0, 128.0),
+}];
+
+static HARBOR_NPCS: &[NpcDef] = &[
+    NpcDef {
+        name: "Penginapan Pelabuhan",
+        x: 32.0,
+        y: 64.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 4,
+        lines: &["Kapal berangkat subuh. Istirahat dulu, nanti kuketuk pintumu."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Tidur di penginapan pelabuhan: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Nelayan Tua",
+        x: 64.0,
+        y: 128.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 1,
+        lines: &[
+            "Relik di reruntuhan itu berat seperti jangkar, tapi dingin seperti air dalam.",
+            "Kalau kau menemukannya, bawa ke juru catat. Dia suka mencatat hal-hal begitu.",
+        ],
+        repeat_lines: &["Jangan lupa tarik jangkar sebelum berlayar."],
+        set_flag: 0,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik: relik reruntuhan membuka catatan di papan pelabuhan.",
+    },
+    NpcDef {
+        name: "Juru Catat Pelabuhan",
+        x: 144.0,
+        y: 96.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 0,
+        lines: &[
+            "Aku mencatat cerita pengembara, bukan barang dagangan.",
+            "Bawa bukti dari empat penjuru, dan gerbang teluk tersegel akan terbuka.",
+        ],
+        repeat_lines: &["Catatan lama tetap kubaca ulang. Tekan P kalau ingin kulaporkan."],
+        set_flag: 0,
+        path_action: PATH_REPORT,
+        path_text: "Juru Catat: catatan belum lengkap. Cari cerita kampung, kunci danau, relik reruntuhan, dan kenang-kenangan pasar.",
+    },
+    NpcDef {
+        name: "Anak Dermaga",
+        x: 208.0,
+        y: 112.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 2,
+        lines: &["Aku bisa menambal luka dengan kain layar. Tapi air mancur pasar lebih jago."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari memulihkan tenagamu dengan ramuan dermaga: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Kapten Perahu",
+        x: 96.0,
+        y: 32.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 3,
+        lines: &[
+            "Dari pelabuhan ini kau bisa kembali ke pasar, lalu ke danau dan menara.",
+            "Laut di timur tak bisa diseberangi. Tapi gerbang teluk di utara menyimpan sesuatu.",
+        ],
+        repeat_lines: &["Ombak tenang hari ini. Jalan darat tetap lebih aman."],
+        set_flag: 0,
+        path_action: PATH_NONE,
+        path_text: "",
+    },
+];
+
+static HARBOR_SIGNS: &[SignDef] = &[SignDef {
+    x: 5,
+    y: 5,
+    text: "Pelabuhan Titik. Bram: Kalau gerbang ini tertutup, cari juru catat di dekat papan. Dia yang memegang segelnya.",
+}];
+
+static HARBOR_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 12,
+    y: 3,
+    flag: FLAG_SHELL,
+    text: "Kerang raksasa dari teluk tersegel. Di dalamnya: gema samar seperti denyut kristal.",
+}];
+
+static HARBOR_GATES: &[GateDef] = &[GateDef {
+    x: 12,
+    y: 5,
+    w: 1,
+    h: 1,
+    id: 1,
+    requires_flag: FLAG_BLESSING,
 }];
 
 static VILLAGE_SIGNS: &[SignDef] = &[SignDef {
@@ -524,7 +741,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 1],
             [1, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 1],
             [1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1],
-            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
         ],
         spawn: (24.0, 48.0),
         npcs: &[],
@@ -613,12 +830,62 @@ pub static MAPS: &[MapDef] = &[
         gates: &[],
         enemies: TOWER_ENEMIES,
     },
+    MapDef {
+        name: "Pasar Titik",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 7, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 6, 6, 6, 6, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
+            [1, 5, 5, 5, 5, 0, 0, 0, 0, 5, 5, 5, 5, 5, 1],
+            [1, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
+        ],
+        spawn: (112.0, 24.0),
+        npcs: MARKET_NPCS,
+        trainers: &[],
+        portals: MARKET_PORTALS,
+        signs: MARKET_SIGNS,
+        chests: MARKET_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: &[],
+        enemies: &[],
+    },
+    MapDef {
+        name: "Pelabuhan Titik",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+            [1, 0, 1, 1, 0, 6, 6, 6, 6, 0, 1, 0, 0, 1, 1],
+            [1, 0, 0, 0, 0, 6, 6, 6, 6, 0, 1, 0, 0, 1, 1],
+            [1, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1],
+            [1, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (112.0, 24.0),
+        npcs: HARBOR_NPCS,
+        trainers: &[],
+        portals: HARBOR_PORTALS,
+        signs: HARBOR_SIGNS,
+        chests: HARBOR_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: HARBOR_GATES,
+        enemies: &[],
+    },
 ];
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{GameEngine, BTN_A, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_UP};
+    use crate::{GameEngine, BTN_A, BTN_DOWN, BTN_LEFT, BTN_P, BTN_RIGHT, BTN_UP};
 
     fn tick(game: &mut GameEngine, input: u8, frames: usize) {
         game.set_input(input);
@@ -728,5 +995,79 @@ mod tests {
         game.load_map(5, MAPS.get(5).map_or((32.0, 80.0), |m| m.spawn));
         tick(&mut game, BTN_RIGHT, 300);
         assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(4));
+    }
+
+    #[test]
+    fn market_town_connects_to_the_lake_both_ways() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(2, (112.0, 112.0));
+        game.enemies.clear();
+        walk_to_map(&mut game, BTN_DOWN, 6);
+        walk_to_map(&mut game, BTN_UP, 2);
+    }
+
+    #[test]
+    fn market_town_inn_and_path_actions_work() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (32.0, 72.0));
+        game.hp = 5;
+        game.stamina = 10.0;
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.hp, game.max_hp, "penginapan pasar memulihkan HP");
+        assert_eq!(game.stamina, 100.0);
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (176.0, 112.0));
+        tick(&mut game, BTN_P, 1);
+        let hint = game.dialogue.as_ref().expect("pedagang membuka petunjuk");
+        assert!(hint.lines[0].contains("peti"), "petunjuk menunjuk peti pasar");
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (144.0, 112.0));
+        game.hp = 1;
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.hp, game.max_hp, "anak pasar memulihkan HP");
+    }
+
+    #[test]
+    fn market_town_chest_and_sign_are_readable() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (208.0, 128.0));
+        tick(&mut game, BTN_A, 1);
+        assert_ne!(game.flags & FLAG_TOKEN, 0, "peti pasar memberi kenang-kenangan");
+        let gift = game.dialogue.as_ref().expect("peti memberi pesan");
+        assert!(!gift.lines[0].is_empty());
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (64.0, 80.0));
+        tick(&mut game, BTN_A, 1);
+        let sign = game.dialogue.as_ref().expect("papan pasar terbaca");
+        assert!(sign.lines[0].contains("Pasar"));
+    }
+
+    #[test]
+    fn harbor_town_connects_to_the_market_both_ways() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (160.0, 128.0));
+        walk_to_map(&mut game, BTN_DOWN, 7);
+        walk_to_map(&mut game, BTN_UP, 6);
+    }
+
+    #[test]
+    fn harbor_board_opens_the_cove_gate_once_records_are_complete() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(7, (144.0, 104.0));
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.flags & FLAG_BLESSING, 0);
+        assert!(!game.is_gate_open(1));
+        assert!(game.dialogue.as_ref().expect("juru catat berbicara").lines[0].contains("belum"));
+        tick(&mut game, 0, 1);
+
+        game.flags = FLAG_QUEST | FLAG_KEY | FLAG_RELIC | FLAG_TOKEN;
+        game.load_map(7, (144.0, 104.0));
+        tick(&mut game, BTN_P, 1);
+        assert_ne!(game.flags & FLAG_BLESSING, 0);
+        assert!(game.is_gate_open(1));
+        assert!(game.dialogue.as_ref().expect("juru catat berbicara").lines[0].contains("lengkap"));
     }
 }

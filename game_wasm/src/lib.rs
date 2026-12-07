@@ -78,6 +78,7 @@ fn path_name(action: u8) -> &'static str {
         world::PATH_STEAL => "Kutil",
         world::PATH_HEAL => "Pulihkan",
         world::PATH_REST => "Istirahat",
+        world::PATH_REPORT => "Lapor",
         _ => "",
     }
 }
@@ -88,6 +89,7 @@ fn path_actor(action: u8) -> &'static str {
         world::PATH_STEAL => "Bram",
         world::PATH_HEAL => "Sari",
         world::PATH_REST => "gratis",
+        world::PATH_REPORT => "Juru Catat",
         _ => "",
     }
 }
@@ -1280,11 +1282,23 @@ impl GameEngine {
                 }
             }
             world::PATH_STEAL => self.flags |= world::FLAG_KEY,
+            world::PATH_REPORT => {
+                if self.flags & (world::FLAG_QUEST | world::FLAG_KEY | world::FLAG_RELIC | world::FLAG_TOKEN)
+                    == world::FLAG_QUEST | world::FLAG_KEY | world::FLAG_RELIC | world::FLAG_TOKEN
+                {
+                    self.flags |= world::FLAG_BLESSING;
+                }
+            }
             _ => {}
         }
+        let text = if npc.path_action == world::PATH_REPORT && self.flags & world::FLAG_BLESSING != 0 {
+            "Juru Catat: catatan lengkap! Gerbang teluk tersegel kini terbuka."
+        } else {
+            npc.path_text
+        };
         self.dialogue = Some(Dialogue {
             speaker: npc.name,
-            lines: vec![npc.path_text],
+            lines: vec![text],
             line: 0,
             set_flag: 0,
         });
@@ -2318,6 +2332,22 @@ impl GameEngine {
                     2 => self.lake_rocks(x, y, h),
                     3 => self.cave_wall(x, y, h),
                     4 => self.ruin_pillar(x, y, h),
+                    6 => {
+                        if ty == 0 || h % 5 == 0 {
+                            self.house(x, y, h);
+                        } else {
+                            self.hedge(x, y, h);
+                        }
+                    }
+                    7 => {
+                        if ty >= 7 {
+                            self.lake_rocks(x, y, h);
+                        } else if h % 4 == 0 {
+                            self.house(x, y, h);
+                        } else {
+                            self.hedge(x, y, h);
+                        }
+                    }
                     _ => self.prism_pillar(x, y, h),
                 }
             }
@@ -2563,6 +2593,28 @@ impl GameEngine {
                     let c = if i % 2 == 0 { [180, 240, 255, 255] } else { [240, 180, 255, 255] };
                     let a = if (f / 7 + i) % 3 == 0 { 200 } else { 60 };
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
+                }
+            }
+            6 => {
+                // Pasar Titik: cahaya lentera warung dan serbuk kayu.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [255, 205, 140, 255], 12);
+                for i in 0..9u32 {
+                    let seed = i * 61 + 19;
+                    let x = ((seed * 37 + f / 3) % 240) as i32;
+                    let y = ((seed * 43 + f / 5) % 160) as i32;
+                    let a = if (f / 10 + i) % 3 == 0 { 170 } else { 55 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [255, 230, 180, 255], a);
+                }
+            }
+            7 => {
+                // Pelabuhan Titik: semilir laut dan buih di tepi dermaga.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [120, 200, 210, 255], 10);
+                for i in 0..9u32 {
+                    let seed = i * 53 + 31;
+                    let x = ((seed * 41 + f / 2) % 240) as i32;
+                    let y = ((seed * 29 + f / 4) % 160) as i32;
+                    let a = if (f / 8 + i) % 3 == 0 { 190 } else { 55 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [190, 240, 245, 255], a);
                 }
             }
             _ => {
