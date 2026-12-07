@@ -165,3 +165,15 @@ function canvasFixture() {
   }
   return { ctx: makeCanvas(240, 160, 'display').getContext('2d'), trace, makeCanvas };
 }
+
+test('the minimap marks walls, water, landmarks, and the player tile', async () => {
+  const { minimapCells, bindMinimap } = await import('../public/exploration.mjs');
+  assert.equal(typeof bindMinimap, 'function');
+  const state = {
+    w: 3, h: 2, tiles: [0, 1, 2, 0, 0, 0], px: 1, py: 1,
+    portals: [[2, 0]], npcs: [[0, 1]], chests: [[9, 9]], enemies: [],
+  };
+  assert.deepEqual(minimapCells(state), ['.', '#', 'p', 'n', '@', '.']);
+  assert.deepEqual(minimapCells({ ...state, tiles: [0] }), []);
+  assert.deepEqual(minimapCells(null), []);
+});

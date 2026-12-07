@@ -15,6 +15,16 @@ export function bindOneScreen(button, shell) {
   });
 }
 
+// Menu judul: hanya satu halaman (login, panduan, kredit) terlihat pada satu waktu.
+export function bindTitleMenu(buttons, pages) {
+  function show(name) {
+    for (const page of pages) page.hidden = page.dataset.titlePage !== name;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.titleTarget === name));
+  }
+  for (const button of buttons) button.addEventListener('click', () => show(button.dataset.titleTarget));
+  return show;
+}
+
 // Tombol layar penuh mengikuti API browser; disembunyikan bila tidak didukung (misalnya iOS Safari lama).
 export function bindFullscreen(button, doc = document) {
   const root = doc.documentElement;

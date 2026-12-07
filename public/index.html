@@ -22,11 +22,33 @@
       <h1 id="login-title">Vector Valley</h1>
       <div class="login-divider" aria-hidden="true"></div>
       <p class="login-intro">Kristal di timur mulai redup. Empat pengembara berangkat dari Kampung Vektor untuk mencari tahu sebabnya.</p>
-      <form id="login-form">
+      <nav id="title-menu" aria-label="Menu utama">
+        <button type="button" data-title-target="login">Masuk</button>
+        <button type="button" data-title-target="guide">Panduan</button>
+        <button type="button" data-title-target="credits">Kredit</button>
+      </nav>
+      <form id="login-form" data-title-page="login" hidden>
         <label>Nama pengguna atau NIM<input id="uname" autocomplete="username" placeholder="Contoh: 051" required /></label>
-        <label>Kata sandi<input id="upass" type="password" autocomplete="current-password" placeholder="Kata sandi akunmu" required /></label>
+        <label>Kata sandi<span class="password-field">
+          <input id="upass" type="password" autocomplete="current-password" placeholder="Kata sandi akunmu" required />
+          <button id="btn-show-pass" type="button" aria-pressed="false" aria-controls="upass">Lihat</button>
+        </span></label>
         <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
+      <section class="title-page" data-title-page="guide" hidden>
+        <h2>Panduan</h2>
+        <ul>
+          <li>Gerak: WASD atau tombol arah · Shift untuk lari</li>
+          <li>Aksi / dialog: Spasi atau Enter</li>
+          <li>Serang / elak: Z · Jaga / parry: P (huruf A menggerakkan ke kiri)</li>
+          <li>Menu ekspedisi: Esc</li>
+        </ul>
+      </section>
+      <section class="title-page" data-title-page="credits" hidden>
+        <h2>Kredit</h2>
+        <p>Vector Valley dibuat oleh tim UniverseSplitter 051/054/057: mesin Rust + WebAssembly, antarmuka HTML/CSS, pixel art dari pipeline Aseprite, dan musik WebAudio orisinal.</p>
+        <p>Terinspirasi JRPG klasik seperti Octopath Traveler, Final Fantasy, dan Expedition 33 tanpa memakai aset berhak cipta mereka.</p>
+      </section>
       <p id="login-error" role="alert"></p>
     </section>
   </div>
@@ -49,13 +71,14 @@
             <span id="region-kicker" class="eyebrow"></span>
             <strong id="region-name"></strong>
           </div>
+          <div id="minimap" role="img" aria-label="Peta mini wilayah. Titik putih: posisimu. Emas: NPC. Biru: portal. Merah: musuh. Coklat: peti." title="Titik putih: kamu · emas: NPC · biru: portal · merah: musuh · coklat: peti"></div>
         </div>
         <div class="screen-inner">
           <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
           <div id="dialogue" class="jrpg-frame" hidden>
             <div id="dlg-speaker"></div>
             <div id="dlg-text"></div>
-            <div id="dlg-hint">A / Spasi &#9656;</div>
+            <div id="dlg-hint">Spasi / Enter &#9656;</div>
           </div>
         </div>
         <p id="hud">Login untuk mulai bermain.</p>
@@ -169,6 +192,7 @@
           <button type="button" data-menu-target="journal">Jurnal</button>
           <button type="button" data-menu-target="gear">Bekal</button>
           <button type="button" data-menu-target="jobs">Job</button>
+          <button type="button" data-menu-target="status">Status</button>
           <button type="button" data-menu-target="settings">Setelan</button>
         </nav>
       </div>
@@ -236,12 +260,18 @@
         </ul>
         <p>Di Kampung Vektor, dekati Penginapan Vektor dan tekan <kbd>P</kbd> untuk memulihkan regu secara gratis.</p>
       </section>
+      <section data-menu-page="status" aria-labelledby="status-heading">
+        <h3 id="status-heading" class="eyebrow">Status regu</h3>
+        <ul id="party-status"></ul>
+        <p>Statistik sudah termasuk bonus perlengkapan yang terpasang.</p>
+      </section>
       <section data-menu-page="settings" aria-labelledby="settings-heading">
         <h3 id="settings-heading" class="eyebrow">Pengaturan</h3>
         <div class="field-settings">
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
           <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
+          <label class="timing-option">Volume <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
         </div>
         <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
       </section>
@@ -288,11 +318,12 @@
     });
   </script>
   <script type="module">
-    import { createScore, musicPreference } from './audio.mjs';
-    import { WIDTH, HEIGHT, createFieldRenderer, createJournal } from './exploration.mjs';
-    import { bindFieldPages, bindFullscreen, bindOneScreen } from './field-pages.mjs';
-    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
+    import { createScore, musicPreference, volumePreference } from './audio.mjs';
+    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs';
+    import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
+    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
     bindFieldPages(document.querySelectorAll('#expedition-nav button'), document.querySelectorAll('[data-menu-page]'));
+    bindTitleMenu(document.querySelectorAll('#title-menu button'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
@@ -332,8 +363,10 @@
     const jobProgress = document.getElementById('job-progress');
     const menuParty = document.getElementById('menu-party');
     document.querySelector('.job-options').addEventListener('change', () => renderJobProgress(jobProgress, engine));
+    document.querySelector('#expedition-nav').addEventListener('click', () => renderPartyStatus(document.getElementById('party-status'), engine));
     const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
+    const drawMinimap = bindMinimap(document.getElementById('minimap'));
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
       ['#efd195', 'Permukiman Kakek Vektor dengan jalan batu di antara kebun.'],
@@ -370,7 +403,9 @@
     };
 
     let audioCtx = null;
+    let masterGain = null;
     let muted = false;
+    const volume = volumePreference(storage);
     const music = musicPreference(storage);
     const score = createScore(tone);
     const musicToggle = document.getElementById('music-enabled');
@@ -397,6 +432,11 @@
           if (!AC) return;
           audioCtx = new AC();
         }
+        if (!masterGain) {
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = volume.get();
+          masterGain.connect(audioCtx.destination);
+        }
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       } catch {
         // Audio gagal dibuat: permainan tetap berjalan tanpa suara.
@@ -416,7 +456,7 @@
       gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(masterGain ?? audioCtx.destination);
       osc.start(t);
       osc.stop(t + dur + 0.02);
       osc.onended = () => { osc.disconnect(); gain.disconnect(); };
@@ -441,7 +481,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(masterGain ?? audioCtx.destination);
       src.start(t);
     }
 
@@ -509,6 +549,13 @@
       if (muted) silenceAudio(); else ensureAudio();
     });
 
+    const volumeInput = document.getElementById('volume');
+    volumeInput.value = String(Math.round(volume.get() * 100));
+    volumeInput.addEventListener('input', () => {
+      volume.set(Number(volumeInput.value) / 100);
+      if (masterGain) masterGain.gain.value = volume.get();
+    });
+
     motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
 
     function openFieldMenu() {
@@ -516,6 +563,7 @@
       gameInput.clear();
       renderJobProgress(jobProgress, engine);
       renderMenuParty(menuParty, engine);
+      renderPartyStatus(document.getElementById('party-status'), engine);
       fieldMenu.showModal();
       ensureAudio();
       tone(520, 0.05, 'triangle', 0.03);
@@ -556,6 +604,14 @@
       if (keys[e.code]) gameInput.release(`key:${e.code}`);
     });
     window.addEventListener('blur', gameInput.clear);
+
+    const showPassBtn = document.getElementById('btn-show-pass');
+    showPassBtn.addEventListener('click', () => {
+      const reveal = upassInput.type === 'password';
+      upassInput.type = reveal ? 'text' : 'password';
+      showPassBtn.setAttribute('aria-pressed', String(reveal));
+      showPassBtn.textContent = reveal ? 'Sembunyikan' : 'Lihat';
+    });
 
     document.querySelectorAll('[data-bit]').forEach((btn) => {
       const bit = Number(btn.dataset.bit);
@@ -667,6 +723,7 @@
             }
             if (steps > 0 && !fieldMenu.open) syncStoryProgress();
             drawChapterNote(engine);
+            drawMinimap(engine);
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
             const spotted = engine.is_spotted();
@@ -743,14 +800,14 @@
             } else if (spotted) {
               hudEl.textContent = '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)';
             } else if (dlgText) {
-              hudEl.textContent = 'Tekan A / Spasi untuk melanjutkan dialog.';
+              hudEl.textContent = 'Tekan Spasi / Enter untuk melanjutkan dialog.';
             } else if (nearNpc) {
               const pathHint = engine.get_path_hint();
-              hudEl.textContent = `Tekan A / Spasi untuk bicara dengan ${nearNpc}.${pathHint ? ` · ${pathHint}` : ''}`;
+              hudEl.textContent = `Tekan Spasi / Enter untuk bicara dengan ${nearNpc}.${pathHint ? ` · ${pathHint}` : ''}`;
             } else if (stamina < 99) {
               hudEl.textContent = 'B / Z: serang | P / X: parry saat musuh bersiap (tanda seru kuning).';
             } else {
-              hudEl.textContent = `${engine.get_quest_text()} · Shift: lari`;
+              hudEl.textContent = 'Shift: lari · Esc: menu';
             }
             animId = requestAnimationFrame(loop);
           } catch (err) {

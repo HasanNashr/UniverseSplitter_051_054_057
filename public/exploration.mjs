@@ -227,3 +227,50 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     for (const rect of HUD) ctx.drawImage(raw, ...rect, ...rect);
   };
 }
+
+// Peta mini HUD: satu sel per petak, ditandai jenis penanda terpenting.
+export function minimapCells(state) {
+  if (!state || !Number.isInteger(state.w) || !Number.isInteger(state.h)
+    || !Array.isArray(state.tiles) || state.tiles.length !== state.w * state.h) return [];
+  const cells = state.tiles.map(tile => (tile === 1 ? '#' : tile === 2 ? '~' : '.'));
+  const mark = (list, kind) => {
+    for (const [x, y] of list ?? []) {
+      if (x >= 0 && x < state.w && y >= 0 && y < state.h) cells[y * state.w + x] = kind;
+    }
+  };
+  mark(state.portals, 'p');
+  mark(state.npcs, 'n');
+  mark(state.chests, 'c');
+  mark(state.enemies, 'e');
+  if (state.px >= 0 && state.px < state.w && state.py >= 0 && state.py < state.h) cells[state.py * state.w + state.px] = '@';
+  return cells;
+}
+
+export function renderMinimap(container, state) {
+  const cells = minimapCells(state);
+  if (!cells.length) {
+    container.replaceChildren();
+    return;
+  }
+  container.style.gridTemplateColumns = `repeat(${state.w}, 1fr)`;
+  const doc = container.ownerDocument;
+  container.replaceChildren(...cells.map(kind => {
+    const cell = doc.createElement('span');
+    cell.dataset.kind = kind;
+    return cell;
+  }));
+}
+
+export function bindMinimap(container) {
+  let last = '';
+  return engine => {
+    const raw = engine?.get_minimap?.() ?? '';
+    if (raw === last) return;
+    last = raw;
+    try {
+      renderMinimap(container, JSON.parse(raw));
+    } catch {
+      container.replaceChildren();
+    }
+  };
+}

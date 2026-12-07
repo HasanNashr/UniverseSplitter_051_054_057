@@ -34,3 +34,18 @@ test('music preference defaults off and tolerates blocked storage', () => {
   const values = new Map(); const store = {getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
   musicPreference(store).set(true); assert.equal(musicPreference(store).get(), true);
 });
+
+test('volume preference clamps values, persists, and survives blocked storage', async () => {
+  const { volumePreference } = await import('../public/audio.mjs');
+  const broken = { getItem(){ throw Error(); }, setItem(){ throw Error(); } };
+  const empty = volumePreference(broken);
+  assert.equal(empty.get(), 0.8);
+  empty.set(0.35);
+  assert.equal(empty.get(), 0.35);
+  const values = new Map();
+  const store = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  volumePreference(store).set(2);
+  assert.equal(volumePreference(store).get(), 1);
+  values.set('vv.volume.v1', 'bukan angka');
+  assert.equal(volumePreference(store).get(), 0.8);
+});

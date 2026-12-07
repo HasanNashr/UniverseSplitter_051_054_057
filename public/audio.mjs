@@ -14,6 +14,21 @@ export function musicPreference(storage) {
   } };
 }
 
+// Volume utama 0..1; nilai rusak atau penyimpanan diblokir kembali ke bawaan.
+export function volumePreference(storage) {
+  const key = 'vv.volume.v1';
+  const clamp = value => Math.min(1, Math.max(0, value));
+  let value = 0.8;
+  try {
+    const saved = Number(storage?.getItem(key));
+    if (storage?.getItem(key) !== null && storage?.getItem(key) !== undefined && Number.isFinite(saved)) value = clamp(saved);
+  } catch { /* session only */ }
+  return { get: () => value, set(next) {
+    value = clamp(Number(next) || 0);
+    try { storage?.setItem(key, String(value)); } catch { /* session only */ }
+  } };
+}
+
 // Driven by the game's frame loop and AudioContext clock; no idle timers or catch-up bursts.
 export function createScore(tone) {
   let enabled = false, scene = '', step = 0, next = 0;

@@ -294,3 +294,38 @@ export function bindTalisman(options, status, storage) {
     render(available ? undefined : 'Talisman belum tersedia.');
   };
 }
+
+// Halaman Status: statistik efektif per anggota, sudah termasuk perlengkapan.
+export function partyStatusRows(engine) {
+  let allies;
+  try {
+    allies = JSON.parse(engine?.get_party_status?.() ?? '{}').allies;
+  } catch {
+    allies = undefined;
+  }
+  if (!Array.isArray(allies)) return [];
+  return allies.map(ally => ({
+    name: ally.name,
+    role: ally.role,
+    hp: `${ally.hp}/${ally.max_hp}`,
+    atk: ally.atk,
+    def: ally.def,
+    speed: ally.speed,
+    equipment: ally.equipment,
+  }));
+}
+
+export function renderPartyStatus(list, engine) {
+  const doc = list.ownerDocument;
+  list.replaceChildren(...partyStatusRows(engine).map(row => {
+    const item = doc.createElement('li');
+    const name = doc.createElement('strong');
+    name.textContent = `${row.name} · ${row.role}`;
+    const stats = doc.createElement('small');
+    stats.textContent = `HP ${row.hp} · ATK ${row.atk} · DEF ${row.def} · SPD ${row.speed}`;
+    const gear = doc.createElement('small');
+    gear.textContent = `Perlengkapan: ${row.equipment}`;
+    item.append(name, stats, gear);
+    return item;
+  }));
+}

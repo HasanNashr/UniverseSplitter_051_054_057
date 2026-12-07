@@ -44,6 +44,11 @@ test('the battle card labels only active effects and shows their remaining turns
   assert.equal(ui.statusLabel({ ...menu, burn: 0, poison: 1 }), 'Racun (1)');
 });
 
+test('Boost shows the current cap against the hard limit', () => {
+  assert.equal(ui.boostLabel({ boost: 0, bp: 1 }), 'Boost 0/1 · maks 3');
+  assert.equal(ui.boostLabel({ boost: 2, bp: 5 }), 'Boost 2/3 · maks 3');
+});
+
 test('mouse skill selection previews a skill without spending a turn, then confirm taps A', () => {
   assert.equal(typeof ui.runBattleCommand, 'function', 'missing the mouse-to-engine command bridge');
   const { act, calls, gameInput, engine } = battleFixture();
@@ -103,4 +108,6 @@ test('the live page initializes battle controls and provides a field-only modal 
   assert.match(html, /if \(!engine \|\| engine\.is_battle\(\) \|\| fieldMenu\.open\) return/);
   assert.match(html, /if \(!fieldMenu\.open\) \{\s*engine\.set_input/);
   assert.match(html, /KeyW: 1[\s\S]+KeyS: 2[\s\S]+KeyA: 4[\s\S]+KeyD: 8/);
+  assert.doesNotMatch(html, /A \/ Spasi/, 'petunjuk menyesatkan: huruf A menggerakkan ke kiri');
+  assert.match(html, /id="dlg-hint">Spasi \/ Enter/);
 });

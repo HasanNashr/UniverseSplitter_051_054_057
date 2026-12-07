@@ -113,6 +113,10 @@ function affordableSkill(state) {
   return Boolean(skill && skill.cost <= state.ap);
 }
 
+export function boostLabel(state) {
+  return `Boost ${state.boost}/${Math.min(state.bp, BOOST_LIMIT)} · maks ${BOOST_LIMIT}`;
+}
+
 export function runBattleCommand(engine, gameInput, command, index) {
   const state = readBattleState(engine);
   if (!state) return;
@@ -263,7 +267,7 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
         skillList.replaceChildren(...skillButtons);
       }
       skillButtons.forEach((button, ix) => button.setAttribute('aria-pressed', String(ix === state.selected)));
-      boost.textContent = `Boost ${state.boost}/${Math.min(state.bp, BOOST_LIMIT)}`;
+      boost.textContent = boostLabel(state);
       buttons['boost-up'].disabled = !canBoost(state, 1);
       buttons['boost-down'].disabled = !canBoost(state, -1);
       buttons.confirm.disabled = !affordableSkill(state);
