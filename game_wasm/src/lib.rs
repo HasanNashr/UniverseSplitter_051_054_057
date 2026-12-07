@@ -1781,6 +1781,8 @@ impl GameEngine {
             0 => (40.0, 130, [34, 26, 62]),
             1 => (40.0, 160, [8, 20, 14]),
             2 => (40.0, 145, [10, 22, 44]),
+            4 => (40.0, 165, [26, 16, 10]),
+            5 => (40.0, 185, [12, 8, 26]),
             _ => (40.0, 200, [6, 4, 16]),
         }
     }
@@ -1964,6 +1966,29 @@ impl GameEngine {
                     let y = ((seed * 33 + f / 4) % 160) as i32;
                     let a = if (f / 9 + i) % 3 == 0 { 220 } else { 60 };
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [235, 250, 255, 255], a);
+                }
+            }
+            4 => {
+                // Reruntuhan: debu batu pasir dan sisa cahaya kuno.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [230, 190, 120, 255], 12);
+                for i in 0..9u32 {
+                    let seed = i * 73 + 11;
+                    let x = ((seed * 37 + f / 3) % 240) as i32;
+                    let y = ((seed * 41 + f / 6) % 160) as i32;
+                    let a = if (f / 9 + i) % 3 == 0 { 170 } else { 55 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [255, 220, 150, 255], a);
+                }
+            }
+            5 => {
+                // Menara Prisma: kilau ungu-biru yang bergeser.
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [160, 150, 255, 255], 12);
+                for i in 0..9u32 {
+                    let seed = i * 59 + 7;
+                    let x = ((seed * 43 + f / 2) % 240) as i32;
+                    let y = ((seed * 31 + f / 5) % 160) as i32;
+                    let c = if i % 2 == 0 { [180, 240, 255, 255] } else { [240, 180, 255, 255] };
+                    let a = if (f / 7 + i) % 3 == 0 { 200 } else { 60 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
                 }
             }
             _ => {
@@ -2541,15 +2566,17 @@ impl GameEngine {
             return;
         }
         let grid = &MAPS[self.map_idx].grid;
+        let theme = self.map_idx as u8;
         for ty in 0..MAP_H {
             for tx in 0..MAP_W {
-                gfx::tile(
+                gfx::tile_themed(
                     &mut self.buffer,
                     WIDTH,
                     HEIGHT,
                     tx as i32,
                     ty as i32,
                     grid[ty][tx],
+                    theme,
                 );
             }
         }
@@ -2768,6 +2795,8 @@ mod battle_tests {
         assert_eq!(engine.allies[1].hp, hp);
         assert!(battle.enemy_hp < battle.enemy_max);
         assert_eq!(battle.ap, 4);
+        // Parry harus memicu efek suara khas karakter yang menangkis.
+        assert_eq!(engine.take_sfx(), 26 + engine.allies[1].variant);
     }
 
     #[test]
@@ -3018,6 +3047,36 @@ mod battle_tests {
         assert_eq!(engine.sfx, 23);
         engine.parry_sfx(2);
         assert_eq!(engine.sfx, 28);
+    }
+
+    #[test]
+    fn regions_recolor_the_same_tiles() {
+        let mut plain = vec![0u8; 16 * 16 * 4];
+        gfx::tile(&mut plain, 16, 16, 0, 0, 0);
+        let mut village = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut village, 16, 16, 0, 0, 0, 0);
+        assert_eq!(plain, village);
+        let mut forest = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut forest, 16, 16, 0, 0, 0, 1);
+        assert_ne!(village, forest);
+        let mut ruins = vec![0u8; 16 * 16 * 4];
+        gfx::tile_themed(&mut ruins, 16, 16, 0, 0, 0, 4);
+        assert_ne!(forest, ruins);
+    }
+
+    #[test]
+    fn ruins_and_tower_have_their_own_atmosphere() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(4, 40.0, 40.0);
+        let ruins = engine.vision();
+        engine.set_map(5, 40.0, 40.0);
+        let tower = engine.vision();
+        engine.set_map(3, 40.0, 40.0);
+        let cave = engine.vision();
+        assert_eq!(ruins.0, cave.0, "ukuran lingkaran cahaya harus sama");
+        assert_ne!(ruins.2, cave.2, "reruntuhan tidak boleh sewarna gua");
+        assert_ne!(tower.2, cave.2, "menara tidak boleh sewarna gua");
+        assert_ne!(ruins.2, tower.2);
     }
 
     #[test]
