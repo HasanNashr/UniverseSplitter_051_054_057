@@ -229,6 +229,13 @@ export class GameEngine {
         return ret;
     }
     /**
+     * @returns {number}
+     */
+    get_story_flags() {
+        const ret = wasm.gameengine_get_story_flags(this.__wbg_ptr);
+        return ret;
+    }
+    /**
      * @returns {boolean}
      */
     is_battle() {
@@ -310,6 +317,22 @@ export class GameEngine {
      */
     set_reduced_battle_motion(enabled) {
         wasm.gameengine_set_reduced_battle_motion(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
+     * simpanan lama (sebelum bab ada) tetap bisa dibuka.
+     * @param {number} flags
+     */
+    set_story_flags(flags) {
+        wasm.gameengine_set_story_flags(this.__wbg_ptr, flags);
+    }
+    /**
+     * @param {number} index
+     * @returns {boolean}
+     */
+    set_talisman(index) {
+        const ret = wasm.gameengine_set_talisman(this.__wbg_ptr, index);
+        return ret !== 0;
     }
     /**
      * @param {boolean} enabled

@@ -28,6 +28,7 @@ export class GameEngine {
      */
     get_stage_state(): string;
     get_stamina(): number;
+    get_story_flags(): number;
     is_battle(): boolean;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
@@ -45,6 +46,12 @@ export class GameEngine {
      */
     set_map(map_idx: number, x: number, y: number): void;
     set_reduced_battle_motion(enabled: boolean): void;
+    /**
+     * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
+     * simpanan lama (sebelum bab ada) tetap bisa dibuka.
+     */
+    set_story_flags(flags: number): void;
+    set_talisman(index: number): boolean;
     set_timing_assist(enabled: boolean): void;
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
@@ -78,6 +85,7 @@ export interface InitOutput {
     readonly gameengine_get_quest_text: (a: number) => [number, number];
     readonly gameengine_get_stage_state: (a: number) => [number, number];
     readonly gameengine_get_stamina: (a: number) => number;
+    readonly gameengine_get_story_flags: (a: number) => number;
     readonly gameengine_is_battle: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
@@ -89,6 +97,8 @@ export interface InitOutput {
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_set_reduced_battle_motion: (a: number, b: number) => void;
+    readonly gameengine_set_story_flags: (a: number, b: number) => void;
+    readonly gameengine_set_talisman: (a: number, b: number) => number;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
