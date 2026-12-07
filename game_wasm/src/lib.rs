@@ -238,6 +238,7 @@ pub struct GameEngine {
     timing_assist: bool,
     external_battle_hud: bool,
     reduced_battle_motion: bool,
+    talisman: u8,
 }
 
 #[wasm_bindgen]
@@ -289,6 +290,7 @@ impl GameEngine {
             timing_assist: false,
             external_battle_hud: false,
             reduced_battle_motion: false,
+            talisman: 0,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -432,6 +434,20 @@ impl GameEngine {
         }
     }
 
+    /// Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
+    /// simpanan lama (sebelum bab ada) tetap bisa dibuka.
+    pub fn set_story_flags(&mut self, flags: u8) {
+        self.flags = if self.map_idx >= 4 && flags & world::FLAG_QUEST == 0 {
+            flags | world::FLAG_QUEST
+        } else {
+            flags
+        };
+    }
+
+    pub fn get_story_flags(&self) -> u8 {
+        self.flags
+    }
+
     pub fn get_item_text(&self) -> String {
         if self.flags & world::FLAG_KEY != 0 {
             "Kunci Danau".to_string()
@@ -492,6 +508,12 @@ impl GameEngine {
 
     pub fn set_timing_assist(&mut self, enabled: bool) {
         self.timing_assist = enabled;
+    }
+
+    pub fn set_talisman(&mut self, index: u8) -> bool {
+        if index > 3 || self.battle.is_some() { return false; }
+        self.talisman = index;
+        true
     }
 
     pub fn set_external_battle_hud(&mut self, enabled: bool) {
@@ -1152,8 +1174,8 @@ impl GameEngine {
             timer: 50,
             menu: 0,
             boost: 0,
-            ap: 3,
-            bp: 1,
+            ap: 3 + i32::from(self.talisman == 1),
+            bp: 1 + i32::from(self.talisman == 3),
             order: self.build_order(enemy_speed),
             turn: 0,
             target: 0,
@@ -1185,8 +1207,8 @@ impl GameEngine {
             timer: 50,
             menu: 0,
             boost: 0,
-            ap: 3,
-            bp: 1,
+            ap: 3 + i32::from(self.talisman == 1),
+            bp: 1 + i32::from(self.talisman == 3),
             order: self.build_order(enemy_speed),
             turn: 0,
             target: 0,
@@ -1462,7 +1484,8 @@ impl GameEngine {
                     let t = b.target.min(self.allies.len().saturating_sub(1));
                     let def = self.allies[t].def;
                     let guarding = self.allies[t].guarding;
-                    let mut dmg = (b.enemy_atk - def / 2).max(1);
+                    let armor = if self.talisman == 2 { 3 } else { 0 };
+                    let mut dmg = (b.enemy_atk - def / 2 - armor).max(1);
                     if guarding {
                         dmg = (dmg / 2).max(1);
                     }
@@ -2921,6 +2944,23 @@ mod battle_tests {
             }
         }
         assert!(colors.len() > 18, "hanya {} warna, latar terlalu datar", colors.len());
+    }
+
+    #[test]
+    fn talisman_changes_battle_resources_without_stacking() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(1, 112.0, 24.0);
+        assert!(engine.set_talisman(1));
+        assert!(!engine.set_talisman(99));
+        engine.start_enemy_battle(0);
+        assert!(!engine.set_talisman(3));
+        assert_eq!(engine.battle.as_ref().unwrap().ap, 4);
+        assert_eq!(engine.battle.as_ref().unwrap().bp, 1);
+        engine.battle = None;
+        assert!(engine.set_talisman(3));
+        engine.start_trainer_battle(0);
+        assert_eq!(engine.battle.as_ref().unwrap().ap, 3);
+        assert_eq!(engine.battle.as_ref().unwrap().bp, 2);
     }
 
     #[test]
