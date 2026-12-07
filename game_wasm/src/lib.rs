@@ -2629,7 +2629,8 @@ impl GameEngine {
     /// Suasana lapangan: tint per wilayah, partikel, dan gelap gua.
     fn draw_field_overlay(&mut self) {
         let map = self.map_idx;
-        let f = self.frame;
+        // Saat reduced motion, partikel dan cuaca dibekukan di fase yang sama.
+        let f = if self.reduced_battle_motion { 0 } else { self.frame };
         match map {
             0 => {
                 gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [255, 220, 170, 255], 10);
@@ -2650,6 +2651,13 @@ impl GameEngine {
                     let c = if i % 2 == 0 { [180, 230, 130, 255] } else { [120, 200, 110, 255] };
                     let a = if (f / 7 + i) % 4 == 0 { 210 } else { 70 };
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
+                }
+                // Hujan rimbun: garis miring pendek yang jatuh cepat.
+                for i in 0..24u32 {
+                    let seed = i * 37 + 11;
+                    let x = ((seed * 29 + f) % 248) as i32 - 4;
+                    let y = ((seed * 53 + f * 3) % 176) as i32 - 12;
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 6, [220, 240, 255, 255], 200);
                 }
             }
             2 => {
@@ -2683,6 +2691,15 @@ impl GameEngine {
                     let c = if i % 2 == 0 { [180, 240, 255, 255] } else { [240, 180, 255, 255] };
                     let a = if (f / 7 + i) % 3 == 0 { 200 } else { 60 };
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
+                }
+                // Butir salju yang melayang turun perlahan.
+                for i in 0..14u32 {
+                    let seed = i * 41 + 13;
+                    let drift = ((f / 30 + i) % 5) as i32 - 2;
+                    let x = ((seed * 33) as i32 + drift).rem_euclid(240);
+                    let y = ((seed * 57 + f / 2) % 168) as i32 - 8;
+                    let a = if i % 3 == 0 { 210 } else { 130 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [235, 245, 255, 255], a);
                 }
             }
             6 => {
@@ -4105,6 +4122,19 @@ mod battle_tests {
     }
 
     #[test]
+    fn themed_tiles_render_every_asset_frame() {
+        let render = |tile| {
+            let mut buf = vec![0u8; 16 * 16 * 4];
+            gfx::tile_themed(&mut buf, 16, 16, 0, 0, tile, 0);
+            buf
+        };
+        let cobble = render(9);
+        assert!(cobble.chunks(4).any(|p| p[3] > 0), "ubin batu tidak tergambar");
+        assert_ne!(cobble, render(7), "ubin baru tersamar sebagai ubin bunga");
+        assert_ne!(render(10), render(0), "ubin dermaga tersamar sebagai rumput");
+    }
+
+    #[test]
     fn regions_recolor_the_same_tiles() {
         let mut plain = vec![0u8; 16 * 16 * 4];
         gfx::tile(&mut plain, 16, 16, 0, 0, 0);
@@ -4149,6 +4179,40 @@ mod battle_tests {
             }
         }
         assert!(core >= 8, "energi portal hanya {core} piksel");
+    }
+
+    #[test]
+    fn forest_rain_is_drawn() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let bluish = |engine: &GameEngine| {
+            engine.buffer.chunks(4).filter(|p| p[2] > 190 && p[1] > 180 && p[0] > 140).count()
+        };
+        engine.load_map(1, MAPS[1].spawn);
+        engine.frame = 40;
+        engine.buffer.fill(0);
+        engine.draw_field_overlay();
+        assert!(bluish(&engine) > 40, "garis hujan tidak tergambar: {}", bluish(&engine));
+        engine.load_map(0, MAPS[0].spawn);
+        engine.frame = 40;
+        engine.buffer.fill(0);
+        engine.draw_field_overlay();
+        assert_eq!(bluish(&engine), 0, "kampung tidak boleh punya hujan");
+    }
+
+    #[test]
+    fn reduced_motion_freezes_field_particles_and_weather() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(1, MAPS[1].spawn);
+        let frame = |engine: &mut GameEngine, frame: u32| {
+            engine.frame = frame;
+            engine.buffer.fill(0);
+            engine.draw_field_overlay();
+            engine.buffer.clone()
+        };
+        engine.set_reduced_battle_motion(true);
+        assert_eq!(frame(&mut engine, 10), frame(&mut engine, 40));
+        engine.set_reduced_battle_motion(false);
+        assert_ne!(frame(&mut engine, 10), frame(&mut engine, 40));
     }
 
     #[test]
@@ -4259,6 +4323,22 @@ mod battle_tests {
 
 #[cfg(test)]
 mod world_tests {
+    #[test]
+    fn every_map_tile_has_pixel_art() {
+        for map in super::world::MAPS {
+            for row in map.grid {
+                for tile in row {
+                    assert!(
+                        (tile as usize) < super::assets::TILES.len(),
+                        "ubin {} di {} belum punya gambar",
+                        tile,
+                        map.name
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn gate_tiles_are_not_solid() {
         for map in super::world::MAPS {

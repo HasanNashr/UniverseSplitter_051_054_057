@@ -281,7 +281,7 @@ pub fn tile_themed(
     tile: u8,
     theme: u8,
 ) {
-    let idx = (tile as usize).min(7);
+    let idx = (tile as usize).min(assets::TILES.len() - 1);
     let pixels = &assets::TILES[idx];
     for py in 0..16 {
         for px in 0..16 {
