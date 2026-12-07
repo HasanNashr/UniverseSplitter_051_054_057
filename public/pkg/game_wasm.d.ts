@@ -25,7 +25,15 @@ export class GameEngine {
     get_job_ui(): string;
     get_map_index(): number;
     get_map_name(): string;
+    /**
+     * Data peta mini untuk HUD: ubin, penanda, dan posisi pemain dalam satuan petak.
+     */
+    get_minimap(): string;
     get_near_name(): string;
+    /**
+     * Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
+     */
+    get_party_status(): string;
     /**
      * Petunjuk aksi jalur untuk HUD (kosong bila tidak relevan).
      */
@@ -103,7 +111,9 @@ export interface InitOutput {
     readonly gameengine_get_job_ui: (a: number) => [number, number];
     readonly gameengine_get_map_index: (a: number) => number;
     readonly gameengine_get_map_name: (a: number) => [number, number];
+    readonly gameengine_get_minimap: (a: number) => [number, number];
     readonly gameengine_get_near_name: (a: number) => [number, number];
+    readonly gameengine_get_party_status: (a: number) => [number, number];
     readonly gameengine_get_path_hint: (a: number) => [number, number];
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;

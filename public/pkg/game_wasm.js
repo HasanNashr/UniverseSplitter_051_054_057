@@ -215,6 +215,22 @@ export class GameEngine {
         }
     }
     /**
+     * Data peta mini untuk HUD: ubin, penanda, dan posisi pemain dalam satuan petak.
+     * @returns {string}
+     */
+    get_minimap() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_minimap(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {string}
      */
     get_near_name() {
@@ -222,6 +238,22 @@ export class GameEngine {
         let deferred1_1;
         try {
             const ret = wasm.gameengine_get_near_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
+     * @returns {string}
+     */
+    get_party_status() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_party_status(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
