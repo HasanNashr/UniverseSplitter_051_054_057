@@ -1854,6 +1854,149 @@ impl GameEngine {
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7 + s * 5, y + 12 - flap, 2, 1, [160, 45, 45, 255]);
     }
 
+    /// Bangunan dan penanda khas tiap wilayah, digambar di atas petak dinding
+    /// (tile 1) supaya tidak mengubah collision maupun susunan peta.
+    fn draw_structures(&mut self) {
+        let map = self.map_idx;
+        let grid = &MAPS[map].grid;
+        for ty in 0..MAP_H {
+            for tx in 0..MAP_W {
+                if grid[ty][tx] != 1 {
+                    continue;
+                }
+                let x = tx as i32 * 16;
+                let y = ty as i32 * 16;
+                let h = (tx as u32 * 7 + ty as u32 * 13) as u32;
+                match map {
+                    0 => {
+                        if ty == 0 && tx % 3 == 0 {
+                            self.house(x, y, h);
+                        } else if ty == 0 || ty == MAP_H - 1 {
+                            self.hedge(x, y, h);
+                        } else {
+                            self.big_tree(x, y, h);
+                        }
+                    }
+                    1 => {
+                        if h % 3 == 0 {
+                            self.mushrooms(x, y, h);
+                        } else {
+                            self.big_tree(x, y, h);
+                        }
+                    }
+                    2 => self.lake_rocks(x, y, h),
+                    3 => self.cave_wall(x, y, h),
+                    4 => self.ruin_pillar(x, y, h),
+                    _ => self.prism_pillar(x, y, h),
+                }
+            }
+        }
+    }
+
+    fn big_tree(&mut self, x: i32, y: i32, h: u32) {
+        let sway = ((self.frame / 24 + h) % 3) as i32 - 1;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 8, 3, 8, [88, 58, 34, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 12, 3, 4, [66, 42, 24, 255]);
+        let leaf = if h % 2 == 0 { [48, 120, 64, 255] } else { [40, 104, 56, 255] };
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2 + sway, y + 3, 12, 7, leaf);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 1, 8, 3, leaf);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 3, 8, 1, [104, 192, 104, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3 + sway, y + 6, 10, 1, [32, 84, 48, 255]);
+    }
+
+    fn house(&mut self, x: i32, y: i32, h: u32) {
+        let (roof, roof_hi) = if h % 2 == 0 {
+            ([168, 64, 58, 255], [224, 110, 96, 255])
+        } else {
+            ([64, 92, 140, 255], [104, 150, 200, 255])
+        };
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 8, 14, 8, [234, 222, 196, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 15, 14, 1, [176, 154, 124, 255]);
+        for k in 0..6 {
+            let w = 16 - k * 2;
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + k, y + 2 + k, w, 1, roof);
+        }
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 1, roof_hi);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 5, [92, 60, 36, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 3, [140, 96, 56, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 1, 1, [220, 245, 255, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 1, 1, [220, 245, 255, 255]);
+    }
+
+    fn hedge(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 5, [52, 120, 64, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 1, [96, 180, 96, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 13, 16, 1, [32, 84, 48, 255]);
+        if h % 2 == 0 {
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 7, 2, 2, [232, 112, 160, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 2, 2, [255, 220, 120, 255]);
+        }
+    }
+
+    fn mushrooms(&mut self, x: i32, y: i32, h: u32) {
+        let cx = x + 4 + (h % 8) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx, y + 9, 2, 5, [234, 226, 200, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 2, y + 7, 6, 3, [200, 64, 72, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 1, y + 7, 2, 1, [255, 220, 220, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 6, y + 11, 2, 3, [234, 226, 200, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 5, y + 9, 4, 2, [160, 96, 200, 255]);
+    }
+
+    fn lake_rocks(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 10, 12, 6, [104, 118, 130, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 9, 2, [146, 162, 172, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 13, 8, 2, [72, 84, 96, 255]);
+        for k in 0..3 {
+            let bx = x + 4 + k * 4 + (h % 2) as i32;
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 3, 1, 8, [64, 144, 88, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 2, 1, 2, [120, 96, 52, 255]);
+        }
+    }
+
+    fn cave_wall(&mut self, x: i32, y: i32, h: u32) {
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 4, 14, 12, [58, 44, 76, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 10, 2, [84, 66, 106, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 9, 8, 3, [42, 30, 58, 255]);
+        if h % 3 == 0 {
+            let pulse = if (self.frame / 10 + h) % 3 == 0 {
+                [200, 250, 255, 255]
+            } else {
+                [120, 220, 255, 255]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 7, 3, 7, pulse);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 5, 1, 2, pulse);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 5, 7, 9, [130, 230, 255, 255], 30);
+        }
+    }
+
+    fn ruin_pillar(&mut self, x: i32, y: i32, h: u32) {
+        let tall = 6 + (h % 6) as i32;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 8, tall, [198, 170, 118, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 2, tall, [232, 208, 154, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 16 - tall, 2, tall, [158, 130, 86, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14, 10, 2, [172, 144, 98, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 12, 6, 2, [120, 96, 62, 255]);
+        if h % 2 == 0 {
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 16 - tall, 3, 2, [88, 132, 72, 255]);
+        }
+    }
+
+    fn prism_pillar(&mut self, x: i32, y: i32, h: u32) {
+        for k in 0..12u32 {
+            let c = match (k + h) % 3 {
+                0 => [180, 240, 255, 255],
+                1 => [200, 160, 255, 255],
+                _ => [120, 110, 190, 255],
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 3 + k as i32, 4, 1, c);
+        }
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 15, 8, 1, [90, 84, 140, 255]);
+        let glow = if (self.frame / 12 + h) % 2 == 0 { 60 } else { 24 };
+        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 1, 6, 14, [200, 220, 255, 255], glow);
+    }
+
     fn draw_ambient(&mut self) {
         let f = self.frame as i32;
         let grid = &MAPS[self.map_idx].grid;
@@ -2581,6 +2724,7 @@ impl GameEngine {
             }
         }
 
+        self.draw_structures();
         self.draw_ambient();
         self.draw_objects();
         self.draw_enemies();
@@ -3047,6 +3191,21 @@ mod battle_tests {
         assert_eq!(engine.sfx, 23);
         engine.parry_sfx(2);
         assert_eq!(engine.sfx, 28);
+    }
+
+    #[test]
+    fn regions_draw_their_own_structures() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.buffer.fill(0);
+        engine.draw_structures();
+        // Atap rumah di pojok kiri atas Kampung Vektor.
+        assert_eq!(pixel(&engine, 0, 2), (168, 64, 58));
+        engine.set_map(5, 40.0, 40.0);
+        engine.buffer.fill(0);
+        engine.draw_structures();
+        // Menara Prisma memakai pilar berkilau kebiruan, bukan atap rumah.
+        let p = pixel(&engine, 6, 3);
+        assert!(p != (0, 0, 0) && p.2 > p.0, "pilar menara tidak tergambar: {p:?}");
     }
 
     #[test]
