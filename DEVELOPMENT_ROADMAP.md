@@ -1,0 +1,110 @@
+# DEVELOPMENT_ROADMAP.md
+
+Peta jalan Vector Valley menuju JRPG HD-2D bergaya profesional, disusun dari audit kode dan aset yang ada (bukan dari asumsi). Satu fase dikerjakan pada satu waktu.
+
+## Kondisi Awal (Audit Singkat)
+
+Sudah ada dan bekerja:
+- Mesin Rust/WASM: 8 peta terhubung, portal dua arah, gerbang/lempeng, peti, peti dorong, musuh, pengawas, opsi dialog, aksi jalur (Selidik, Kutil, Pulihkan, Istirahat, Lapor), flag cerita, jurnal wilayah, kamera.
+- Pertarungan berbasis giliran: turn order, kelemahan, Break, Boost, AP/BP, timing serangan/parry/elak, efek status (Bakar, Racun), bos Prisma, suara per karakter.
+- Progresi: job utama + sekunder, perlengkapan, talisman, JP dan level job.
+- Antarmuka: mode satu layar, menu ekspedisi berhalaman, dialog perkamen, HUD regu/wilayah/catatan bab, layar penuh, kontrol sentuh.
+- Server: Axum + SQLite (login dan simpan posisi/peta/flag panggung).
+- Aset: pixel art dari pipeline Aseprite, portrait SVG, ikon, ornamen SVG, tekstur SDXL orisinal.
+- Tes: 74 tes Rust, 46 tes JavaScript.
+
+Belum ada / masih lemah:
+- Layar judul belum terpisah dari autentikasi; belum ada menu utama (New Game/Continue/Pengaturan/Kredit/Keluar).
+- HUD in-game belum punya minimap, quest tracker, dan prompt interaksi di dalam viewport.
+- Pertarungan masih berupa panel samping, belum arena dengan turn order di atas dan command di bawah.
+- Belum ada angka damage melayang, transisi pertarungan, layar kemenangan, bestiary, inventori, pedagang, peta dunia, slot simpan, pohon skill.
+- Temuan playtest: petunjuk "A / Spasi" menyesatkan (A = gerak kiri), pertarungan bisa langsung terpicu lagi setelah menang, skill tak terjangkau bisa jadi pilihan awal, Boost "0/0" tanpa batas jelas, kolom sandi tanpa tombol lihat.
+- Audio hanya bisukan; belum ada pengaturan volume, ambience, atau crossfade.
+
+Batasan sesi: `qa_menu.zip` tidak ditemukan di proyek maupun folder pengguna, jadi rujukannya adalah tiga gambar konsep yang dikirim. Playwright tidak terpasang; QA browser memakai Chromium/CDP.
+
+## Prioritas Global
+
+- P0: wajib untuk terasa seperti game, bukan prototipe.
+- P1: memperdalam sistem dan isi.
+- P2: pemolesan seni dan konten tambahan.
+
+## Fase 2: Perombakan UI
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Pisahkan layar judul (menu utama) dari form login/masuk | P0 | M | - | Tinggi |
+| Tambah HUD in-game: minimap, quest tracker, prompt interaksi | P0 | L | Mode satu layar | Tinggi |
+| Ubah pertarungan menjadi arena: turn order atas, command bawah, party HUD samping | P0 | L | - | Tinggi |
+| Perbaiki petunjuk tombol (A vs Spasi) dan pesan duplikat | P0 | S | - | Sedang |
+| Default skill yang terjangkau + indikator batas Boost | P0 | S | - | Sedang |
+| Rancang menu karakter, inventori, jurnal, setelan yang konsisten | P1 | M | Design system | Sedang |
+| Responsif: validasi 360, 740, 1280, 1920, 2560 | P1 | M | Semua UI | Sedang |
+| Tombol lihat sandi dan petunjuk akun baru di login | P1 | S | - | Rendah |
+
+## Fase 3: Perombakan Visual
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Tulis style guide pixel art orisinal | P1 | S | - | Sedang |
+| Perbaiki sprite karakter dan animasi jalan/serang/idle | P1 | L | Style guide | Tinggi |
+| Tingkatkan tileset kampung dan hutan, tambah properti lingkungan | P1 | L | Style guide | Tinggi |
+| Tambah pencahayaan, bayangan, kabut, cuaca, partikel | P2 | M | Tileset | Sedang |
+| Latar pertarungan dan sprite musuh lebih kaya | P2 | M | - | Sedang |
+| Jaga rendering pixel-perfect | P0 | S | - | Tinggi |
+
+## Fase 4: Pemolesan Pertarungan
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Angka damage melayang | P0 | M | - | Tinggi |
+| Transisi masuk/keluar pertarungan dan layar kemenangan | P0 | M | - | Tinggi |
+| Animasi serang, casting, idle, reaksi kena | P1 | L | Sprite baru | Tinggi |
+| Efek visual skill | P1 | M | - | Sedang |
+| Indikator aksi musuh yang lebih jelas | P1 | S | - | Sedang |
+| Jeda aman pasca-pertarungan | P0 | S | - | Sedang |
+| Seimbangkan Break/Boost/AP dari data pemain | P2 | M | Uji main | Sedang |
+
+## Fase 5: Sistem RPG
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Inventori dan pedagang | P1 | L | UI Fase 2 | Tinggi |
+| Peta dunia dan bestiary | P1 | M | UI Fase 2 | Sedang |
+| Slot simpan (pertahankan data lama) | P0 | M | Server | Tinggi |
+| Pohon skill / perluasan job | P2 | L | Progresi JP | Tinggi |
+| Misi sampingan dan bos tambahan | P1 | L | Dunia yang ada | Tinggi |
+| Teka-teki lingkungan berbasis vektor | P2 | M | Mesin peta | Sedang |
+
+## Fase 6: Audio
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Pengaturan volume terpisah (musik/SFX) | P1 | S | - | Sedang |
+| Ambience wilayah dan crossfade musik | P2 | M | audio.mjs | Sedang |
+| Verifikasi lisensi semua aset | P0 | S | - | Tinggi |
+
+## Fase 7: QA
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Uji semua sistem di peramban desktop dan ponsel | P0 | L | Fase 2-6 | Tinggi |
+| Tangkapan sebelum/sesudah dan cek konsol | P0 | M | - | Tinggi |
+| Uji tabrakan yang bisa diamati (posisi debug/tes) | P0 | S | - | Sedang |
+| Uji autentikasi dan simpan/muat dengan akun asli | P0 | M | Kredensial pengguna | Tinggi |
+
+## Definisi Selesai per Fase
+
+1. Fitur berjalan di build WASM terbaru dan teruji di peramban.
+2. Tes Rust dan JavaScript hijau.
+3. Tidak menghapus fitur yang sudah bekerja.
+4. Tangkapan layar atau log menjadi bukti, bukan klaim.
+5. DEVELOPMENT_ROADMAP.md diperbarui statusnya.
+
+## Urutan Eksekusi yang Disarankan
+
+1. Perbaikan kecil P0: petunjuk tombol, pesan duplikat, default skill, jeda pasca-pertarungan.
+2. HUD in-game dan arena pertarungan (dampak visual terbesar).
+3. Pemisahan layar judul dari autentikasi.
+4. Slot simpan (menyentuh server; perlu persetujuan arsitektur).
+5. Perluasan konten dan seni.
