@@ -29,6 +29,22 @@ Batasan sesi: `qa_menu.zip` tidak ditemukan di proyek maupun folder pengguna, ja
 - P1: memperdalam sistem dan isi.
 - P2: pemolesan seni dan konten tambahan.
 
+## Status Pelaksanaan
+
+Fase 2 (UI): selesai.
+- [x] Menu judul terpisah dari autentikasi (Masuk, Panduan, Kredit).
+- [x] HUD in-game: minimap, catatan misi, prompt interaksi, status regu.
+- [x] Arena pertarungan: urutan giliran di atas, perintah di bawah.
+- [x] Menu halaman Jurnal, Bekal, Job, Status, Setelan.
+- [x] Petunjuk tombol diperbaiki, pesan duplikat dihapus, skill terjangkau dipilih otomatis, batas Boost jelas.
+- [x] Volume utama tersimpan dan responsif di 360-2560 px.
+
+Fase 3 (visual): sebagian.
+- [x] Warung pasar dan lentera pelabuhan sebagai properti lingkungan.
+- [ ] Animasi sprite karakter, peningkatan tileset, cuaca, latar pertarungan.
+
+Fase 4-7: belum dimulai. Jeda aman pasca-pertarungan sudah ditambahkan lebih awal.
+
 ## Fase 2: Perombakan UI
 
 | Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
