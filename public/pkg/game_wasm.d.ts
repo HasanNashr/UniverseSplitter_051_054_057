@@ -67,6 +67,7 @@ export class GameEngine {
      */
     set_equipment(ally: number, item: number): boolean;
     set_external_battle_hud(enabled: boolean): void;
+    set_external_field_hud(enabled: boolean): void;
     set_input(mask: number): void;
     /**
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
@@ -139,6 +140,7 @@ export interface InitOutput {
     readonly gameengine_select_battle_skill: (a: number, b: number) => number;
     readonly gameengine_set_equipment: (a: number, b: number, c: number) => number;
     readonly gameengine_set_external_battle_hud: (a: number, b: number) => void;
+    readonly gameengine_set_external_field_hud: (a: number, b: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_set_reduced_battle_motion: (a: number, b: number) => void;

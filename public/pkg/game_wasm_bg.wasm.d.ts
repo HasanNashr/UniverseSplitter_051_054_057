@@ -43,6 +43,7 @@ export const gameengine_restore_stage_state: (a: number, b: number, c: number) =
 export const gameengine_select_battle_skill: (a: number, b: number) => number;
 export const gameengine_set_equipment: (a: number, b: number, c: number) => number;
 export const gameengine_set_external_battle_hud: (a: number, b: number) => void;
+export const gameengine_set_external_field_hud: (a: number, b: number) => void;
 export const gameengine_set_input: (a: number, b: number) => void;
 export const gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
 export const gameengine_set_reduced_battle_motion: (a: number, b: number) => void;

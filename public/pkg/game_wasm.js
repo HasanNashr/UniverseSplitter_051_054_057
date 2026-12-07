@@ -449,6 +449,12 @@ export class GameEngine {
         wasm.gameengine_set_external_battle_hud(this.__wbg_ptr, enabled);
     }
     /**
+     * @param {boolean} enabled
+     */
+    set_external_field_hud(enabled) {
+        wasm.gameengine_set_external_field_hud(this.__wbg_ptr, enabled);
+    }
+    /**
      * @param {number} mask
      */
     set_input(mask) {
