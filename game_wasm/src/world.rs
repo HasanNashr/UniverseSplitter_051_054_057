@@ -9,6 +9,8 @@ pub const MAP_H: usize = 10;
 pub const FLAG_QUEST: u8 = 1;
 pub const FLAG_ENDING: u8 = 2;
 pub const FLAG_KEY: u8 = 4;
+/// Relik dari peti di Reruntuhan Resonansi.
+pub const FLAG_RELIC: u8 = 8;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -239,13 +241,51 @@ static LAKE_PORTALS: &[Portal] = &[
     },
 ];
 
-static CAVE_PORTALS: &[Portal] = &[Portal {
+static CAVE_PORTALS: &[Portal] = &[
+    Portal {
+        x: 0,
+        y: 32,
+        w: 16,
+        h: 32,
+        target: 2,
+        spawn: (184.0, 48.0),
+    },
+    Portal {
+        x: 208,
+        y: 64,
+        w: 16,
+        h: 16,
+        target: 4,
+        spawn: (32.0, 80.0),
+    },
+];
+
+static RUINS_PORTALS: &[Portal] = &[
+    Portal {
+        x: 0,
+        y: 80,
+        w: 16,
+        h: 16,
+        target: 3,
+        spawn: (176.0, 64.0),
+    },
+    Portal {
+        x: 224,
+        y: 80,
+        w: 16,
+        h: 16,
+        target: 5,
+        spawn: (32.0, 80.0),
+    },
+];
+
+static TOWER_PORTALS: &[Portal] = &[Portal {
     x: 0,
-    y: 32,
+    y: 80,
     w: 16,
-    h: 32,
-    target: 2,
-    spawn: (184.0, 48.0),
+    h: 16,
+    target: 4,
+    spawn: (192.0, 80.0),
 }];
 
 static VILLAGE_SIGNS: &[SignDef] = &[SignDef {
@@ -327,6 +367,56 @@ static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     hp: 50,
     speed: 0.2,
     kind: 2,
+}];
+
+static RUINS_NPCS: &[NpcDef] = &[NpcDef {
+    name: "Juru Gema",
+    x: 32.0,
+    y: 48.0,
+    dir_x: 0.0,
+    dir_y: 1.0,
+    variant: 3,
+    lines: &[
+        "Batu di sini memantulkan setiap langkah, pengembara.",
+        "Angin di lorong tengah mendorong ke timur, lalu es membuatmu meluncur.",
+        "Berhenti di batu kasar sebelum tepi, atau arus melemparmu ke Menara Prisma.",
+        "Peti tua di utara menyimpan relik. Jejak musuh menunggu di ruang selatan.",
+    ],
+    repeat_lines: &["Gema dari Menara Prisma terdengar sampai ke sini."],
+    set_flag: 0,
+}];
+
+static RUINS_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 12,
+    y: 2,
+    flag: FLAG_RELIC,
+    text: "Kau membuka peti tua dan menemukan Relik Gema.",
+}];
+
+static RUINS_ENEMIES: &[EnemyDef] = &[
+    // Penjaga diam: menghadang lorong selatan kiri dan kanan.
+    EnemyDef {
+        x: 24.0,
+        y: 128.0,
+        hp: 45,
+        speed: 0.0,
+        kind: 1,
+    },
+    EnemyDef {
+        x: 208.0,
+        y: 128.0,
+        hp: 45,
+        speed: 0.0,
+        kind: 2,
+    },
+];
+
+static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 208.0,
+    y: 80.0,
+    hp: 120,
+    speed: 0.4,
+    kind: 4,
 }];
 
 pub static MAPS: &[MapDef] = &[
@@ -412,7 +502,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 1],
             [1, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 3, 3, 0, 1],
             [5, 2, 2, 0, 0, 0, 0, 2, 2, 0, 0, 3, 3, 0, 1],
-            [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 5, 1],
             [1, 0, 2, 2, 1, 1, 0, 2, 2, 2, 0, 0, 0, 0, 1],
             [1, 0, 2, 2, 0, 0, 0, 2, 2, 2, 0, 2, 2, 2, 1],
             [1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 1],
@@ -430,4 +520,142 @@ pub static MAPS: &[MapDef] = &[
         gates: &[],
         enemies: CAVE_ENEMIES,
     },
+    MapDef {
+        name: "Reruntuhan Resonansi",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 7, 0, 1, 1, 1, 1, 1, 0, 7, 0, 0, 1],
+            [1, 0, 5, 5, 0, 1, 6, 6, 6, 1, 0, 5, 5, 0, 1],
+            [1, 0, 5, 5, 0, 1, 6, 6, 6, 1, 0, 5, 5, 0, 1],
+            [1, 0, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 0, 1],
+            // Lorong utama: angin ke timur, es, lalu batu untuk berhenti.
+            [5, 5, 5, 5, 3, 3, 3, 2, 2, 2, 2, 5, 5, 5, 5],
+            [1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1],
+            [1, 5, 0, 0, 0, 1, 6, 6, 6, 1, 0, 0, 0, 5, 1],
+            [1, 0, 0, 0, 7, 1, 1, 1, 1, 1, 7, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (32.0, 80.0),
+        npcs: RUINS_NPCS,
+        trainers: &[],
+        portals: RUINS_PORTALS,
+        signs: &[],
+        chests: RUINS_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: &[],
+        enemies: RUINS_ENEMIES,
+    },
+    MapDef {
+        name: "Menara Prisma",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
+            [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
+            [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (32.0, 80.0),
+        npcs: &[],
+        trainers: &[],
+        portals: TOWER_PORTALS,
+        signs: &[],
+        chests: &[],
+        crates: &[],
+        plates: &[],
+        gates: &[],
+        enemies: TOWER_ENEMIES,
+    },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{GameEngine, BTN_A, BTN_DOWN, BTN_LEFT, BTN_RIGHT, BTN_UP};
+
+    fn tick(game: &mut GameEngine, input: u8, frames: usize) {
+        game.set_input(input);
+        for _ in 0..frames {
+            game.update();
+        }
+    }
+
+    fn walk_to_map(game: &mut GameEngine, direction: u8, target: usize) {
+        game.set_input(direction);
+        for _ in 0..500 {
+            game.update();
+            assert!(
+                game.battle.is_none(),
+                "battle interrupted the main connector"
+            );
+            if game.get_map_index() == target {
+                assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+                return;
+            }
+        }
+        panic!(
+            "map {target} unreachable at ({}, {})",
+            game.get_pos_x(),
+            game.get_pos_y()
+        );
+    }
+
+    #[test]
+    fn cave_ruins_and_tower_connect_in_both_directions() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.flags = FLAG_ENDING;
+        game.load_map(3, (176.0, 64.0));
+        walk_to_map(&mut game, BTN_RIGHT, 4);
+        walk_to_map(&mut game, BTN_RIGHT, 5);
+        walk_to_map(&mut game, BTN_LEFT, 4);
+        walk_to_map(&mut game, BTN_LEFT, 3);
+    }
+
+    #[test]
+    fn ruins_wind_carries_a_coasting_player_to_the_stone_brake() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(4, (64.0, 80.0));
+        tick(&mut game, 0, 200);
+        assert!((168.0..169.0).contains(&game.get_pos_x()));
+        assert_eq!(game.get_pos_y(), 80.0);
+        assert!(game.battle.is_none());
+    }
+
+    #[test]
+    fn ruins_has_a_reachable_guide_and_optional_relic() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(4, (32.0, 80.0));
+        tick(&mut game, BTN_UP, 34);
+        tick(&mut game, BTN_A, 1);
+        assert_eq!(game.dialogue.as_ref().map(|d| d.speaker), Some("Juru Gema"));
+
+        game.load_map(4, (192.0, 80.0));
+        tick(&mut game, BTN_UP, 52);
+        tick(&mut game, BTN_A, 1);
+        assert_eq!(game.flags, 8);
+    }
+
+    #[test]
+    fn ruins_southern_detours_lead_to_encounters() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        for (x, direction, kind) in [(32.0, BTN_LEFT, 1), (192.0, BTN_RIGHT, 2)] {
+            game.load_map(4, (x, 80.0));
+            tick(&mut game, direction, 18);
+            tick(&mut game, BTN_DOWN, 100);
+            assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(kind));
+        }
+    }
+
+    #[test]
+    fn tower_approach_reaches_the_prism_boss() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(5, MAPS.get(5).map_or((32.0, 80.0), |m| m.spawn));
+        tick(&mut game, BTN_RIGHT, 300);
+        assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(4));
+    }
+}

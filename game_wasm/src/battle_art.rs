@@ -63,7 +63,10 @@ impl Stage<'_> {
     }
 
     pub fn backdrop(&mut self, map: usize, camera: i32, frame: u32) {
-        let (r, g, b) = [(30, 48, 53), (21, 43, 48), (27, 43, 66), (43, 34, 64)][map];
+        let (r, g, b) = [(30, 48, 53), (21, 43, 48), (27, 43, 66), (43, 34, 64), (56, 40, 38), (32, 40, 74)]
+            .get(map)
+            .copied()
+            .unwrap_or((30, 48, 53));
         for y in 0..HEIGHT as i32 {
             let light = (37 - (y - 60).abs() / 2).max(0) as u8;
             self.block(
@@ -77,6 +80,8 @@ impl Stage<'_> {
         let ridge = match map {
             2 => [47, 67, 101, 255],
             3 => [63, 46, 89, 255],
+            4 => [96, 80, 58, 255],
+            5 => [72, 88, 136, 255],
             _ => [39, 75, 68, 255],
         };
         for col in 0..64 {
