@@ -25,6 +25,8 @@ const BTN_P: u8 = 1 << 6;
 const MAX_AP: i32 = 5;
 const MAX_BP: i32 = 5;
 const MAX_BOOST: u8 = 3;
+/// Jarak serang yang sama untuk pemain dan musuh saat memicu pertarungan.
+const MELEE_RANGE: f32 = 32.0;
 const STRIKE_TIME: u16 = 24;
 const STRIKE_WINDOW: std::ops::RangeInclusive<u16> = 6..=12;
 const DODGE_WINDOW: u16 = 10;
@@ -234,6 +236,8 @@ pub struct GameEngine {
     allies: Vec<Ally>,
     battle: Option<Battle>,
     encounter_cd: u16,
+    /// Musuh yang memicu pertarungan setelah serangan pembuka.
+    pending_battle: Option<usize>,
     sfx: u8,
     timing_assist: bool,
     external_battle_hud: bool,
@@ -286,6 +290,7 @@ impl GameEngine {
             allies: party::PARTY.iter().map(Ally::from_def).collect(),
             battle: None,
             encounter_cd: 0,
+            pending_battle: None,
             sfx: 0,
             timing_assist: false,
             external_battle_hud: false,
@@ -840,19 +845,6 @@ impl GameEngine {
         if self.encounter_cd > 0 {
             self.encounter_cd -= 1;
         }
-        if self.battle.is_none() && self.encounter_cd == 0 && self.invuln == 0 {
-            let pcx = self.player_pos.x + 8.0;
-            let pcy = self.player_pos.y + 8.0;
-            let hit = self.enemies.iter().position(|e| {
-                let dx = e.pos.x - self.player_pos.x;
-                let dy = e.pos.y - self.player_pos.y;
-                (dx * dx + dy * dy).sqrt() < 32.0
-                    && self.sight_clear(pcx, pcy, e.pos.x + 8.0, e.pos.y + 8.0)
-            });
-            if let Some(i) = hit {
-                self.start_enemy_battle(i);
-            }
-        }
 
         let mut any_spotted = false;
         let mut seen_trainer: Option<usize> = None;
@@ -915,6 +907,7 @@ impl GameEngine {
         self.portal_lock = 24;
         self.dialogue = None;
         self.battle = None;
+        self.pending_battle = None;
         self.push_lock = 0;
         self.crates = self.crate_state[idx].clone();
         self.refresh_spawns();
@@ -1018,6 +1011,13 @@ impl GameEngine {
             self.stamina = (self.stamina + 0.1).min(100.0);
         }
         self.update_enemies();
+        if self.battle.is_none() {
+            if let Some(i) = self.pending_battle.take() {
+                if i < self.enemies.len() {
+                    self.start_enemy_battle(i);
+                }
+            }
+        }
     }
 
     /// Kode efek suara per karakter (10-25) dan parry (26-29).
@@ -1041,14 +1041,15 @@ impl GameEngine {
         let px = self.player_pos.x + 8.0;
         let py = self.player_pos.y + 8.0;
         let dir = self.player_dir.normalize();
-        for e in &mut self.enemies {
+        let mut struck = None;
+        for (i, e) in self.enemies.iter_mut().enumerate() {
             if e.hp <= 0 {
                 continue;
             }
             let dx = e.pos.x + 8.0 - px;
             let dy = e.pos.y + 8.0 - py;
             let d = (dx * dx + dy * dy).sqrt();
-            if d > 34.0 {
+            if d > MELEE_RANGE {
                 continue;
             }
             let dot = if d > 0.001 {
@@ -1057,12 +1058,17 @@ impl GameEngine {
                 1.0
             };
             if dot > 0.2 {
-                e.hp -= 15;
+                // Serangan pembuka: musuh terluka lalu pertarungan turn-based dimulai.
+                e.hp = (e.hp - 15).max(1);
                 e.state = EnemyState::Stunned;
                 e.timer = 18;
+                struck = Some(i);
+                break;
             }
         }
-        self.enemies.retain(|e| e.hp > 0);
+        if struck.is_some() {
+            self.pending_battle = struck;
+        }
     }
 
     fn update_enemies(&mut self) {
@@ -1070,6 +1076,7 @@ impl GameEngine {
         let pcy = self.player_pos.y + 8.0;
         let grid = &MAPS[self.map_idx].grid;
         let mut damage = 0;
+        let mut attacker = None;
         let mut parried = false;
         let can_see: Vec<bool> = self
             .enemies
@@ -1096,13 +1103,14 @@ impl GameEngine {
                         e.timer -= 1;
                     }
                     if e.timer == 0 {
-                        if d < 30.0 && can_see[i] {
+                        if d < MELEE_RANGE && can_see[i] {
                             if self.parry_timer > 0 {
                                 parried = true;
                                 e.state = EnemyState::Stunned;
                                 e.timer = 45;
                             } else {
                                 damage += 10;
+                                attacker = Some(i);
                                 e.state = EnemyState::Chase;
                                 e.timer = 50;
                             }
@@ -1141,11 +1149,15 @@ impl GameEngine {
         }
         if damage > 0 && self.invuln == 0 {
             self.hp -= damage;
+            self.allies[0].hp = self.hp.max(0);
             self.invuln = 50;
             self.hurt_flash = 12;
             self.sfx = 3;
             if self.hp <= 0 {
                 self.respawn();
+            } else if let Some(i) = attacker {
+                // Musuh menyerang lebih dulu: HP pemain sudah berkurang saat battle dimulai.
+                self.pending_battle = Some(i);
             }
         }
     }
@@ -1172,6 +1184,7 @@ impl GameEngine {
 
     fn start_enemy_battle(&mut self, idx: usize) {
         let e = self.enemies[idx];
+        self.pending_battle = None;
         self.sfx = 5;
         // Patrol speed is measured in pixels per frame, not initiative points.
         let (enemy_speed, enemy_atk) = match e.kind {
@@ -2997,6 +3010,32 @@ mod battle_tests {
         let base = cast(false);
         assert!(base > 0);
         assert!(cast(true) > base);
+    }
+
+    #[test]
+    fn player_strike_starts_battle_with_enemy_damaged() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.player_dir = Vec2::new(0.0, 1.0);
+        let hp = engine.enemies[0].hp;
+        battle_tick(&mut engine, BTN_B);
+        assert!(engine.battle.is_some(), "battle tidak dimulai dari serangan pemain");
+        assert!(engine.enemies[0].hp < hp);
+        assert!(engine.enemies[0].hp >= 1);
+    }
+
+    #[test]
+    fn enemy_strike_starts_battle_with_ally_damaged() {
+        let mut engine = GameEngine::new(112.0, 24.0);
+        engine.set_map(1, 112.0, 24.0);
+        engine.enemies[0].pos = Vec2::new(112.0, 40.0);
+        engine.enemies[0].state = EnemyState::Windup;
+        engine.enemies[0].timer = 1;
+        let hp = engine.allies[0].hp;
+        battle_tick(&mut engine, 0);
+        assert!(engine.battle.is_some(), "battle tidak dimulai saat musuh menyerang");
+        assert!(engine.allies[0].hp < hp);
     }
 
     #[test]
