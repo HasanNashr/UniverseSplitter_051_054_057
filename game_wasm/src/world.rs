@@ -169,7 +169,7 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         lines: &[
             "Trainer di hutan berpatroli bolak-balik, lho.",
             "Arah pandang mereka vektor satuan. Kalau kena, muncul tanda seru!",
-            "Tekan A atau Spasi untuk bicara, membaca papan, atau membuka peti.",
+            "Tekan Spasi atau Enter untuk bicara, membaca papan, atau membuka peti.",
         ],
         repeat_lines: &[
             "Lantai es membuatmu meluncur. Tekan arah untuk mengubah momentum.",

@@ -475,6 +475,44 @@ impl GameEngine {
         self.map_idx
     }
 
+    /// Data peta mini untuk HUD: ubin, penanda, dan posisi pemain dalam satuan petak.
+    pub fn get_minimap(&self) -> String {
+        let def = &MAPS[self.map_idx];
+        let tiles: Vec<u8> = def
+            .grid
+            .iter()
+            .flatten()
+            .map(|&tile| match tile {
+                1 => 1,
+                6 => 2,
+                _ => 0,
+            })
+            .collect();
+        let portals: Vec<[i32; 2]> = def
+            .portals
+            .iter()
+            .map(|portal| [(portal.x + portal.w / 2) / 16, (portal.y + portal.h / 2) / 16])
+            .collect();
+        let npcs: Vec<[i32; 2]> = def
+            .npcs
+            .iter()
+            .map(|npc| [((npc.x + 8.0) / 16.0) as i32, ((npc.y + 8.0) / 16.0) as i32])
+            .collect();
+        let chests: Vec<[i32; 2]> = def.chests.iter().map(|chest| [chest.x, chest.y]).collect();
+        let enemies: Vec<[i32; 2]> = self
+            .enemies
+            .iter()
+            .map(|enemy| [(enemy.pos.x / 16.0) as i32, (enemy.pos.y / 16.0) as i32])
+            .collect();
+        serde_json::json!({
+            "w": MAP_W, "h": MAP_H, "tiles": tiles,
+            "px": ((self.player_pos.x + 8.0) / 16.0) as i32,
+            "py": ((self.player_pos.y + 8.0) / 16.0) as i32,
+            "portals": portals, "npcs": npcs, "chests": chests, "enemies": enemies,
+        })
+        .to_string()
+    }
+
     /// Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
     pub fn set_map(&mut self, map_idx: usize, x: f32, y: f32) {
         if map_idx < MAPS.len() {
@@ -687,6 +725,28 @@ impl GameEngine {
 
     pub fn get_equipment_ui(&self) -> String {
         serde_json::json!({"items": party::EQUIPMENT, "equipped": self.equipment}).to_string()
+    }
+
+    /// Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
+    pub fn get_party_status(&self) -> String {
+        let allies: Vec<_> = (0..party::PARTY.len())
+            .map(|i| {
+                let ally = &self.allies[i];
+                serde_json::json!({
+                    "ally": i,
+                    "name": party::PARTY[i].name,
+                    "role": party::PARTY[i].role,
+                    "hp": ally.hp,
+                    "max_hp": ally.max_hp,
+                    "atk": self.attack_stat(i),
+                    "def": self.defense_stat(i),
+                    "speed": ally.speed,
+                    "equipment": party::EQUIPMENT[self.equipment[i]].name,
+                    "downed": ally.downed,
+                })
+            })
+            .collect();
+        serde_json::json!({"allies": allies}).to_string()
     }
 
     fn attack_stat(&self, ally: usize) -> i32 {
@@ -947,8 +1007,6 @@ impl GameEngine {
             if skills[selected].kind == SkillKind::Heal {
                 if let Some(target) = self.injured_ally() {
                     text.push_str(&format!("\nPulihkan {}", party::PARTY[target].name));
-                } else {
-                    text.push_str("\nTidak ada rekan yang perlu dipulihkan.");
                 }
             }
             if b.message != "Pilih aksi." {
@@ -1679,7 +1737,11 @@ impl GameEngine {
             BattleActor::Ally(i) => {
                 self.allies[i].guarding = false;
                 b.phase = BattlePhase::Menu;
-                b.menu = 0;
+                b.menu = self
+                    .skills_for(i)
+                    .iter()
+                    .position(|skill| skill.cost <= b.ap)
+                    .unwrap_or(0) as u8;
                 b.boost = 0;
                 b.message = "Pilih aksi.";
             }
@@ -2044,7 +2106,9 @@ impl GameEngine {
                     }
                     self.hp = self.allies[0].hp.max(1);
                     self.max_hp = self.allies[0].max_hp;
-                    self.encounter_cd = 120;
+                    // Jeda aman agar pemain tidak langsung terseret pertarungan berikutnya.
+                    self.encounter_cd = 240;
+                    self.invuln = 60;
                     self.battle = None;
                     self.render();
                     return;
@@ -2333,8 +2397,10 @@ impl GameEngine {
                     3 => self.cave_wall(x, y, h),
                     4 => self.ruin_pillar(x, y, h),
                     6 => {
-                        if ty == 0 || h % 5 == 0 {
+                        if ty == 0 {
                             self.house(x, y, h);
+                        } else if h % 3 == 0 {
+                            self.market_stall(x, y, h);
                         } else {
                             self.hedge(x, y, h);
                         }
@@ -2344,6 +2410,8 @@ impl GameEngine {
                             self.lake_rocks(x, y, h);
                         } else if h % 4 == 0 {
                             self.house(x, y, h);
+                        } else if h % 4 == 1 {
+                            self.lantern_post(x, y);
                         } else {
                             self.hedge(x, y, h);
                         }
@@ -2352,6 +2420,28 @@ impl GameEngine {
                 }
             }
         }
+    }
+
+    fn market_stall(&mut self, x: i32, y: i32, _h: u32) {
+        // Tenda bergaris dengan meja kayu dan dagangan kecil.
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 3, 14, 4, [176, 66, 54, 255]);
+        for i in (2..14).step_by(4) {
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + i, y + 3, 2, 4, [238, 222, 190, 255]);
+        }
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 7, 1, 7, [90, 62, 36, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y + 7, 1, 7, [90, 62, 36, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 8, 12, 6, [110, 76, 44, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 8, 12, 2, [150, 106, 60, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 11, 3, 2, [210, 160, 70, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 11, 3, 2, [120, 180, 140, 255]);
+    }
+
+    fn lantern_post(&mut self, x: i32, y: i32) {
+        // Tiang lentera pelabuhan dengan cahaya hangat yang tembus gelap.
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 6, 2, 9, [56, 48, 42, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 2, 4, 4, [255, 214, 130, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 3, 2, 2, [255, 250, 220, 255]);
+        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y - 1, 12, 12, [255, 214, 130, 255], 34);
     }
 
     fn big_tree(&mut self, x: i32, y: i32, h: u32) {
@@ -3491,6 +3581,65 @@ mod battle_tests {
     }
 
     #[test]
+    fn party_status_reports_stats_with_equipment_bonuses() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let data: serde_json::Value = serde_json::from_str(&engine.get_party_status()).unwrap();
+        let vektor = &data["allies"][0];
+        assert_eq!(vektor["name"], "Vektor");
+        assert_eq!(vektor["role"], "Penebas");
+        assert_eq!(vektor["atk"], party::PARTY[0].atk);
+        assert_eq!(vektor["def"], party::PARTY[0].def);
+        assert_eq!(vektor["equipment"], "Tanpa perlengkapan");
+        assert!(engine.set_equipment(0, 1));
+        let boosted: serde_json::Value = serde_json::from_str(&engine.get_party_status()).unwrap();
+        assert_eq!(boosted["allies"][0]["atk"], party::PARTY[0].atk + party::EQUIPMENT[1].atk);
+        assert_eq!(boosted["allies"][0]["equipment"], party::EQUIPMENT[1].name);
+    }
+
+    #[test]
+    fn minimap_reports_tiles_landmarks_and_player_tile() {
+        let engine = GameEngine::new(0.0, 0.0);
+        let data: serde_json::Value = serde_json::from_str(&engine.get_minimap()).unwrap();
+        assert_eq!(data["w"], world::MAP_W);
+        assert_eq!(data["h"], world::MAP_H);
+        assert_eq!(data["tiles"].as_array().unwrap().len(), world::MAP_W * world::MAP_H);
+        assert_eq!(data["px"], (world::MAPS[0].spawn.0 as i32) / 16);
+        assert_eq!(data["py"], (world::MAPS[0].spawn.1 as i32) / 16);
+        assert!(!data["portals"].as_array().unwrap().is_empty(), "portal kampung harus tampil");
+        assert!(!data["npcs"].as_array().unwrap().is_empty(), "NPC kampung harus tampil");
+        let walls = data["tiles"].as_array().unwrap().iter().filter(|tile| tile == &&serde_json::json!(1)).count();
+        assert!(walls > 0, "dinding peta harus terwakili");
+    }
+
+    #[test]
+     fn menu_starts_on_an_affordable_skill() {
+        let mut engine = enemy_windup();
+        let mut battle = engine.battle.take().unwrap();
+        battle.order = vec![BattleActor::Ally(3), BattleActor::Enemy];
+        battle.turn = 0;
+        battle.ap = 1;
+        engine.begin_turn(&mut battle);
+        let skills = engine.skills_for(3);
+        let cheapest = skills.iter().position(|skill| skill.cost <= 1).unwrap();
+        assert!(skills[0].cost > 1, "uji ini butuh skill pertama yang tak terjangkau");
+        assert_eq!(battle.menu as usize, cheapest);
+    }
+
+    #[test]
+    fn victory_grants_a_grace_period_before_the_next_encounter() {
+        let mut engine = enemy_windup();
+        let b = engine.battle.as_mut().unwrap();
+        b.enemy_hp = 0;
+        b.phase = BattlePhase::Won;
+        b.remove_enemy = true;
+        b.timer = 1;
+        battle_tick(&mut engine, 0);
+        assert!(!engine.is_battle());
+        assert!(engine.encounter_cd >= 240, "jeda pasca-pertarungan terlalu pendek");
+        assert!(engine.invuln > 0, "pemain rentan langsung setelah menang");
+    }
+
+    #[test]
     fn victory_levels_equipped_jobs_and_preserves_jp_when_switching() {
         let mut engine = enemy_windup();
         engine.battle = None;
@@ -4371,5 +4520,28 @@ mod path_tests {
         engine.update();
         assert!(engine.dialogue.is_none());
         assert_eq!(engine.get_path_hint(), "");
+    }
+}
+
+#[cfg(test)]
+mod prop_tests {
+    use super::*;
+
+    fn structure_colors(map: usize) -> std::collections::BTreeSet<(u8, u8, u8)> {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(map, MAPS[map].spawn);
+        engine.buffer.fill(0);
+        engine.draw_structures();
+        engine.buffer.chunks(4).map(|p| (p[0], p[1], p[2])).collect()
+    }
+
+    #[test]
+    fn market_stalls_and_harbor_lanterns_have_their_own_props() {
+        let market = structure_colors(6);
+        let harbor = structure_colors(7);
+        assert!(market.contains(&(176, 66, 54)), "warung pasar bertenda merah");
+        assert!(!market.contains(&(255, 214, 130)), "pasar tidak memakai lentera pelabuhan");
+        assert!(harbor.contains(&(255, 214, 130)), "lentera pelabuhan");
+        assert!(!harbor.contains(&(176, 66, 54)), "pelabuhan tidak memakai tenda pasar");
     }
 }
