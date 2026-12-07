@@ -43,8 +43,9 @@ for name, count in [("PLAYER", 4), ("TRAINER", 4)]:
     parts.append("];")
     parts.append("")
 
-parts.append("pub const TILES: [[u32; 256]; 8] = [")
-for f in range(8):
+tile_frames = Image.open(os.path.join(BASE, "tiles.png")).width // 16
+parts.append(f"pub const TILES: [[u32; 256]; {tile_frames}] = [")
+for f in range(tile_frames):
     parts.append("  [")
     parts.append(array(frame_pixels(os.path.join(BASE, "tiles.png"), f)))
     parts.append("  ],")

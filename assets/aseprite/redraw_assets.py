@@ -351,8 +351,32 @@ def tile_flowers(im, y0):
         px[x, y0 + y + 3] = (48, 120, 56, 255)
 
 
+def tile_ruins(im, y0):
+    """Lantai reruntuhan: ubin batu retak dengan lumut di sela."""
+    px = im.load()
+    assert px is not None
+    stone = (104, 96, 88)
+    stone_dark = (74, 68, 64)
+    stone_light = (140, 130, 118)
+    mortar = (52, 48, 52)
+    moss = (86, 122, 78)
+    for y in range(16):
+        for x in range(16):
+            r = _rng(x, y, 41)
+            px[x, y0 + y] = (*stone, 255) if r < 0.72 else (*stone_dark, 255)
+    for i in range(16):
+        px[i, y0] = (*mortar, 255)
+        px[i, y0 + 8] = (*mortar, 255)
+        px[0, y0 + i] = (*mortar, 255)
+        px[8, y0 + i] = (*mortar, 255)
+    for (x, y) in [(1, 1), (2, 1), (9, 1), (1, 9), (9, 9), (10, 9)]:
+        px[x, y0 + y] = (*stone_light, 255)
+    for (x, y) in [(4, 7), (5, 7), (12, 15), (13, 15), (7, 3), (15, 10)]:
+        px[x, y0 + y] = (*moss, 255)
+
+
 def tile_sheet():
-    sheet = Image.new("RGBA", (128, 16), T)
+    sheet = Image.new("RGBA", (144, 16), T)
     painters = [
         lambda img: grass(img, 0, seed=1),
         lambda img: tile_tree(img, 0),
@@ -362,6 +386,7 @@ def tile_sheet():
         lambda img: tile_path(img, 0),
         lambda img: tile_water(img, 0),
         lambda img: tile_flowers(img, 0),
+        lambda img: tile_ruins(img, 0),
     ]
     for i, paint in enumerate(painters):
         cell = Image.new("RGBA", (16, 16), T)
