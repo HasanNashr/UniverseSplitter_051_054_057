@@ -58,7 +58,7 @@ fn weakness_for(kind: u8) -> u8 {
         0 => WEAK_ATTACK,
         1 => WEAK_HEAVY,
         2 => WEAK_ATTACK | WEAK_HEAVY,
-        4 => WEAK_HEAVY,
+        4 | 5 => WEAK_HEAVY,
         _ => 0,
     }
 }
@@ -102,6 +102,7 @@ fn foe_name(kind: u8) -> &'static str {
         2 => "Kelelawar Gua",
         3 => "Pengawas",
         4 => "Penjaga Prisma",
+        5 => "Arus Penjaga",
         _ => "Makhluk Liar",
     }
 }
@@ -311,10 +312,17 @@ impl Battle {
         }
     }
 
+    fn phase_two_message(&self) -> &'static str {
+        match self.kind {
+            5 => "Arus Penjaga menguat! Fase kedua!",
+            _ => "Penjaga Prisma memecah! Fase kedua!",
+        }
+    }
+
     /// Bos Prisma bangkit sekali saat HP tersisa setengah: pulih sebagian,
     /// lebih cepat, dan lebih sakit. Mengembalikan true bila baru bangkit.
     fn awaken_boss(&mut self) -> bool {
-        if self.phase_two || self.kind != 4 || self.enemy_hp > self.enemy_max / 2 {
+        if self.phase_two || !matches!(self.kind, 4 | 5) || self.enemy_hp > self.enemy_max / 2 {
             return false;
         }
         self.phase_two = true;
@@ -379,6 +387,10 @@ pub struct GameEngine {
     /// Job sekunder tiap anggota (NO_JOB = tidak ada).
     secondary_jobs: [u8; 4],
     job_progress: JobProgress,
+    coins: u16,
+    tonics: u8,
+    harbor_chart: bool,
+    harbor_reported: bool,
 }
 
 #[wasm_bindgen]
@@ -436,6 +448,10 @@ impl GameEngine {
             equipment: [0; 4],
             secondary_jobs: [NO_JOB; 4],
             job_progress: JobProgress::default(),
+            coins: 10,
+            tonics: 1,
+            harbor_chart: false,
+            harbor_reported: false,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -543,11 +559,12 @@ impl GameEngine {
             .collect::<Vec<_>>()
             .join("/");
         format!(
-            "v1|f={}|e={}|t={}|c={}",
+            "v1|f={}|e={}|t={}|c={}|coins={}|tonics={}|chart={}|report={}",
             self.flags,
             bits(&self.cleared_enemies),
             bits(&self.cleared_trainers),
-            crates
+            crates, self.coins, self.tonics, u8::from(self.harbor_chart),
+            u8::from(self.harbor_reported)
         )
     }
 
@@ -568,6 +585,10 @@ impl GameEngine {
                 }
                 "e" => Self::apply_bits(&mut self.cleared_enemies, value),
                 "t" => Self::apply_bits(&mut self.cleared_trainers, value),
+                "coins" => self.coins = value.parse().unwrap_or(10),
+                "tonics" => self.tonics = value.parse::<u8>().unwrap_or(1).min(9),
+                "chart" => self.harbor_chart = value == "1",
+                "report" => self.harbor_reported = value == "1",
                 "c" => {
                     if value.contains('/') {
                         for (i, group) in value.split('/').enumerate() {
@@ -723,6 +744,61 @@ impl GameEngine {
         true
     }
 
+    pub fn get_supplies(&self) -> String {
+        let near = self.get_near_name();
+        serde_json::json!({
+            "coins": self.coins, "tonics": self.tonics,
+            "merchant": near == "Pedagang Titik",
+            "captain": near == "Kapten Perahu",
+            "chart": self.harbor_chart,
+            "cleared": self.cleared_enemies[7][0],
+            "reported": self.harbor_reported,
+        }).to_string()
+    }
+
+    pub fn buy_tonic(&mut self) -> bool {
+        if self.battle.is_some() || self.get_near_name() != "Pedagang Titik"
+            || self.coins < 5 || self.tonics >= 9 {
+            return false;
+        }
+        self.coins -= 5;
+        self.tonics += 1;
+        true
+    }
+
+    pub fn use_tonic(&mut self) -> bool {
+        if self.battle.is_some() || self.tonics == 0 {
+            return false;
+        }
+        let Some(index) = self.injured_ally() else { return false };
+        self.tonics -= 1;
+        let ally = &mut self.allies[index];
+        ally.hp = (ally.hp + 20).min(ally.max_hp);
+        self.hp = self.allies[0].hp;
+        true
+    }
+
+    pub fn solve_harbor_chart(&mut self, answer: i32) -> bool {
+        if self.battle.is_some() || self.harbor_chart || self.get_near_name() != "Kapten Perahu"
+            || answer != Vec2::new(3.0, -1.0).dot(Vec2::new(2.0, 4.0)) as i32 {
+            return false;
+        }
+        self.harbor_chart = true;
+        self.refresh_spawns();
+        self.encounter_cd = 120;
+        true
+    }
+
+    pub fn report_harbor_quest(&mut self) -> bool {
+        if self.battle.is_some() || self.harbor_reported || !self.cleared_enemies[7][0]
+            || self.get_near_name() != "Kapten Perahu" {
+            return false;
+        }
+        self.harbor_reported = true;
+        self.coins = self.coins.saturating_add(30);
+        true
+    }
+
     pub fn get_equipment_ui(&self) -> String {
         serde_json::json!({"items": party::EQUIPMENT, "equipped": self.equipment}).to_string()
     }
@@ -775,6 +851,11 @@ impl GameEngine {
                 if skill.power > 0 {
                     skill.power += i32::from(job_level(progress[owner]) - 1);
                 }
+            }
+            if progress[base] >= MAX_JOB_JP {
+                let mut mastery = party::MASTERY_SKILLS[base];
+                mastery.power += i32::from(job_level(progress[base]) - 1);
+                skills.push(mastery);
             }
         }
         skills
@@ -1299,7 +1380,7 @@ impl GameEngine {
             .enemies
             .iter()
             .enumerate()
-            .filter(|(i, _)| !self.cleared_enemies[idx][*i])
+            .filter(|(i, enemy)| !self.cleared_enemies[idx][*i] && (enemy.kind != 5 || self.harbor_chart))
             .map(|(i, d)| Self::make_enemy(i, d))
             .collect();
         self.trainers = MAPS[idx]
@@ -1592,7 +1673,7 @@ impl GameEngine {
             .enemies
             .iter()
             .enumerate()
-            .filter(|(i, _)| !self.cleared_enemies[self.map_idx][*i])
+            .filter(|(i, enemy)| !self.cleared_enemies[self.map_idx][*i] && (enemy.kind != 5 || self.harbor_chart))
             .map(|(i, d)| Self::make_enemy(i, d))
             .collect();
     }
@@ -1605,6 +1686,7 @@ impl GameEngine {
         let (enemy_speed, enemy_atk) = match e.kind {
             1 => (8.0, 13),
             2 => (8.5, 15),
+            5 => (9.0, 16),
             _ => (7.5, 11),
         };
         self.battle = Some(Battle {
@@ -1783,7 +1865,7 @@ impl GameEngine {
                 b.timer = 45;
                 b.reaction = Reaction::Pending;
                 b.message = if awakened {
-                    "Penjaga Prisma memecah! Fase kedua!"
+                    b.phase_two_message()
                 } else if status_damage > 0 {
                     "Efek status mengurangi HP musuh. Musuh menyerang!"
                 } else {
@@ -1912,7 +1994,7 @@ impl GameEngine {
                     let weak = b.hit_weakness(SkillKind::Attack);
                     let awakened = b.awaken_boss();
                     b.message = if awakened {
-                        "Penjaga Prisma memecah! Fase kedua!"
+                        b.phase_two_message()
                     } else if weak {
                         "KELEMAHAN! Break bertambah."
                     } else if boost > 0 {
@@ -1957,7 +2039,7 @@ impl GameEngine {
                         *turns = status.turns();
                     }
                     b.message = if awakened {
-                        "Penjaga Prisma memecah! Fase kedua!"
+                        b.phase_two_message()
                     } else if weak {
                         "KELEMAHAN! Break bertambah."
                     } else if precise {
@@ -2068,6 +2150,7 @@ impl GameEngine {
                 if b.timer == 0 {
                     self.sfx = 4;
                     if b.remove_enemy {
+                        self.coins = self.coins.saturating_add(if b.kind == 5 { 15 } else { 5 });
                         for (i, progress) in self.job_progress.iter_mut().enumerate() {
                             let base = party::base_job(i);
                             progress[base] = (progress[base] + 2).min(MAX_JOB_JP);
@@ -3070,6 +3153,7 @@ impl GameEngine {
             };
             let base = match e.kind {
                 1 => [90, 200, 230, 255],
+                5 => [97, 246, 188, 255],
                 2 => [150, 90, 200, 255],
                 _ => [90, 180, 90, 255],
             };
@@ -3080,7 +3164,7 @@ impl GameEngine {
             };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14);
             match e.kind {
-                1 => {
+                1 | 5 => {
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 2, 12, 12, body, 50);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 2, 2, 2, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 4, 6, 2, body);
@@ -4623,5 +4707,66 @@ mod prop_tests {
         assert!(!market.contains(&(255, 214, 130)), "pasar tidak memakai lentera pelabuhan");
         assert!(harbor.contains(&(255, 214, 130)), "lentera pelabuhan");
         assert!(!harbor.contains(&(176, 66, 54)), "pelabuhan tidak memakai tenda pasar");
+    }
+}
+
+#[cfg(test)]
+mod supplies_tests {
+    use super::*;
+
+    #[test]
+    fn commerce_is_local_and_round_trips_in_stage_state() {
+        let mut game = GameEngine::new(32.0, 112.0);
+        assert!(!game.buy_tonic());
+        game.set_map(6, 192.0, 112.0);
+        assert!(game.buy_tonic());
+        assert!(game.buy_tonic());
+        assert!(!game.buy_tonic());
+        assert!(!game.use_tonic());
+        game.allies[1].hp -= 30;
+        assert!(game.use_tonic());
+        assert_eq!(game.allies[1].hp, game.allies[1].max_hp - 10);
+        let save = game.get_stage_state();
+        let mut restored = GameEngine::new(32.0, 112.0);
+        restored.restore_stage_state(&save);
+        assert_eq!((restored.coins, restored.tonics), (0, 2));
+    }
+
+    #[test]
+    fn harbor_chart_unlocks_encounter_and_report_rewards_only_once() {
+        let mut game = GameEngine::new(32.0, 112.0);
+        game.set_map(7, 96.0, 32.0);
+        assert_eq!(game.get_enemy_count(), 0);
+        assert!(!game.solve_harbor_chart(10));
+        assert!(game.solve_harbor_chart(2));
+        assert_eq!(game.get_enemy_count(), 1);
+        assert!(!game.report_harbor_quest());
+        game.start_enemy_battle(0);
+        let battle = game.battle.as_mut().unwrap();
+        assert_eq!(battle.kind, 5);
+        battle.phase = BattlePhase::Won;
+        battle.timer = 1;
+        battle.remove_enemy = true;
+        game.update();
+        assert_eq!(game.get_enemy_count(), 0);
+        assert!(game.report_harbor_quest());
+        assert!(!game.report_harbor_quest());
+        let mut restored = GameEngine::new(32.0, 112.0);
+        restored.set_map(7, 96.0, 32.0);
+        restored.restore_stage_state(&game.get_stage_state());
+        assert_eq!(restored.get_enemy_count(), 0);
+        assert!(restored.harbor_chart && restored.harbor_reported);
+        assert_eq!(restored.coins, 55);
+    }
+
+    #[test]
+    fn job_mastery_unlocks_one_skill_at_twelve_jp() {
+        let mut game = GameEngine::new(32.0, 112.0);
+        let job = party::base_job(0);
+        let old = game.skills_for(0).len();
+        game.job_progress[0][job] = MAX_JOB_JP - 1;
+        assert_eq!(game.skills_for(0).len(), old);
+        game.job_progress[0][job] = MAX_JOB_JP;
+        assert_eq!(game.skills_for(0).last().unwrap().name, party::MASTERY_SKILLS[job].name);
     }
 }

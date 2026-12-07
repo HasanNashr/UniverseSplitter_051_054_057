@@ -24,7 +24,7 @@ test('equipping from the menu restores one choice for the same account only', as
   const menu = html.match(/<dialog[^>]*id="field-menu"[^>]*>([\s\S]*?)<\/dialog>/)[1];
   assert.deepEqual([...menu.matchAll(/type="radio" name="talisman" value="([0-3])"/g)].map(match => match[1]), ['0', '1', '2', '3']);
   for (const effect of ['+1 AP', 'Mengurangi kerusakan', '+1 BP']) assert.ok(menu.includes(effect));
-  assert.match(html, /attachTalisman\(engine, userId\)/);
+  assert.match(html, /attachTalisman\(engine, profile\)/);
   assert.match(html, /attachTalisman\(null\)/);
   const save = html.split("saveBtn.addEventListener('click'")[1];
   assert.doesNotMatch(save.match(/JSON\.stringify\(\{[\s\S]*?\}\)/)[0], /talisman/i);
@@ -53,7 +53,7 @@ test('equipping from the menu restores one choice for the same account only', as
 
 test('chapter flags restore after the map and save only changes per account', async () => {
   const html = await page();
-  assert.ok(html.indexOf('engine.set_map(savedMap, data.pos_x, data.pos_y)') < html.indexOf('restoreStoryProgress(engine, storage, userId)'));
+  assert.ok(html.indexOf('engine.set_map(savedMap, data.pos_x, data.pos_y)') < html.indexOf('restoreStoryProgress(engine, storage, profile)'));
   assert.match(html, /function loop\(ts\)[\s\S]*?engine\.update\(\)[\s\S]*?syncStoryProgress\(\)/);
   const save = html.split("saveBtn.addEventListener('click'")[1];
   assert.doesNotMatch(save.match(/JSON\.stringify\(\{[\s\S]*?\}\)/)[0], /flags|story/i);
@@ -109,7 +109,7 @@ test('chapter notes use the current quest text in the play area and in the menu'
 test('secondary jobs load per account and save only for that account', async () => {
   const html = await page();
   assert.match(html, /bindJobs\(\[\.\.\.document\.querySelectorAll\('\.job-options select'\)\]/);
-  assert.match(html, /attachJobs\(engine, userId\)/);
+  assert.match(html, /attachJobs\(engine, profile\)/);
   assert.match(html, /attachJobs\(null\)/);
 
   const { bindJobs } = await import('../public/expedition.mjs');
@@ -170,7 +170,7 @@ test('equipment is restored per account and a rejected change leaves the saved c
   const { bindEquipment } = await import('../public/expedition.mjs');
   assert.equal(typeof bindEquipment, 'function');
   const html = await page();
-  assert.match(html, /attachEquipment\(engine, userId\)/);
+  assert.match(html, /attachEquipment\(engine, profile\)/);
   assert.match(html, /attachEquipment\(null\)/);
   const items = [
     { name: 'Tanpa perlengkapan', atk: 0, def: 0 },
@@ -222,8 +222,8 @@ test('job progress persists only when it changes and restores for the same accou
   const { restoreJobProgress } = await import('../public/expedition.mjs');
   assert.equal(typeof restoreJobProgress, 'function');
   const html = await page();
-  assert.match(html, /restoreJobProgress\(engine, storage, userId\)/);
-  assert.match(html, /if \(wasInBattle && !inBattle\) syncJobProgress\(\)/);
+  assert.match(html, /restoreJobProgress\(engine, storage, profile\)/);
+  assert.match(html, /if \(wasInBattle && !inBattle\) \{\s*syncJobProgress\(\)/);
   assert.match(html, /<ul id="job-progress"/);
   const zero = '[[0]]';
   const earned = '[[2]]';

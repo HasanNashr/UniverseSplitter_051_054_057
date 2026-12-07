@@ -43,7 +43,27 @@ Fase 3 (visual): sebagian.
 - [x] Warung pasar dan lentera pelabuhan sebagai properti lingkungan.
 - [ ] Animasi sprite karakter, peningkatan tileset, cuaca, latar pertarungan.
 
-Fase 4-7: belum dimulai. Jeda aman pasca-pertarungan sudah ditambahkan lebih awal.
+Fase 4 (pertarungan)
+- [x] Angka damage dan pemulihan muncul dari perubahan HP. Kemenangan tampil di arena dan transisi kembali ke eksplorasi memakai fade.
+- [x] Animasi idle, serang, casting/pemulihan, reaksi kena, efek skill, target ancang-ancang, dan jeda aman tersedia di build.
+- [ ] Penyetelan Break, Boost, dan AP berdasarkan data dari beberapa pemain. Nilai mekanik yang ada tetap dipakai setelah uji regresi.
+
+Fase 5 (sistem RPG)
+- [x] Tiga slot per akun. Data server lama tetap memakai Slot 1. Preferensi perlengkapan, JP, job, dan jurnal lama di browser tetap terbaca di Slot 1.
+- [x] Inventori koin dan tonik. Menang memberi koin. Pedagang Titik menjual tonik, dan tonik memulihkan anggota regu yang paling terluka.
+- [x] Peta jalur wilayah yang sudah ditemukan dan bestiary yang mencatat kelemahan terungkap. Keduanya tersedia di Jurnal.
+- [x] Empat skill penguasaan terbuka masing-masing pada 12 JP job utama.
+- [x] Misi Arus di Dermaga. Pemain menyelesaikan hasil kali titik di dekat Kapten Perahu, menghadapi Arus Penjaga, lalu kembali melapor. Progres puzzle, bos, hadiah, dan inventori ikut disimpan ke slot aktif.
+
+Fase 6 (audio)
+- [x] Pengaturan volume utama, musik, dan efek. Musik eksplorasi memakai ambience sintetis per wilayah dan crossfade saat masuk atau keluar pertarungan.
+- [ ] Verifikasi lengkap lisensi aset lama. Sprite, tile, dan ikon punya sumber atau generator lokal di `assets/aseprite/`. Musik dan ambience baru disintesis di `public/audio.mjs`. Kredit di layar judul mengatribusikan karya ke tim. Metadata atau dokumen sumber yang mengonfirmasi lisensi starter, model pembuat raster sebelumnya, serta hak distribusi aset lama tidak ditemukan di folder proyek.
+
+Fase 7 (QA)
+- [x] Paket WASM dibangun ulang. 86 tes Rust dan 51 tes JavaScript lulus.
+- [x] Uji API di SQLite terpisah dengan akun uji. Slot default tetap membaca data Slot 1. Slot 2 dan 3 tidak saling menimpa. Login salah, slot di luar rentang, simpan tanpa sesi, dan simpan dengan slot yang salah ditolak.
+- [x] Uji Edge di 1280 × 800 dan emulasi sentuh 360 × 800. Lulus untuk login, WASM, simpan, Jurnal, inventori, pembelian, puzzle, pertarungan, damage, kemenangan, bestiary, tabrakan dinding, dan pengaturan volume. Konsol build baru bersih. Tangkapan sebelum dan sesudah tersedia.
+- [ ] Validasi pada perangkat ponsel fisik dan akun pengguna yang sudah ada. Pengujian memakai profil Edge terisolasi dan akun uji.
 
 ## Fase 2: Perombakan UI
 

@@ -9,7 +9,7 @@ test('expedition navigation keeps every existing section reachable and indicates
   const pageNames = [...html.matchAll(/data-menu-page="([a-z]+)"/g)].map(m => m[1]);
   const names = [...html.matchAll(/data-menu-target="([a-z]+)"/g)].map(m => m[1]);
   assert.deepEqual([...new Set(pageNames)].sort(), [...names].sort());
-  assert.equal(pageNames.length, 7);
+  assert.equal(pageNames.length, 8);
   const buttons = names.map(name => Object.assign(new EventTarget(), { dataset: { menuTarget: name }, setAttribute(key, val) { this[key] = val; } }));
   const pages = pageNames.map(name => ({dataset:{menuPage:name}}));
   bindFieldPages(buttons, pages);

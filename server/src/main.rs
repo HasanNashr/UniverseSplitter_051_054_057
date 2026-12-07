@@ -35,6 +35,7 @@ struct AppState {
 
 struct Session {
     user_id: i64,
+    slot: u8,
     expires_at: Instant,
 }
 
@@ -42,11 +43,18 @@ struct Session {
 struct AuthReq {
     username: String,
     password: String,
+    #[serde(default = "first_slot")]
+    slot: u8,
+}
+
+fn first_slot() -> u8 {
+    1
 }
 
 #[derive(Serialize)]
 struct AuthRes {
     user_id: i64,
+    slot: u8,
     pos_x: f32,
     pos_y: f32,
     spotted_count: i64,
@@ -61,6 +69,8 @@ struct ErrRes {
 
 #[derive(Deserialize)]
 struct SaveReq {
+    #[serde(default = "first_slot")]
+    slot: u8,
     pos_x: f32,
     pos_y: f32,
     spotted_count: i64,
@@ -171,6 +181,8 @@ async fn main() {
     conn.execute_batch(init_sql).expect("Gagal menjalankan migrasi SQLite");
     migrate_stats(&mut conn).expect("Gagal menjalankan migrasi statistik");
     migrate_stage_state(&mut conn).expect("Gagal menjalankan migrasi progres panggung");
+    conn.execute_batch(include_str!("../../migrations/04_save_slots.sql"))
+        .expect("Gagal menyiapkan slot simpan");
     migrate_passwords(&mut conn).expect("Gagal menjalankan migrasi kata sandi");
 
     let state = Arc::new(AppState {
@@ -184,10 +196,12 @@ async fn main() {
         .nest_service("/", ServeDir::new(&public_dir))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    let listen_addr = std::env::var("VECTOR_VALLEY_LISTEN")
+        .unwrap_or_else(|_| "0.0.0.0:3000".into());
+    let listener = tokio::net::TcpListener::bind(&listen_addr).await.unwrap();
     println!("Database SQLite: {}", db_path.display());
     println!("Folder statis: {}", public_dir.display());
-    println!("Server berjalan di http://localhost:3000");
+    println!("Server berjalan di http://{}", listener.local_addr().unwrap());
     axum::serve(listener, app).await.unwrap();
 }
 
@@ -243,20 +257,29 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
     }
 
     let conn = lock(db)?;
-    conn.execute(
-        "INSERT OR IGNORE INTO player_saves (user_id) VALUES (?1)",
-        [user_id],
-    )
-    .map_err(internal_error)?;
-    let (pos_x, pos_y, spotted_count, map_id, stage_state) = conn
-        .query_row(
+    let read_save = |row: &rusqlite::Row<'_>| {
+        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+    };
+    let (pos_x, pos_y, spotted_count, map_id, stage_state) = if req.slot == 1 {
+        conn.execute("INSERT OR IGNORE INTO player_saves (user_id) VALUES (?1)", [user_id])
+            .map_err(internal_error)?;
+        conn.query_row(
             "SELECT pos_x, pos_y, spotted_count, map_id, stage_state FROM player_saves WHERE user_id = ?1",
-            [user_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+            [user_id], read_save,
         )
-        .map_err(internal_error)?;
+    } else {
+        conn.execute(
+            "INSERT OR IGNORE INTO extra_player_saves (user_id, slot) VALUES (?1, ?2)",
+            params![user_id, req.slot],
+        ).map_err(internal_error)?;
+        conn.query_row(
+            "SELECT pos_x, pos_y, spotted_count, map_id, stage_state FROM extra_player_saves WHERE user_id = ?1 AND slot = ?2",
+            params![user_id, req.slot], read_save,
+        )
+    }.map_err(internal_error)?;
     Ok(AuthRes {
         user_id,
+        slot: req.slot,
         pos_x,
         pos_y,
         spotted_count,
@@ -275,6 +298,9 @@ async fn login_or_register(
             StatusCode::BAD_REQUEST,
             "Nama pengguna dan kata sandi wajib diisi.",
         ));
+    }
+    if !(1..=3).contains(&req.slot) {
+        return Err(api_error(StatusCode::BAD_REQUEST, "Slot simpan tidak valid."));
     }
     let auth_state = Arc::clone(&state);
     let response = tokio::task::spawn_blocking(move || {
@@ -315,6 +341,7 @@ async fn login_or_register(
         token,
         Session {
             user_id: response.user_id,
+            slot: response.slot,
             expires_at: now + SESSION_TTL,
         },
     );
@@ -330,7 +357,7 @@ async fn save_progress(
         let sessions = lock(&state.sessions)?;
         session_token(&headers)
             .and_then(|token| sessions.get(token))
-            .filter(|session| session.expires_at > Instant::now())
+            .filter(|session| session.expires_at > Instant::now() && session.slot == req.slot)
             .map(|session| session.user_id)
             .ok_or_else(|| {
                 api_error(
@@ -340,10 +367,17 @@ async fn save_progress(
             })?
     };
     let conn = lock(&state.db)?;
-    let affected = conn.execute(
-        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, stage_state = ?5, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?6",
-        params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, req.stage_state, user_id],
-    ).map_err(internal_error)?;
+    let affected = if req.slot == 1 {
+        conn.execute(
+            "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, stage_state = ?5, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?6",
+            params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, req.stage_state, user_id],
+        )
+    } else {
+        conn.execute(
+            "UPDATE extra_player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, stage_state = ?5, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?6 AND slot = ?7",
+            params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, req.stage_state, user_id, req.slot],
+        )
+    }.map_err(internal_error)?;
     if affected == 0 {
         return Err(api_error(
             StatusCode::NOT_FOUND,

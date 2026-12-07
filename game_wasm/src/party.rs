@@ -50,6 +50,13 @@ pub struct SkillDef {
     pub status: Option<StatusEffect>,
 }
 
+pub const MASTERY_SKILLS: [SkillDef; 4] = [
+    SkillDef { name: "Sayatan Resultan", cost: 5, power: 24, kind: SkillKind::Attack, status: None },
+    SkillDef { name: "Ledakan Resonansi", cost: 5, power: 25, kind: SkillKind::Heavy, status: Some(StatusEffect::Burn) },
+    SkillDef { name: "Tumbukan Normal", cost: 5, power: 26, kind: SkillKind::Heavy, status: None },
+    SkillDef { name: "Pulih Harmonik", cost: 5, power: 36, kind: SkillKind::Heal, status: None },
+];
+
 #[derive(serde::Serialize)]
 pub struct EquipmentDef {
     pub name: &'static str,

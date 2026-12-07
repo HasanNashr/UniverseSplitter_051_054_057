@@ -78,7 +78,7 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
   #title-menu button { min-height: 34px; }
 }
 #login-form label { display: grid; gap: .3rem; }
-#login-form input { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 11px; color: var(--ink); background: var(--well); }
+#login-form :is(input, select) { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 11px; color: var(--ink); background: var(--well); }
 #btn-go, #btn-save { font-weight: 800; border-color: #d4aa68; color: #241b27; background: var(--gold); }
 #btn-go { min-height: 46px; border-radius: 4px; border-style: solid; margin-top: .35rem; }
 #login-error { margin: .65rem 0 0; min-height: 1.45em; color: var(--danger); }
@@ -371,8 +371,8 @@ h1, h2, h3, .panel h2, #field-menu h3 { font-family: var(--serif); letter-spacin
 .login-panel h1 { font: 700 clamp(2.2rem, 9vw, 3.8rem)/1 var(--serif); color: var(--ink); text-shadow: 0 2px 24px #c5a46d44, 0 1px 0 #000; }
 .login-divider { block-size: 12px; margin: .9rem 0 1rem; background: url('./ui/divider.svg') center / contain no-repeat; }
 .login-intro { font-family: var(--ui); color: var(--muted); max-width: 34ch; }
-#login-form input { background: #121317; border-color: var(--bronze); border-radius: 2px; }
-#login-form input:focus { border-color: var(--highlight); outline: 1px solid #e3c68a55; outline-offset: 1px; }
+#login-form :is(input, select) { background: #121317; border-color: var(--bronze); border-radius: 2px; }
+#login-form :is(input, select):focus { border-color: var(--highlight); outline: 1px solid #e3c68a55; outline-offset: 1px; }
 #btn-go { background: linear-gradient(180deg, var(--highlight), var(--gold)); color: #1b1a17; border: 1px solid var(--highlight); border-radius: 2px; letter-spacing: .04em; }
 #btn-go:hover { box-shadow: 0 0 18px #c5a46d44; }
 
@@ -558,4 +558,63 @@ h1, h2, h3, .panel h2, #field-menu h3 { font-family: var(--serif); letter-spacin
   :is(:fullscreen, .one-screen) .chapter-note { position: static; max-width: none; margin-top: 6px; }
   :is(:fullscreen, .one-screen) .battle-panel { position: static; width: auto; max-height: none; margin-top: 6px; }
   :is(:fullscreen, .one-screen) #hud { position: static; translate: none; max-width: none; margin-top: 6px; }
+}
+
+#battle-transition {
+  position: absolute;
+  inset: 5px;
+  background: #15131b;
+  opacity: 0;
+  pointer-events: none;
+}
+#battle-feedback {
+  position: absolute;
+  inset: 5px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.battle-number {
+  position: absolute;
+  translate: -50% -50%;
+  color: #ffe2ae;
+  font-size: clamp(1rem, 3vw, 2rem);
+  font-weight: 900;
+  text-shadow: -1px -1px #171219, 1px 2px #171219;
+  animation: battle-number 700ms ease-out both;
+}
+.battle-number.healing { color: #b4f6b6; }
+#battle-result {
+  position: absolute;
+  inset: 20% 12% auto;
+  padding: .65em;
+  text-align: center;
+  background: #201923;
+  color: #ffe2ae;
+  font-size: clamp(1.2rem, 4vw, 2.4rem);
+  pointer-events: none;
+  animation: battle-result 1600ms ease both;
+}
+@keyframes battle-number {
+  to { transform: translateY(-1.4em); opacity: 0; }
+}
+@keyframes battle-result {
+  0%, 100% { opacity: 0; }
+  12%, 82% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-number { animation-name: battle-number-fade; }
+}
+@keyframes battle-number-fade { to { opacity: 0; } }
+
+@media (max-width: 560px) {
+  .ff-layout { grid-template-columns: minmax(0, 1fr); }
+  #menu-party {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  #expedition-nav {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

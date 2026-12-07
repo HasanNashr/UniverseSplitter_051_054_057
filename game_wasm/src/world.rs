@@ -664,6 +664,14 @@ static RUINS_ENEMIES: &[EnemyDef] = &[
     },
 ];
 
+static HARBOR_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 184.0,
+    y: 128.0,
+    hp: 145,
+    speed: 0.35,
+    kind: 5,
+}];
+
 static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 208.0,
     y: 80.0,
@@ -878,7 +886,7 @@ pub static MAPS: &[MapDef] = &[
         crates: &[],
         plates: &[],
         gates: HARBOR_GATES,
-        enemies: &[],
+        enemies: HARBOR_ENEMIES,
     },
 ];
 

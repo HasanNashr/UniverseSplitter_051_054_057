@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vector Valley</title>
+  <link rel="icon" href="./ui/cursor.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./game-ui.css" />
 </head>
 <body>
@@ -33,6 +34,13 @@
           <input id="upass" type="password" autocomplete="current-password" placeholder="Kata sandi akunmu" required />
           <button id="btn-show-pass" type="button" aria-pressed="false" aria-controls="upass">Lihat</button>
         </span></label>
+        <label>Slot simpan
+          <select id="save-slot">
+            <option value="1">Slot 1 (progres lama)</option>
+            <option value="2">Slot 2</option>
+            <option value="3">Slot 3</option>
+          </select>
+        </label>
         <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
       <section class="title-page" data-title-page="guide" hidden>
@@ -75,6 +83,9 @@
         </div>
         <div class="screen-inner">
           <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
+          <div id="battle-transition" aria-hidden="true"></div>
+          <div id="battle-feedback" aria-hidden="true"></div>
+          <div id="battle-result" class="jrpg-frame" role="status" hidden>Kemenangan</div>
           <div id="dialogue" class="jrpg-frame" hidden>
             <div id="dlg-speaker"></div>
             <div id="dlg-text"></div>
@@ -209,6 +220,14 @@
         <p id="talisman-description">Semua tersedia sejak awal. Satu pilihan per akun, disimpan hanya di peramban ini.</p>
         <p id="talisman-status" role="status"></p>
       </section>
+      <section data-menu-page="gear" aria-labelledby="supplies-heading">
+        <h3 id="supplies-heading" class="eyebrow">Inventori</h3>
+        <p id="supplies-count"></p>
+        <button type="button" id="use-tonic">Pakai tonik (+20 HP)</button>
+        <p>Dekati Pedagang Titik untuk membeli tonik. Kemenangan memberi koin.</p>
+        <button type="button" id="buy-tonic" hidden>Beli tonik (5 koin)</button>
+        <p id="supplies-message" role="status"></p>
+      </section>
       <section data-menu-page="gear" aria-labelledby="equipment-heading">
         <h3 id="equipment-heading" class="eyebrow">Perlengkapan anggota</h3>
         <div class="equipment-options">
@@ -251,7 +270,7 @@
         <p>Job sekunder menambah skill di pertarungan. Pilihan disimpan per akun di peramban ini.</p>
         <h4 class="eyebrow">Progres job</h4>
         <ul id="job-progress" aria-label="JP dan level tiap anggota"></ul>
-        <p>Setiap kemenangan memberi 2 JP untuk job utama dan 1 JP untuk job sekunder yang terpasang. Tiap 4 JP menaikkan level dan menambah 1 daya skill hingga level 4. JP disimpan per akun di peramban ini.</p>
+        <p>Setiap kemenangan memberi 2 JP untuk job utama dan 1 JP untuk job sekunder yang terpasang. Tiap 4 JP menaikkan level dan menambah 1 daya skill hingga level 4. Pada 12 JP job utama, anggota membuka skill penguasaan. JP disimpan per slot di peramban ini.</p>
         <h3 class="eyebrow">Aksi jalur <kbd>P</kbd> di dekat NPC</h3>
         <ul class="job-legend" aria-hidden="true">
           <li><img src="./icons/path_selidik.png" width="16" height="16" alt="" />Selidik (Lina)</li>
@@ -271,13 +290,31 @@
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
           <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
-          <label class="timing-option">Volume <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
+          <label class="timing-option">Volume musik <input id="music-volume" type="range" min="0" max="100" step="5" value="100" /></label>
+          <label class="timing-option">Volume efek <input id="sfx-volume" type="range" min="0" max="100" step="5" value="100" /></label>
+          <label class="timing-option">Volume utama <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
         </div>
         <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
       </section>
       <section data-menu-page="journal" aria-labelledby="journal-heading">
         <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
         <ul id="journal-list"></ul>
+        <h3 class="eyebrow">Peta jalur dunia</h3>
+        <ul id="world-routes"></ul>
+        <section aria-labelledby="harbor-heading">
+          <h3 id="harbor-heading" class="eyebrow">Misi sampingan · Arus di Dermaga</h3>
+          <p id="harbor-progress"></p>
+          <form id="harbor-chart" hidden>
+            <label>Hasil kali titik arus (3, −1) dan arah (2, 4)
+              <input id="harbor-answer" type="number" step="1" required />
+            </label>
+            <button type="submit">Cocokkan peta arus</button>
+          </form>
+          <button id="harbor-report" type="button" hidden>Lapor ke Kapten</button>
+          <p id="harbor-message" role="status"></p>
+        </section>
+        <h3 class="eyebrow">Bestiary</h3>
+        <ul id="bestiary-list"></ul>
         <p>Jurnal disimpan di peramban ini.</p>
       </section>
       </div>
@@ -325,12 +362,19 @@
     bindFieldPages(document.querySelectorAll('#expedition-nav button'), document.querySelectorAll('[data-menu-page]'));
     bindTitleMenu(document.querySelectorAll('#title-menu button'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
+    import { bindSupplies } from './supplies.mjs';
+    import { createBestiary, renderWorldRoutes } from './adventure-journal.mjs';
+    import { createBattleFeedback } from './battle-feedback.mjs';
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
     const gameShell = document.getElementById('game-shell');
     bindOneScreen(document.getElementById('btn-one-screen'), gameShell);
     const canvas = document.getElementById('gba');
+    const battleFeedback = createBattleFeedback(
+      document.getElementById('battle-feedback'),
+      document.getElementById('battle-result'),
+    );
     const loginErr = document.getElementById('login-error');
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
@@ -349,6 +393,7 @@
     const regionKicker = document.getElementById('region-kicker');
     const regionName = document.getElementById('region-name');
     const fieldMenu = document.getElementById('field-menu');
+    const refreshSupplies = bindSupplies(fieldMenu, () => engine);
     const menuBtn = document.getElementById('btn-menu');
     const journalCount = document.getElementById('journal-count');
     const journalList = document.getElementById('journal-list');
@@ -404,10 +449,15 @@
 
     let audioCtx = null;
     let masterGain = null;
+    let musicGain = null;
+    let sfxGain = null;
     let muted = false;
     const volume = volumePreference(storage);
     const music = musicPreference(storage);
-    const score = createScore(tone);
+    const musicVolume = volumePreference(storage, 'vv.music-volume.v1', 1);
+    const sfxVolume = volumePreference(storage, 'vv.sfx-volume.v1', 1);
+    const score = createScore((freq, dur, type, vol, delay) =>
+      tone(freq, dur, type, vol, delay, undefined, musicGain));
     const musicToggle = document.getElementById('music-enabled');
     musicToggle.checked = music.get();
     score.enable(music.get());
@@ -436,15 +486,21 @@
           masterGain = audioCtx.createGain();
           masterGain.gain.value = volume.get();
           masterGain.connect(audioCtx.destination);
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = musicVolume.get();
+          musicGain.connect(masterGain);
+          sfxGain = audioCtx.createGain();
+          sfxGain.gain.value = sfxVolume.get();
+          sfxGain.connect(masterGain);
         }
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       } catch {
         // Audio gagal dibuat: permainan tetap berjalan tanpa suara.
-        audioCtx = null;
+        audioCtx = masterGain = musicGain = sfxGain = null;
       }
     }
 
-    function tone(freq, dur, type = 'square', vol = 0.04, delay = 0, endFreq) {
+    function tone(freq, dur, type = 'square', vol = 0.04, delay = 0, endFreq, bus = sfxGain) {
       if (!audioCtx || muted || document.hidden || audioCtx.state !== 'running') return;
       const t = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
@@ -456,11 +512,19 @@
       gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(gain);
-      gain.connect(masterGain ?? audioCtx.destination);
+      gain.connect(bus ?? masterGain ?? audioCtx.destination);
       osc.start(t);
       osc.stop(t + dur + 0.02);
       osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-      return () => { gain.disconnect(); };
+      return (fade = 0) => {
+        const now = audioCtx.currentTime;
+        if (!fade || t > now || !gain.gain.cancelAndHoldAtTime) {
+          gain.disconnect();
+          return;
+        }
+        gain.gain.cancelAndHoldAtTime(now);
+        gain.gain.linearRampToValueAtTime(0, now + fade);
+      };
     }
 
     function noise(dur, vol, delay = 0, cutoff = 1800) {
@@ -481,7 +545,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(masterGain ?? audioCtx.destination);
+      gain.connect(sfxGain ?? masterGain ?? audioCtx.destination);
       src.start(t);
     }
 
@@ -549,6 +613,17 @@
       if (muted) silenceAudio(); else ensureAudio();
     });
 
+    for (const [id, preference, gain] of [
+      ['music-volume', musicVolume, () => musicGain],
+      ['sfx-volume', sfxVolume, () => sfxGain],
+    ]) {
+      const input = document.getElementById(id);
+      input.value = String(Math.round(preference.get() * 100));
+      input.addEventListener('input', () => {
+        preference.set(Number(input.value) / 100);
+        if (gain()) gain().gain.value = preference.get();
+      });
+    }
     const volumeInput = document.getElementById('volume');
     volumeInput.value = String(Math.round(volume.get() * 100));
     volumeInput.addEventListener('input', () => {
@@ -564,6 +639,7 @@
       renderJobProgress(jobProgress, engine);
       renderMenuParty(menuParty, engine);
       renderPartyStatus(document.getElementById('party-status'), engine);
+      refreshSupplies();
       fieldMenu.showModal();
       ensureAudio();
       tone(520, 0.05, 'triangle', 0.03);
@@ -635,10 +711,12 @@
       });
     });
 
+    let activeSlot = 1;
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (loginBtn.disabled) return;
       loginBtn.disabled = true;
+      const requestedSlot = Number(document.getElementById('save-slot').value);
       loginErr.textContent = '';
 
       try {
@@ -649,11 +727,17 @@
           body: JSON.stringify({
             username: unameInput.value.trim(),
             password: upassInput.value,
+            slot: requestedSlot,
           }),
         });
         const data = await resp.json();
         if (!resp.ok) {
           loginErr.textContent = data.error || 'Login gagal.';
+          return;
+        }
+
+        if ((data.slot ?? 1) !== requestedSlot) {
+          loginErr.textContent = 'Server belum memuat slot ini. Jalankan ulang server dengan build terbaru.';
           return;
         }
 
@@ -677,11 +761,13 @@
         }
         engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
-        attachTalisman(engine, userId);
-        attachJobs(engine, userId);
-        attachEquipment(engine, userId);
-        const syncStoryProgress = restoreStoryProgress(engine, storage, userId);
-        const syncJobProgress = restoreJobProgress(engine, storage, userId);
+        activeSlot = data.slot ?? 1;
+        const profile = activeSlot === 1 ? userId : `${userId}.slot${activeSlot}`;
+        attachTalisman(engine, profile);
+        attachJobs(engine, profile);
+        attachEquipment(engine, profile);
+        const syncStoryProgress = restoreStoryProgress(engine, storage, profile);
+        const syncJobProgress = restoreJobProgress(engine, storage, profile);
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
         lastDialogue = '';
@@ -696,7 +782,8 @@
 
         const ctx = canvas.getContext('2d');
         const renderField = createFieldRenderer(ctx);
-        const journal = createJournal(storage, userId);
+        const journal = createJournal(storage, profile);
+        const recordFoe = createBestiary(document.getElementById('bestiary-list'), storage, profile);
         let lastMap = null;
         let mapName = '';
         let wasInBattle = null;
@@ -717,6 +804,7 @@
               if (!fieldMenu.open) {
                 engine.set_input(gameInput.takeStep());
                 engine.update();
+                recordFoe(battleFeedback.step(engine));
               }
               acc -= STEP;
               steps += 1;
@@ -726,15 +814,16 @@
             drawMinimap(engine);
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
+            if (sfxCode === 4) battleFeedback.victory();
             const spotted = engine.is_spotted();
             if (spotted && !wasSpotted) spottedCount += 1;
             wasSpotted = spotted;
 
             const inBattle = engine.is_battle();
-            if (audioCtx?.state === 'running' && !muted && !document.hidden) {
-              score.tick(audioCtx.currentTime, inBattle ? 'battle' : 'field', sfxCode === 4);
-            }
             const map = engine.get_map_index();
+            if (audioCtx?.state === 'running' && !muted && !document.hidden) {
+              score.tick(audioCtx.currentTime, inBattle ? 'battle' : 'field', sfxCode === 4, map);
+            }
             const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), WIDTH * HEIGHT * 4);
             renderField(new ImageData(px, WIDTH, HEIGHT), {
               map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
@@ -748,6 +837,7 @@
               regionKicker.textContent = region.discovered ? 'WILAYAH DITEMUKAN' : 'WILAYAH SAAT INI';
               regionName.textContent = mapName;
               const entries = journal.entries();
+              renderWorldRoutes(document.getElementById('world-routes'), entries, map);
               journalCount.textContent = `(${entries.length})`;
               journalList.replaceChildren(...entries.map(entry => {
                 const item = document.createElement('li');
@@ -765,7 +855,13 @@
               regionRow.hidden = false;
             }
             if (inBattle !== wasInBattle) {
-              if (wasInBattle && !inBattle) syncJobProgress();
+              if (wasInBattle && !inBattle) {
+                syncJobProgress();
+                document.getElementById('battle-transition').animate(
+                  [{ opacity: .85 }, { opacity: 0 }],
+                  motionPreference.matches ? 120 : 380,
+                );
+              }
               wasInBattle = inBattle;
               controlsEl.classList.toggle('battle', inBattle);
               battlePanel.hidden = !inBattle;
@@ -837,6 +933,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            slot: activeSlot,
             pos_x: engine.get_pos_x(),
             pos_y: engine.get_pos_y(),
             spotted_count: spottedCount,
