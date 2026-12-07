@@ -47,14 +47,75 @@ pub fn rect_blend(
         for dx in 0..w {
             let (px, py) = (x + dx, y + dy);
             if px >= 0 && (px as usize) < stride && py >= 0 && (py as usize) < height {
-                let idx = ((py as usize) * stride + px as usize) * 4;
-                let a = alpha as u32;
-                let inv = 255 - a;
-                for c in 0..3 {
-                    let dst = buf[idx + c] as u32;
-                    buf[idx + c] = ((color[c] as u32 * a + dst * inv) / 255) as u8;
+                blend_px(buf, stride, px, py, color, alpha);
+            }
+        }
+    }
+}
+
+fn blend_px(buf: &mut [u8], stride: usize, px: i32, py: i32, color: [u8; 4], alpha: u8) {
+    let idx = (py as usize * stride + px as usize) * 4;
+    let a = alpha as u32;
+    let inv = 255 - a;
+    for c in 0..3 {
+        let dst = buf[idx + c] as u32;
+        buf[idx + c] = ((color[c] as u32 * a + dst * inv) / 255) as u8;
+    }
+    buf[idx + 3] = 255;
+}
+
+/// Elips terisi, dipakai untuk gundukan tanah, bukit, dan bayangan.
+#[allow(clippy::too_many_arguments)]
+pub fn ellipse(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    cx: i32,
+    cy: i32,
+    rx: i32,
+    ry: i32,
+    color: [u8; 4],
+) {
+    if rx <= 0 || ry <= 0 {
+        return;
+    }
+    for dy in -ry..=ry {
+        for dx in -rx..=rx {
+            if dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry {
+                let (px, py) = (cx + dx, cy + dy);
+                if px >= 0 && (px as usize) < stride && py >= 0 && (py as usize) < height {
+                    let idx = (py as usize * stride + px as usize) * 4;
+                    buf[idx..idx + 4].copy_from_slice(&color);
                 }
-                buf[idx + 3] = 255;
+            }
+        }
+    }
+}
+
+/// Gelapkan tepi layar, terang di sekitar `radius` dari (cx, cy).
+/// Dipakai untuk suasana gua: cahaya mengikuti pemain.
+#[allow(clippy::too_many_arguments)]
+pub fn vignette_around(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    cx: i32,
+    cy: i32,
+    radius: f32,
+    color: [u8; 4],
+    max_alpha: u8,
+) {
+    for y in 0..height {
+        for x in 0..stride {
+            let dx = x as i32 - cx;
+            let dy = y as i32 - cy;
+            let d = ((dx * dx + dy * dy) as f32).sqrt();
+            if d > radius {
+                let t = ((d - radius) / 56.0).min(1.0);
+                let a = (max_alpha as f32 * t) as u8;
+                if a > 0 {
+                    blend_px(buf, stride, x as i32, y as i32, color, a);
+                }
             }
         }
     }

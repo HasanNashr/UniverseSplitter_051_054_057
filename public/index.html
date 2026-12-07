@@ -7,44 +7,96 @@
   <style>
     * { box-sizing: border-box; user-select: none; }
     input { user-select: text; }
-    body { margin: 0; background: #1a1b26; color: #fff; font-family: monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; touch-action: none; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #24283b; font-size: 12px; }
+    body { margin: 0; background: #141726; color: #fff; font-family: "Courier New", ui-monospace, monospace; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; touch-action: none; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #242040; border-bottom: 2px solid #3c3760; font-size: 12px; color: #d8d4f0; }
     .topbar-right { display: flex; align-items: center; gap: 8px; }
-    #btn-save { padding: 6px 10px; border-radius: 4px; border: none; background: #7aa2f7; color: #1a1b26; font-weight: bold; cursor: pointer; }
+    #btn-save { padding: 6px 10px; border-radius: 4px; border: 2px solid #14121f; background: #7aa2f7; color: #14121f; font-weight: bold; cursor: pointer; font-family: inherit; }
     #btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
-    #btn-mute { padding: 6px 8px; border-radius: 4px; border: none; background: #414868; color: #fff; font-size: 14px; cursor: pointer; }
-    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; }
+    #btn-mute { padding: 6px 8px; border-radius: 4px; border: 2px solid #14121f; background: #414868; color: #fff; font-size: 14px; cursor: pointer; }
+    .screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; min-height: 0; background: radial-gradient(circle at 50% 30%, #232746 0, #141726 70%); }
     .screen-inner { position: relative; width: 100%; max-width: 720px; display: flex; justify-content: center; }
-    canvas { width: 100%; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #414868; border-radius: 8px; background: #11131c; }
-    .controls { display: none; height: 34dvh; padding: 12px 24px; justify-content: space-between; align-items: center; background: #24283b; }
+    canvas { width: 100%; max-height: 100%; aspect-ratio: 3/2; image-rendering: pixelated; border: 4px solid #3c3760; border-radius: 8px; background: #11131c; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
+    .controls { display: none; height: 34dvh; padding: 12px 24px; justify-content: space-between; align-items: center; background: #242040; border-top: 2px solid #3c3760; }
     @media (pointer: coarse) { .controls { display: flex; } }
     .dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
-    .btn { background: #414868; border: none; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
+    .btn { background: #414868; border: 2px solid #14121f; border-radius: 8px; color: #fff; font-size: 18px; touch-action: none; }
     .btn:active { background: #7aa2f7; color: #1a1b26; }
     .btn-a { width: 64px; height: 64px; border-radius: 50%; font-size: 22px; font-weight: bold; }
     .actions { display: flex; gap: 10px; align-items: center; }
-    #dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #f8f8f0; color: #202030; border: 3px solid #202030; border-radius: 6px; padding: 9px 12px 16px; font-family: monospace; font-size: clamp(11px, 2.4vw, 16px); line-height: 1.35; }
+    #dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #f8f8f0; color: #202030; border: 3px solid #202030; border-radius: 6px; padding: 9px 12px 16px; font-family: inherit; font-size: clamp(11px, 2.4vw, 16px); line-height: 1.35; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
     #dialogue.hidden { display: none; }
     #dlg-speaker { font-weight: bold; color: #3050a0; margin-bottom: 2px; }
     #dlg-text { white-space: pre-line; }
     #dlg-hint { position: absolute; right: 8px; bottom: 4px; font-size: 10px; animation: blink 1s steps(2) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
-    #login-box { position: fixed; inset: 0; background: #1a1b26; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; z-index: 10; padding: 16px; }
-    #login-form { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    #login-form input, #login-form button { width: 240px; padding: 9px; border-radius: 4px; border: none; font-family: monospace; }
-    #login-error { color: #f7768e; font-size: 12px; max-width: 280px; text-align: center; min-height: 16px; }
     #save-msg { color: #9ece6a; font-size: 12px; }
+
+    /* ---------- layar login ---------- */
+    #login-box { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; padding: 16px; overflow: hidden; background: linear-gradient(#1b1b3a 0%, #3b2b5e 45%, #a5567a 75%, #e08a5f 100%); }
+    .scene { position: absolute; inset: 0; overflow: hidden; }
+    .stars { position: absolute; inset: 0; opacity: .8; animation: twinkle 4s steps(2) infinite;
+      background-image:
+        radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 80px, #cdd6ff, transparent),
+        radial-gradient(1px 1px at 160px 40px, #fff, transparent),
+        radial-gradient(2px 2px at 240px 120px, #ffe9b0, transparent),
+        radial-gradient(1px 1px at 300px 60px, #fff, transparent),
+        radial-gradient(1px 1px at 40px 150px, #cdd6ff, transparent);
+      background-size: 340px 200px; }
+    @keyframes twinkle { 50% { opacity: .45; } }
+    .sun { position: absolute; left: 62%; top: 32%; width: 84px; height: 84px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 0 10px rgba(255,217,138,.18), 0 0 60px rgba(255,180,120,.5); }
+    .cloud { position: absolute; height: 10px; background: #f3e6ff; opacity: .5; box-shadow: 10px -6px 0 #f3e6ff, 26px -3px 0 #f3e6ff, 40px 0 0 #f3e6ff; animation: drift 55s linear infinite; }
+    .cloud.c1 { top: 22%; left: -80px; width: 40px; }
+    .cloud.c2 { top: 30%; left: -160px; width: 28px; animation-duration: 75s; animation-delay: -25s; }
+    @keyframes drift { to { transform: translateX(115vw); } }
+    .hill { position: absolute; left: -10%; right: -10%; bottom: 18%; height: 34%; background: #2d2350; clip-path: polygon(0 100%, 0 55%, 12% 30%, 24% 60%, 36% 20%, 50% 55%, 64% 25%, 78% 58%, 90% 35%, 100% 60%, 100% 100%); }
+    .hill.back { bottom: 25%; height: 32%; background: #3b2c62; opacity: .85; }
+    .hill.front { bottom: 16%; background: #241b40; }
+    .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 17%; background: linear-gradient(#2a5a3a 0 6px, #1e3f2b 6px 100%); border-top: 4px solid #12241a; }
+
+    .login-card { position: relative; z-index: 2; width: min(420px, 92vw); background: #f8f8f0; color: #202030; border: 4px solid #202030; border-radius: 10px; box-shadow: 8px 8px 0 rgba(0,0,0,.45), inset 0 0 0 3px #d8d8c8; padding: 22px 22px 16px; text-align: center; }
+    .logo-crystal { width: 26px; height: 26px; margin: 0 auto 6px; background: #6ee0ff; clip-path: polygon(50% 0, 100% 38%, 78% 100%, 22% 100%, 0 38%); box-shadow: 0 0 18px #6ee0ff; animation: float 2.4s steps(2) infinite; }
+    @keyframes float { 50% { transform: translateY(-4px); } }
+    .game-title { margin: 4px 0 0; font-size: clamp(24px, 7vw, 38px); line-height: .95; letter-spacing: 2px; color: #202030; text-shadow: 2px 2px 0 #ffd34d, 4px 4px 0 #d83840; font-weight: 900; }
+    .game-sub { margin: 8px 0 16px; font-size: 11px; letter-spacing: 1px; color: #505070; }
+    #login-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #404060; letter-spacing: .5px; }
+    #login-form input { width: 100%; padding: 10px; border-radius: 4px; border: 2px solid #202030; background: #fff; font-family: inherit; font-size: 13px; color: #202030; }
+    #login-form input:focus { outline: none; border-color: #d83840; box-shadow: 0 0 0 2px #ffd34d; }
+    #login-form button { width: 100%; padding: 11px; border-radius: 6px; border: 3px solid #202030; background: #d83840; color: #fff; font-family: inherit; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #202030; transition: transform .05s, box-shadow .05s; }
+    #login-form button:hover { background: #ec4a52; }
+    #login-form button:active { transform: translateY(3px); box-shadow: 0 1px 0 #202030; }
+    #login-error { color: #c02030; font-size: 12px; max-width: 320px; margin: 10px auto 0; min-height: 16px; text-align: center; }
+    .login-hint { margin: 12px 0 0; font-size: 10px; color: #707088; line-height: 1.5; }
   </style>
 </head>
 <body>
   <div id="login-box">
-    <h3>Vector Valley (SQLite Starter)</h3>
-    <form id="login-form">
-      <input id="uname" placeholder="Nama pengguna / NIM" autocomplete="username" required />
-      <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
-      <button id="btn-go" type="submit" style="background:#7aa2f7;color:#1a1b26;font-weight:bold;cursor:pointer;">Login dan Muat Progres</button>
-    </form>
-    <p id="login-error"></p>
+    <div class="scene" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="sun"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="hill back"></div>
+      <div class="hill front"></div>
+      <div class="ground"></div>
+    </div>
+    <div class="login-card">
+      <div class="logo-crystal"></div>
+      <h1 class="game-title">VECTOR VALLEY</h1>
+      <p class="game-sub">Ruang Vektor Euclidean &middot; Bab 3</p>
+      <form id="login-form">
+        <label class="field">Nama pengguna / NIM
+          <input id="uname" placeholder="mis. uji-vector" autocomplete="username" required />
+        </label>
+        <label class="field">Kata sandi
+          <input id="upass" type="password" placeholder="Kata sandi akun uji" autocomplete="current-password" required />
+        </label>
+        <button id="btn-go" type="submit">&#9654; Mulai Petualangan</button>
+      </form>
+      <p id="login-error"></p>
+      <p class="login-hint">WASD / panah: bergerak &middot; A: bicara &amp; konfirmasi<br />B: serang &middot; P: parry saat tanda seru menyala</p>
+    </div>
   </div>
 
   <div class="topbar">
@@ -254,6 +306,7 @@
         if (Number.isInteger(savedMap) && savedMap > 0) {
           engine.set_map(savedMap, data.pos_x, data.pos_y);
         }
+        engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
         spottedCount = data.spotted_count || 0;
         wasSpotted = false;
@@ -360,6 +413,7 @@
             pos_y: engine.get_pos_y(),
             spotted_count: spottedCount,
             map_id: String(engine.get_map_index()),
+            stage_state: engine.get_stage_state(),
           }),
         });
         if (resp.status === 401) {

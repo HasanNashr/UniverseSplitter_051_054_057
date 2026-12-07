@@ -51,6 +51,7 @@ struct AuthRes {
     pos_y: f32,
     spotted_count: i64,
     map_id: String,
+    stage_state: String,
 }
 
 #[derive(Serialize)]
@@ -64,6 +65,8 @@ struct SaveReq {
     pos_y: f32,
     spotted_count: i64,
     map_id: String,
+    #[serde(default)]
+    stage_state: String,
 }
 
 fn api_error(status: StatusCode, message: &str) -> ApiError {
@@ -137,6 +140,20 @@ fn migrate_stats(conn: &mut Connection) -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
+fn migrate_stage_state(conn: &mut Connection) -> Result<(), Box<dyn std::error::Error>> {
+    let has_column: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('player_saves') WHERE name = 'stage_state')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_column {
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute_batch(include_str!("../../migrations/03_add_stage_state.sql"))?;
+        tx.commit()?;
+    }
+    Ok(())
+}
+
 fn resolve_paths() -> (PathBuf, PathBuf) {
     if Path::new("../public").is_dir() {
         (PathBuf::from("game.db"), PathBuf::from("../public"))
@@ -153,6 +170,7 @@ async fn main() {
     let init_sql = include_str!("../../migrations/01_init.sql");
     conn.execute_batch(init_sql).expect("Gagal menjalankan migrasi SQLite");
     migrate_stats(&mut conn).expect("Gagal menjalankan migrasi statistik");
+    migrate_stage_state(&mut conn).expect("Gagal menjalankan migrasi progres panggung");
     migrate_passwords(&mut conn).expect("Gagal menjalankan migrasi kata sandi");
 
     let state = Arc::new(AppState {
@@ -230,11 +248,11 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         [user_id],
     )
     .map_err(internal_error)?;
-    let (pos_x, pos_y, spotted_count, map_id) = conn
+    let (pos_x, pos_y, spotted_count, map_id, stage_state) = conn
         .query_row(
-            "SELECT pos_x, pos_y, spotted_count, map_id FROM player_saves WHERE user_id = ?1",
+            "SELECT pos_x, pos_y, spotted_count, map_id, stage_state FROM player_saves WHERE user_id = ?1",
             [user_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
         )
         .map_err(internal_error)?;
     Ok(AuthRes {
@@ -243,6 +261,7 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         pos_y,
         spotted_count,
         map_id,
+        stage_state,
     })
 }
 
@@ -322,8 +341,8 @@ async fn save_progress(
     };
     let conn = lock(&state.db)?;
     let affected = conn.execute(
-        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?5",
-        params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, user_id],
+        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, map_id = ?4, stage_state = ?5, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?6",
+        params![req.pos_x, req.pos_y, req.spotted_count, req.map_id, req.stage_state, user_id],
     ).map_err(internal_error)?;
     if affected == 0 {
         return Err(api_error(

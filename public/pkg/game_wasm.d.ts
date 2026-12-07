@@ -17,12 +17,21 @@ export class GameEngine {
     get_pos_x(): number;
     get_pos_y(): number;
     get_quest_text(): string;
+    /**
+     * Serialisasi progres panggung: flag cerita, musuh/pengawas yang sudah
+     * dikalahkan, dan posisi peti yang didorong. Disimpan bersama progres lain.
+     */
+    get_stage_state(): string;
     get_stamina(): number;
     is_battle(): boolean;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
     constructor(pos_x: number, pos_y: number);
+    /**
+     * Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
+     */
+    restore_stage_state(state: string): void;
     set_input(mask: number): void;
     /**
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
@@ -53,18 +62,22 @@ export interface InitOutput {
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;
     readonly gameengine_get_quest_text: (a: number) => [number, number];
+    readonly gameengine_get_stage_state: (a: number) => [number, number];
     readonly gameengine_get_stamina: (a: number) => number;
     readonly gameengine_is_battle: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
+    readonly gameengine_restore_stage_state: (a: number, b: number, c: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_malloc: (a: number, b: number) => number;
+    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_start: () => void;
 }
 

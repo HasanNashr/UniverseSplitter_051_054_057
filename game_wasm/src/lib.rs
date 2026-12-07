@@ -30,6 +30,7 @@ fn boosted(value: i32, boost: i32) -> i32 {
 
 #[derive(Clone, Copy)]
 struct Trainer {
+    id: usize,
     pos: Vec2,
     dir: Vec2,
     spotted: bool,
@@ -63,6 +64,7 @@ enum EnemyState {
 
 #[derive(Clone, Copy)]
 struct Enemy {
+    id: usize,
     pos: Vec2,
     hp: i32,
     max_hp: i32,
@@ -167,6 +169,8 @@ pub struct GameEngine {
     prev_a: bool,
     portal_lock: u8,
     crates: Vec<(i32, i32)>,
+    /// Posisi peti per peta, bertahan saat pemain keluar-masuk area.
+    crate_state: Vec<Vec<(i32, i32)>>,
     push_lock: u8,
     hp: i32,
     max_hp: i32,
@@ -183,6 +187,8 @@ pub struct GameEngine {
     prev_up: bool,
     prev_down: bool,
     enemies: Vec<Enemy>,
+    cleared_enemies: Vec<Vec<bool>>,
+    cleared_trainers: Vec<Vec<bool>>,
     allies: Vec<Ally>,
     battle: Option<Battle>,
     encounter_cd: u16,
@@ -209,6 +215,10 @@ impl GameEngine {
             prev_a: false,
             portal_lock: 0,
             crates: Vec::new(),
+            crate_state: MAPS
+                .iter()
+                .map(|m| m.crates.iter().map(|c| (c.x, c.y)).collect())
+                .collect(),
             push_lock: 0,
             hp: party::PARTY[0].max_hp,
             max_hp: party::PARTY[0].max_hp,
@@ -225,6 +235,8 @@ impl GameEngine {
             prev_up: false,
             prev_down: false,
             enemies: Vec::new(),
+            cleared_enemies: MAPS.iter().map(|m| vec![false; m.enemies.len()]).collect(),
+            cleared_trainers: MAPS.iter().map(|m| vec![false; m.trainers.len()]).collect(),
             allies: party::PARTY.iter().map(Ally::from_def).collect(),
             battle: None,
             encounter_cd: 0,
@@ -274,6 +286,90 @@ impl GameEngine {
             self.load_map(map_idx, (x, y));
             self.render();
         }
+    }
+
+    /// Serialisasi progres panggung: flag cerita, musuh/pengawas yang sudah
+    /// dikalahkan, dan posisi peti yang didorong. Disimpan bersama progres lain.
+    pub fn get_stage_state(&self) -> String {
+        let bits = |grid: &[Vec<bool>]| {
+            grid.iter()
+                .flatten()
+                .map(|b| if *b { '1' } else { '0' })
+                .collect::<String>()
+        };
+        let crates = self
+            .crate_state
+            .iter()
+            .map(|items| {
+                items
+                    .iter()
+                    .map(|c| format!("{},{}", c.0, c.1))
+                    .collect::<Vec<_>>()
+                    .join(";")
+            })
+            .collect::<Vec<_>>()
+            .join("/");
+        format!(
+            "v1|f={}|e={}|t={}|c={}",
+            self.flags,
+            bits(&self.cleared_enemies),
+            bits(&self.cleared_trainers),
+            crates
+        )
+    }
+
+    /// Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
+    pub fn restore_stage_state(&mut self, state: &str) {
+        if state.is_empty() {
+            return;
+        }
+        for part in state.split('|') {
+            let Some((key, value)) = part.split_once('=') else {
+                continue;
+            };
+            match key {
+                "f" => {
+                    if let Ok(flags) = value.parse::<u8>() {
+                        self.flags = flags;
+                    }
+                }
+                "e" => Self::apply_bits(&mut self.cleared_enemies, value),
+                "t" => Self::apply_bits(&mut self.cleared_trainers, value),
+                "c" => {
+                    if value.contains('/') {
+                        for (i, group) in value.split('/').enumerate() {
+                            if let Some(slot) = self.crate_state.get_mut(i) {
+                                *slot = Self::parse_pairs(group);
+                            }
+                        }
+                    } else {
+                        self.crate_state[self.map_idx] = Self::parse_pairs(value);
+                    }
+                    self.crates = self.crate_state[self.map_idx].clone();
+                }
+                _ => {}
+            }
+        }
+        self.refresh_spawns();
+    }
+
+    fn apply_bits(target: &mut [Vec<bool>], bits: &str) {
+        let mut chars = bits.chars();
+        for map in target.iter_mut() {
+            for slot in map.iter_mut() {
+                *slot = matches!(chars.next(), Some('1'));
+            }
+        }
+    }
+
+    fn parse_pairs(value: &str) -> Vec<(i32, i32)> {
+        value
+            .split(';')
+            .filter_map(|pair| {
+                let (x, y) = pair.split_once(',')?;
+                Some((x.parse().ok()?, y.parse().ok()?))
+            })
+            .collect()
     }
 
     pub fn get_quest_text(&self) -> String {
@@ -564,10 +660,13 @@ impl GameEngine {
             self.encounter_cd -= 1;
         }
         if self.battle.is_none() && self.encounter_cd == 0 && self.invuln == 0 {
+            let pcx = self.player_pos.x + 8.0;
+            let pcy = self.player_pos.y + 8.0;
             let hit = self.enemies.iter().position(|e| {
                 let dx = e.pos.x - self.player_pos.x;
                 let dy = e.pos.y - self.player_pos.y;
                 (dx * dx + dy * dy).sqrt() < 32.0
+                    && self.sight_clear(pcx, pcy, e.pos.x + 8.0, e.pos.y + 8.0)
             });
             if let Some(i) = hit {
                 self.start_enemy_battle(i);
@@ -576,6 +675,18 @@ impl GameEngine {
 
         let mut any_spotted = false;
         let mut seen_trainer: Option<usize> = None;
+        let trainer_los: Vec<bool> = self
+            .trainers
+            .iter()
+            .map(|t| {
+                self.sight_clear(
+                    t.pos.x + 8.0,
+                    t.pos.y + 8.0,
+                    self.player_pos.x + 8.0,
+                    self.player_pos.y + 8.0,
+                )
+            })
+            .collect();
         for (i, t) in self.trainers.iter_mut().enumerate() {
             if t.pause > 0 {
                 t.pause -= 1;
@@ -595,7 +706,7 @@ impl GameEngine {
                 }
             }
 
-            t.spotted = trainer_can_see(t.pos, t.dir, self.player_pos, 72.0, 60.0);
+            t.spotted = trainer_can_see(t.pos, t.dir, self.player_pos, 72.0, 60.0) && trainer_los[i];
             if t.spotted {
                 any_spotted = true;
                 let dx = t.pos.x - self.player_pos.x;
@@ -624,16 +735,27 @@ impl GameEngine {
         self.dialogue = None;
         self.battle = None;
         self.push_lock = 0;
-        self.crates = MAPS[idx]
-            .crates
+        self.crates = self.crate_state[idx].clone();
+        self.refresh_spawns();
+    }
+
+    /// Buat ulang musuh dan pengawas dari definisi peta, melewati yang sudah dikalahkan.
+    fn refresh_spawns(&mut self) {
+        let idx = self.map_idx;
+        self.enemies = MAPS[idx]
+            .enemies
             .iter()
-            .map(|c| (c.x, c.y))
+            .enumerate()
+            .filter(|(i, _)| !self.cleared_enemies[idx][*i])
+            .map(|(i, d)| Self::make_enemy(i, d))
             .collect();
-        self.enemies = MAPS[idx].enemies.iter().map(Self::make_enemy).collect();
         self.trainers = MAPS[idx]
             .trainers
             .iter()
-            .map(|t| Trainer {
+            .enumerate()
+            .filter(|(i, _)| !self.cleared_trainers[idx][*i])
+            .map(|(i, t)| Trainer {
+                id: i,
                 pos: Vec2::new(t.p1.0, t.p1.1),
                 dir: Vec2::new(1.0, 0.0),
                 spotted: false,
@@ -659,8 +781,9 @@ impl GameEngine {
         }
     }
 
-    fn make_enemy(d: &world::EnemyDef) -> Enemy {
+    fn make_enemy(id: usize, d: &world::EnemyDef) -> Enemy {
         Enemy {
+            id,
             pos: Vec2::new(d.x, d.y),
             hp: d.hp,
             max_hp: d.hp,
@@ -751,7 +874,12 @@ impl GameEngine {
         let grid = &MAPS[self.map_idx].grid;
         let mut damage = 0;
         let mut parried = false;
-        for e in &mut self.enemies {
+        let can_see: Vec<bool> = self
+            .enemies
+            .iter()
+            .map(|e| self.sight_clear(pcx, pcy, e.pos.x + 8.0, e.pos.y + 8.0))
+            .collect();
+        for (i, e) in self.enemies.iter_mut().enumerate() {
             if e.hp <= 0 {
                 continue;
             }
@@ -771,7 +899,7 @@ impl GameEngine {
                         e.timer -= 1;
                     }
                     if e.timer == 0 {
-                        if d < 30.0 {
+                        if d < 30.0 && can_see[i] {
                             if self.parry_timer > 0 {
                                 parried = true;
                                 e.state = EnemyState::Stunned;
@@ -788,7 +916,7 @@ impl GameEngine {
                     }
                 }
                 EnemyState::Chase => {
-                    if d < 80.0 {
+                    if d < 80.0 && can_see[i] {
                         if d > 20.0 {
                             let vx = dx / d * e.speed;
                             let vy = dy / d * e.speed;
@@ -839,7 +967,9 @@ impl GameEngine {
         self.enemies = MAPS[self.map_idx]
             .enemies
             .iter()
-            .map(Self::make_enemy)
+            .enumerate()
+            .filter(|(i, _)| !self.cleared_enemies[self.map_idx][*i])
+            .map(|(i, d)| Self::make_enemy(i, d))
             .collect();
     }
 
@@ -1139,6 +1269,8 @@ impl GameEngine {
                     match b.foe {
                         BattleFoe::Enemy(i) => {
                             if b.remove_enemy && i < self.enemies.len() {
+                                let id = self.enemies[i].id;
+                                self.cleared_enemies[self.map_idx][id] = true;
                                 self.enemies.remove(i);
                             } else if let Some(e) = self.enemies.get_mut(i) {
                                 e.state = EnemyState::Stunned;
@@ -1147,6 +1279,8 @@ impl GameEngine {
                         }
                         BattleFoe::Trainer(i) => {
                             if b.remove_enemy && i < self.trainers.len() {
+                                let id = self.trainers[i].id;
+                                self.cleared_trainers[self.map_idx][id] = true;
                                 self.trainers.remove(i);
                             } else if let Some(t) = self.trainers.get_mut(i) {
                                 t.speed = 0.0;
@@ -1299,6 +1433,7 @@ impl GameEngine {
             return false;
         }
         self.crates[ci] = (nx, ny);
+        self.crate_state[self.map_idx][ci] = (nx, ny);
         self.push_lock = 10;
         true
     }
@@ -1311,6 +1446,40 @@ impl GameEngine {
 
     fn is_solid(&self, px: f32, py: f32) -> bool {
         matches!(self.tile_at(px, py), 1 | 6) || self.gate_closed_at(px, py)
+    }
+
+    /// Apakah garis pandang antara dua titik bebas dari pohon, dinding, dan gerbang?
+    fn sight_clear(&self, ax: f32, ay: f32, bx: f32, by: f32) -> bool {
+        let dx = bx - ax;
+        let dy = by - ay;
+        let dist = (dx * dx + dy * dy).sqrt();
+        if dist < 1.0 {
+            return true;
+        }
+        let steps = (dist / 4.0).ceil() as i32;
+        let grid = &MAPS[self.map_idx].grid;
+        for i in 1..steps {
+            let t = i as f32 / steps as f32;
+            let x = ax + dx * t;
+            let y = ay + dy * t;
+            let tx = (x.floor() as i32).div_euclid(16).clamp(0, MAP_W as i32 - 1) as usize;
+            let ty = (y.floor() as i32).div_euclid(16).clamp(0, MAP_H as i32 - 1) as usize;
+            if grid[ty][tx] == 1 || self.gate_closed_at(x, y) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Radius pandang, kepekatan gelap tepi, dan warna bayangan per wilayah.
+    /// Ukuran lingkaran cahaya sama di semua wilayah, meniru area terakhir.
+    fn vision(&self) -> (f32, u8, [u8; 3]) {
+        match self.map_idx {
+            0 => (40.0, 130, [34, 26, 62]),
+            1 => (40.0, 160, [8, 20, 14]),
+            2 => (40.0, 145, [10, 22, 44]),
+            _ => (40.0, 200, [6, 4, 16]),
+        }
     }
 
     fn hits_wall(&self, x: f32, y: f32) -> bool {
@@ -1458,6 +1627,307 @@ impl GameEngine {
         }
     }
 
+    fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 4] {
+        let t = t.clamp(0.0, 1.0);
+        [
+            (a[0] as f32 + (b[0] as f32 - a[0] as f32) * t) as u8,
+            (a[1] as f32 + (b[1] as f32 - a[1] as f32) * t) as u8,
+            (a[2] as f32 + (b[2] as f32 - a[2] as f32) * t) as u8,
+            255,
+        ]
+    }
+
+    /// Latar pertarungan bergaya GBA, berbeda per wilayah.
+    fn draw_battle_background(&mut self) {
+        let map = self.map_idx;
+        let f = self.frame;
+        let (sky_top, sky_bot, far, mid, near, ground, ground_hi) = match map {
+            0 => (
+                [36, 32, 74],
+                [244, 166, 120],
+                [126, 96, 146],
+                [82, 66, 112],
+                [46, 38, 72],
+                [92, 128, 72],
+                [120, 160, 88],
+            ),
+            1 => (
+                [26, 62, 66],
+                [130, 196, 150],
+                [78, 138, 104],
+                [50, 104, 82],
+                [30, 66, 56],
+                [70, 124, 64],
+                [96, 156, 80],
+            ),
+            2 => (
+                [42, 72, 140],
+                [170, 216, 244],
+                [110, 140, 180],
+                [74, 108, 152],
+                [46, 74, 116],
+                [196, 176, 120],
+                [226, 206, 150],
+            ),
+            _ => (
+                [18, 14, 32],
+                [64, 44, 86],
+                [58, 40, 78],
+                [40, 28, 58],
+                [26, 18, 40],
+                [74, 58, 92],
+                [96, 80, 116],
+            ),
+        };
+
+        // Langit bergradasi berband (bukan gradien halus).
+        let horizon = 92;
+        for y in (0..horizon).step_by(2) {
+            let c = Self::mix(sky_top, sky_bot, y as f32 / horizon as f32);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, y, WIDTH as i32, 2, c);
+        }
+
+        match map {
+            0 => {
+                // Matahari terbenam.
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 188, 40, 13, 13, [255, 224, 150, 255]);
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 188, 40, 9, 9, [255, 240, 190, 255]);
+                // Bukit jauh.
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 40, 98, 90, 26, [far[0], far[1], far[2], 255]);
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 200, 102, 110, 30, [far[0], far[1], far[2], 255]);
+                // Rumah kampung.
+                for (hx, hw, hh) in [(18, 34, 18), (70, 28, 14), (178, 36, 20)] {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, hx, 96 - hh, hw, hh, [mid[0], mid[1], mid[2], 255]);
+                    for k in 0..hh {
+                        let w = hw - k * 2;
+                        if w > 0 {
+                            gfx::rect(
+                                &mut self.buffer,
+                                WIDTH,
+                                HEIGHT,
+                                hx + k,
+                                96 - hh + k,
+                                w,
+                                1,
+                                [near[0], near[1], near[2], 255],
+                            );
+                        }
+                    }
+                    let glow = if (f / 30) % 3 == 0 {
+                        [255, 236, 160, 255]
+                    } else {
+                        [255, 206, 110, 255]
+                    };
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, hx + hw / 2 - 2, 90, 4, 4, glow);
+                }
+            }
+            1 => {
+                // Lapisan pohon hutan.
+                for (tx, ty, r) in [(22, 92, 22), (58, 96, 18), (128, 94, 26), (196, 98, 20), (230, 94, 16)] {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx - 2, ty - 30, 5, 30, [mid[0], mid[1], mid[2], 255]);
+                    gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, tx, ty - 36, r, r - 4, [far[0], far[1], far[2], 255]);
+                    gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, tx - 4, ty - 40, r - 8, r - 10, [mid[0], mid[1], mid[2], 255]);
+                }
+                // Dedaunan dekat.
+                for (tx, r) in [(10, 26), (120, 20), (210, 28)] {
+                    gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, tx, 88, r, r / 2 + 4, [near[0], near[1], near[2], 255]);
+                }
+            }
+            2 => {
+                // Gunung dan danau.
+                for (mx, mw, mh) in [(10, 60, 46), (84, 90, 60), (190, 70, 50)] {
+                    for k in 0..mh {
+                        let w = mw * (mh - k) / mh;
+                        gfx::rect(
+                            &mut self.buffer,
+                            WIDTH,
+                            HEIGHT,
+                            mx + (mw - w) / 2,
+                            92 - mh + k,
+                            w,
+                            1,
+                            if k < 8 { [far[0], far[1], far[2], 255] } else { [mid[0], mid[1], mid[2], 255] },
+                        );
+                    }
+                }
+                // Air dengan kilau bergeser.
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 78, WIDTH as i32, 14, [mid[0], mid[1], mid[2], 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 78, WIDTH as i32, 2, [near[0], near[1], near[2], 255]);
+                for i in 0..10 {
+                    let y = 80 + (i as i32 * 7) % 12;
+                    let x = ((f as i32 / 2 + i as i32 * 29) % 240) - 20;
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 14, 1, [235, 250, 255, 255], 110);
+                }
+            }
+            _ => {
+                // Dinding gua dan stalaktit.
+                for (sx, sw, sh) in [(8, 10, 34), (40, 6, 22), (86, 8, 40), (150, 6, 26), (206, 12, 36), (232, 6, 18)] {
+                    for k in 0..sh {
+                        let w = (sw * (sh - k) / sh).max(1);
+                        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, sx + (sw - w) / 2, k, w, 1, [near[0], near[1], near[2], 255]);
+                    }
+                }
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 30, 92, 44, 20, [far[0], far[1], far[2], 255]);
+                gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 214, 92, 50, 22, [far[0], far[1], far[2], 255]);
+                // Kristal bercahaya.
+                for (cx, cy, h) in [(60, 84, 8), (96, 88, 6), (170, 86, 9), (198, 90, 5)] {
+                    let pulse = if (f / 12 + cx as u32) % 3 == 0 { [190, 250, 255, 255] } else { [120, 220, 255, 255] };
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx, cy - h, 3, h, pulse);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 1, cy - h - 2, 1, 2, pulse);
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx - 2, cy - h, 7, h + 2, [130, 230, 255, 255], 34);
+                }
+            }
+        }
+
+        // Tanah dan platform panggung.
+        gfx::rect(
+            &mut self.buffer,
+            WIDTH,
+            HEIGHT,
+            0,
+            92,
+            WIDTH as i32,
+            HEIGHT as i32 - 92,
+            [ground[0], ground[1], ground[2], 255],
+        );
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 92, WIDTH as i32, 3, [ground_hi[0], ground_hi[1], ground_hi[2], 255]);
+        for i in 0..30 {
+            let x = (i * 53 + 11) % 240;
+            let y = 97 + (i * 37) % 17;
+            let c = if i % 3 == 0 {
+                [ground_hi[0], ground_hi[1], ground_hi[2], 255]
+            } else {
+                [
+                    (ground[0] as i32 - 18).max(0) as u8,
+                    (ground[1] as i32 - 18).max(0) as u8,
+                    (ground[2] as i32 - 18).max(0) as u8,
+                    255,
+                ]
+            };
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c);
+        }
+        // Bayangan panggung di bawah para karakter.
+        gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 74, 112, 62, 9, [ground[0] / 2, ground[1] / 2, ground[2] / 2, 255]);
+        gfx::ellipse(&mut self.buffer, WIDTH, HEIGHT, 176, 106, 50, 8, [ground[0] / 2, ground[1] / 2, ground[2] / 2, 255]);
+
+        // Partikel suasana.
+        for i in 0..14u32 {
+            let seed = i * 97 + 13;
+            let speed = 1 + (seed % 3);
+            let x = ((seed * 37 + f / speed) % 240) as i32;
+            let y = 26 + ((seed * 53 + f / (speed + 2)) % 66) as i32;
+            let c = match map {
+                0 => [255, 236, 170, 255],
+                1 => [210, 245, 170, 255],
+                2 => [235, 250, 255, 255],
+                _ => [150, 230, 255, 255],
+            };
+            let a = if (f / 8 + i) % 4 == 0 { 230 } else { 80 };
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, c, a);
+        }
+
+        // Vignette tepi atas dan samping.
+        for k in 0..8 {
+            let a = (20 - k * 2) as u8;
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, k, WIDTH as i32, 1, [10, 8, 20, 255], a);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, k, 0, 1, HEIGHT as i32, [10, 8, 20, 255], a);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, WIDTH as i32 - 1 - k, 0, 1, HEIGHT as i32, [10, 8, 20, 255], a);
+        }
+    }
+
+    /// Suasana lapangan: tint per wilayah, partikel, dan gelap gua.
+    fn draw_field_overlay(&mut self) {
+        let map = self.map_idx;
+        let f = self.frame;
+        match map {
+            0 => {
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [255, 220, 170, 255], 10);
+                for i in 0..8u32 {
+                    let seed = i * 61 + 5;
+                    let x = ((seed * 43 + f / 3) % 240) as i32;
+                    let y = ((seed * 29 + f / 7) % 160) as i32;
+                    let a = if (f / 10 + i) % 3 == 0 { 150 } else { 60 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [255, 240, 190, 255], a);
+                }
+            }
+            1 => {
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [80, 160, 90, 255], 12);
+                for i in 0..10u32 {
+                    let seed = i * 83 + 17;
+                    let x = ((seed * 31 + f / 2) % 240) as i32;
+                    let y = ((seed * 47 + f / 2) % 160) as i32;
+                    let c = if i % 2 == 0 { [180, 230, 130, 255] } else { [120, 200, 110, 255] };
+                    let a = if (f / 7 + i) % 4 == 0 { 210 } else { 70 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, c, a);
+                }
+            }
+            2 => {
+                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, 0, 0, WIDTH as i32, HEIGHT as i32, [120, 190, 240, 255], 10);
+                for i in 0..9u32 {
+                    let seed = i * 71 + 23;
+                    let x = ((seed * 41 + f / 2) % 240) as i32;
+                    let y = ((seed * 33 + f / 4) % 160) as i32;
+                    let a = if (f / 9 + i) % 3 == 0 { 220 } else { 60 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [235, 250, 255, 255], a);
+                }
+            }
+            _ => {
+                for i in 0..7u32 {
+                    let seed = i * 67 + 9;
+                    let x = ((seed * 39 + f / 4) % 240) as i32;
+                    let y = ((seed * 51 + f / 5) % 160) as i32;
+                    let a = if (f / 12 + i) % 3 == 0 { 160 } else { 50 };
+                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 1, [150, 220, 255, 255], a);
+                }
+            }
+        }
+        // Lingkaran cahaya: makin kecil radiusnya, makin sempit pandangan.
+        let px = self.player_pos.x as i32 + 8;
+        let py = self.player_pos.y as i32 + 8;
+        let (radius, alpha, color) = self.vision();
+        gfx::vignette_around(
+            &mut self.buffer,
+            WIDTH,
+            HEIGHT,
+            px,
+            py,
+            radius,
+            [color[0], color[1], color[2], 255],
+            alpha,
+        );
+    }
+
+    /// Aksesori khas tiap NPC: kakek bertongkat, anak bertopi, penjaga berhelm.
+    fn draw_npc_details(&mut self, x: i32, y: i32, facing: gfx::Facing, variant: u8) {
+        match variant {
+            1 => {
+                // Kakek Vektor: janggut putih dan tongkat berkilau.
+                if facing != gfx::Facing::Up {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 9, 6, 2, [238, 238, 230, 255]);
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 1, [210, 210, 205, 255]);
+                }
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 5, 1, 10, [120, 84, 40, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y + 4, 3, 2, [150, 220, 255, 255]);
+                if (self.frame / 16) % 4 == 0 {
+                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 2, 1, 1, [255, 255, 255, 255]);
+                }
+            }
+            2 => {
+                // Anak Vektor: topi jerami dan tas kecil.
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 4, 10, 2, [235, 200, 90, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 2, 6, 2, [245, 214, 110, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 10, 3, 4, [150, 100, 50, 255]);
+            }
+            _ => {
+                // Penjaga Kristal: helm dan tombak.
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 4, 8, 2, [150, 160, 190, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 2, 6, 2, [190, 200, 225, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y + 2, 1, 13, [140, 110, 70, 255]);
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 1, 3, 2, [170, 240, 255, 255]);
+            }
+        }
+    }
+
     fn draw_battle(&mut self) {
         let (enemy_hp, enemy_max, phase, timer, kind, order, turn, ap, bp) = {
             let Some(b) = self.battle.as_ref() else {
@@ -1477,19 +1947,12 @@ impl GameEngine {
         };
         let active = order.get(turn).copied();
 
-        gfx::rect_blend(
-            &mut self.buffer,
-            WIDTH,
-            HEIGHT,
-            0,
-            0,
-            WIDTH as i32,
-            HEIGHT as i32,
-            [8, 10, 24, 255],
-            220,
-        );
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 44, [26, 28, 44, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 1, [60, 64, 90, 255]);
+        self.draw_battle_background();
+        // Panel bawah ala dialog GBA.
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 44, [24, 22, 38, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 116, WIDTH as i32, 1, [120, 110, 170, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 117, WIDTH as i32, 1, [50, 44, 80, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, 0, 158, WIDTH as i32, 2, [14, 12, 24, 255]);
 
         if phase == BattlePhase::Intro {
             let a = if (timer / 5) % 2 == 0 { 60 } else { 20 };
@@ -1759,7 +2222,19 @@ impl GameEngine {
     fn draw_enemies(&mut self) {
         let enemies = self.enemies.clone();
         let f = self.frame;
+        let pcx = self.player_pos.x + 8.0;
+        let pcy = self.player_pos.y + 8.0;
+        let (vision, _, _) = self.vision();
         for e in &enemies {
+            // Musuh di luar lingkaran cahaya atau di balik penghalang tidak digambar.
+            let dx = e.pos.x + 8.0 - pcx;
+            let dy = e.pos.y + 8.0 - pcy;
+            if (dx * dx + dy * dy).sqrt() > vision + 4.0 {
+                continue;
+            }
+            if !self.sight_clear(pcx, pcy, e.pos.x + 8.0, e.pos.y + 8.0) {
+                continue;
+            }
             let hop = match e.kind {
                 0 => {
                     let p = (f + e.pos.x as u32) % 40;
@@ -1992,7 +2467,6 @@ impl GameEngine {
 
         self.draw_ambient();
         self.draw_objects();
-        self.draw_crystal();
         self.draw_enemies();
         let bob = if self.moving {
             ((self.frame / 6) % 2) as i32
@@ -2001,8 +2475,16 @@ impl GameEngine {
         };
 
         let trainers_snapshot = self.trainers.clone();
+        let (vision, _, _) = self.vision();
         for (i, t) in trainers_snapshot.iter().enumerate() {
             let (tx, ty) = (t.pos.x as i32, t.pos.y as i32);
+
+            // Pengawas di luar lingkaran cahaya tidak terlihat.
+            let tdx = t.pos.x + 8.0 - (self.player_pos.x + 8.0);
+            let tdy = t.pos.y + 8.0 - (self.player_pos.y + 8.0);
+            if (tdx * tdx + tdy * tdy).sqrt() > vision + 4.0 {
+                continue;
+            }
 
             // Kerucut pandang: visualisasi range + FOV yang dipakai trainer_can_see.
             let cone_color = if t.spotted {
@@ -2073,15 +2555,17 @@ impl GameEngine {
             {
                 self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
             }
-            // Topi/aksesori NPC sesuai karakternya.
-            let hat = match npc.variant {
-                1 => [240, 200, 70, 255],
-                2 => [80, 190, 120, 255],
-                _ => [200, 120, 240, 255],
-            };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + nsway + 4, npc.y as i32 - nbob + 5, 8, 1, hat);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + nsway + 2, npc.y as i32 - nbob + 6, 12, 1, [40, 40, 50, 255]);
+            // Aksesori NPC sesuai karakternya.
+            self.draw_npc_details(
+                npc.x as i32 + nsway,
+                npc.y as i32 - nbob,
+                Self::facing(Vec2::new(npc.dir_x, npc.dir_y)),
+                npc.variant,
+            );
         }
+
+        self.draw_field_overlay();
+        self.draw_crystal();
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
         if !blink {
@@ -2196,6 +2680,111 @@ mod battle_tests {
         assert_eq!(boosted(20, 0), 20);
         assert_eq!(boosted(20, 1), 30);
         assert_eq!(boosted(20, 3), 50);
+    }
+
+    fn pixel(engine: &GameEngine, x: usize, y: usize) -> (u8, u8, u8) {
+        let i = (y * WIDTH + x) * 4;
+        (engine.buffer[i], engine.buffer[i + 1], engine.buffer[i + 2])
+    }
+
+    #[test]
+    fn every_map_renders_without_panicking() {
+        for map in 0..4 {
+            let mut engine = GameEngine::new(112.0, 120.0);
+            engine.set_map(map, 40.0, 40.0);
+            for _ in 0..3 {
+                engine.update();
+                engine.render();
+            }
+        }
+    }
+
+    #[test]
+    fn stage_state_round_trips() {
+        let mut a = GameEngine::new(112.0, 120.0);
+        a.cleared_enemies[1][0] = true;
+        a.cleared_trainers[1][0] = true;
+        a.flags = 5;
+        a.crate_state[1] = vec![(7, 8)];
+        a.crates = vec![(7, 8)];
+        let saved = a.get_stage_state();
+
+        let mut b = GameEngine::new(0.0, 0.0);
+        b.set_map(1, 40.0, 40.0);
+        b.restore_stage_state(&saved);
+        assert_eq!(b.flags, 5);
+        assert!(b.enemies.is_empty());
+        assert_eq!(b.trainers.len(), 1);
+        assert_eq!(b.crates, vec![(7, 8)]);
+        assert_eq!(b.get_stage_state(), saved);
+    }
+
+    #[test]
+    fn pushed_crate_survives_map_reload() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(2, 40.0, 40.0);
+        engine.crate_state[2][0] = (9, 8);
+        engine.set_map(0, 112.0, 120.0);
+        engine.set_map(2, 40.0, 40.0);
+        assert_eq!(engine.crates, vec![(9, 8)]);
+    }
+
+    #[test]
+    fn walls_block_line_of_sight() {
+        let engine = GameEngine::new(112.0, 120.0);
+        // Sebelah selatan pemain masih terbuka (kolam tidak menghalangi pandangan).
+        assert!(engine.sight_clear(112.0, 120.0, 112.0, 132.0));
+        // Menembus dinding peta di baris paling bawah.
+        assert!(!engine.sight_clear(112.0, 120.0, 112.0, 152.0));
+    }
+
+    #[test]
+    fn cleared_enemies_and_trainers_do_not_respawn() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(1, 40.0, 40.0);
+        assert_eq!(engine.enemies.len(), 1);
+        assert_eq!(engine.trainers.len(), 2);
+        engine.cleared_enemies[1][0] = true;
+        engine.cleared_trainers[1][0] = true;
+        engine.set_map(0, 112.0, 120.0);
+        engine.set_map(1, 40.0, 40.0);
+        assert!(engine.enemies.is_empty(), "musuh yang sudah dikalahkan muncul lagi");
+        assert_eq!(engine.trainers.len(), 1, "pengawas yang sudah dikalahkan muncul lagi");
+    }
+
+    #[test]
+    fn battle_scene_is_not_blank_black() {
+        let mut skies = Vec::new();
+        for map in 1..4 {
+            let mut engine = GameEngine::new(112.0, 120.0);
+            engine.set_map(map, 40.0, 40.0);
+            engine.start_enemy_battle(0);
+            engine.render();
+            let sky = pixel(&engine, 120, 12);
+            let ground = pixel(&engine, 120, 104);
+            assert!(sky != (0, 0, 0), "map {map} sky hitam: {sky:?}");
+            assert!(ground != (0, 0, 0), "map {map} tanah hitam: {ground:?}");
+            assert!(sky != ground, "map {map} langit dan tanah sama");
+            skies.push(sky);
+        }
+        // Tiap wilayah punya tema langit sendiri.
+        assert_ne!(skies[0], skies[1]);
+        assert_ne!(skies[1], skies[2]);
+    }
+
+    #[test]
+    fn battle_scene_has_rich_detail() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(1, 40.0, 40.0);
+        engine.start_enemy_battle(0);
+        engine.render();
+        let mut colors = std::collections::HashSet::new();
+        for y in 0..110 {
+            for x in 0..WIDTH {
+                colors.insert(pixel(&engine, x, y));
+            }
+        }
+        assert!(colors.len() > 18, "hanya {} warna, latar terlalu datar", colors.len());
     }
 }
 
