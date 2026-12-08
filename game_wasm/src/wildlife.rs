@@ -96,7 +96,8 @@ pub(crate) fn critter_step(c: &mut Critter, map: &world::MapDef) {
     }
 }
 
-/// Coba munculkan satu hewan di sekitar pemain, di dalam jendela kamera.
+/// Coba munculkan satu hewan di luar jendela kamera (di keliling layar),
+/// supaya tidak ada sprite yang muncul mendadak di depan mata.
 /// Mengembalikan true bila hewan benar-benar muncul.
 pub(crate) fn try_spawn(
     critters: &mut Vec<Critter>,
@@ -110,16 +111,34 @@ pub(crate) fn try_spawn(
         return false;
     }
     let h = hash(seed);
-    let ang = (h % 360) as f32 * std::f32::consts::PI / 180.0;
-    let radius = 24.0 + ((h >> 8) % 72) as f32;
-    let (cx, cy) = (player.0 + 8.0, player.1 + 8.0);
-    // Batasi ke jendela kamera supaya hewan terlihat saat muncul.
-    let x = (cx + ang.cos() * radius).clamp(cam.0 + 4.0, cam.0 + crate::WIDTH as f32 - 4.0);
-    let y = (cy + ang.sin() * radius).clamp(cam.1 + 4.0, cam.1 + crate::HEIGHT as f32 - 4.0);
+    let margin = 8.0 + ((h >> 16) % 16) as f32;
+    let (left, top) = (cam.0 - margin, cam.1 - margin);
+    let (right, bottom) = (
+        cam.0 + crate::WIDTH as f32 + margin,
+        cam.1 + crate::HEIGHT as f32 + margin,
+    );
+    let (bw, bh) = (right - left, bottom - top);
+    let mut t = (h as f32) / (u32::MAX as f32) * (2.0 * (bw + bh));
+    let (x, y) = if t < bw {
+        (left + t, top)
+    } else if {
+        t -= bw;
+        t < bh
+    } {
+        (right, top + t)
+    } else {
+        t -= bh;
+        if t < bw {
+            (right - t, bottom)
+        } else {
+            t -= bw;
+            (left, bottom - t.min(bh))
+        }
+    };
     if !valid_spawn(map, x, y) {
         return false;
     }
-    let (dx, dy) = (x - cx, y - cy);
+    let (dx, dy) = (x - player.0, y - player.1);
     if dx * dx + dy * dy < SPAWN_MIN * SPAWN_MIN {
         return false;
     }
@@ -131,6 +150,20 @@ pub(crate) fn try_spawn(
         phase: (h >> 16) as u16,
     });
     true
+}
+
+/// Hewan dipertahankan selama dekat pemain ATAU masih terlihat kamera.
+/// Jadi tidak ada hewan yang hilang mendadak di layar.
+pub(crate) fn keep_critter(c: &Critter, player: (f32, f32), cam: (f32, f32)) -> bool {
+    let (dx, dy) = (c.x - player.0, c.y - player.1);
+    if dx * dx + dy * dy <= CRITTER_FAR * CRITTER_FAR {
+        return true;
+    }
+    const EDGE: f32 = 16.0;
+    c.x >= cam.0 - EDGE
+        && c.x <= cam.0 + crate::WIDTH as f32 + EDGE
+        && c.y >= cam.1 - EDGE
+        && c.y <= cam.1 + crate::HEIGHT as f32 + EDGE
 }
 
 impl GameEngine {
@@ -145,11 +178,12 @@ impl GameEngine {
         let kind = critter_kind(clock::hour(self.day_frame));
         let (px, py) = (self.player_pos.x, self.player_pos.y);
 
-        // Buang yang terlalu jauh dari pemain atau jenisnya tak cocok jam.
-        self.critters.retain(|c| {
-            let (dx, dy) = (c.x - px, c.y - py);
-            c.kind == kind && dx * dx + dy * dy <= CRITTER_FAR * CRITTER_FAR
-        });
+        // Buang hanya yang sudah jauh DAN keluar layar; hewan yang masih
+        // terlihat tidak boleh hilang mendadak. Jenis lama dibiarkan hidup
+        // sampai pergi sendiri saat jam berganti.
+        let cam = (self.cam_x, self.cam_y);
+        self.critters
+            .retain(|c| keep_critter(c, (px, py), cam));
 
         // Gerakkan yang tersisa di atas petak berjalan.
         for c in &mut self.critters {
@@ -190,7 +224,19 @@ impl GameEngine {
             }
             match c.kind {
                 KIND_FIREFLY => {
-                    // 1 px berkedip dengan pendar lembut.
+                    // Pendar lembut selalu terlihat; inti terang berkedip pelan
+                    // jadi kunang-kunang tidak pernah "hilang" mendadak.
+                    gfx::rect_blend(
+                        &mut self.world_buf,
+                        self.world_stride,
+                        self.world_height,
+                        x - 1,
+                        y - 1,
+                        3,
+                        3,
+                        [255, 240, 140, 255],
+                        16,
+                    );
                     if (c.timer / 5 + c.phase) % 8 < 4 {
                         gfx::rect_blend(
                             &mut self.world_buf,
@@ -380,19 +426,55 @@ mod tests {
     }
 
     #[test]
-    fn cap_is_respected_by_spawning() {
+    fn spawning_happens_off_screen_and_cap_is_respected() {
         let (map, spawn) = village();
+        let cam = (0.0, 0.0);
         let mut critters = Vec::new();
         for seed in 0..300 {
-            try_spawn(&mut critters, map, spawn, (0.0, 0.0), KIND_BUTTERFLY, seed);
+            try_spawn(&mut critters, map, spawn, cam, KIND_BUTTERFLY, seed);
         }
         assert_eq!(critters.len(), CRITTER_CAP);
-        // Semua yang muncul ada di jendela kamera dan dekat pemain.
         for c in &critters {
-            assert!(c.x >= 4.0 && c.x <= 236.0 && c.y >= 4.0 && c.y <= 156.0);
-            let (dx, dy) = (c.x - spawn.0 - 8.0, c.y - spawn.1 - 8.0);
-            assert!(dx * dx + dy * dy <= CRITTER_FAR * CRITTER_FAR);
+            let on_screen = c.x >= cam.0
+                && c.x <= cam.0 + crate::WIDTH as f32
+                && c.y >= cam.1
+                && c.y <= cam.1 + crate::HEIGHT as f32;
+            assert!(!on_screen, "hewan tidak boleh muncul mendadak di layar: ({}, {})", c.x, c.y);
+            assert!(valid_spawn(map, c.x, c.y));
         }
+    }
+
+    #[test]
+    fn critters_are_never_removed_while_visible() {
+        let (_, spawn) = village();
+        let cam = (0.0, 0.0);
+        let visible_far = Critter {
+            x: cam.0 + 40.0,
+            y: cam.1 + 40.0,
+            kind: KIND_BUTTERFLY,
+            timer: 0,
+            phase: 0,
+        };
+        assert!(
+            keep_critter(&visible_far, (visible_far.x - 500.0, visible_far.y), cam),
+            "hewan yang masih terlihat harus dipertahankan meski jauh dari pemain"
+        );
+        let off_screen_far = Critter {
+            x: cam.0 + crate::WIDTH as f32 + 260.0,
+            y: cam.1 + 40.0,
+            kind: KIND_BUTTERFLY,
+            timer: 0,
+            phase: 0,
+        };
+        assert!(!keep_critter(&off_screen_far, spawn, cam), "yang tidak terlihat dan jauh dibuang");
+        let near = Critter {
+            x: spawn.0 + 10.0,
+            y: spawn.1,
+            kind: KIND_BUTTERFLY,
+            timer: 0,
+            phase: 0,
+        };
+        assert!(keep_critter(&near, spawn, cam));
     }
 
     #[test]
