@@ -281,7 +281,7 @@ export function renderMinimap(container, state) {
   }));
 }
 
-export function bindMinimap(container, intervalMs = 200) {
+export function bindMinimap(container, intervalMs = 200, onState = null) {
   let last = '';
   let lastAt = -Infinity;
   return (engine, now = Date.now()) => {
@@ -293,9 +293,37 @@ export function bindMinimap(container, intervalMs = 200) {
     if (raw === last) return;
     last = raw;
     try {
-      renderMinimap(container, JSON.parse(raw));
+      const state = JSON.parse(raw);
+      renderMinimap(container, state);
+      onState?.(state);
     } catch {
       container.replaceChildren();
     }
   };
+}
+
+// Arah delapan penjuru untuk petunjuk portal di HUD.
+const COMPASS = ['timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut', 'utara', 'timur laut'];
+const ARROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+
+function bearing(dx, dy) {
+  const a = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
+  return Math.round(a / (Math.PI / 4)) % 8;
+}
+
+// Petunjuk arah ke portal terdekat: "→ Gerbang ke Hutan Titik · 42 petak timur".
+export function portalHint(state) {
+  const portals = state?.portals;
+  if (!Array.isArray(portals) || !portals.length) return '';
+  const px = state.px ?? 0;
+  const py = state.py ?? 0;
+  let best = null;
+  portals.forEach(([x, y], i) => {
+    const d = Math.hypot(x - px, y - py);
+    if (!best || d < best.d) best = { x, y, d, i };
+  });
+  const sector = bearing(best.x - px, best.y - py);
+  const dist = Math.max(1, Math.round(best.d));
+  const name = state.portalNames?.[best.i];
+  return `${ARROWS[sector]} ${name ? `Gerbang ke ${name}` : 'Gerbang'} · ${dist} petak ${COMPASS[sector]}`;
 }

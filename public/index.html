@@ -107,7 +107,10 @@
             <div><label for="field-hp">HP</label><span id="field-hp-value"></span><meter id="field-hp" max="1" value="0"></meter></div>
             <div><label for="field-stamina">Stamina</label><span id="field-stamina-value"></span><meter id="field-stamina" max="100" value="0"></meter></div>
           </div>
-          <div id="minimap" role="img" aria-label="Peta mini wilayah. Titik putih: posisimu. Emas: NPC. Biru: portal. Merah: musuh. Coklat: peti." title="Titik putih: kamu · emas: NPC · biru: portal · merah: musuh · coklat: peti"></div>
+          <div class="minimap-wrap">
+            <div id="minimap" role="img" aria-label="Peta mini wilayah. Titik putih: posisimu. Emas: NPC. Biru: portal. Merah: musuh. Coklat: peti." title="Titik putih: kamu · emas: NPC · biru: portal · merah: musuh · coklat: peti"></div>
+            <p id="route-hint" class="route-hint" aria-live="polite"></p>
+          </div>
         </div>
         <div class="screen-inner">
           <canvas id="gba" width="480" height="320" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
@@ -412,7 +415,7 @@
   </script>
   <script type="module">
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
-    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs?v=hd2d-minimap';
+    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
     import { typingStep } from './dialogue.mjs';
@@ -489,7 +492,10 @@
     const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
     const drawSideQuest = bindSideQuest(document.getElementById('side-quest-text'));
-    const drawMinimap = bindMinimap(document.getElementById('minimap'));
+    const drawMinimap = bindMinimap(document.getElementById('minimap'), 200, state => {
+      const hint = document.getElementById('route-hint');
+      if (hint) hint.textContent = portalHint(state);
+    });
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
       ['#efd195', 'Permukiman Kakek Vektor dengan jalan batu di antara kebun.'],

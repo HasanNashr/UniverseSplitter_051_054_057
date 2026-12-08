@@ -510,13 +510,18 @@ h1, h2, h3, .panel h2, #field-menu h3 { font-family: var(--serif); letter-spacin
 
 /* ---------- mode satu layar: semua HUD di atas layar permainan ---------- */
 #minimap {
-  display: grid; gap: 1px; inline-size: min(150px, 30vw); aspect-ratio: 3 / 2; margin-inline-start: auto;
+  display: grid; gap: 1px; inline-size: min(150px, 30vw); aspect-ratio: 3 / 2;
   padding: 3px; background: #0a0b0ecc; border: 1px solid #c5a46d66; align-self: center;
+}
+.minimap-wrap { display: grid; gap: 3px; justify-items: end; align-self: center; margin-inline-start: auto; }
+.route-hint {
+  margin: 0; max-inline-size: min(220px, 34vw); font: 600 .56rem/1.25 var(--mono, Consolas, monospace);
+  color: #bfe9ff; text-align: end; text-shadow: 0 1px 3px #000; white-space: nowrap;
 }
 #minimap span { background: #24262d; }
 #minimap [data-kind='#'] { background: #6b5b45; }
 #minimap [data-kind='~'] { background: #2f5d7a; }
-#minimap [data-kind='p'] { background: var(--buff, #56ccf2); }
+#minimap [data-kind='p'] { background: var(--buff, #56ccf2); box-shadow: 0 0 3px #56ccf2; }
 #minimap [data-kind='n'] { background: var(--highlight, #e3c68a); }
 #minimap [data-kind='c'] { background: #c58f4d; }
 #minimap [data-kind='e'] { background: #c0504d; }

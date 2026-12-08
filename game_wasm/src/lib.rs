@@ -604,6 +604,12 @@ impl GameEngine {
             .iter()
             .map(|portal| [(portal.x + portal.w / 2) / 16, (portal.y + portal.h / 2) / 16])
             .collect();
+        // Nama tujuan sejajar indeks `portals`, dipakai HUD untuk petunjuk arah.
+        let portal_names: Vec<&str> = def
+            .portals
+            .iter()
+            .map(|portal| MAPS[portal.target].name)
+            .collect();
         let npcs: Vec<[i32; 2]> = def
             .npcs
             .iter()
@@ -619,7 +625,7 @@ impl GameEngine {
             "w": def.w, "h": def.h, "tiles": tiles,
             "px": ((self.player_pos.x + 8.0) / 16.0) as i32,
             "py": ((self.player_pos.y + 8.0) / 16.0) as i32,
-            "portals": portals, "npcs": npcs, "chests": chests, "enemies": enemies,
+            "portals": portals, "portalNames": portal_names, "npcs": npcs, "chests": chests, "enemies": enemies,
         })
         .to_string()
     }
@@ -4469,6 +4475,11 @@ mod battle_tests {
         assert_eq!(data["px"], (world::MAPS[0].spawn.0 as i32) / 16);
         assert_eq!(data["py"], (world::MAPS[0].spawn.1 as i32) / 16);
         assert!(!data["portals"].as_array().unwrap().is_empty(), "portal kampung harus tampil");
+        assert_eq!(
+            data["portalNames"].as_array().unwrap().len(),
+            data["portals"].as_array().unwrap().len(),
+            "setiap portal punya nama tujuan"
+        );
         assert!(!data["npcs"].as_array().unwrap().is_empty(), "NPC kampung harus tampil");
         let walls = data["tiles"].as_array().unwrap().iter().filter(|tile| tile == &&serde_json::json!(1)).count();
         assert!(walls > 0, "dinding peta harus terwakili");

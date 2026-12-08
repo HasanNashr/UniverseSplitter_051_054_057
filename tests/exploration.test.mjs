@@ -190,3 +190,16 @@ test('the minimap marks walls, water, landmarks, and the player tile', async () 
   assert.deepEqual(minimapCells({ ...state, tiles: [0] }), []);
   assert.deepEqual(minimapCells(null), []);
 });
+
+test('portal hint points at the nearest portal with its destination', async () => {
+  const { portalHint } = await import('../public/exploration.mjs');
+  const state = {
+    w: 20, h: 20, tiles: [], px: 5, py: 5,
+    portals: [[10, 5], [5, 15]], portalNames: ['Hutan Titik', 'Pasar Titik'],
+  };
+  assert.equal(portalHint(state), '→ Gerbang ke Hutan Titik · 5 petak timur');
+  assert.equal(portalHint({ ...state, px: 5, py: 12 }), '↓ Gerbang ke Pasar Titik · 3 petak selatan');
+  assert.equal(portalHint({ ...state, px: 9, py: 4 }), '↘ Gerbang ke Hutan Titik · 1 petak tenggara');
+  assert.equal(portalHint({ ...state, portals: [] }), '');
+  assert.equal(portalHint(null), '');
+});
