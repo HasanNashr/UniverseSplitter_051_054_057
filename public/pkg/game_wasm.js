@@ -589,6 +589,15 @@ export class GameEngine {
         return ret !== 0;
     }
     /**
+     * Munculkan satu musuh acak di wilayah liar (bukan kampung atau kota).
+     * Dipanggil halaman game secara berkala; true bila ada musuh baru.
+     * @returns {boolean}
+     */
+    spawn_random_enemy() {
+        const ret = wasm.gameengine_spawn_random_enemy(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      * @returns {number}
      */

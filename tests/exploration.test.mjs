@@ -203,3 +203,9 @@ test('portal hint points at the nearest portal with its destination', async () =
   assert.equal(portalHint({ ...state, portals: [] }), '');
   assert.equal(portalHint(null), '');
 });
+
+test('the game page runs the wild spawner while the engine keeps towns safe', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /engine\.spawn_random_enemy\?\.\(\)/);
+});

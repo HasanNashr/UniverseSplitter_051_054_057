@@ -111,6 +111,11 @@ export class GameEngine {
      */
     solve_vector_gate(x: number, y: number): boolean;
     /**
+     * Munculkan satu musuh acak di wilayah liar (bukan kampung atau kota).
+     * Dipanggil halaman game secara berkala; true bila ada musuh baru.
+     */
+    spawn_random_enemy(): boolean;
+    /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      */
     take_sfx(): number;
@@ -178,6 +183,7 @@ export interface InitOutput {
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
     readonly gameengine_solve_harbor_chart: (a: number, b: number) => number;
     readonly gameengine_solve_vector_gate: (a: number, b: number, c: number) => number;
+    readonly gameengine_spawn_random_enemy: (a: number) => number;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly gameengine_use_tonic: (a: number) => number;

@@ -57,6 +57,7 @@ export const gameengine_set_talisman: (a: number, b: number) => number;
 export const gameengine_set_timing_assist: (a: number, b: number) => void;
 export const gameengine_solve_harbor_chart: (a: number, b: number) => number;
 export const gameengine_solve_vector_gate: (a: number, b: number, c: number) => number;
+export const gameengine_spawn_random_enemy: (a: number) => number;
 export const gameengine_take_sfx: (a: number) => number;
 export const gameengine_update: (a: number) => void;
 export const gameengine_use_tonic: (a: number) => number;

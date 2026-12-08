@@ -538,6 +538,8 @@
     let spottedCount = 0;
     let wasSpotted = false;
     let lastDialogue = '';
+    // Spawner musuh acak di wilayah liar; peta kampung/kota ditolak engine.
+    let nextSpawnAt = 0;
     const typing = { full: '', shown: 0 };
 
     const keys = {
@@ -1066,6 +1068,10 @@
 
             const inBattle = engine.is_battle();
             const map = engine.get_map_index();
+            if (!inBattle && !fieldMenu.open && performance.now() >= nextSpawnAt) {
+              nextSpawnAt = performance.now() + 9000;
+              engine.spawn_random_enemy?.();
+            }
             if (audioCtx?.state === 'running' && !muted && !document.hidden) {
               score.tick(audioCtx.currentTime, inBattle ? 'battle' : 'field', sfxCode === 4, map);
             }

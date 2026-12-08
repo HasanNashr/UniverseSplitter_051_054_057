@@ -20,6 +20,8 @@ const HEIGHT: usize = 160;
 const SCALE: usize = if cfg!(test) { 1 } else { 2 };
 const SCREEN_W: usize = WIDTH * SCALE;
 const SCREEN_H: usize = HEIGHT * SCALE;
+/// Batas musuh acak yang boleh hidup bersamaan di satu peta.
+const DYNAMIC_ENEMY_CAP: usize = 3;
 const BTN_UP: u8 = 1 << 0;
 const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
@@ -204,6 +206,9 @@ struct Enemy {
     kind: u8,
     /// Mini-bos misi sampingan: tidak punya bit di cleared_enemies.
     quest: bool,
+    /// Muncul dari spawner acak: tidak punya bit di cleared_enemies dan
+    /// hilang saat peta dimuat ulang.
+    dynamic: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -883,6 +888,81 @@ impl GameEngine {
 
     pub fn get_enemy_count(&self) -> usize {
         self.enemies.len()
+    }
+
+    /// Hash deterministik dari frame, peta, dan salt untuk sebaran acak
+    /// tanpa dependensi RNG tambahan di WASM.
+    fn spawn_hash(&self, salt: u32) -> u32 {
+        let mut n = (self.frame)
+            .wrapping_mul(0x9E37_79B1)
+            ^ salt.wrapping_mul(0x85EB_CA6B)
+            ^ (self.map_idx as u32);
+        n ^= n >> 15;
+        n = n.wrapping_mul(0x2C1B_3C6D);
+        n ^ (n >> 12)
+    }
+
+    /// Munculkan satu musuh acak di wilayah liar (bukan kampung atau kota).
+    /// Dipanggil halaman game secara berkala; true bila ada musuh baru.
+    pub fn spawn_random_enemy(&mut self) -> bool {
+        if !matches!(self.map_idx, 1..=5) || self.battle.is_some() {
+            return false;
+        }
+        if self.enemies.iter().filter(|enemy| enemy.dynamic).count() >= DYNAMIC_ENEMY_CAP {
+            return false;
+        }
+        let (kind, hp, speed) = match self.map_idx {
+            1 => (0, 40, 0.25),
+            2 => (1, 45, 0.25),
+            3 => (2, 50, 0.2),
+            4 => (if self.frame % 2 == 0 { 1 } else { 2 }, 50, 0.25),
+            _ => (4, 120, 0.4),
+        };
+        let def = &MAPS[self.map_idx];
+        for salt in 1..=32u32 {
+            let n = self.spawn_hash(salt);
+            let tx = (n % def.w as u32) as i32;
+            let ty = ((n / 7) % def.h as u32) as i32;
+            let cx = tx as f32 * 16.0 + 8.0;
+            let cy = ty as f32 * 16.0 + 8.0;
+            if def.solid_at(tx, ty) {
+                continue;
+            }
+            let far = |x: f32, y: f32, r: f32| {
+                let (dx, dy) = (x - cx, y - cy);
+                dx * dx + dy * dy >= r * r
+            };
+            // Jangan muncul dekat pemain, entitas lain, atau portal.
+            if !far(self.player_pos.x, self.player_pos.y, 120.0)
+                || self.enemies.iter().any(|enemy| !far(enemy.pos.x, enemy.pos.y, 32.0))
+                || self.trainers.iter().any(|t| !far(t.pos.x, t.pos.y, 32.0))
+                || def.npcs.iter().any(|npc| !far(npc.x, npc.y, 32.0))
+            {
+                continue;
+            }
+            if def.portals.iter().any(|p| {
+                tx >= p.x / 16 - 2
+                    && tx <= (p.x + p.w) / 16 + 2
+                    && ty >= p.y / 16 - 2
+                    && ty <= (p.y + p.h) / 16 + 2
+            }) {
+                continue;
+            }
+            self.enemies.push(Enemy {
+                id: usize::MAX,
+                pos: Vec2::new(cx, cy),
+                hp,
+                max_hp: hp,
+                state: EnemyState::Chase,
+                timer: 0,
+                speed,
+                kind,
+                quest: false,
+                dynamic: true,
+            });
+            return true;
+        }
+        false
     }
 
     pub fn is_battle(&self) -> bool {
@@ -1910,6 +1990,7 @@ impl GameEngine {
             speed: d.speed,
             kind: d.kind,
             quest: d.kind == world::SIDE_QUEST_BOSS_KIND,
+            dynamic: false,
         }
     }
 
@@ -2621,7 +2702,9 @@ impl GameEngine {
                         BattleFoe::Enemy(i) => {
                             if b.remove_enemy && i < self.enemies.len() {
                                 let id = self.enemies[i].id;
-                                self.cleared_enemies[self.map_idx][id] = true;
+                                if let Some(cleared) = self.cleared_enemies[self.map_idx].get_mut(id) {
+                                    *cleared = true;
+                                }
                                 self.enemies.remove(i);
                             } else if let Some(e) = self.enemies.get_mut(i) {
                                 e.state = EnemyState::Stunned;
@@ -6175,6 +6258,46 @@ mod camera_tests {
         let (tx, ty) = GameEngine::camera_target(&MAPS[0], &Vec2::new(112.0, 96.0));
         assert_eq!((tx, ty), (0.0, 24.0), "target spawn kampung");
         assert_eq!((engine.cam_x, engine.cam_y), (0.0, 24.0), "load_map men-snap kamera");
+    }
+
+    #[test]
+    fn random_spawner_skips_towns_and_caps_wild_enemies() {
+        let mut engine = GameEngine::new(112.0, 120.0);
+        engine.set_map(0, 112.0, 120.0);
+        assert!(!engine.spawn_random_enemy(), "kampung tidak boleh diisi spawner");
+        engine.set_map(6, 112.0, 24.0);
+        assert!(!engine.spawn_random_enemy(), "pasar juga kota yang aman");
+        engine.set_map(1, 112.0, 24.0);
+        let before = engine.enemies.len();
+        let mut spawned = 0;
+        for _ in 0..48 {
+            engine.frame += 7;
+            if engine.spawn_random_enemy() {
+                spawned += 1;
+            }
+        }
+        assert_eq!(spawned, DYNAMIC_ENEMY_CAP, "spawner berhenti di batas");
+        assert_eq!(engine.enemies.len(), before + spawned);
+        for enemy in engine.enemies.iter().filter(|enemy| enemy.dynamic) {
+            let (tx, ty) = ((enemy.pos.x / 16.0) as i32, (enemy.pos.y / 16.0) as i32);
+            assert!(!world::MAPS[1].solid_at(tx, ty), "musuh acak tidak boleh di dinding");
+            let (dx, dy) = (enemy.pos.x - engine.player_pos.x, enemy.pos.y - engine.player_pos.y);
+            assert!(dx * dx + dy * dy >= 120.0 * 120.0, "jangan muncul menempel pemain");
+        }
+        // Musuh acak yang kalah tidak boleh menyentuh bitmask cleared_enemies.
+        let index = engine.enemies.iter().position(|enemy| enemy.dynamic).unwrap();
+        let count = engine.enemies.len();
+        engine.start_enemy_battle(index);
+        {
+            let battle = engine.battle.as_mut().unwrap();
+            battle.phase = BattlePhase::Won;
+            battle.timer = 1;
+            battle.remove_enemy = true;
+        }
+        for _ in 0..3 {
+            engine.update();
+        }
+        assert_eq!(engine.enemies.len(), count - 1, "musuh acak yang kalah dibuang tanpa bit simpanan");
     }
 
     #[test]
