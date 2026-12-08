@@ -5010,7 +5010,7 @@ mod battle_tests {
         b.set_map(1, 40.0, 40.0);
         b.restore_stage_state(&saved);
         assert_eq!(b.flags, 5);
-        assert!(b.enemies.is_empty());
+        assert_eq!(b.enemies.len(), world::MAPS[1].enemies.len() - 1);
         assert_eq!(b.trainers.len(), 1);
         assert_eq!(b.crates, vec![(7, 8)]);
         assert_eq!(b.get_stage_state(), saved);
@@ -5039,13 +5039,13 @@ mod battle_tests {
     fn cleared_enemies_and_trainers_do_not_respawn() {
         let mut engine = GameEngine::new(112.0, 120.0);
         engine.set_map(1, 40.0, 40.0);
-        assert_eq!(engine.enemies.len(), 1);
+        assert_eq!(engine.enemies.len(), world::MAPS[1].enemies.len());
         assert_eq!(engine.trainers.len(), 2);
         engine.cleared_enemies[1][0] = true;
         engine.cleared_trainers[1][0] = true;
         engine.set_map(0, 112.0, 120.0);
         engine.set_map(1, 40.0, 40.0);
-        assert!(engine.enemies.is_empty(), "musuh yang sudah dikalahkan muncul lagi");
+        assert_eq!(engine.enemies.len(), world::MAPS[1].enemies.len() - 1, "musuh yang sudah dikalahkan muncul lagi");
         assert_eq!(engine.trainers.len(), 1, "pengawas yang sudah dikalahkan muncul lagi");
     }
 
@@ -6168,12 +6168,30 @@ mod camera_tests {
 
     #[test]
     fn camera_stays_at_zero_on_screen_sized_maps() {
-        let mut engine = GameEngine::new(0.0, 0.0);
-        engine.set_map(1, 112.0, 80.0);
-        for _ in 0..30 {
-            engine.update();
-        }
-        assert_eq!((engine.cam_x, engine.cam_y), (0.0, 0.0), "peta 15x10 tidak boleh bergeser");
+        // Tidak ada peta tetap seukuran layar lagi, jadi uji langsung dengan
+        // MapDef kecil: peta lebih kecil dari layar tidak boleh menggeser kamera.
+        static SMALL_GRID: &[&[u8]] = &[&[1, 1, 1], &[1, 0, 1], &[1, 1, 1]];
+        let def = world::MapDef {
+            name: "uji",
+            grid: SMALL_GRID,
+            w: 3,
+            h: 3,
+            spawn: (0.0, 0.0),
+            npcs: &[],
+            trainers: &[],
+            portals: &[],
+            signs: &[],
+            chests: &[],
+            crates: &[],
+            plates: &[],
+            gates: &[],
+            enemies: &[],
+        };
+        assert_eq!(
+            GameEngine::camera_target(&def, &Vec2::new(16.0, 16.0)),
+            (0.0, 0.0),
+            "peta seukuran layar atau lebih kecil tidak boleh bergeser"
+        );
     }
 
     #[test]
