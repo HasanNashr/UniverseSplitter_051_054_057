@@ -10,7 +10,7 @@ use linalg::{trainer_can_see, Vec2};
 use party::SkillKind;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
-use world::{MAPS, MAP_H, MAP_W};
+use world::MAPS;
 
 const WIDTH: usize = 240;
 const HEIGHT: usize = 160;
@@ -401,6 +401,14 @@ impl Battle {
 #[wasm_bindgen]
 pub struct GameEngine {
     buffer: Vec<u8>,
+    /// Lapisan dunia berukuran peta (bukan layar); jendela kamera disalin ke `buffer`.
+    world_buf: Vec<u8>,
+    /// Piksel per baris dan jumlah baris `world_buf`.
+    world_stride: usize,
+    world_height: usize,
+    /// Titik jendela pandang dalam piksel dunia, mengikuti pemain.
+    cam_x: f32,
+    cam_y: f32,
     player_pos: Vec2,
     player_vel: Vec2,
     player_dir: Vec2,
@@ -470,6 +478,11 @@ impl GameEngine {
     pub fn new(pos_x: f32, pos_y: f32) -> Self {
         let mut engine = Self {
             buffer: vec![0; WIDTH * HEIGHT * 4],
+            world_buf: Vec::new(),
+            world_stride: 0,
+            world_height: 0,
+            cam_x: 0.0,
+            cam_y: 0.0,
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
             player_dir: Vec2::new(0.0, 1.0),
@@ -597,7 +610,7 @@ impl GameEngine {
             .map(|enemy| [(enemy.pos.x / 16.0) as i32, (enemy.pos.y / 16.0) as i32])
             .collect();
         serde_json::json!({
-            "w": MAP_W, "h": MAP_H, "tiles": tiles,
+            "w": def.w, "h": def.h, "tiles": tiles,
             "px": ((self.player_pos.x + 8.0) / 16.0) as i32,
             "py": ((self.player_pos.y + 8.0) / 16.0) as i32,
             "portals": portals, "npcs": npcs, "chests": chests, "enemies": enemies,
@@ -1686,6 +1699,7 @@ impl GameEngine {
             }
         }
 
+        self.update_camera();
         self.render();
     }
 
@@ -1693,6 +1707,18 @@ impl GameEngine {
         self.map_idx = idx;
         self.player_pos = Vec2::new(spawn.0, spawn.1);
         self.player_vel = Vec2::new(0.0, 0.0);
+        // Sesuaikan lapisan dunia dengan ukuran peta, lalu snap kamera ke
+        // target supaya transisi peta tidak memperlihatkan geseran lama.
+        let def = &MAPS[idx];
+        let (pw, ph) = (def.px_w(), def.px_h());
+        if self.world_stride != pw || self.world_height != ph || self.world_buf.len() != pw * ph * 4 {
+            self.world_stride = pw;
+            self.world_height = ph;
+            self.world_buf = vec![0; pw * ph * 4];
+        }
+        let (tx, ty) = Self::camera_target(def, &self.player_pos);
+        self.cam_x = tx;
+        self.cam_y = ty;
         self.portal_lock = 24;
         self.dialogue = None;
         self.battle = None;
@@ -1700,6 +1726,62 @@ impl GameEngine {
         self.push_lock = 0;
         self.crates = self.crate_state[idx].clone();
         self.refresh_spawns();
+    }
+
+    /// Posisi kamera ideal agar pemain tetap di tengah layar, dibatasi peta.
+    fn camera_target(def: &world::MapDef, pos: &Vec2) -> (f32, f32) {
+        let max_x = def.px_w().saturating_sub(WIDTH) as f32;
+        let max_y = def.px_h().saturating_sub(HEIGHT) as f32;
+        let tx = (pos.x + 8.0 - WIDTH as f32 / 2.0).clamp(0.0, max_x);
+        let ty = (pos.y + 8.0 - HEIGHT as f32 / 2.0).clamp(0.0, max_y);
+        (tx, ty)
+    }
+
+    /// Rentang petak yang masuk jendela kamera (sudah dibatasi ukuran peta).
+    fn visible_tile_range(def: &world::MapDef, cam_x: f32, cam_y: f32) -> (usize, usize, usize, usize) {
+        let cx = cam_x.floor().max(0.0) as usize;
+        let cy = cam_y.floor().max(0.0) as usize;
+        let tx0 = (cx / 16).min(def.w);
+        let ty0 = (cy / 16).min(def.h);
+        let tx1 = ((cx + WIDTH + 15) / 16 + 1).min(def.w);
+        let ty1 = ((cy + HEIGHT + 15) / 16 + 1).min(def.h);
+        (tx0, ty0, tx1, ty1)
+    }
+
+    /// Kamera mengikuti pemain dengan gerak halus; snap saat hampir pas.
+    fn update_camera(&mut self) {
+        let def = &MAPS[self.map_idx];
+        let (tx, ty) = Self::camera_target(def, &self.player_pos);
+        self.cam_x += (tx - self.cam_x) * 0.18;
+        self.cam_y += (ty - self.cam_y) * 0.18;
+        if (tx - self.cam_x).abs() < 0.4 {
+            self.cam_x = tx;
+        }
+        if (ty - self.cam_y).abs() < 0.4 {
+            self.cam_y = ty;
+        }
+    }
+
+    /// Salin jendela pandang dari lapisan dunia ke buffer layar (240x160).
+    fn blit_camera_view(&mut self) {
+        self.buffer.fill(0);
+        if self.world_stride == 0 || self.world_buf.is_empty() {
+            return;
+        }
+        let cx = (self.cam_x.floor() as usize).min(self.world_stride.saturating_sub(WIDTH));
+        let cy = (self.cam_y.floor() as usize).min(self.world_height.saturating_sub(HEIGHT));
+        for yy in 0..HEIGHT {
+            let sy = cy + yy;
+            if sy >= self.world_height || cx + WIDTH > self.world_stride {
+                break;
+            }
+            let src = (sy * self.world_stride + cx) * 4;
+            let dst = yy * WIDTH * 4;
+            let n = WIDTH * 4;
+            if src + n <= self.world_buf.len() {
+                self.buffer[dst..dst + n].copy_from_slice(&self.world_buf[src..src + n]);
+            }
+        }
     }
 
     /// Buat ulang musuh dan pengawas dari definisi peta, melewati yang sudah dikalahkan.
@@ -2691,11 +2773,11 @@ impl GameEngine {
     fn try_push(&mut self, ci: usize, dx: i32, dy: i32) -> bool {
         let (cx, cy) = self.crates[ci];
         let (nx, ny) = (cx + dx, cy + dy);
-        if nx < 0 || ny < 0 || nx >= MAP_W as i32 || ny >= MAP_H as i32 {
+        let def = &MAPS[self.map_idx];
+        if nx < 0 || ny < 0 || nx as usize >= def.w || ny as usize >= def.h {
             return false;
         }
-        let tile = MAPS[self.map_idx].grid[ny as usize][nx as usize];
-        if matches!(tile, 1 | 6) {
+        if def.solid_at(nx, ny) {
             return false;
         }
         if self.crates.iter().any(|c| (c.0, c.1) == (nx, ny)) {
@@ -2711,9 +2793,9 @@ impl GameEngine {
     }
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
-        let tx = (px.floor() as i32).div_euclid(16).clamp(0, 14) as usize;
-        let ty = (py.floor() as i32).div_euclid(16).clamp(0, 9) as usize;
-        MAPS[self.map_idx].grid[ty][tx]
+        let tx = (px.floor() as i32).div_euclid(16);
+        let ty = (py.floor() as i32).div_euclid(16);
+        MAPS[self.map_idx].tile(tx, ty)
     }
 
     fn is_solid(&self, px: f32, py: f32) -> bool {
@@ -2729,14 +2811,13 @@ impl GameEngine {
             return true;
         }
         let steps = (dist / 4.0).ceil() as i32;
-        let grid = &MAPS[self.map_idx].grid;
         for i in 1..steps {
             let t = i as f32 / steps as f32;
             let x = ax + dx * t;
             let y = ay + dy * t;
-            let tx = (x.floor() as i32).div_euclid(16).clamp(0, MAP_W as i32 - 1) as usize;
-            let ty = (y.floor() as i32).div_euclid(16).clamp(0, MAP_H as i32 - 1) as usize;
-            if grid[ty][tx] == 1 || self.gate_closed_at(x, y) {
+            let tx = (x.floor() as i32).div_euclid(16);
+            let ty = (y.floor() as i32).div_euclid(16);
+            if MAPS[self.map_idx].tile(tx, ty) == 1 || self.gate_closed_at(x, y) {
                 return false;
             }
         }
@@ -2821,28 +2902,28 @@ impl GameEngine {
     /// Tutup mata sprite menghadap bawah dengan warna kulit.
     fn draw_blink(&mut self, x: i32, y: i32) {
         let skin = [248, 216, 168, 255];
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 8, 1, 1, skin);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 1, 1, skin);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 8, 1, 1, skin);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 8, 1, 1, skin);
     }
 
     /// Detail pahlawan: ikat kepala, kilau mata, dan syal berkibar.
     fn draw_hero_details(&mut self, x: i32, y: i32, facing: gfx::Facing) {
         let flap = ((self.anim_frame() / 10) % 2) as i32;
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 6, 1, [200, 150, 40, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 1, [250, 210, 90, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 6, 6, 1, [200, 150, 40, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 5, 4, 1, [250, 210, 90, 255]);
         if facing != gfx::Facing::Up {
             let glint = if (self.anim_frame() / 20) % 2 == 0 {
                 [255, 255, 255, 255]
             } else {
                 [190, 220, 255, 255]
             };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 8, 1, 1, glint);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 1, 1, glint);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 8, 1, 1, glint);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 8, 1, 1, glint);
         }
         let s = if facing == gfx::Facing::Left { 1 } else { -1 };
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 11, 6, 1, [200, 60, 55, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6 + s * 3, y + 11 + flap, 2, 1, [235, 95, 80, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7 + s * 5, y + 12 - flap, 2, 1, [160, 45, 45, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 11, 6, 1, [200, 60, 55, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6 + s * 3, y + 11 + flap, 2, 1, [235, 95, 80, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7 + s * 5, y + 12 - flap, 2, 1, [160, 45, 45, 255]);
     }
 
     /// Bangunan dan penanda khas tiap wilayah, digambar di atas petak dinding
@@ -2851,8 +2932,9 @@ impl GameEngine {
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
         let (mw, mh) = (MAPS[map].w, MAPS[map].h);
-        for ty in 0..mh {
-            for tx in 0..mw {
+        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        for ty in ty0..ty1 {
+            for tx in tx0..tx1 {
                 if grid[ty][tx] != 1 {
                     continue;
                 }
@@ -2917,35 +2999,35 @@ impl GameEngine {
 
     fn market_stall(&mut self, x: i32, y: i32, _h: u32) {
         // Tenda bergaris dengan meja kayu dan dagangan kecil.
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 3, 14, 4, [176, 66, 54, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 3, 14, 4, [176, 66, 54, 255]);
         for i in (2..14).step_by(4) {
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + i, y + 3, 2, 4, [238, 222, 190, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + i, y + 3, 2, 4, [238, 222, 190, 255]);
         }
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 7, 1, 7, [90, 62, 36, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y + 7, 1, 7, [90, 62, 36, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 8, 12, 6, [110, 76, 44, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 8, 12, 2, [150, 106, 60, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 11, 3, 2, [210, 160, 70, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 11, 3, 2, [120, 180, 140, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 7, 1, 7, [90, 62, 36, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 13, y + 7, 1, 7, [90, 62, 36, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 8, 12, 6, [110, 76, 44, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 8, 12, 2, [150, 106, 60, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 11, 3, 2, [210, 160, 70, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 11, 3, 2, [120, 180, 140, 255]);
     }
 
     fn lantern_post(&mut self, x: i32, y: i32) {
         // Tiang lentera pelabuhan dengan cahaya hangat yang tembus gelap.
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 6, 2, 9, [56, 48, 42, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 2, 4, 4, [255, 214, 130, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 3, 2, 2, [255, 250, 220, 255]);
-        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y - 1, 12, 12, [255, 214, 130, 255], 34);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 6, 2, 9, [56, 48, 42, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 2, 4, 4, [255, 214, 130, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 3, 2, 2, [255, 250, 220, 255]);
+        gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y - 1, 12, 12, [255, 214, 130, 255], 34);
     }
 
     fn big_tree(&mut self, x: i32, y: i32, h: u32) {
         let sway = ((self.anim_frame() / 24 + h) % 3) as i32 - 1;
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 8, 3, 8, [88, 58, 34, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 12, 3, 4, [66, 42, 24, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 8, 3, 8, [88, 58, 34, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 12, 3, 4, [66, 42, 24, 255]);
         let leaf = if h % 2 == 0 { [48, 120, 64, 255] } else { [40, 104, 56, 255] };
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2 + sway, y + 3, 12, 7, leaf);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 1, 8, 3, leaf);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4 + sway, y + 3, 8, 1, [104, 192, 104, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3 + sway, y + 6, 10, 1, [32, 84, 48, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2 + sway, y + 3, 12, 7, leaf);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4 + sway, y + 1, 8, 3, leaf);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4 + sway, y + 3, 8, 1, [104, 192, 104, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3 + sway, y + 6, 10, 1, [32, 84, 48, 255]);
     }
 
     fn house(&mut self, x: i32, y: i32, h: u32) {
@@ -2954,81 +3036,81 @@ impl GameEngine {
             1 => ([64, 92, 140, 255], [104, 150, 200, 255]),
             _ => ([70, 116, 84, 255], [112, 170, 118, 255]),
         };
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 8, 14, 8, [234, 222, 196, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 15, 14, 1, [176, 154, 124, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 8, 14, 8, [234, 222, 196, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 15, 14, 1, [176, 154, 124, 255]);
         for k in 0..6 {
             let w = 16 - k * 2;
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + k, y + 2 + k, w, 1, roof);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + k, y + 2 + k, w, 1, roof);
         }
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 1, roof_hi);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 3, 12, 1, roof_hi);
         if h % 2 == 0 {
             // Cerobong asap kecil.
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y, 2, 4, [120, 108, 96, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y, 2, 1, [90, 80, 72, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 11, y, 2, 4, [120, 108, 96, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 11, y, 2, 1, [90, 80, 72, 255]);
         }
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 5, [92, 60, 36, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 3, [140, 96, 56, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 3, 3, [124, 192, 232, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 3, 3, [124, 192, 232, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 1, 1, [220, 245, 255, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 9, 1, 1, [220, 245, 255, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 11, 4, 5, [92, 60, 36, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 12, 2, 3, [140, 96, 56, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 9, 3, 3, [124, 192, 232, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 9, 1, 1, [220, 245, 255, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 9, 1, 1, [220, 245, 255, 255]);
     }
 
     fn hedge(&mut self, x: i32, y: i32, h: u32) {
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 5, [52, 120, 64, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 9, 16, 1, [96, 180, 96, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 13, 16, 1, [32, 84, 48, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + 9, 16, 5, [52, 120, 64, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + 9, 16, 1, [96, 180, 96, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + 13, 16, 1, [32, 84, 48, 255]);
         if h % 2 == 0 {
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 7, 2, 2, [232, 112, 160, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 8, 2, 2, [255, 220, 120, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 7, 2, 2, [232, 112, 160, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 8, 2, 2, [255, 220, 120, 255]);
         }
     }
 
     fn mushrooms(&mut self, x: i32, y: i32, h: u32) {
         let cx = x + 4 + (h % 8) as i32;
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx, y + 9, 2, 5, [234, 226, 200, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 2, y + 7, 6, 3, [200, 64, 72, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx - 1, y + 7, 2, 1, [255, 220, 220, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 6, y + 11, 2, 3, [234, 226, 200, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 5, y + 9, 4, 2, [160, 96, 200, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx, y + 9, 2, 5, [234, 226, 200, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx - 2, y + 7, 6, 3, [200, 64, 72, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx - 1, y + 7, 2, 1, [255, 220, 220, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx + 6, y + 11, 2, 3, [234, 226, 200, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx + 5, y + 9, 4, 2, [160, 96, 200, 255]);
     }
 
     fn lake_rocks(&mut self, x: i32, y: i32, h: u32) {
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 10, 12, 6, [104, 118, 130, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 9, 2, [146, 162, 172, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 13, 8, 2, [72, 84, 96, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 10, 12, 6, [104, 118, 130, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 9, 9, 2, [146, 162, 172, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 13, 8, 2, [72, 84, 96, 255]);
         for k in 0..3 {
             let bx = x + 4 + k * 4 + (h % 2) as i32;
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 3, 1, 8, [64, 144, 88, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, bx, y + 2, 1, 2, [120, 96, 52, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, bx, y + 3, 1, 8, [64, 144, 88, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, bx, y + 2, 1, 2, [120, 96, 52, 255]);
         }
     }
 
     fn cave_wall(&mut self, x: i32, y: i32, h: u32) {
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 4, 14, 12, [58, 44, 76, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 10, 2, [84, 66, 106, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 9, 8, 3, [42, 30, 58, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 4, 14, 12, [58, 44, 76, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 5, 10, 2, [84, 66, 106, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 9, 8, 3, [42, 30, 58, 255]);
         if h % 3 == 0 {
             let pulse = if (self.anim_frame() / 10 + h) % 3 == 0 {
                 [200, 250, 255, 255]
             } else {
                 [120, 220, 255, 255]
             };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 7, 3, 7, pulse);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 5, 1, 2, pulse);
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 5, 7, 9, [130, 230, 255, 255], 30);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 7, 3, 7, pulse);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 5, 1, 2, pulse);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 5, 7, 9, [130, 230, 255, 255], 30);
         }
     }
 
     fn ruin_pillar(&mut self, x: i32, y: i32, h: u32) {
         let tall = 6 + (h % 6) as i32;
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 8, tall, [198, 170, 118, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 16 - tall, 2, tall, [232, 208, 154, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 16 - tall, 2, tall, [158, 130, 86, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14, 10, 2, [172, 144, 98, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 12, 6, 2, [120, 96, 62, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 16 - tall, 8, tall, [198, 170, 118, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 16 - tall, 2, tall, [232, 208, 154, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 16 - tall, 2, tall, [158, 130, 86, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 14, 10, 2, [172, 144, 98, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 12, 6, 2, [120, 96, 62, 255]);
         if h % 2 == 0 {
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 16 - tall, 3, 2, [88, 132, 72, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 16 - tall, 3, 2, [88, 132, 72, 255]);
         }
     }
 
@@ -3039,18 +3121,20 @@ impl GameEngine {
                 1 => [200, 160, 255, 255],
                 _ => [120, 110, 190, 255],
             };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 3 + k as i32, 4, 1, c);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 3 + k as i32, 4, 1, c);
         }
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 15, 8, 1, [90, 84, 140, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 15, 8, 1, [90, 84, 140, 255]);
         let glow = if (self.anim_frame() / 12 + h) % 2 == 0 { 60 } else { 24 };
-        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 1, 6, 14, [200, 220, 255, 255], glow);
+        gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 1, 6, 14, [200, 220, 255, 255], glow);
     }
 
     fn draw_ambient(&mut self) {
         let f = self.anim_frame() as i32;
-        let grid = &MAPS[self.map_idx].grid;
-        for ty in 0..MAP_H {
-            for tx in 0..MAP_W {
+        let map = self.map_idx;
+        let grid = &MAPS[map].grid;
+        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        for ty in ty0..ty1 {
+            for tx in tx0..tx1 {
                 let (px, py) = (tx as i32 * 16, ty as i32 * 16);
                 match grid[ty][tx] {
                     // Wind zone: garis dorong bergerak ke kanan (arah vektor w).
@@ -3060,9 +3144,9 @@ impl GameEngine {
                             let x = px + (phase + k * 7) % 16;
                             let y = py + k * 6 + 3;
                             gfx::rect_blend(
-                                &mut self.buffer,
-                                WIDTH,
-                                HEIGHT,
+                                &mut self.world_buf,
+                                self.world_stride,
+                                self.world_height,
                                 x,
                                 y,
                                 5,
@@ -3080,9 +3164,9 @@ impl GameEngine {
                             let sx = px + (seed * 7 % 13) + 1;
                             let sy = py + (seed * 13 % 13) + 1;
                             gfx::rect_blend(
-                                &mut self.buffer,
-                                WIDTH,
-                                HEIGHT,
+                                &mut self.world_buf,
+                                self.world_stride,
+                                self.world_height,
                                 sx,
                                 sy,
                                 2,
@@ -3150,9 +3234,9 @@ impl GameEngine {
             for x in 0..16 {
                 if (px + x + phase).rem_euclid(6) < 2 {
                     gfx::rect_blend(
-                        &mut self.buffer,
-                        WIDTH,
-                        HEIGHT,
+                        &mut self.world_buf,
+                        self.world_stride,
+                        self.world_height,
                         px + x,
                         py + row,
                         1,
@@ -3167,29 +3251,29 @@ impl GameEngine {
         let foam = [246, 251, 255, 255];
         let shallow = [120, 190, 240, 255];
         if edges & 1 != 0 {
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px, py + 2, 1, 12, foam, 190);
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 1, py + 3, 1, 10, shallow, 60);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px, py + 2, 1, 12, foam, 190);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 1, py + 3, 1, 10, shallow, 60);
         }
         if edges & 2 != 0 {
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 15, py + 2, 1, 12, foam, 190);
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 14, py + 3, 1, 10, shallow, 60);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 15, py + 2, 1, 12, foam, 190);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 14, py + 3, 1, 10, shallow, 60);
         }
         if edges & 4 != 0 {
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 2, py, 12, 1, foam, 190);
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 3, py + 1, 10, 1, shallow, 60);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 2, py, 12, 1, foam, 190);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 3, py + 1, 10, 1, shallow, 60);
         }
         if edges & 8 != 0 {
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 2, py + 15, 12, 1, foam, 190);
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 3, py + 14, 10, 1, shallow, 60);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 2, py + 15, 12, 1, foam, 190);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px + 3, py + 14, 10, 1, shallow, 60);
         }
         // Daun teratai di tengah kolam; diam agar tidak menambah derau gerak.
         let h = tx as u32 * 31 + ty as u32 * 57;
         if edges == 0 && h % 5 == 0 {
             let (lx, ly) = (px + 4 + (h % 6) as i32, py + 5 + (h / 6 % 5) as i32);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx, ly, 5, 2, [80, 160, 96, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx + 1, ly - 1, 3, 1, [104, 188, 116, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, lx, ly, 5, 2, [80, 160, 96, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, lx + 1, ly - 1, 3, 1, [104, 188, 116, 255]);
             if h % 15 == 0 {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx + 2, ly - 2, 1, 1, [244, 168, 204, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, lx + 2, ly - 2, 1, 1, [244, 168, 204, 255]);
             }
         }
     }
@@ -3199,8 +3283,9 @@ impl GameEngine {
     fn draw_ground_detail(&mut self) {
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
-        for ty in 0..MAP_H {
-            for tx in 0..MAP_W {
+        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        for ty in ty0..ty1 {
+            for tx in tx0..tx1 {
                 if matches!(grid[ty][tx], 1 | 3 | 4 | 6 | 7) {
                     continue;
                 }
@@ -3222,26 +3307,26 @@ impl GameEngine {
     fn grass_tuft(&mut self, px: i32, py: i32, h: u32, theme: u8) {
         let (dark, light) = Self::ground_palette(theme);
         let (x, y) = (px + 2 + (h % 11) as i32, py + 5 + (h / 7 % 8) as i32);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 3, dark);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 1, 1, 3, dark);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 2, 1, 2, light);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y, 1, 1, light);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 1, 3, dark);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 1, 1, 3, dark);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 2, 1, 2, light);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y, 1, 1, light);
     }
 
     fn pebble(&mut self, px: i32, py: i32, h: u32) {
         let (x, y) = (px + 3 + (h % 9) as i32, py + 6 + (h / 5 % 7) as i32);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 3, 2, [96, 96, 104, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [154, 154, 164, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 3, 2, [96, 96, 104, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 2, 1, [154, 154, 164, 255]);
     }
 
     fn reed(&mut self, px: i32, py: i32, h: u32, theme: u8) {
         let (dark, light) = Self::ground_palette(theme);
         let x = px + 3 + (h % 10) as i32;
         let base = py + 14;
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, base - 7, 1, 7, dark);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, base - 9, 1, 2, [150, 110, 60, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, base - 5, 1, 5, light);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, base - 1, 3, 1, dark);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, base - 7, 1, 7, dark);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, base - 9, 1, 2, [150, 110, 60, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, base - 5, 1, 5, light);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, base - 1, 3, 1, dark);
     }
 
     /// Suasana lapangan: tint per wilayah, partikel, dan gelap gua.
@@ -3374,34 +3459,34 @@ impl GameEngine {
             1 => {
                 // Kakek Vektor: janggut putih dan tongkat berkilau.
                 if facing != gfx::Facing::Up {
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 9, 6, 2, [238, 238, 230, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 1, [210, 210, 205, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 9, 6, 2, [238, 238, 230, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 11, 4, 1, [210, 210, 205, 255]);
                 }
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 5, 1, 10, [120, 84, 40, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y + 4, 3, 2, [150, 220, 255, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 12, y + 5, 1, 10, [120, 84, 40, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 11, y + 4, 3, 2, [150, 220, 255, 255]);
                 if (self.anim_frame() / 16) % 4 == 0 {
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 2, 1, 1, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 12, y + 2, 1, 1, [255, 255, 255, 255]);
                 }
             }
             2 => {
                 // Anak Vektor: topi jerami dan tas kecil.
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 4, 10, 2, [235, 200, 90, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 2, 6, 2, [245, 214, 110, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 10, 3, 4, [150, 100, 50, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 4, 10, 2, [235, 200, 90, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 2, 6, 2, [245, 214, 110, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 12, y + 10, 3, 4, [150, 100, 50, 255]);
             }
             4 => {
                 // Penjaga penginapan: celemek dan saku.
                 if facing != gfx::Facing::Up {
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 9, 6, 5, [240, 221, 180, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 11, 3, 2, [170, 133, 93, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 9, 6, 5, [240, 221, 180, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 11, 3, 2, [170, 133, 93, 255]);
                 }
             }
             _ => {
                 // Penjaga Kristal: helm dan tombak.
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 4, 8, 2, [150, 160, 190, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 2, 6, 2, [190, 200, 225, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y + 2, 1, 13, [140, 110, 70, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 1, 3, 2, [170, 240, 255, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 4, 8, 2, [150, 160, 190, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 2, 6, 2, [190, 200, 225, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 13, y + 2, 1, 13, [140, 110, 70, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 12, y + 1, 3, 2, [170, 240, 255, 255]);
             }
         }
     }
@@ -3716,57 +3801,57 @@ impl GameEngine {
                 EnemyState::Stunned => [120, 160, 230, 255],
                 EnemyState::Chase => base,
             };
-            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14);
+            gfx::shadow(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 14);
             match e.kind {
                 1 | 5 | 6 => {
-                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 2, 12, 12, body, 50);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 2, 2, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 4, 6, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 6, 10, 4, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 10, 6, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 6, 2, 2, [255, 255, 255, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 2, 12, 12, body, 50);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 2, 2, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 4, 6, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 6, 10, 4, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 10, 6, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 12, 2, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
                 }
                 2 => {
                     let flap = if (f / 6) % 2 == 0 { 0 } else { 2 };
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 6, [30, 30, 40, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4 - flap, 4, 3 + flap, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 4 - flap, 4, 3 + flap, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 7, 3, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 10, y + 7, 3, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 3, 3, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 3, 3, 2, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 6, 2, 2, [255, 80, 80, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y + 6, 2, 2, [255, 80, 80, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 5, 4, 6, [30, 30, 40, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 4 - flap, 4, 3 + flap, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 4 - flap, 4, 3 + flap, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 7, 3, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 10, y + 7, 3, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 3, 3, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 3, 3, 2, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 6, 2, 2, [255, 80, 80, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 8, y + 6, 2, 2, [255, 80, 80, 255]);
                 }
                 4 => {
                     // Penjaga Prisma: berlian berfaset dengan inti bercahaya.
                     let glow = if (f / 8) % 2 == 0 { 46 } else { 24 };
-                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 1, y, 14, 16, [140, 220, 255, 255], glow);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 1, 4, 14, [110, 180, 240, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 3, 8, 10, [150, 210, 255, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 12, 6, [120, 170, 235, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 4, [255, 255, 255, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 10, 2, 2, [220, 160, 255, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 10, 2, 2, [220, 160, 255, 255]);
+                    gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y, 14, 16, [140, 220, 255, 255], glow);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 1, 4, 14, [110, 180, 240, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 3, 8, 10, [150, 210, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 5, 12, 6, [120, 170, 235, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 5, 4, 4, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 10, 2, 2, [220, 160, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 10, 2, 2, [220, 160, 255, 255]);
                 }
                 _ => {
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 5, 10, 8, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 2, 8, 4, body);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 2, 2, [255, 255, 255, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 4, 12, 10, [30, 50, 30, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 5, 10, 8, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 4, y + 2, 8, 4, body);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 6, 2, 2, [255, 255, 255, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 9, y + 6, 2, 2, [255, 255, 255, 255]);
                 }
             }
             if e.hp < e.max_hp {
                 let w = (10 * e.hp / e.max_hp).clamp(0, 10);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y - 3, 12, 2, [60, 20, 20, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y - 2, w, 1, [230, 70, 70, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y - 3, 12, 2, [60, 20, 20, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y - 2, w, 1, [230, 70, 70, 255]);
             }
             if e.state == EnemyState::Windup {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y - 11, 2, 5, [255, 220, 80, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y - 5, 2, 2, [255, 220, 80, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y - 11, 2, 5, [255, 220, 80, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y - 5, 2, 2, [255, 220, 80, 255]);
             }
         }
     }
@@ -3782,7 +3867,7 @@ impl GameEngine {
                     let a = base + s;
                     let x = cx + (a.cos() * r) as i32;
                     let y = cy + (a.sin() * r) as i32;
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 2, [255, 255, 220, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 2, 2, [255, 255, 220, 255]);
                 }
             }
         }
@@ -3791,7 +3876,7 @@ impl GameEngine {
                 let a = base + s;
                 let x = cx + (a.cos() * 12.0) as i32;
                 let y = cy + (a.sin() * 12.0) as i32;
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 2, [140, 200, 255, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 2, 2, [140, 200, 255, 255]);
             }
         }
     }
@@ -3820,8 +3905,8 @@ impl GameEngine {
             } else {
                 [120, 120, 150, 255]
             };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 10, 10, [40, 40, 60, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, 8, 8, color);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 10, 10, [40, 40, 60, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 1, 8, 8, color);
         }
 
         // Gerbang yang masih tertutup.
@@ -3833,10 +3918,10 @@ impl GameEngine {
                 for gx in 0..g.w {
                     let x = (g.x + gx) * 16;
                     let y = (g.y + gy) * 16;
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y, 12, 16, [50, 50, 70, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y, 2, 16, [150, 150, 175, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 8, y, 2, 16, [150, 150, 175, 255]);
-                    gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 13, y, 1, 16, [150, 150, 175, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y, 12, 16, [50, 50, 70, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y, 2, 16, [150, 150, 175, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 8, y, 2, 16, [150, 150, 175, 255]);
+                    gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 13, y, 1, 16, [150, 150, 175, 255]);
                 }
             }
         }
@@ -3844,33 +3929,33 @@ impl GameEngine {
         // Peti kayu yang bisa didorong.
         for c in &self.crates {
             let (x, y) = (c.0 * 16 + 1, c.1 * 16 + 1);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 14, 14, [80, 50, 25, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 1, 12, 12, [165, 115, 55, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 6, 12, 2, [80, 50, 25, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 1, 2, 12, [80, 50, 25, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 14, 14, [80, 50, 25, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 1, 12, 12, [165, 115, 55, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 6, 12, 2, [80, 50, 25, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 6, y + 1, 2, 12, [80, 50, 25, 255]);
         }
 
         // Peti hadiah.
         for chest in MAPS[self.map_idx].chests {
             let opened = self.flags & chest.flag != 0;
             let (x, y) = (chest.x * 16 + 2, chest.y * 16 + 4);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + 4, 12, 8, [110, 70, 30, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 5, 10, 6, [150, 100, 45, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + 4, 12, 8, [110, 70, 30, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 1, y + 5, 10, 6, [150, 100, 45, 255]);
             if opened {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 12, 3, [90, 55, 25, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 12, 3, [90, 55, 25, 255]);
             } else {
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 12, 5, [130, 85, 35, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 3, 2, 4, [240, 200, 80, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 12, 5, [130, 85, 35, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 3, 2, 4, [240, 200, 80, 255]);
             }
         }
 
         // Papan petunjuk.
         for sign in MAPS[self.map_idx].signs {
             let (x, y) = (sign.x * 16, sign.y * 16);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 9, 2, 6, [110, 70, 30, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 7, [90, 60, 25, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 4, 10, 5, [190, 140, 65, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 6, 1, [90, 60, 25, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 7, y + 9, 2, 6, [110, 70, 30, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 2, y + 3, 12, 7, [90, 60, 25, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 3, y + 4, 10, 5, [190, 140, 65, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + 5, y + 6, 6, 1, [90, 60, 25, 255]);
         }
     }
 
@@ -3892,21 +3977,21 @@ impl GameEngine {
             let cy = y + h / 2;
 
             // Alas dan bingkai batu.
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 3, [52, 48, 66, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y + h - 3, w, 1, [96, 90, 118, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + h - 3, w, 3, [52, 48, 66, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y + h - 3, w, 1, [96, 90, 118, 255]);
             let pillar = if w >= 24 { 4 } else { 3 };
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, pillar, h, [64, 60, 82, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, pillar, h, [64, 60, 82, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, w, 2, [64, 60, 82, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, h, [92, 88, 112, 255]);
-            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + w - pillar, y, 1, h, [92, 88, 112, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + w - pillar, y, pillar, h, [64, 60, 82, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, w, 2, [64, 60, 82, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x, y, 1, h, [92, 88, 112, 255]);
+            gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, x + w - pillar, y, 1, h, [92, 88, 112, 255]);
 
             // Rune di kedua pilar, berdenyut.
             let rune_alpha = 90 + ((f / 10) % 4) as u8 * 40;
             for k in 0..3 {
                 let ry = y + 6 + k * ((h - 12).max(4) / 3);
-                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 1, ry, 2, 2, core, rune_alpha);
-                gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + w - 3, ry, 2, 2, core, rune_alpha);
+                gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + 1, ry, 2, 2, core, rune_alpha);
+                gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, x + w - 3, ry, 2, 2, core, rune_alpha);
             }
 
             // Pusaran energi: dua cincin elips berputar berlawanan arah.
@@ -3925,7 +4010,7 @@ impl GameEngine {
                     let px = cx as f32 + a.cos() * rr_x as f32;
                     let py = cy as f32 - 2.0 + a.sin() * rr_y as f32;
                     let alpha = if (i + f / 3) % 3 == 0 { 200 } else { 80 };
-                    gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 1, 1, glow, alpha);
+                    gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, px as i32, py as i32, 1, 1, glow, alpha);
                 }
             }
             // Percikan yang mengorbit di tepi pusaran.
@@ -3933,10 +4018,10 @@ impl GameEngine {
                 let a = f as f32 * 0.09 + i as f32 * std::f32::consts::TAU / 4.0;
                 let px = cx as f32 + a.cos() * (rx as f32 - 1.0);
                 let py = cy as f32 - 2.0 + a.sin() * (ry as f32 - 1.0);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, px as i32, py as i32, 2, 2, core);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, px as i32, py as i32, 2, 2, core);
             }
             // Inti cahaya di tengah pusaran.
-            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx - 1, cy - 3, 2, 2, core, 120);
+            gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, cx - 1, cy - 3, 2, 2, core, 120);
         }
     }
 
@@ -3947,15 +4032,15 @@ impl GameEngine {
         let f = self.anim_frame();
         let bob = ((f as f32 * 0.08).sin() * 2.0) as i32;
         let (cx, cy) = (212, 96 + bob);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 3, cy, 2, 2, [220, 250, 255, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 1, cy + 2, 6, 4, [120, 220, 255, 255]);
-        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 3, cy + 6, 2, 2, [80, 160, 220, 255]);
-        gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx + 2, cy + 2, 2, 2, [255, 255, 255, 255], 220);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx + 3, cy, 2, 2, [220, 250, 255, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx + 1, cy + 2, 6, 4, [120, 220, 255, 255]);
+        gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, cx + 3, cy + 6, 2, 2, [80, 160, 220, 255]);
+        gfx::rect_blend(&mut self.world_buf, self.world_stride, self.world_height, cx + 2, cy + 2, 2, 2, [255, 255, 255, 255], 220);
         let sparkle = (f / 12) % 4;
         gfx::rect_blend(
-            &mut self.buffer,
-            WIDTH,
-            HEIGHT,
+            &mut self.world_buf,
+            self.world_stride,
+            self.world_height,
             cx + 8 + sparkle as i32,
             cy - 2,
             1,
@@ -3970,14 +4055,27 @@ impl GameEngine {
             self.draw_battle();
             return;
         }
+        self.render_world();
+        self.blit_camera_view();
+        self.render_screen_overlay();
+    }
+
+    /// Lapisan dunia: seluruhnya koordinat peta, digambar ke world_buf.
+    fn render_world(&mut self) {
+        if self.battle.is_some() {
+            self.draw_battle();
+            return;
+        }
         let grid = &MAPS[self.map_idx].grid;
         let theme = self.map_idx as u8;
-        for ty in 0..MAP_H {
-            for tx in 0..MAP_W {
+        // Culling: hanya petak yang masuk jendela kamera digambar.
+        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[self.map_idx], self.cam_x, self.cam_y);
+        for ty in ty0..ty1 {
+            for tx in tx0..tx1 {
                 gfx::tile_themed(
-                    &mut self.buffer,
-                    WIDTH,
-                    HEIGHT,
+                    &mut self.world_buf,
+                    self.world_stride,
+                    self.world_height,
                     tx as i32,
                     ty as i32,
                     grid[ty][tx],
@@ -4014,9 +4112,9 @@ impl GameEngine {
             };
             let cone_alpha = if t.spotted { 140 } else { 50 };
             gfx::cone(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
+                &mut self.world_buf,
+                self.world_stride,
+                self.world_height,
                 tx as f32 + 8.0,
                 ty as f32 + 8.0,
                 t.dir.x,
@@ -4034,11 +4132,11 @@ impl GameEngine {
                 ((tf / 8 + i as u32) % 2) as i32
             };
             let sway = if t.pause > 0 && Self::breath(tf + 20, 40) == 1 { 1 } else { 0 };
-            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, tx + 3, ty + 14);
+            gfx::shadow(&mut self.world_buf, self.world_stride, self.world_height, tx + 3, ty + 14);
             gfx::trainer_variant(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
+                &mut self.world_buf,
+                self.world_stride,
+                self.world_height,
                 tx + sway,
                 ty - tbob,
                 Self::facing(t.dir),
@@ -4050,11 +4148,11 @@ impl GameEngine {
 
             if t.spotted {
                 // Gelembung tanda seru ala GBA.
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 6, ty - 5, 3, 3, [32, 32, 48, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 4, ty - 16, 8, 12, [32, 32, 48, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 5, ty - 15, 6, 10, [255, 255, 255, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 7, ty - 13, 2, 5, [220, 40, 50, 255]);
-                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, tx + 7, ty - 7, 2, 2, [220, 40, 50, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, tx + 6, ty - 5, 3, 3, [32, 32, 48, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, tx + 4, ty - 16, 8, 12, [32, 32, 48, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, tx + 5, ty - 15, 6, 10, [255, 255, 255, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, tx + 7, ty - 13, 2, 5, [220, 40, 50, 255]);
+                gfx::rect(&mut self.world_buf, self.world_stride, self.world_height, tx + 7, ty - 7, 2, 2, [220, 40, 50, 255]);
             }
         }
 
@@ -4063,11 +4161,11 @@ impl GameEngine {
             let nbob = Self::breath(nf, 44);
             let nsway = if Self::breath(nf + 22, 88) == 1 { 1 } else { 0 };
             let facing = Self::facing(Self::npc_look_dir(npc, self.player_pos));
-            gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + 3, npc.y as i32 + 14);
+            gfx::shadow(&mut self.world_buf, self.world_stride, self.world_height, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
+                &mut self.world_buf,
+                self.world_stride,
+                self.world_height,
                 npc.x as i32 + nsway,
                 npc.y as i32 - nbob,
                 facing,
@@ -4080,7 +4178,6 @@ impl GameEngine {
             self.draw_npc_details(npc.x as i32 + nsway, npc.y as i32 - nbob, facing, npc.variant);
         }
 
-        self.draw_field_overlay();
         self.draw_portals();
         self.draw_crystal();
 
@@ -4095,9 +4192,9 @@ impl GameEngine {
                 (0, 0)
             };
             gfx::shadow(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
+                &mut self.world_buf,
+                self.world_stride,
+                self.world_height,
                 self.player_pos.x as i32 + 3,
                 self.player_pos.y as i32 + 14,
             );
@@ -4111,9 +4208,9 @@ impl GameEngine {
                 0
             };
             gfx::player_walk(
-                &mut self.buffer,
-                WIDTH,
-                HEIGHT,
+                &mut self.world_buf,
+                self.world_stride,
+                self.world_height,
                 self.player_pos.x as i32 + lean + lunge.0,
                 self.player_pos.y as i32 - bob - breathe + lunge.1,
                 Self::facing(self.player_dir),
@@ -4134,7 +4231,10 @@ impl GameEngine {
 
         self.draw_combat_fx();
 
-        if self.hurt_flash > 0 {
+    }
+
+    /// Lapisan layar: atmosfer wilayah, kilat damage, bingkai deteksi, bar HUD.
+    fn render_screen_overlay(&mut self) {        if self.hurt_flash > 0 {
             gfx::rect_blend(
                 &mut self.buffer,
                 WIDTH,
@@ -4353,9 +4453,9 @@ mod battle_tests {
     fn minimap_reports_tiles_landmarks_and_player_tile() {
         let engine = GameEngine::new(0.0, 0.0);
         let data: serde_json::Value = serde_json::from_str(&engine.get_minimap()).unwrap();
-        assert_eq!(data["w"], world::MAP_W);
-        assert_eq!(data["h"], world::MAP_H);
-        assert_eq!(data["tiles"].as_array().unwrap().len(), world::MAP_W * world::MAP_H);
+        assert_eq!(data["w"], world::MAPS[0].w);
+        assert_eq!(data["h"], world::MAPS[0].h);
+        assert_eq!(data["tiles"].as_array().unwrap().len(), world::MAPS[0].w * world::MAPS[0].h);
         assert_eq!(data["px"], (world::MAPS[0].spawn.0 as i32) / 16);
         assert_eq!(data["py"], (world::MAPS[0].spawn.1 as i32) / 16);
         assert!(!data["portals"].as_array().unwrap().is_empty(), "portal kampung harus tampil");
@@ -4868,6 +4968,12 @@ mod battle_tests {
         (engine.buffer[i], engine.buffer[i + 1], engine.buffer[i + 2])
     }
 
+    /// Piksel pada lapisan dunia (world_buf) dalam koordinat peta.
+    fn wpixel(engine: &GameEngine, x: usize, y: usize) -> (u8, u8, u8) {
+        let i = (y * engine.world_stride + x) * 4;
+        (engine.world_buf[i], engine.world_buf[i + 1], engine.world_buf[i + 2])
+    }
+
     #[test]
     fn every_map_renders_without_panicking() {
         for map in 0..4 {
@@ -4953,15 +5059,15 @@ mod battle_tests {
     #[test]
     fn regions_draw_their_own_structures() {
         let mut engine = GameEngine::new(112.0, 120.0);
-        engine.buffer.fill(0);
+        engine.world_buf.fill(0);
         engine.draw_structures();
         // Atap rumah di pojok kiri atas Kampung Vektor.
-        assert_eq!(pixel(&engine, 0, 2), (168, 64, 58));
+        assert_eq!(wpixel(&engine, 0, 2), (168, 64, 58));
         engine.set_map(5, 40.0, 40.0);
-        engine.buffer.fill(0);
+        engine.world_buf.fill(0);
         engine.draw_structures();
         // Menara Prisma memakai pilar berkilau kebiruan, bukan atap rumah.
-        let p = pixel(&engine, 6, 3);
+        let p = wpixel(&engine, 6, 3);
         assert!(p != (0, 0, 0) && p.2 > p.0, "pilar menara tidak tergambar: {p:?}");
     }
 
@@ -5153,9 +5259,9 @@ mod battle_tests {
         engine.load_map(2, MAPS[2].spawn);
         let ambient = |engine: &mut GameEngine, frame: u32| {
             engine.frame = frame;
-            engine.buffer.fill(0);
+            engine.world_buf.fill(0);
             engine.draw_ambient();
-            engine.buffer.clone()
+            engine.world_buf.clone()
         };
         assert_ne!(ambient(&mut engine, 0), ambient(&mut engine, 8), "gelombang air harus bergerak");
         engine.set_reduced_battle_motion(true);
@@ -5165,9 +5271,9 @@ mod battle_tests {
         engine.load_map(0, MAPS[0].spawn);
         let portal = |engine: &mut GameEngine, frame: u32| {
             engine.frame = frame;
-            engine.buffer.fill(0);
+            engine.world_buf.fill(0);
             engine.draw_portals();
-            engine.buffer.clone()
+            engine.world_buf.clone()
         };
         assert_ne!(portal(&mut engine, 0), portal(&mut engine, 9));
         engine.set_reduced_battle_motion(true);
@@ -5177,9 +5283,9 @@ mod battle_tests {
         engine.load_map(3, MAPS[3].spawn);
         let crystal = |engine: &mut GameEngine, frame: u32| {
             engine.frame = frame;
-            engine.buffer.fill(0);
+            engine.world_buf.fill(0);
             engine.draw_crystal();
-            engine.buffer.clone()
+            engine.world_buf.clone()
         };
         assert_ne!(crystal(&mut engine, 0), crystal(&mut engine, 12));
         engine.set_reduced_battle_motion(true);
@@ -5189,9 +5295,9 @@ mod battle_tests {
         engine.load_map(0, MAPS[0].spawn);
         let structures = |engine: &mut GameEngine, frame: u32| {
             engine.frame = frame;
-            engine.buffer.fill(0);
+            engine.world_buf.fill(0);
             engine.draw_structures();
-            engine.buffer.clone()
+            engine.world_buf.clone()
         };
         assert_ne!(structures(&mut engine, 0), structures(&mut engine, 24), "ayunan pohon");
         engine.set_reduced_battle_motion(true);
@@ -5203,17 +5309,17 @@ mod battle_tests {
         for map in 0..MAPS.len() {
             let mut engine = GameEngine::new(112.0, 120.0);
             engine.set_map(map, MAPS[map].spawn.0, MAPS[map].spawn.1);
-            engine.buffer.fill(0);
+            engine.world_buf.fill(0);
             engine.draw_ground_detail();
-            for ty in 0..MAP_H {
-                for tx in 0..MAP_W {
+            for ty in 0..MAPS[map].h {
+                for tx in 0..MAPS[map].w {
                     if !matches!(MAPS[map].grid[ty][tx], 1 | 6) {
                         continue;
                     }
                     for y in ty * 16..(ty + 1) * 16 {
                         for x in tx * 16..(tx + 1) * 16 {
                             assert_eq!(
-                                pixel(&engine, x, y),
+                                wpixel(&engine, x, y),
                                 (0, 0, 0),
                                 "map {map} petak solid ({tx},{ty}) tertimpa detail"
                             );
@@ -5222,7 +5328,7 @@ mod battle_tests {
                 }
             }
             assert!(
-                engine.buffer.chunks(4).any(|p| p[3] != 0),
+                engine.world_buf.chunks(4).any(|p| p[3] != 0),
                 "map {map} tidak punya detail tanah"
             );
         }
@@ -5234,9 +5340,10 @@ mod battle_tests {
             let mut engine = GameEngine::new(112.0, 120.0);
             engine.set_map(map, MAPS[map].spawn.0, MAPS[map].spawn.1);
             let grid = MAPS[map].grid;
+            let (mw, mh) = (MAPS[map].w, MAPS[map].h);
             let sample = |engine: &GameEngine| {
-                (0..MAP_H)
-                    .flat_map(|ty| (0..MAP_W).map(move |tx| (tx, ty)))
+                (0..mh)
+                    .flat_map(|ty| (0..mw).map(move |tx| (tx, ty)))
                     .map(|(tx, ty)| engine.hits_wall(tx as f32 * 16.0, ty as f32 * 16.0))
                     .collect::<Vec<_>>()
             };
@@ -5247,8 +5354,8 @@ mod battle_tests {
             }
             assert_eq!(before, sample(&engine), "map {map} collision berubah setelah render");
             assert_eq!(MAPS[map].grid, grid, "map {map} grid berubah setelah render");
-            for ty in 0..MAP_H {
-                for tx in 0..MAP_W {
+            for ty in 0..mh {
+                for tx in 0..mw {
                     if matches!(grid[ty][tx], 1 | 6) {
                         continue;
                     }
@@ -5264,10 +5371,10 @@ mod battle_tests {
 
     #[test]
     fn environment_polish_is_deterministic_and_distinct_from_plain_tiles() {
-        let crop = |buf: &[u8]| -> Vec<u8> {
+        let crop = |buf: &[u8], stride: usize| -> Vec<u8> {
             let mut out = Vec::new();
             for y in 64..80 {
-                let start = (y * WIDTH + 32) * 4;
+                let start = (y * stride + 32) * 4;
                 out.extend_from_slice(&buf[start..start + 16 * 4]);
             }
             out
@@ -5275,25 +5382,25 @@ mod battle_tests {
         let mut engine = GameEngine::new(0.0, 0.0);
         engine.load_map(2, MAPS[2].spawn);
         engine.frame = 0;
-        engine.buffer.fill(0);
-        gfx::tile_themed(&mut engine.buffer, WIDTH, HEIGHT, 2, 4, 6, 2);
-        let plain = crop(&engine.buffer);
+        engine.world_buf.fill(0);
+        gfx::tile_themed(&mut engine.world_buf, engine.world_stride, engine.world_height, 2, 4, 6, 2);
+        let plain = crop(&engine.world_buf, engine.world_stride);
         engine.draw_ambient();
-        let decorated = crop(&engine.buffer);
+        let decorated = crop(&engine.world_buf, engine.world_stride);
         assert_ne!(plain, decorated, "air harus punya detail di atas ubin dasar");
-        engine.buffer.fill(0);
-        gfx::tile_themed(&mut engine.buffer, WIDTH, HEIGHT, 2, 4, 6, 2);
+        engine.world_buf.fill(0);
+        gfx::tile_themed(&mut engine.world_buf, engine.world_stride, engine.world_height, 2, 4, 6, 2);
         engine.draw_ambient();
-        assert_eq!(decorated, crop(&engine.buffer), "fase air harus deterministik");
+        assert_eq!(decorated, crop(&engine.world_buf, engine.world_stride), "fase air harus deterministik");
 
         engine.set_map(0, MAPS[0].spawn.0, MAPS[0].spawn.1);
-        engine.buffer.fill(0);
+        engine.world_buf.fill(0);
         engine.draw_ground_detail();
-        let detailed = engine.buffer.clone();
-        assert_ne!(detailed, vec![0u8; WIDTH * HEIGHT * 4], "detail tanah kosong");
-        engine.buffer.fill(0);
+        let detailed = engine.world_buf.clone();
+        assert_ne!(detailed, vec![0u8; engine.world_buf.len()], "detail tanah kosong");
+        engine.world_buf.fill(0);
         engine.draw_ground_detail();
-        assert_eq!(detailed, engine.buffer.clone(), "detail tanah harus deterministik");
+        assert_eq!(detailed, engine.world_buf.clone(), "detail tanah harus deterministik");
     }
 
     #[test]
@@ -5431,7 +5538,8 @@ mod world_tests {
         assert_eq!((left.x, left.y), (-1.0, 0.0), "pemain di kiri, NPC menoleh ke kiri");
     }
 
-fn gate_tiles_are_not_solid() {
+    #[test]
+    fn gate_tiles_are_not_solid() {
         for map in super::world::MAPS {
             for gate in map.gates {
                 for gy in 0..gate.h {
@@ -5701,9 +5809,9 @@ mod prop_tests {
     fn structure_colors(map: usize) -> std::collections::BTreeSet<(u8, u8, u8)> {
         let mut engine = GameEngine::new(0.0, 0.0);
         engine.load_map(map, MAPS[map].spawn);
-        engine.buffer.fill(0);
+        engine.world_buf.fill(0);
         engine.draw_structures();
-        engine.buffer.chunks(4).map(|p| (p[0], p[1], p[2])).collect()
+        engine.world_buf.chunks(4).map(|p| (p[0], p[1], p[2])).collect()
     }
 
     #[test]

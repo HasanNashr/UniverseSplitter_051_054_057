@@ -3,12 +3,9 @@
 //! Tile: 0 rumput, 1 pohon/dinding, 2 lantai es, 3 wind zone,
 //! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga, 8 lantai reruntuhan.
 
-pub const MAP_W: usize = 15;
-pub const MAP_H: usize = 10;
-
-// MAP_W/MAP_H di atas adalah ukuran LAYAR pandang dalam petak (240x160 px).
-// Ukuran peta tiap lokasi kini hidup di MapDef.w / MapDef.h, sehingga kampung
-// boleh lebih besar dari satu layar sementara peta lama tetap 15x10.
+// Ukuran peta tiap lokasi hidup di MapDef.w / MapDef.h (petak = 16 px), sehingga
+// kampung boleh lebih besar dari satu layar (240x160 px) sementara peta lama
+// tetap 15x10 petak.
 
 pub const FLAG_QUEST: u8 = 1;
 pub const FLAG_ENDING: u8 = 2;
@@ -1229,8 +1226,8 @@ mod tests {
     fn village_buildings_sit_inside_the_map_not_only_at_the_border() {
         let grid = &MAPS[0].grid;
         let mut interior_walls = 0;
-        for ty in 1..MAP_H - 1 {
-            for tx in 1..MAP_W - 1 {
+        for ty in 1..MAPS[0].h - 1 {
+            for tx in 1..MAPS[0].w - 1 {
                 if grid[ty][tx] == 1 {
                     interior_walls += 1;
                 }
