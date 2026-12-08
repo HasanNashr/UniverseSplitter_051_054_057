@@ -572,6 +572,7 @@ impl GameEngine {
         let tiles: Vec<u8> = def
             .grid
             .iter()
+            .copied()
             .flatten()
             .map(|&tile| match tile {
                 1 => 1,
@@ -2849,15 +2850,16 @@ impl GameEngine {
     fn draw_structures(&mut self) {
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
-        for ty in 0..MAP_H {
-            for tx in 0..MAP_W {
+        let (mw, mh) = (MAPS[map].w, MAPS[map].h);
+        for ty in 0..mh {
+            for tx in 0..mw {
                 if grid[ty][tx] != 1 {
                     continue;
                 }
                 let x = tx as i32 * 16;
                 let y = ty as i32 * 16;
                 let h = (tx as u32 * 7 + ty as u32 * 13) as u32;
-                let interior = ty > 0 && ty < MAP_H - 1 && tx > 0 && tx < MAP_W - 1;
+                let interior = ty > 0 && ty < mh - 1 && tx > 0 && tx < mw - 1;
                 match map {
                     0 => {
                         if interior {
@@ -2869,7 +2871,7 @@ impl GameEngine {
                             }
                         } else if ty == 0 && tx % 3 == 0 {
                             self.house(x, y, h);
-                        } else if ty == 0 || ty == MAP_H - 1 {
+                        } else if ty == 0 || ty == mh - 1 {
                             self.hedge(x, y, h);
                         } else {
                             self.big_tree(x, y, h);
@@ -3091,7 +3093,7 @@ impl GameEngine {
                         }
                     }
                     // Air: gelombang menyambung antar petak, buih hanya di tepi darat.
-                    6 => self.draw_water(tx, ty, grid, f / 8),
+                    6 => self.draw_water(tx, ty, &MAPS[self.map_idx], f / 8),
                     _ => {}
                 }
             }
@@ -3099,29 +3101,31 @@ impl GameEngine {
     }
 
     /// Sisi petak yang berbatasan dengan darat: bit 1 kiri, 2 kanan, 4 atas, 8 bawah.
-    fn shore_edges(grid: &[[u8; MAP_W]; MAP_H], tx: usize, ty: usize) -> u8 {
+    fn shore_edges(map: &world::MapDef, tx: usize, ty: usize) -> u8 {
+        let grid = map.grid;
         let mut edges = 0;
         if tx > 0 && grid[ty][tx - 1] != 6 {
             edges |= 1;
         }
-        if tx + 1 < MAP_W && grid[ty][tx + 1] != 6 {
+        if tx + 1 < map.w && grid[ty][tx + 1] != 6 {
             edges |= 2;
         }
         if ty > 0 && grid[ty - 1][tx] != 6 {
             edges |= 4;
         }
-        if ty + 1 < MAP_H && grid[ty + 1][tx] != 6 {
+        if ty + 1 < map.h && grid[ty + 1][tx] != 6 {
             edges |= 8;
         }
         edges
     }
 
     /// Ada petak air di sebelah petak ini?
-    fn touches_water(grid: &[[u8; MAP_W]; MAP_H], tx: usize, ty: usize) -> bool {
+    fn touches_water(map: &world::MapDef, tx: usize, ty: usize) -> bool {
+        let grid = map.grid;
         (tx > 0 && grid[ty][tx - 1] == 6)
-            || (tx + 1 < MAP_W && grid[ty][tx + 1] == 6)
+            || (tx + 1 < map.w && grid[ty][tx + 1] == 6)
             || (ty > 0 && grid[ty - 1][tx] == 6)
-            || (ty + 1 < MAP_H && grid[ty + 1][tx] == 6)
+            || (ty + 1 < map.h && grid[ty + 1][tx] == 6)
     }
 
     /// Warna detail tanah per wilayah: (gelap, terang).
@@ -3140,7 +3144,7 @@ impl GameEngine {
 
     /// Air: puncak gelombang memakai posisi x global supaya tidak putus di batas
     /// petak. Buih hanya digambar pada sisi yang menghadap darat.
-    fn draw_water(&mut self, tx: usize, ty: usize, grid: &[[u8; MAP_W]; MAP_H], phase: i32) {
+    fn draw_water(&mut self, tx: usize, ty: usize, map: &world::MapDef, phase: i32) {
         let (px, py) = (tx as i32 * 16, ty as i32 * 16);
         for (row, alpha) in [(4, 95u8), (11, 70)] {
             for x in 0..16 {
@@ -3159,7 +3163,7 @@ impl GameEngine {
                 }
             }
         }
-        let edges = Self::shore_edges(grid, tx, ty);
+        let edges = Self::shore_edges(map, tx, ty);
         let foam = [246, 251, 255, 255];
         let shallow = [120, 190, 240, 255];
         if edges & 1 != 0 {
@@ -3202,7 +3206,7 @@ impl GameEngine {
                 }
                 let h = tx as u32 * 73 + ty as u32 * 151 + map as u32 * 17;
                 let (px, py) = (tx as i32 * 16, ty as i32 * 16);
-                if Self::touches_water(grid, tx, ty) && h % 2 == 0 {
+                if Self::touches_water(&MAPS[map], tx, ty) && h % 2 == 0 {
                     self.reed(px, py, h, map as u8);
                 } else {
                     match h % 5 {
@@ -5129,8 +5133,8 @@ mod battle_tests {
         let grid = &MAPS[2].grid;
         assert_eq!(grid[4][2], 6);
         assert_eq!(grid[4][1], 0);
-        assert_ne!(GameEngine::shore_edges(grid, 2, 4) & 1, 0, "tepi kiri menghadap darat");
-        assert_eq!(GameEngine::shore_edges(grid, 3, 4) & 2, 0, "sambungan air tanpa buih");
+        assert_ne!(GameEngine::shore_edges(&MAPS[2], 2, 4) & 1, 0, "tepi kiri menghadap darat");
+        assert_eq!(GameEngine::shore_edges(&MAPS[2], 3, 4) & 2, 0, "sambungan air tanpa buih");
 
         let mut engine = GameEngine::new(0.0, 0.0);
         engine.load_map(2, MAPS[2].spawn);
@@ -5404,7 +5408,7 @@ mod world_tests {
     fn every_map_tile_has_pixel_art() {
         for map in super::world::MAPS {
             for row in map.grid {
-                for tile in row {
+                for &tile in row.iter() {
                     assert!(
                         (tile as usize) < super::assets::TILES.len(),
                         "ubin {} di {} belum punya gambar",
