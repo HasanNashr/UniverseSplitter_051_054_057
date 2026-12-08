@@ -20,7 +20,13 @@ export function bindOneScreen(button, shell) {
 export function bindTitleMenu(buttons, pages) {
   function show(name) {
     for (const page of pages) page.hidden = page.dataset.titlePage !== name;
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.titleTarget === name));
+    for (const button of buttons) {
+      // Dua tombol berbagi target "login" (Lanjutkan / Game Baru); jangan
+      // tampilkan keduanya aktif sekaligus. Halaman login tidak perlu
+      // penanda pilihan permanen.
+      const on = button.dataset.titleTarget === name && name !== 'login';
+      button.setAttribute('aria-pressed', String(on));
+    }
   }
   for (const button of buttons) button.addEventListener('click', () => show(button.dataset.titleTarget));
   return show;

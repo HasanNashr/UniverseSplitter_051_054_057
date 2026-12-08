@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 120">
+  <title>Kakek Vektor, penjaga jahitan kampung</title>
+  <path fill="#3a3140" d="M0 0h128v120H0z"/>
+  <path fill="#6b5a48" d="M0 120 96 0h32L36 120z"/>
+  <path fill="none" stroke="#c6a76a" opacity=".5" d="M8 84 72 0M52 120l64-78M14 46l14-18m74 62 18-24"/>
+  <g stroke="#211923" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#4a5a4a" d="m12 120 10-18 16-9 22-5 22 6 16 14 6 12z"/>
+    <path fill="#687a62" stroke="none" d="m18 120 8-14 14-8-6 10-2 12z"/>
+    <path fill="#e8b98c" d="m52 74 2 12 10 8 11-9-4-13z"/>
+    <path fill="#eee9df" d="M44 70c-4 12 2 24 8 30l-2 20 10-8 4 8 6-10 8 8 4-10 8 8-4-20c6-8 8-20 2-28-10-12-38-10-44 2z"/>
+    <path fill="#cfc8bb" stroke="none" d="M52 88c6 8 18 10 26 2l4 10-8 10-4-8-6 8-6-8-6 6z"/>
+    <path fill="#f0c8a0" d="M42 52c-8-9-16-2-11 7 3 6 8 8 12 8l5 8 12 7 16-4 12-12 3-22-12-17-26-2-15 16z"/>
+    <path fill="#d59a74" stroke="none" d="m42 50-2 8-5-4 1 8 7 2 7 10 10 6 14-2-11-2-8-9-2-17 10-11 22-5-28-5z"/>
+    <path fill="#f7f2e8" d="M48 74q14-8 26 0l-4 8q-9 4-18 0z"/>
+    <path fill="#fff5df" d="M52 58q7-5 14 1l-2 6q-7 3-12-2m22-6q6-6 11-3l-2 8q-6 3-10-1"/>
+    <path fill="#463a33" stroke="#2a2228" stroke-width="1.4" d="M58 58q5-1 5 3l-1 4-4-1zm21-2q4-2 4 2l-1 4-4 1z"/>
+    <path d="M50 50q7-4 13-1m12-1q6-3 11 1"/>
+    <path fill="none" stroke-width="1.6" d="m62 62-3 8 4 1"/>
+    <path fill="none" stroke-width="1.4" d="M58 82q6 2 10-1"/>
+    <path fill="#e8e2d6" d="M36 54c-6-14 2-26 10-32l-4 12 8-10-2 14 8-8-2 16-8 12z"/>
+    <path fill="#ddd6c8" stroke="none" d="m38 40 6-14 3 1-4 10 6-6-2 10-5 7z"/>
+    <path fill="#e8b98c" d="M46 24c8-10 26-12 34-2l4 8-10-6-20 2-10 10z"/>
+    <path fill="#f0c8a0" stroke="none" d="M52 22c8-4 18-4 24 1l-6-1-14 4z"/>
+    <path fill="none" stroke="#6a4a2a" stroke-width="4" d="m96 118-14-52 6-40"/>
+    <path fill="#9fd8e8" stroke="#2a4a58" d="m84 24 6-14 7 13-4 10z"/>
+    <path fill="#e8fbff" stroke="none" d="m87 20 3-8 3 8-2 5z"/>
+  </g>
+  <path fill="#fff7e5" d="M59 58h3v2h-3zm22-3h2v2h-2z"/>
+</svg>

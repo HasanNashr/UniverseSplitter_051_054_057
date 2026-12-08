@@ -194,6 +194,14 @@ async fn main() {
         .route("/api/login", post(login_or_register))
         .route("/api/save", post(save_progress))
         .nest_service("/", ServeDir::new(&public_dir))
+        // Aset game berubah saat pengembangan; tanpa header ini peramban
+        // memakai cache heuristik dan bisa memuat modul lama.
+        .layer(axum::middleware::map_response(|mut response: axum::response::Response| async move {
+            response
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+            response
+        }))
         .with_state(state);
 
     let listen_addr = std::env::var("VECTOR_VALLEY_LISTEN")

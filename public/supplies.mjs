@@ -11,9 +11,18 @@
     const state = JSON.parse(getEngine()?.get_supplies?.() ?? 'null');
     if (!state) return;
     field('supplies-count').textContent = `${state.coins} koin · ${state.tonics}/9 tonik`;
+    const stock = field('tonic-stock');
+    if (stock) stock.value = state.tonics;
     buy.hidden = !state.merchant;
     buy.disabled = state.coins < 5 || state.tonics >= 9;
     use.disabled = state.tonics === 0;
+    const reason = field('buy-reason');
+    if (reason) {
+      reason.textContent = !state.merchant ? 'Temui Pedagang Titik untuk membeli.'
+        : state.tonics >= 9 ? 'Persediaan tonik penuh (9).'
+        : state.coins < 5 ? `Koin kurang: butuh 5, punya ${state.coins}.`
+        : '';
+    }
     chart.hidden = !state.captain || state.chart;
     report.hidden = !state.captain || !state.cleared || state.reported;
     field('harbor-progress').textContent = state.reported ? 'Selesai. Kapten membayar 30 koin.'

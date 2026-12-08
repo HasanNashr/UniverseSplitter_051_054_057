@@ -6,6 +6,7 @@
   <title>Vector Valley</title>
   <link rel="icon" href="./ui/cursor.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./game-ui.css?v=title-layout" />
+  <link rel="stylesheet" href="./ui/design-system.css?v=jrpg-overhaul" />
 </head>
 <body>
   <div id="login-box">
@@ -119,6 +120,7 @@
           <div id="battle-feedback" aria-hidden="true"></div>
           <div id="battle-result" class="jrpg-frame" role="status" hidden>Kemenangan</div>
           <div id="dialogue" class="jrpg-frame" hidden>
+            <img id="dlg-portrait" class="dlg-portrait" alt="" hidden />
             <div id="dlg-speaker"></div>
             <div id="dlg-text"></div>
             <div id="dlg-hint"><span class="keyboard-hint">Spasi / Enter</span><span class="touch-hint">Tombol A</span> &#9656;</div>
@@ -239,6 +241,7 @@
         <ul id="menu-party" aria-label="Status regu"></ul>
         <nav id="expedition-nav" class="ff-command" aria-label="Halaman menu ekspedisi">
           <button type="button" data-menu-target="journal">Jurnal</button>
+          <button type="button" data-menu-target="map">Peta</button>
           <button type="button" data-menu-target="gear">Bekal</button>
           <button type="button" data-menu-target="jobs">Job</button>
           <button type="button" data-menu-target="status">Status</button>
@@ -260,10 +263,21 @@
       </section>
       <section data-menu-page="gear" aria-labelledby="supplies-heading">
         <h3 id="supplies-heading" class="eyebrow">Inventori</h3>
-        <p id="supplies-count"></p>
-        <button type="button" id="use-tonic">Pakai tonik (+20 HP)</button>
+        <div class="shop-shelf">
+          <div class="shop-row">
+            <span class="shop-icon" aria-hidden="true"></span>
+            <div class="shop-info"><strong>Tonik</strong><small>Memulihkan 20 HP anggota yang paling terluka.</small></div>
+            <span class="shop-price">5 koin</span>
+          </div>
+          <p id="supplies-count"></p>
+          <meter id="tonic-stock" min="0" max="9" value="0" aria-label="Persediaan tonik"></meter>
+          <div class="shop-actions">
+            <button type="button" id="use-tonic">Pakai tonik (+20 HP)</button>
+            <button type="button" id="buy-tonic" hidden>Beli tonik (5 koin)</button>
+          </div>
+          <p id="buy-reason" class="shop-reason"></p>
+        </div>
         <p>Dekati Pedagang Titik untuk membeli tonik. Kemenangan memberi koin.</p>
-        <button type="button" id="buy-tonic" hidden>Beli tonik (5 koin)</button>
         <p id="supplies-message" role="status"></p>
       </section>
       <section data-menu-page="gear" aria-labelledby="equipment-heading">
@@ -369,13 +383,17 @@
       <section data-menu-page="journal" aria-labelledby="journal-heading">
         <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
         <ul id="journal-list"></ul>
-        <h3 class="eyebrow">Peta jalur dunia</h3>
-        <ul id="world-routes" aria-label="Wilayah dan koneksi antarjalur"></ul>
         <h3 class="eyebrow">Bestiary</h3>
         <ul id="bestiary-list"></ul>
         <h3 class="eyebrow">Misi sampingan</h3>
         <p id="side-quest-text">Cari Penjaga Mercusuar di Pelabuhan Titik.</p>
         <p>Jurnal disimpan di peramban ini.</p>
+      </section>
+      <section data-menu-page="map" aria-labelledby="world-map-heading">
+        <h3 id="world-map-heading" class="eyebrow">Peta jalur dunia</h3>
+        <div id="world-map" class="world-map" role="group" aria-label="Peta jalur dunia"></div>
+        <ul id="world-routes" class="sr-only" aria-label="Wilayah dan koneksi antarjalur"></ul>
+        <p>Wilayah yang sudah dikunjungi tampil sebagai simpul terang. Pilih simpul untuk melihat jalurnya.</p>
       </section>
       </div>
     </dialog>
@@ -391,7 +409,7 @@
       <div class="actions">
         <button class="btn btn-a" data-bit="32" type="button">B<small class="action-name"><span>Serang</span><span class="battle-label">/Elak</span></small></button>
         <button class="btn btn-a" data-bit="64" type="button">P<small class="action-name"><span>Parry</span><span class="battle-label">/Jaga</span></small></button>
-        <button class="btn btn-a" data-bit="16" type="button">A<small class="action-name"><span class="field-label">Interaksi</span><span class="battle-label">Skill/Timing</span></small></button>
+        <button class="btn btn-a" data-bit="16" type="button">A<small class="action-name"><span class="field-label">Aksi</span><span class="battle-label">Skill/Timing</span></small></button>
       </div>
     </div>
   </div>
@@ -419,6 +437,9 @@
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
+    import { bindMenuNav } from './ui/menu-nav.mjs';
+    import { createGamepadInput } from './ui/gamepad.mjs';
+    import { playCue } from './ui/ui-sounds.mjs';
     import { typingStep } from './dialogue.mjs';
     import { createEastCrystalCutscene } from './cutscene-east.mjs';
     import { applyHd2d } from './hd2d-field.mjs';
@@ -428,11 +449,13 @@
       document.querySelectorAll('[data-menu-page]'),
       document.querySelector('.ff-pages'),
     );
+    // Panah atas/bawah berpindah antar kategori menu; Enter tetap aksi native.
+    bindMenuNav(document.getElementById('expedition-nav'));
     const showTitlePage = bindTitleMenu(document.querySelectorAll('[data-title-target]'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindSupplies } from './supplies.mjs';
     import { bindVectorGate } from './vector-gate.mjs';
-    import { createBestiary, renderWorldRoutes } from './adventure-journal.mjs';
+    import { createBestiary, renderWorldMap, renderWorldRoutes } from './adventure-journal.mjs';
     import { createBattleFeedback } from './battle-feedback.mjs';
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
     const loginForm = document.getElementById('login-form');
@@ -456,6 +479,7 @@
     const dlgEl = document.getElementById('dialogue');
     const dlgSpeakerEl = document.getElementById('dlg-speaker');
     const dlgTextEl = document.getElementById('dlg-text');
+    const dlgPortraitEl = document.getElementById('dlg-portrait');
     const battlePanel = document.getElementById('battle-panel');
     const loginBtn = document.getElementById('btn-go');
     const saveBtn = document.getElementById('btn-save');
@@ -510,6 +534,14 @@
       ['#f2c9a2', 'Pasar Titik: persimpangan kota dengan penginapan, pedagang, dan air mancur.'],
       ['#a9dbe2', 'Pelabuhan Titik: dermaga berangin dan gerbang teluk yang tersegel.'],
     ];
+    // Potret hanya untuk pembicara yang benar-benar punya potret asli.
+    const dialoguePortraits = {
+      Vektor: './portraits/vektor.svg',
+      Lina: './portraits/lina.svg',
+      Bram: './portraits/bram.svg',
+      Sari: './portraits/sari.svg',
+      'Kakek Vektor': './portraits/kakek.svg',
+    };
 
     let engine = null;
     let activeProfile = null;
@@ -533,6 +565,22 @@
     }
     let animId = null;
     const gameInput = createGameInput();
+    // Gamepad memakai jalur input yang sama; sumbernya dibedakan per bit.
+    // Saat menu terbuka, tombol yang sama memindahkan fokus alih-alih pemain.
+    const gamepadInput = createGamepadInput({
+      gameInput,
+      menuActive: () => fieldMenu.open || !loginBox.hidden,
+      onNavigate: (key) => {
+        const target = document.activeElement ?? document.body;
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      },
+      onConfirm: () => document.activeElement?.click?.(),
+      onCancel: () => {
+        if (fieldMenu.open) fieldMenu.close();
+        else if (!loginBox.hidden) showTitlePage('');
+      },
+    });
+    gamepadInput.start();
     // Adegan sisipan anime "Kristal di Timur": dikendalikan fase dari WASM.
     const cutsceneEast = createEastCrystalCutscene({
       root: document.querySelector('.screen-inner'),
@@ -765,16 +813,20 @@
     };
     const uiSound = (kind) => {
       ensureAudio();
+      if (playCue(kind, tone)) return;
       if (kind === 'confirm') { tone(660, .07, 'triangle', .035); tone(880, .09, 'triangle', .03, .06); }
       else if (kind === 'back') tone(330, .08, 'triangle', .03);
       else tone(520, .05, 'triangle', .025);
     };
+    fieldMenu.addEventListener('close', () => uiSound('close'));
+    document.getElementById('expedition-nav').addEventListener('click', () => uiSound('select'));
     function openLogin(mode) {
       titleMode = mode;
       if (mode === 'lanjut') saveSlotSelect.value = String(lastSlot());
       loginMode.textContent = mode === 'baru'
         ? `Game baru di Slot ${saveSlotSelect.value}: masuk dulu, lalu mulai dari awal.`
         : `Lanjutkan Slot ${saveSlotSelect.value}.`;
+      document.getElementById('btn-go').textContent = mode === 'baru' ? 'Masuk dan Mulai' : 'Masuk dan Muat Progres';
       showTitlePage('login');
       unameInput.focus();
     }
@@ -876,6 +928,7 @@
 
     function openFieldMenu() {
       if (!engine || engine.is_battle() || fieldMenu.open || cutsceneEast.busy()) return;
+      uiSound('open');
       gameInput.clear();
       renderJobProgress(jobProgress, engine);
       refreshJobTree();
@@ -1122,6 +1175,7 @@
               regionName.textContent = mapName;
               const entries = journal.entries();
               renderWorldRoutes(document.getElementById('world-routes'), entries, map);
+              renderWorldMap(document.getElementById('world-map'), entries, map);
               journalCount.textContent = `(${entries.length})`;
               journalList.replaceChildren(...entries.map(entry => {
                 const item = document.createElement('li');
@@ -1163,6 +1217,9 @@
             if (dlgKey !== lastDialogue) {
               lastDialogue = dlgKey;
               dlgSpeakerEl.textContent = speaker;
+              const portrait = dialoguePortraits[speaker] ?? '';
+              dlgPortraitEl.hidden = !portrait;
+              if (portrait && dlgPortraitEl.getAttribute('src') !== portrait) dlgPortraitEl.src = portrait;
               dlgEl.hidden = !dlgText;
               typing.full = dlgText;
               typing.shown = 0;
@@ -1189,7 +1246,7 @@
             }
             const status = `ID ${userId} · HP ${hp} · Stamina ${stamina} · Terdeteksi ${spottedCount}${item ? ` · Item: ${item}` : ''}`;
             if (statusEl.textContent !== status) statusEl.textContent = status;
-            const touch = touchPreference.matches;
+            const touch = touchPreference.matches || window.innerWidth <= 720;
             const actionKey = touch ? 'tombol A' : 'Spasi / Enter';
             let hint = '';
             if (spotted && !inBattle) {

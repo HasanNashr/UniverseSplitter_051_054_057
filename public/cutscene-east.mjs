@@ -177,8 +177,16 @@ export function createEastCrystalCutscene({
   }
 
   function skip() {
-    if (!active) return;
-    finish({ skipped: true });
+    if (!busy()) return;
+    if (active) {
+      finish({ skipped: true });
+      return;
+    }
+    // Fase pan belum menampilkan overlay; langsung minta mesin melewati adegan.
+    finished = true;
+    clearTimers();
+    hide();
+    getEngine()?.skip_cutscene?.();
   }
 
   function sync(nextPhase) {
