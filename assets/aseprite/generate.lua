@@ -8,7 +8,7 @@
 --   python assets/aseprite/redraw_assets.py   (menulis PNG 32px)
 --   python assets/aseprite/gen_assets_rs.py    (menulis assets.rs)
 
-local OUT = "G:/PLPGame/UniverseSplitter_051_054_057/assets/aseprite/"
+local OUT = "assets/aseprite/" -- relatif terhadap root repo (jalankan dari sana)
 
 local function C(r, g, b, a)
   return app.pixelColor.rgba(r, g, b, a or 255)
