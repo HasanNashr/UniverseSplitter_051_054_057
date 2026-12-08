@@ -90,7 +90,8 @@ Selesai (branch hd2d, 2026-12-08):
 Belum dikerjakan pada fase ini:
 - Interior gedung, pedagang, dan jadwal harian NPC di kampung.
 - Target skala master prompt yang lebih besar (hutan 160x160 petak dan seterusnya) menunggu rendering per chunk: `world_buf` saat ini mengalokasikan seluruh peta 2x (64x48 = 12,6 MB), jadi 160x160 akan butuh sekitar 100 MB.
-- Detail aset 32px masih hasil perbesar 2x desain 16px + penyempurnaan subpiksel, belum gambar ulang tangan penuh. Aseprite tidak terpasang di host sesi ini, jadi pipeline Python (`redraw_assets.py` -> `gen_assets_rs.py`) dipakai dan berkas sumber `.aseprite` masih 16px.
+- Sumber `.aseprite` kini 32px, sejajar dengan PNG hasil `redraw_assets.py` (dikonversi lewat Aseprite MCP, `aseprite-ai-artist`, Aseprite Steam di G:\SteamLibrary). Pipeline build tetap Python: `redraw_assets.py` -> `gen_assets_rs.py`.
+- Detail aset 32px masih hasil perbesar 2x desain 16px + penyempurnaan subpiksel di grid ganjil, belum gambar ulang tangan penuh. Master desain asli 16px tetap ada di riwayat git.
 - Spritesheet karakter dan musuh beresolusi lebih tinggi; pipeline Aseprite sudah ada di `assets/aseprite/`.
 
 ## Fase 2: Perombakan UI

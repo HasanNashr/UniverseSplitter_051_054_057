@@ -2,10 +2,11 @@
 -- Aseprite.exe -b --script assets/aseprite/generate.lua
 --
 -- CATATAN: skrip ini menggambar master desain 16x16 ke .aseprite/.png.
+-- Berkas .aseprite di repo sekarang 32px (sumber untuk build 480x320);
+-- menjalankan skrip ini akan menimpa mereka dengan versi 16px.
 -- Pipeline yang dipakai build sekarang adalah Python:
 --   python assets/aseprite/redraw_assets.py   (menulis PNG 32px)
 --   python assets/aseprite/gen_assets_rs.py    (menulis assets.rs)
--- Jalankan ulang redraw_assets.py setelah skrip ini bila ingin build 32px.
 
 local OUT = "G:/PLPGame/UniverseSplitter_051_054_057/assets/aseprite/"
 
