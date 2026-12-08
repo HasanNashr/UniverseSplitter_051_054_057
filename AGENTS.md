@@ -70,6 +70,22 @@ aneh di host Windows ini.
   mengetik kata sandi pengguna lewat tool browser; gunakan vault atau minta
   pengguna.
 
+## Pekerjaan besar: pakai multiagen
+
+Untuk pekerjaan yang sangat besar (beberapa fitur sekaligus, ribuan baris,
+banyak berkas), jangan dikerjakan berurutan sendirian:
+
+1. Buat fondasi bersama dulu (field, modul stub, hook) dan pastikan tes hijau.
+2. Pecah menjadi unit dengan kepemilikan berkas yang TIDAK tumpang tindih.
+3. Jalankan subagen paralel (`delegate_task`), masing-masing di git worktree
+   terpisah, dan beri skill spesifik yang relevan (mis. `rust-wasm-canvas-game`,
+   `task-briefs`) plus konteks lengkap: path worktree, berkas miliknya,
+   antarmuka fondasi, perintah tes, dan larangan commit.
+4. Integrasikan hasil satu per satu di branch utama, selesaikan konflik,
+   lalu jalankan seluruh tes dan QA sebelum commit.
+
+Jangan menyerahkan dua agen pada berkas yang sama secara bersamaan.
+
 ## Batasan
 
 - Jangan migrasi engine renderer (WebGL/Three/Pixi/Phaser) tanpa persetujuan.
