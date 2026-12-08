@@ -8,10 +8,10 @@ export function bindFieldPages(buttons, sections, viewport) {
   show('journal');
 }
 
-// Mode satu layar: regu, wilayah, dan catatan bab menumpuk di atas layar permainan.
+// Gameplay selalu satu viewport; pilihan tampilan hanya mengurangi HUD.
 export function bindOneScreen(button, shell) {
   button.addEventListener('click', () => {
-    const on = shell.classList.toggle('one-screen');
+    const on = shell.classList.toggle('minimal-hud');
     button.setAttribute('aria-pressed', String(on));
   });
 }

@@ -12,6 +12,7 @@ mod schedules;
 mod tiles_gfx;
 mod wildlife;
 mod world;
+mod viewport;
 
 use linalg::{trainer_can_see, Vec2};
 use party::SkillKind;
@@ -445,6 +446,7 @@ pub struct GameEngine {
     buffer: Vec<u8>,
     /// Lapisan dunia berukuran peta (bukan layar); jendela kamera disalin ke `buffer`.
     world_buf: Vec<u8>,
+    field_view: viewport::FieldViewport,
     /// Piksel per baris dan jumlah baris `world_buf`.
     world_stride: usize,
     world_height: usize,
@@ -529,6 +531,7 @@ impl GameEngine {
         let mut engine = Self {
             buffer: vec![0; SCREEN_W * SCREEN_H * 4],
             world_buf: Vec::new(),
+            field_view: viewport::FieldViewport::new(),
             world_stride: 0,
             world_height: 0,
             cam_x: 0.0,
@@ -3268,7 +3271,7 @@ impl GameEngine {
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
         let (mw, mh) = (MAPS[map].w, MAPS[map].h);
-        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        let (tx0, ty0, tx1, ty1) = self.field_tile_range(&MAPS[map]);
         for ty in ty0..ty1 {
             for tx in tx0..tx1 {
                 if grid[ty][tx] != 1 {
@@ -3468,7 +3471,7 @@ impl GameEngine {
         let f = self.anim_frame() as i32;
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
-        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        let (tx0, ty0, tx1, ty1) = self.field_tile_range(&MAPS[map]);
         for ty in ty0..ty1 {
             for tx in tx0..tx1 {
                 let (px, py) = (tx as i32 * 16, ty as i32 * 16);
@@ -3619,7 +3622,7 @@ impl GameEngine {
     fn draw_ground_detail(&mut self) {
         let map = self.map_idx;
         let grid = &MAPS[map].grid;
-        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[map], self.cam_x, self.cam_y);
+        let (tx0, ty0, tx1, ty1) = self.field_tile_range(&MAPS[map]);
         for ty in ty0..ty1 {
             for tx in tx0..tx1 {
                 if matches!(grid[ty][tx], 1 | 3 | 4 | 6 | 7) {
@@ -3847,7 +3850,7 @@ impl GameEngine {
         }};
         let mut stage = battle_art::Stage(&mut self.buffer);
         stage.backdrop(self.map_idx, camera, anim_frame, reduced);
-        let spots = [(30, 44), (63, 55), (16, 75), (49, 87)];
+        let spots = [(60, 40), (93, 49), (60, 72), (93, 81)];
         let mut actor_pos = (82, 70);
         let mut heal_pos = actor_pos;
         let mut target_pos = (spots[b.target].0 + camera + 16, spots[b.target].1 + 17);
@@ -4394,6 +4397,7 @@ impl GameEngine {
         self.render_world();
         self.blit_camera_view();
         self.render_screen_overlay();
+        self.render_field_view();
     }
 
     /// Lapisan dunia: seluruhnya koordinat peta, digambar ke world_buf.
@@ -4405,7 +4409,7 @@ impl GameEngine {
         let grid = &MAPS[self.map_idx].grid;
         let theme = self.map_idx as u8;
         // Culling: hanya petak yang masuk jendela kamera digambar.
-        let (tx0, ty0, tx1, ty1) = Self::visible_tile_range(&MAPS[self.map_idx], self.cam_x, self.cam_y);
+        let (tx0, ty0, tx1, ty1) = self.field_tile_range(&MAPS[self.map_idx]);
         for ty in ty0..ty1 {
             for tx in tx0..tx1 {
                 gfx::tile_themed(
@@ -4421,10 +4425,10 @@ impl GameEngine {
         }
 
         self.draw_structures();
-        self.draw_pack_props();
+        self.draw_field_pack_props();
         self.draw_ambient();
         self.draw_ground_detail();
-        self.draw_pack_effects();
+        self.draw_field_pack_effects();
         self.draw_objects();
         self.draw_wildlife();
         self.draw_enemies();

@@ -1,0 +1,10 @@
+VECTOR VALLEY | UI/UX OVERHAUL PACKAGE
+
+1. Extract this ZIP into the actual Vector Valley project root. Merge docs/ and references/ without replacing your existing unrelated files. If names conflict, back up the old files first.
+2. In Hermes, open the project directory and send the following instruction:
+
+Read docs/MASTER_UI_PROMPT.md in full and follow all 32 sections. Treat docs/UI_VISUAL_SPECIFICATION.pdf as the illustrated companion, and references/ui/REFERENCE_INDEX.md as the reference map. Open the relevant individual PNG files using actual vision tools; do not rely only on PDF text extraction or filenames. Use the external official reference links when available. Preserve existing game mechanics, academic requirements, saves and current development work. Begin by implementing and testing the shared design system, title/pause menu and battle UI. Continue with the remaining phases after verifying the benchmark screens. Report visual inspection failures explicitly. Reuse existing skills and use targeted tests. Do not stop at a design report.
+
+3. Hermes should read relevant sections of the markdown and only the images needed for each interface. The PDF includes the entire master prompt plus the illustrated specification, so it is also usable independently, but the individual PNGs save context and are easier to inspect.
+4. The before screenshots are historical QA captures; mockups are original schematics, not final art or actual commercial RPG screenshots. Official reference sites are linked for observation.
+5. No changes have been made to your game or Hermes configuration by this package.

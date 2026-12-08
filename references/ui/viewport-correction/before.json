@@ -1,0 +1,42 @@
+{
+  "exploration": {
+    "scrollHeight": 1467,
+    "width": 1366,
+    "height": 768,
+    "canvas": {
+      "x": 187.078125,
+      "y": 207.96875,
+      "width": 673.828125,
+      "height": 449.21875,
+      "top": 207.96875,
+      "right": 860.90625,
+      "bottom": 657.1875,
+      "left": 187.078125
+    }
+  },
+  "battle": {
+    "inBattle": true,
+    "scrollHeight": 1674,
+    "canvas": {
+      "x": 444.90625,
+      "y": 81.84375,
+      "width": 476.15625,
+      "height": 317.4375,
+      "top": 81.84375,
+      "right": 921.0625,
+      "bottom": 399.28125,
+      "left": 444.90625
+    },
+    "controls": {
+      "x": 322,
+      "y": 654.15625,
+      "width": 722,
+      "height": 145.15625,
+      "top": 654.15625,
+      "right": 1044,
+      "bottom": 799.3125,
+      "left": 322
+    }
+  },
+  "errors": []
+}

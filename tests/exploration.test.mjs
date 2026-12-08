@@ -116,11 +116,12 @@ test('field projects a blended depth layer from the map without softening the ma
 test('the game page connects motion preference and journals to actual WASM frames and map IDs', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /import \{[^}]*createFieldRenderer[^}]*\} from '\.\/exploration\.mjs(?:\?[^']+)?'/);
+  assert.match(html, /import \{[^}]*createJournal[^}]*\} from '\.\/exploration\.mjs(?:\?[^']+)?'/);
+  assert.match(html, /import \{ createGameViewport \} from '\.\/ui\/game-viewport\.mjs'/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
   assert.match(html, /const map = engine\.get_map_index\(\)/);
   assert.match(html, /journal\.visit\(map, mapName\)/);
-  assert.match(html, /renderField\(new ImageData\(px, WIDTH, HEIGHT\), \{/);
+  assert.match(html, /viewport\.draw\(engine, wasm\.memory, \{ battle: inBattle, cinematic: cutscenePhase !== 0 \}\)/);
   assert.match(html, /reduced: motionPreference\.matches/);
   assert.match(html, /<dialog[^>]*id="field-menu"[^>]*>\s*[\s\S]*?<ul id="journal-list"><\/ul>[\s\S]*?<\/dialog>/);
 });

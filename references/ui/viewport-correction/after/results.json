@@ -1,0 +1,1864 @@
+[
+  {
+    "scene": "exploration",
+    "width": 1920,
+    "height": 1080,
+    "scrollHeight": 1080,
+    "scrollWidth": 1920,
+    "canvas": {
+      "x": 0,
+      "y": 1.046875,
+      "width": 1920,
+      "height": 1077.890625,
+      "right": 1920,
+      "bottom": 1078.9375,
+      "bufferWidth": 570,
+      "bufferHeight": 320
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 36,
+        "y": 993.109375,
+        "width": 480,
+        "height": 50.890625,
+        "right": 516,
+        "bottom": 1044
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 1920,
+    "height": 1080,
+    "scrollHeight": 1080,
+    "scrollWidth": 1920,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "right": 1920,
+      "bottom": 1080,
+      "bufferWidth": 480,
+      "bufferHeight": 270
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 36,
+        "y": 833.453125,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 118.09375,
+        "bottom": 871.046875
+      },
+      {
+        "text": "Skill",
+        "x": 36,
+        "y": 877.4375,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 118.09375,
+        "bottom": 915.03125
+      },
+      {
+        "text": "Jaga · P",
+        "x": 36,
+        "y": 921.421875,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 118.09375,
+        "bottom": 959.015625
+      },
+      {
+        "text": "Item",
+        "x": 36,
+        "y": 965.40625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 118.09375,
+        "bottom": 1003
+      },
+      {
+        "text": "−",
+        "x": 45,
+        "y": 1012,
+        "width": 44,
+        "height": 28,
+        "right": 89,
+        "bottom": 1040
+      },
+      {
+        "text": "+",
+        "x": 217.796875,
+        "y": 1012,
+        "width": 44,
+        "height": 28,
+        "right": 261.796875,
+        "bottom": 1040
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 1564,
+        "y": 840,
+        "width": 320,
+        "height": 204,
+        "right": 1884,
+        "bottom": 1044
+      },
+      {
+        "id": "battle-foe",
+        "x": 1348.296875,
+        "y": 223,
+        "width": 121.390625,
+        "height": 16.890625,
+        "right": 1469.6875,
+        "bottom": 239.890625
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 1267.1875,
+        "y": 259,
+        "width": 295,
+        "height": 6,
+        "right": 1562.1875,
+        "bottom": 265
+      },
+      {
+        "id": "battle-order",
+        "x": 36,
+        "y": 57,
+        "width": 430.28125,
+        "height": 34.890625,
+        "right": 466.28125,
+        "bottom": 91.890625
+      },
+      {
+        "id": "battle-actor",
+        "x": 36,
+        "y": 742.578125,
+        "width": 39.0625,
+        "height": 21.59375,
+        "right": 75.0625,
+        "bottom": 764.171875
+      },
+      {
+        "id": "battle-resources",
+        "x": 88.75,
+        "y": 769.171875,
+        "width": 144.5,
+        "height": 37.59375,
+        "right": 233.25,
+        "bottom": 806.765625
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 1267.1875,
+        "y": 268,
+        "width": 295,
+        "height": 27.390625,
+        "right": 1562.1875,
+        "bottom": 295.390625
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080,
+        "right": 1920,
+        "bottom": 1080
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "exploration",
+    "width": 1366,
+    "height": 768,
+    "scrollHeight": 768,
+    "scrollWidth": 1366,
+    "canvas": {
+      "x": 0,
+      "y": 0.5625,
+      "width": 1366,
+      "height": 766.875,
+      "right": 1366,
+      "bottom": 767.4375,
+      "bufferWidth": 570,
+      "bufferHeight": 320
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 30.046875,
+        "y": 687.0625,
+        "width": 480,
+        "height": 50.890625,
+        "right": 510.046875,
+        "bottom": 737.953125
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 1366,
+    "height": 768,
+    "scrollHeight": 768,
+    "scrollWidth": 1366,
+    "canvas": {
+      "x": 0.328125,
+      "y": 0,
+      "width": 1365.328125,
+      "height": 768,
+      "right": 1365.65625,
+      "bottom": 768,
+      "bufferWidth": 480,
+      "bufferHeight": 270
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 30.046875,
+        "y": 527.40625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 112.140625,
+        "bottom": 565
+      },
+      {
+        "text": "Skill",
+        "x": 30.046875,
+        "y": 571.390625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 112.140625,
+        "bottom": 608.984375
+      },
+      {
+        "text": "Jaga · P",
+        "x": 30.046875,
+        "y": 615.375,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 112.140625,
+        "bottom": 652.96875
+      },
+      {
+        "text": "Item",
+        "x": 30.046875,
+        "y": 659.359375,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 112.140625,
+        "bottom": 696.953125
+      },
+      {
+        "text": "−",
+        "x": 39.046875,
+        "y": 705.953125,
+        "width": 44,
+        "height": 28,
+        "right": 83.046875,
+        "bottom": 733.953125
+      },
+      {
+        "text": "+",
+        "x": 211.84375,
+        "y": 705.953125,
+        "width": 44,
+        "height": 28,
+        "right": 255.84375,
+        "bottom": 733.953125
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 1015.953125,
+        "y": 533.953125,
+        "width": 320,
+        "height": 204,
+        "right": 1335.953125,
+        "bottom": 737.953125
+      },
+      {
+        "id": "battle-foe",
+        "x": 988.1875,
+        "y": 160.59375,
+        "width": 121.390625,
+        "height": 16.890625,
+        "right": 1109.578125,
+        "bottom": 177.484375
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 901.546875,
+        "y": 196.59375,
+        "width": 295,
+        "height": 6,
+        "right": 1196.546875,
+        "bottom": 202.59375
+      },
+      {
+        "id": "battle-order",
+        "x": 30.046875,
+        "y": 51.046875,
+        "width": 430.28125,
+        "height": 34.890625,
+        "right": 460.328125,
+        "bottom": 85.9375
+      },
+      {
+        "id": "battle-actor",
+        "x": 30.046875,
+        "y": 436.53125,
+        "width": 39.0625,
+        "height": 21.59375,
+        "right": 69.109375,
+        "bottom": 458.125
+      },
+      {
+        "id": "battle-resources",
+        "x": 82.796875,
+        "y": 463.125,
+        "width": 144.5,
+        "height": 37.59375,
+        "right": 227.296875,
+        "bottom": 500.71875
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 901.546875,
+        "y": 205.59375,
+        "width": 295,
+        "height": 27.390625,
+        "right": 1196.546875,
+        "bottom": 232.984375
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 768,
+        "right": 1366,
+        "bottom": 768
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "exploration",
+    "width": 1280,
+    "height": 720,
+    "scrollHeight": 720,
+    "scrollWidth": 1280,
+    "canvas": {
+      "x": 0,
+      "y": 0.703125,
+      "width": 1280,
+      "height": 718.59375,
+      "right": 1280,
+      "bottom": 719.296875,
+      "bufferWidth": 570,
+      "bufferHeight": 320
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 28.15625,
+        "y": 640.953125,
+        "width": 480,
+        "height": 50.890625,
+        "right": 508.15625,
+        "bottom": 691.84375
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 1280,
+    "height": 720,
+    "scrollHeight": 720,
+    "scrollWidth": 1280,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "right": 1280,
+      "bottom": 720,
+      "bufferWidth": 480,
+      "bufferHeight": 270
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 28.15625,
+        "y": 481.296875,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 110.25,
+        "bottom": 518.890625
+      },
+      {
+        "text": "Skill",
+        "x": 28.15625,
+        "y": 525.28125,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 110.25,
+        "bottom": 562.875
+      },
+      {
+        "text": "Jaga · P",
+        "x": 28.15625,
+        "y": 569.265625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 110.25,
+        "bottom": 606.859375
+      },
+      {
+        "text": "Item",
+        "x": 28.15625,
+        "y": 613.25,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 110.25,
+        "bottom": 650.84375
+      },
+      {
+        "text": "−",
+        "x": 37.15625,
+        "y": 659.84375,
+        "width": 44,
+        "height": 28,
+        "right": 81.15625,
+        "bottom": 687.84375
+      },
+      {
+        "text": "+",
+        "x": 209.953125,
+        "y": 659.84375,
+        "width": 44,
+        "height": 28,
+        "right": 253.953125,
+        "bottom": 687.84375
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 931.84375,
+        "y": 487.84375,
+        "width": 320,
+        "height": 204,
+        "right": 1251.84375,
+        "bottom": 691.84375
+      },
+      {
+        "id": "battle-foe",
+        "x": 932.296875,
+        "y": 151,
+        "width": 121.390625,
+        "height": 16.890625,
+        "right": 1053.6875,
+        "bottom": 167.890625
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 844.796875,
+        "y": 187,
+        "width": 295,
+        "height": 6,
+        "right": 1139.796875,
+        "bottom": 193
+      },
+      {
+        "id": "battle-order",
+        "x": 28.15625,
+        "y": 49.15625,
+        "width": 430.28125,
+        "height": 34.890625,
+        "right": 458.4375,
+        "bottom": 84.046875
+      },
+      {
+        "id": "battle-actor",
+        "x": 28.15625,
+        "y": 390.421875,
+        "width": 39.0625,
+        "height": 21.59375,
+        "right": 67.21875,
+        "bottom": 412.015625
+      },
+      {
+        "id": "battle-resources",
+        "x": 80.90625,
+        "y": 417.015625,
+        "width": 144.5,
+        "height": 37.59375,
+        "right": 225.40625,
+        "bottom": 454.609375
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 844.796875,
+        "y": 196,
+        "width": 295,
+        "height": 27.390625,
+        "right": 1139.796875,
+        "bottom": 223.390625
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "right": 1280,
+        "bottom": 720
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "exploration",
+    "width": 390,
+    "height": 844,
+    "scrollHeight": 844,
+    "scrollWidth": 390,
+    "canvas": {
+      "x": 0.234375,
+      "y": 0,
+      "width": 389.53125,
+      "height": 844,
+      "right": 389.765625,
+      "bottom": 844,
+      "bufferWidth": 360,
+      "bufferHeight": 780
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 12,
+        "y": 655.109375,
+        "width": 230,
+        "height": 46.890625,
+        "right": 242,
+        "bottom": 702
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 390,
+    "height": 844,
+    "scrollHeight": 844,
+    "scrollWidth": 390,
+    "canvas": {
+      "x": 0,
+      "y": 140.0625,
+      "width": 390,
+      "height": 260,
+      "right": 390,
+      "bottom": 400.0625,
+      "bufferWidth": 480,
+      "bufferHeight": 320
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 12,
+        "y": 587.453125,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 625.046875
+      },
+      {
+        "text": "Skill",
+        "x": 12,
+        "y": 631.4375,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 669.03125
+      },
+      {
+        "text": "Jaga · P",
+        "x": 12,
+        "y": 675.421875,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 713.015625
+      },
+      {
+        "text": "Item",
+        "x": 12,
+        "y": 719.40625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 757
+      },
+      {
+        "text": "−",
+        "x": 21,
+        "y": 766,
+        "width": 44,
+        "height": 28,
+        "right": 65,
+        "bottom": 794
+      },
+      {
+        "text": "+",
+        "x": 154,
+        "y": 766,
+        "width": 44,
+        "height": 28,
+        "right": 198,
+        "bottom": 794
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 226,
+        "y": 644,
+        "width": 156,
+        "height": 154,
+        "right": 382,
+        "bottom": 798
+      },
+      {
+        "id": "battle-foe",
+        "x": 249.8125,
+        "y": 173.796875,
+        "width": 102.921875,
+        "height": 14.296875,
+        "right": 352.734375,
+        "bottom": 188.09375
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 230.09375,
+        "y": 207.796875,
+        "width": 136.5,
+        "height": 6,
+        "right": 366.59375,
+        "bottom": 213.796875
+      },
+      {
+        "id": "battle-order",
+        "x": 12,
+        "y": 31.59375,
+        "width": 366,
+        "height": 29,
+        "right": 378,
+        "bottom": 60.59375
+      },
+      {
+        "id": "battle-actor",
+        "x": 12,
+        "y": 496.984375,
+        "width": 34.71875,
+        "height": 19.1875,
+        "right": 46.71875,
+        "bottom": 516.171875
+      },
+      {
+        "id": "battle-resources",
+        "x": 40.25,
+        "y": 521.171875,
+        "width": 138.5,
+        "height": 39.59375,
+        "right": 178.75,
+        "bottom": 560.765625
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 230.09375,
+        "y": 215.796875,
+        "width": 136.5,
+        "height": 24.5,
+        "right": 366.59375,
+        "bottom": 240.296875
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "right": 390,
+        "bottom": 844
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "exploration",
+    "width": 844,
+    "height": 390,
+    "scrollHeight": 390,
+    "scrollWidth": 844,
+    "canvas": {
+      "x": 0,
+      "y": 0.421875,
+      "width": 844,
+      "height": 389.15625,
+      "right": 844,
+      "bottom": 389.578125,
+      "bufferWidth": 694,
+      "bufferHeight": 320
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 320.71875,
+        "y": 333.109375,
+        "width": 240,
+        "height": 46.890625,
+        "right": 560.71875,
+        "bottom": 380
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 844,
+    "height": 390,
+    "scrollHeight": 390,
+    "scrollWidth": 844,
+    "canvas": {
+      "x": 32,
+      "y": 0,
+      "width": 780,
+      "height": 390,
+      "right": 812,
+      "bottom": 390,
+      "bufferWidth": 480,
+      "bufferHeight": 240
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 10,
+        "y": 193.828125,
+        "width": 82.09375,
+        "height": 32,
+        "right": 92.09375,
+        "bottom": 225.828125
+      },
+      {
+        "text": "Skill",
+        "x": 10,
+        "y": 232.21875,
+        "width": 82.09375,
+        "height": 32,
+        "right": 92.09375,
+        "bottom": 264.21875
+      },
+      {
+        "text": "Jaga · P",
+        "x": 10,
+        "y": 270.609375,
+        "width": 82.09375,
+        "height": 32,
+        "right": 92.09375,
+        "bottom": 302.609375
+      },
+      {
+        "text": "Item",
+        "x": 10,
+        "y": 309,
+        "width": 82.09375,
+        "height": 32,
+        "right": 92.09375,
+        "bottom": 341
+      },
+      {
+        "text": "−",
+        "x": 19,
+        "y": 348,
+        "width": 44,
+        "height": 28,
+        "right": 63,
+        "bottom": 376
+      },
+      {
+        "text": "+",
+        "x": 162,
+        "y": 348,
+        "width": 44,
+        "height": 28,
+        "right": 206,
+        "bottom": 376
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 654,
+        "y": 250,
+        "width": 180,
+        "height": 130,
+        "right": 834,
+        "bottom": 380
+      },
+      {
+        "id": "battle-foe",
+        "x": 611.265625,
+        "y": 47.390625,
+        "width": 121.390625,
+        "height": 16.890625,
+        "right": 732.65625,
+        "bottom": 64.28125
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 557.03125,
+        "y": 79.390625,
+        "width": 227.875,
+        "height": 6,
+        "right": 784.90625,
+        "bottom": 85.390625
+      },
+      {
+        "id": "battle-order",
+        "x": 240,
+        "y": 10,
+        "width": 316.390625,
+        "height": 25,
+        "right": 556.390625,
+        "bottom": 35
+      },
+      {
+        "id": "battle-actor",
+        "x": 10,
+        "y": 132.234375,
+        "width": 32.5625,
+        "height": 18,
+        "right": 42.5625,
+        "bottom": 150.234375
+      },
+      {
+        "id": "battle-resources",
+        "x": 40.25,
+        "y": 153.234375,
+        "width": 144.5,
+        "height": 37.59375,
+        "right": 184.75,
+        "bottom": 190.828125
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 557.03125,
+        "y": 87.390625,
+        "width": 227.875,
+        "height": 27.390625,
+        "right": 784.90625,
+        "bottom": 114.78125
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 844,
+        "height": 390,
+        "right": 844,
+        "bottom": 390
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "exploration",
+    "width": 360,
+    "height": 740,
+    "scrollHeight": 740,
+    "scrollWidth": 360,
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 360,
+      "height": 740,
+      "right": 360,
+      "bottom": 740,
+      "bufferWidth": 360,
+      "bufferHeight": 740
+    },
+    "buttons": [],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 12,
+        "y": 551.109375,
+        "width": 230,
+        "height": 46.890625,
+        "right": 242,
+        "bottom": 598
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": false,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "movement": true,
+      "pauseStopsSimulation": true,
+      "pauseFits": true,
+      "map": true,
+      "saveRequest": true,
+      "focusRestored": true
+    }
+  },
+  {
+    "scene": "battle",
+    "width": 360,
+    "height": 740,
+    "scrollHeight": 740,
+    "scrollWidth": 360,
+    "canvas": {
+      "x": 0,
+      "y": 116.78125,
+      "width": 360,
+      "height": 240,
+      "right": 360,
+      "bottom": 356.78125,
+      "bufferWidth": 480,
+      "bufferHeight": 320
+    },
+    "buttons": [
+      {
+        "text": "Serang · Z",
+        "x": 12,
+        "y": 483.453125,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 521.046875
+      },
+      {
+        "text": "Skill",
+        "x": 12,
+        "y": 527.4375,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 565.03125
+      },
+      {
+        "text": "Jaga · P",
+        "x": 12,
+        "y": 571.421875,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 609.015625
+      },
+      {
+        "text": "Item",
+        "x": 12,
+        "y": 615.40625,
+        "width": 82.09375,
+        "height": 37.59375,
+        "right": 94.09375,
+        "bottom": 653
+      },
+      {
+        "text": "−",
+        "x": 21,
+        "y": 662,
+        "width": 44,
+        "height": 28,
+        "right": 65,
+        "bottom": 690
+      },
+      {
+        "text": "+",
+        "x": 146.1875,
+        "y": 662,
+        "width": 44,
+        "height": 28,
+        "right": 190.1875,
+        "bottom": 690
+      }
+    ],
+    "clipped": [],
+    "critical": [
+      {
+        "id": "party-panel panel",
+        "x": 208,
+        "y": 540,
+        "width": 144,
+        "height": 154,
+        "right": 352,
+        "bottom": 694
+      },
+      {
+        "id": "battle-foe",
+        "x": 226.734375,
+        "y": 153,
+        "width": 102.921875,
+        "height": 14.296875,
+        "right": 329.65625,
+        "bottom": 167.296875
+      },
+      {
+        "id": "battle-foe-hp",
+        "x": 212.390625,
+        "y": 187,
+        "width": 126,
+        "height": 6,
+        "right": 338.390625,
+        "bottom": 193
+      },
+      {
+        "id": "battle-order",
+        "x": 12,
+        "y": 31.59375,
+        "width": 336,
+        "height": 29,
+        "right": 348,
+        "bottom": 60.59375
+      },
+      {
+        "id": "battle-actor",
+        "x": 12,
+        "y": 392.984375,
+        "width": 34.71875,
+        "height": 19.1875,
+        "right": 46.71875,
+        "bottom": 412.171875
+      },
+      {
+        "id": "battle-resources",
+        "x": 36.34375,
+        "y": 417.171875,
+        "width": 138.5,
+        "height": 39.59375,
+        "right": 174.84375,
+        "bottom": 456.765625
+      },
+      {
+        "id": "battle-enemy-details",
+        "x": 212.390625,
+        "y": 195,
+        "width": 126,
+        "height": 24.5,
+        "right": 338.390625,
+        "bottom": 219.5
+      }
+    ],
+    "clippedCritical": [],
+    "navbar": false,
+    "debugVisible": false,
+    "inBattle": true,
+    "layers": [
+      {
+        "name": "hud",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "battle",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "dialogue",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "cinematic",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "menu",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      },
+      {
+        "name": "rendering",
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 740,
+        "right": 360,
+        "bottom": 740
+      }
+    ],
+    "errors": [],
+    "functional": {
+      "mainHierarchy": true,
+      "itemsHonest": true,
+      "previewNonConsuming": true,
+      "boost": true,
+      "targetConfirmation": true,
+      "cancel": true,
+      "skillExecution": true,
+      "timingInput": true
+    }
+  },
+  {
+    "scene": "regression-flows",
+    "cinematicSkip": true,
+    "dialogueReturns": true,
+    "allPauseCategories": true,
+    "resizeAndRotate": true,
+    "reducedMotion": true
+  }
+]

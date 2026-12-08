@@ -7,6 +7,8 @@
   <link rel="icon" href="./ui/cursor.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./game-ui.css?v=title-layout" />
   <link rel="stylesheet" href="./ui/design-system.css?v=jrpg-overhaul" />
+  <link rel="stylesheet" href="./ui/game-viewport.css?v=architecture-1" />
+  <link rel="stylesheet" href="./ui/battle-navigation.css?v=architecture-1" />
 </head>
 <body>
   <div id="login-box">
@@ -87,18 +89,16 @@
   </dialog>
 
   <div id="game-shell" inert>
-    <header class="topbar">
-      <a class="wordmark" href="#gba"><span aria-hidden="true">✦</span><strong>Vector Valley</strong></a>
-      <div class="topbar-right">
-        <button id="btn-one-screen" type="button" aria-pressed="false">Satu layar</button>
-        <button id="btn-fullscreen" type="button" aria-pressed="false"><span data-fullscreen-label>Layar penuh</span> <kbd>F</kbd></button>
-        <button id="btn-menu" type="button" aria-haspopup="dialog">Menu <kbd>Esc</kbd></button>
-        <button id="btn-save" type="button" disabled>Simpan</button>
-      </div>
-    </header>
-
     <main class="screen" id="game-screen">
-      <div class="stage">
+      <div id="hud-layer" class="scene-layer" data-layer="hud">
+        <button id="btn-menu" type="button" aria-haspopup="dialog" aria-label="Menu ekspedisi">Menu <kbd>Esc</kbd></button>
+        <p id="discovery-toast" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div id="battle-layer" class="scene-layer" data-layer="battle"></div>
+      <div id="dialogue-layer" class="scene-layer" data-layer="dialogue"></div>
+      <div id="cinematic-layer" class="scene-layer" data-layer="cinematic"></div>
+      <div id="menu-layer" class="scene-layer" data-layer="menu"></div>
+      <div class="stage" id="world-layer" data-layer="rendering">
         <div id="region-row" class="region-row" hidden>
           <div class="region-card" role="status">
             <span id="region-kicker" class="eyebrow"></span>
@@ -227,7 +227,7 @@
       </section>
     </main>
 
-    <footer class="game-footer">
+    <footer class="game-footer" hidden aria-hidden="true">
       <span id="status">Belum login</span>
       <span id="save-msg" role="status"></span>
     </footer>
@@ -242,10 +242,12 @@
         <nav id="expedition-nav" class="ff-command" aria-label="Halaman menu ekspedisi">
           <button type="button" data-menu-target="journal">Jurnal</button>
           <button type="button" data-menu-target="map">Peta</button>
-          <button type="button" data-menu-target="gear">Bekal</button>
-          <button type="button" data-menu-target="jobs">Job</button>
-          <button type="button" data-menu-target="status">Status</button>
+          <button type="button" data-menu-target="inventory">Inventori</button>
+          <button type="button" data-menu-target="gear">Perlengkapan</button>
+          <button type="button" data-menu-target="jobs">Skill &amp; Job</button>
+          <button type="button" data-menu-target="status">Regu</button>
           <button type="button" data-menu-target="settings">Setelan</button>
+          <button type="button" data-menu-target="save">Simpan</button>
         </nav>
       </div>
       <div class="ff-pages">
@@ -261,7 +263,7 @@
         <p id="talisman-description">Semua tersedia sejak awal. Satu pilihan per akun, disimpan hanya di peramban ini.</p>
         <p id="talisman-status" role="status"></p>
       </section>
-      <section data-menu-page="gear" aria-labelledby="supplies-heading">
+      <section data-menu-page="inventory" aria-labelledby="supplies-heading">
         <h3 id="supplies-heading" class="eyebrow">Inventori</h3>
         <div class="shop-shelf">
           <div class="shop-row">
@@ -370,6 +372,9 @@
       <section data-menu-page="settings" aria-labelledby="settings-heading">
         <h3 id="settings-heading" class="eyebrow">Pengaturan</h3>
         <div class="field-settings">
+          <button id="btn-fullscreen" type="button" aria-pressed="false"><span data-fullscreen-label>Layar penuh</span> <kbd>F</kbd></button>
+          <button id="btn-one-screen" type="button" aria-pressed="false">HUD minimal</button>
+          <button id="btn-title" type="button">Kembali ke menu utama</button>
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
           <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
@@ -379,6 +384,12 @@
           <label class="timing-option">Volume utama <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /><output for="volume" aria-hidden="true"></output></label>
         </div>
         <p id="timing-description">Bantuan timing memperlebar jendela serangan, elakan, dan parry.</p>
+      </section>
+      <section data-menu-page="save" aria-labelledby="save-heading">
+        <h3 id="save-heading" class="eyebrow">Simpan ekspedisi</h3>
+        <p>Simpan posisi, progres cerita, dan keadaan wilayah ke slot aktif.</p>
+        <button id="btn-save" type="button" disabled>Simpan progres</button>
+        <p id="save-feedback" role="status" aria-live="polite"></p>
       </section>
       <section data-menu-page="journal" aria-labelledby="journal-heading">
         <h3 id="journal-heading" class="eyebrow">Jurnal wilayah <span id="journal-count"></span></h3>
@@ -434,12 +445,13 @@
   </script>
   <script type="module">
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
-    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
+    import { createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
     import { bindMenuNav } from './ui/menu-nav.mjs';
     import { createGamepadInput } from './ui/gamepad.mjs';
     import { playCue } from './ui/ui-sounds.mjs';
+    import { createGameViewport } from './ui/game-viewport.mjs';
     import { typingStep } from './dialogue.mjs';
     import { createEastCrystalCutscene } from './cutscene-east.mjs';
     import { applyHd2d } from './hd2d-field.mjs';
@@ -461,8 +473,17 @@
     const loginForm = document.getElementById('login-form');
     const loginBox = document.getElementById('login-box');
     const gameShell = document.getElementById('game-shell');
+    // These are independent scene layers, not panels in document flow.
+    const hudLayer = document.getElementById('hud-layer');
+    hudLayer.append(document.getElementById('region-row'), document.querySelector('.chapter-note'), document.querySelector('.party-panel'), document.getElementById('hud'), document.querySelector('.controls'));
+    document.getElementById('battle-layer').append(document.getElementById('battle-panel'));
+    document.getElementById('dialogue-layer').append(document.getElementById('dialogue'));
+    document.getElementById('cinematic-layer').append(document.getElementById('battle-transition'), document.getElementById('battle-feedback'), document.getElementById('battle-result'));
+    document.getElementById('menu-layer').append(document.getElementById('field-menu'));
+    document.getElementById('save-feedback').append(document.getElementById('save-msg'));
     bindOneScreen(document.getElementById('btn-one-screen'), gameShell);
     const canvas = document.getElementById('gba');
+    const viewport = createGameViewport({ canvas, shell: gameShell, stage: document.getElementById('world-layer') });
     const battleFeedback = createBattleFeedback(
       document.getElementById('battle-feedback'),
       document.getElementById('battle-result'),
@@ -518,6 +539,15 @@
     document.querySelector('#expedition-nav').addEventListener('click', () => renderPartyStatus(document.getElementById('party-status'), engine));
     const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
+    const discoveryToast = document.getElementById('discovery-toast');
+    let noticeTimer;
+    let previousQuest = '';
+    function notify(message) {
+      clearTimeout(noticeTimer);
+      discoveryToast.textContent = message;
+      discoveryToast.hidden = false;
+      noticeTimer = setTimeout(() => { discoveryToast.hidden = true; }, 3200);
+    }
     const drawSideQuest = bindSideQuest(document.getElementById('side-quest-text'));
     const drawMinimap = bindMinimap(document.getElementById('minimap'), 200, state => {
       const hint = document.getElementById('route-hint');
@@ -583,7 +613,7 @@
     gamepadInput.start();
     // Adegan sisipan anime "Kristal di Timur": dikendalikan fase dari WASM.
     const cutsceneEast = createEastCrystalCutscene({
-      root: document.querySelector('.screen-inner'),
+      root: document.getElementById('cinematic-layer'),
       getEngine: () => engine,
       reducedMotion: motionPreference.matches,
       playTone: (freq, dur, type, vol, delay, endFreq) => tone(freq, dur, type, vol, delay, endFreq),
@@ -947,6 +977,15 @@
       if (engine) focusGame();
       tone(380, 0.06, 'triangle', 0.025);
     });
+    document.getElementById('btn-title').addEventListener('click', () => {
+      if (!confirm('Kembali ke menu utama? Progres yang belum disimpan akan hilang.')) return;
+      location.reload();
+    });
+    window.addEventListener('keydown', (event) => {
+      if (fieldMenu.open || !engine?.is_battle() || !drawBattle.handleKey?.(event)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
 
     // Saat teks masih mengetik, Konfirmasi menampilkan sisanya tanpa memicu aksi game.
     window.addEventListener('keydown', (event) => {
@@ -1094,7 +1133,7 @@
         focusGame();
 
         const ctx = canvas.getContext('2d');
-        const renderField = createFieldRenderer(ctx);
+
         const journal = createJournal(storage, profile);
         const recordFoe = createBestiary(document.getElementById('bestiary-list'), storage, profile);
         let lastMap = null;
@@ -1137,7 +1176,10 @@
             if (steps > 0 && !fieldMenu.open) syncStoryProgress();
             const cutscenePhase = engine.get_cutscene_phase?.() ?? 0;
             cutsceneEast.sync(cutscenePhase);
+            gameShell.classList.toggle('in-cinematic', cutscenePhase !== 0);
             drawChapterNote(engine);
+            if (previousQuest && previousQuest !== chapterText.textContent) notify(`Tujuan baru: ${chapterText.textContent}`);
+            previousQuest = chapterText.textContent;
             drawSideQuest(engine);
             drawMinimap(engine);
             drawClock(ts);
@@ -1157,14 +1199,9 @@
             if (audioCtx?.state === 'running' && !muted && !document.hidden) {
               score.tick(audioCtx.currentTime, inBattle ? 'battle' : 'field', sfxCode === 4, map);
             }
-            const px = new Uint8ClampedArray(wasm.memory.buffer, engine.get_buffer_ptr(), WIDTH * HEIGHT * 4);
-            renderField(new ImageData(px, WIDTH, HEIGHT), {
-              map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
-              reduced: motionPreference.matches, dt, ts, embeddedHud: !externalHud,
-              cinematic: cutscenePhase !== 0,
-            });
+            const view = viewport.draw(engine, wasm.memory, { battle: inBattle, cinematic: cutscenePhase !== 0 });
             if (document.getElementById('hd2d-effects')?.checked) {
-              applyHd2d(ctx, WIDTH, HEIGHT, { reduced: motionPreference.matches });
+              applyHd2d(ctx, view.width, view.height, { reduced: motionPreference.matches });
             }
             if (map !== lastMap) {
               lastMap = map;
@@ -1173,6 +1210,10 @@
               regionRow.style.setProperty('--region', regionNotes[map]?.[0] ?? '#e9c895');
               regionKicker.textContent = region.discovered ? 'WILAYAH DITEMUKAN' : 'WILAYAH SAAT INI';
               regionName.textContent = mapName;
+              if (region.discovered) notify(`Wilayah ditemukan · ${mapName}`);
+              hudLayer.classList.remove('region-discovered');
+              void hudLayer.offsetWidth;
+              hudLayer.classList.add('region-discovered');
               const entries = journal.entries();
               renderWorldRoutes(document.getElementById('world-routes'), entries, map);
               renderWorldMap(document.getElementById('world-map'), entries, map);
@@ -1221,6 +1262,7 @@
               dlgPortraitEl.hidden = !portrait;
               if (portrait && dlgPortraitEl.getAttribute('src') !== portrait) dlgPortraitEl.src = portrait;
               dlgEl.hidden = !dlgText;
+              gameShell.classList.toggle('in-dialogue', Boolean(dlgText));
               typing.full = dlgText;
               typing.shown = 0;
             }
@@ -1266,13 +1308,20 @@
             if (cutscenePhase === 1) hint = 'Kakek menunjuk ke timur...';
             else if (cutscenePhase === 3) hint = 'Kamera kembali ke Vektor...';
             hudEl.classList.toggle('warning', spotted && !inBattle);
-            hudEl.hidden = inBattle;
+            hudEl.hidden = inBattle || Boolean(dlgText) || (!nearNpc && !spotted && cutscenePhase === 0);
+            if (!inBattle && nearNpc && typeof engine.get_field_camera_x === 'function') {
+              const target = viewport.project(engine,
+                engine.get_near_target_x?.() ?? engine.get_pos_x() + 8,
+                engine.get_near_target_y?.() ?? engine.get_pos_y() + 8);
+              hudEl.style.setProperty('--prompt-x', `${Math.max(170, Math.min(innerWidth - 170, target.x))}px`);
+              hudEl.style.setProperty('--prompt-y', `${Math.max(140, Math.min(innerHeight - 170, target.y + 32))}px`);
+            }
             if (hudEl.textContent !== hint) hudEl.textContent = hint;
             animId = requestAnimationFrame(loop);
           } catch (err) {
             hudEl.hidden = false;
             hudEl.classList.add('warning');
-            hudEl.textContent = 'Eksekusi WASM terhenti. Periksa konsol peramban dan jalankan cargo test untuk memeriksa fungsi todo!() di game_wasm/src/linalg.rs.';
+            hudEl.textContent = 'Permainan terhenti. Muat ulang untuk melanjutkan dari simpanan terakhir.';
             console.error(err);
             if (animId) cancelAnimationFrame(animId);
           }
@@ -1330,10 +1379,10 @@
           return;
         }
         saveMsgEl.style.color = '#9ece6a';
-        saveMsgEl.textContent = 'Progres tersimpan di game.db.';
+        saveMsgEl.textContent = 'Progres tersimpan.';
         rememberSlot(storage, activeSlot, engine.get_map_name());
         setTimeout(() => {
-          if (saveMsgEl.textContent === 'Progres tersimpan di game.db.') {
+          if (saveMsgEl.textContent === 'Progres tersimpan.') {
             saveMsgEl.textContent = '';
           }
         }, 2500);

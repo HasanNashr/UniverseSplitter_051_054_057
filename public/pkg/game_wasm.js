@@ -188,6 +188,43 @@ export class GameEngine {
     /**
      * @returns {number}
      */
+    get_field_buffer_ptr() {
+        const ret = wasm.gameengine_get_field_buffer_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Actual integer logical world origin used by the most recent blit.
+     * @returns {number}
+     */
+    get_field_camera_x() {
+        const ret = wasm.gameengine_get_field_camera_x(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get_field_camera_y() {
+        const ret = wasm.gameengine_get_field_camera_y(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get_field_height() {
+        const ret = wasm.gameengine_get_field_height(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Physical RGBA framebuffer dimensions (including SCALE).
+     * @returns {number}
+     */
+    get_field_width() {
+        const ret = wasm.gameengine_get_field_width(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
     get_hp() {
         const ret = wasm.gameengine_get_hp(this.__wbg_ptr);
         return ret;
@@ -290,6 +327,22 @@ export class GameEngine {
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
+    }
+    /**
+     * Center of the nearby interaction target in logical WORLD coordinates.
+     * Returns -1 when no target exists; subtract the field camera for screen UI.
+     * @returns {number}
+     */
+    get_near_target_x() {
+        const ret = wasm.gameengine_get_near_target_x(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get_near_target_y() {
+        const ret = wasm.gameengine_get_near_target_y(this.__wbg_ptr);
+        return ret;
     }
     /**
      * Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
@@ -555,6 +608,16 @@ export class GameEngine {
      */
     set_external_field_hud(enabled) {
         wasm.gameengine_set_external_field_hud(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Logical pixel size, independently clamped to 120..=512 on both axes.
+     * Refreshes immediately in the field. Reacquire the pointer/typed array
+     * after resizing or any WASM call which may grow linear memory.
+     * @param {number} width
+     * @param {number} height
+     */
+    set_field_view_size(width, height) {
+        wasm.gameengine_set_field_view_size(this.__wbg_ptr, width, height);
     }
     /**
      * @param {number} mask

@@ -1,0 +1,91 @@
+/* Command contents only; the battlefield overlay owns all global geometry. */
+#battle-commands.battle-navigation {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  min-inline-size: 0;
+}
+#battle-commands.battle-navigation [hidden] { display: none !important; }
+#battle-commands.battle-navigation .battle-navigation-breadcrumb {
+  margin: 0;
+  color: var(--gold, #edce8b);
+  font-size: .72rem;
+  letter-spacing: .06em;
+}
+#battle-commands.battle-navigation .battle-navigation-main,
+#battle-commands.battle-navigation .battle-navigation-skills,
+#battle-commands.battle-navigation .battle-navigation-target,
+#battle-commands.battle-navigation .battle-navigation-items {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-inline-size: 0;
+}
+#battle-commands.battle-navigation button {
+  min-block-size: 2.35rem;
+  text-align: start;
+  touch-action: manipulation;
+  white-space: normal;
+}
+#battle-commands.battle-navigation button[aria-current="true"],
+#battle-commands.battle-navigation button[aria-pressed="true"] {
+  border-color: var(--gold, #edce8b);
+  background: linear-gradient(90deg, #66502bc9, #222b3bea);
+  box-shadow: inset .18rem 0 0 var(--gold, #edce8b);
+}
+#battle-commands.battle-navigation button:focus-visible {
+  outline: 2px solid var(--gold, #edce8b);
+  outline-offset: 2px;
+}
+#battle-commands.battle-navigation #battle-skills {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  max-block-size: min(36dvh, 18rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#battle-commands.battle-navigation .battle-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .15rem;
+  flex-shrink: 0;
+}
+#battle-commands.battle-navigation .battle-skill small {
+  display: block;
+  font-size: .7rem;
+  line-height: 1.4;
+}
+#battle-commands.battle-navigation [data-unavailable="true"] small {
+  color: #ffd6b5;
+}
+#battle-commands.battle-navigation .battle-execute {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+}
+#battle-commands.battle-navigation .boost-control {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+#battle-commands.battle-navigation .boost-control button { text-align: center; }
+#battle-commands.battle-navigation #battle-skill-caption,
+#battle-commands.battle-navigation .battle-navigation-target-text,
+#battle-commands.battle-navigation .battle-navigation-items p {
+  margin: .15rem 0;
+  font-size: .76rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#battle-commands.battle-navigation .battle-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .6rem;
+  margin: 0;
+  font-size: .65rem;
+}

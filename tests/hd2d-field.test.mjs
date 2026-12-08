@@ -13,5 +13,5 @@ test('the main page exposes the optional HD-2D toggle and wires it into the loop
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="hd2d-effects"/);
   assert.match(html, /from '\.\/hd2d-field\.mjs'/);
-  assert.match(html, /applyHd2d\(ctx, WIDTH, HEIGHT/);
+  assert.match(html, /applyHd2d\(ctx, view\.width, view\.height/);
 });

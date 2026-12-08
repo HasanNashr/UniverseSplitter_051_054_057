@@ -34,6 +34,17 @@ export class GameEngine {
     get_dialogue_text(): string;
     get_enemy_count(): number;
     get_equipment_ui(): string;
+    get_field_buffer_ptr(): number;
+    /**
+     * Actual integer logical world origin used by the most recent blit.
+     */
+    get_field_camera_x(): number;
+    get_field_camera_y(): number;
+    get_field_height(): number;
+    /**
+     * Physical RGBA framebuffer dimensions (including SCALE).
+     */
+    get_field_width(): number;
     get_hp(): number;
     get_item_text(): string;
     get_job_progress(): string;
@@ -48,6 +59,12 @@ export class GameEngine {
      */
     get_minimap(): string;
     get_near_name(): string;
+    /**
+     * Center of the nearby interaction target in logical WORLD coordinates.
+     * Returns -1 when no target exists; subtract the field camera for screen UI.
+     */
+    get_near_target_x(): number;
+    get_near_target_y(): number;
     /**
      * Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
      */
@@ -105,6 +122,12 @@ export class GameEngine {
     set_equipment(ally: number, item: number): boolean;
     set_external_battle_hud(enabled: boolean): void;
     set_external_field_hud(enabled: boolean): void;
+    /**
+     * Logical pixel size, independently clamped to 120..=512 on both axes.
+     * Refreshes immediately in the field. Reacquire the pointer/typed array
+     * after resizing or any WASM call which may grow linear memory.
+     */
+    set_field_view_size(width: number, height: number): void;
     set_input(mask: number): void;
     /**
      * Pindahkan pemain ke peta tertentu (dipakai saat memuat progres tersimpan).
@@ -167,6 +190,11 @@ export interface InitOutput {
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
     readonly gameengine_get_enemy_count: (a: number) => number;
     readonly gameengine_get_equipment_ui: (a: number) => [number, number];
+    readonly gameengine_get_field_buffer_ptr: (a: number) => number;
+    readonly gameengine_get_field_camera_x: (a: number) => number;
+    readonly gameengine_get_field_camera_y: (a: number) => number;
+    readonly gameengine_get_field_height: (a: number) => number;
+    readonly gameengine_get_field_width: (a: number) => number;
     readonly gameengine_get_hp: (a: number) => number;
     readonly gameengine_get_item_text: (a: number) => [number, number];
     readonly gameengine_get_job_progress: (a: number) => [number, number];
@@ -175,6 +203,8 @@ export interface InitOutput {
     readonly gameengine_get_map_name: (a: number) => [number, number];
     readonly gameengine_get_minimap: (a: number) => [number, number];
     readonly gameengine_get_near_name: (a: number) => [number, number];
+    readonly gameengine_get_near_target_x: (a: number) => number;
+    readonly gameengine_get_near_target_y: (a: number) => number;
     readonly gameengine_get_party_status: (a: number) => [number, number];
     readonly gameengine_get_path_hint: (a: number) => [number, number];
     readonly gameengine_get_pos_x: (a: number) => number;
@@ -200,6 +230,7 @@ export interface InitOutput {
     readonly gameengine_set_equipment: (a: number, b: number, c: number) => number;
     readonly gameengine_set_external_battle_hud: (a: number, b: number) => void;
     readonly gameengine_set_external_field_hud: (a: number, b: number) => void;
+    readonly gameengine_set_field_view_size: (a: number, b: number, c: number) => void;
     readonly gameengine_set_input: (a: number, b: number) => void;
     readonly gameengine_set_map: (a: number, b: number, c: number, d: number) => void;
     readonly gameengine_set_reduced_battle_motion: (a: number, b: number) => void;

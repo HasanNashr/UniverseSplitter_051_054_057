@@ -9,7 +9,7 @@ test('expedition navigation keeps every existing section reachable and indicates
   const pageNames = [...html.matchAll(/data-menu-page="([a-z]+)"/g)].map(m => m[1]);
   const names = [...html.matchAll(/data-menu-target="([a-z]+)"/g)].map(m => m[1]);
   assert.deepEqual([...new Set(pageNames)].sort(), [...names].sort());
-  assert.equal(pageNames.length, 9);
+  assert.equal(pageNames.length, 10);
   const buttons = names.map(name => Object.assign(new EventTarget(), { dataset: { menuTarget: name }, setAttribute(key, val) { this[key] = val; } }));
   const pages = pageNames.map(name => ({dataset:{menuPage:name}}));
   bindFieldPages(buttons, pages);
@@ -80,29 +80,25 @@ test('fullscreen toggle follows browser state and hides when unsupported', async
   assert.equal(hidden.hidden, true);
 });
 
-test('one-screen mode moves party, region, and chapter notes onto the game screen', async () => {
+test('display mode only hides optional HUD; game remains a full viewport', async () => {
   const { bindOneScreen } = await import('../public/field-pages.mjs');
   assert.equal(typeof bindOneScreen, 'function');
   const pageHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(pageHtml, /id="btn-one-screen"/);
   assert.match(pageHtml, /bindOneScreen\(document\.getElementById\('btn-one-screen'\), gameShell\)/);
-  const css = readFileSync(new URL('../public/game-ui.css', import.meta.url), 'utf8');
-  for (const selector of ['.region-row', '.party-panel', '.chapter-note', '.battle-panel']) {
-    const at = css.indexOf(`.one-screen) ${selector}`);
-    assert.ok(at >= 0, `aturan satu layar hilang: ${selector}`);
-    assert.ok(css.slice(at, css.indexOf('}', at)).includes('position: absolute'), selector);
-  }
-  assert.match(css, /:is\(:fullscreen, \.one-screen\) \.screen/);
+  const css = readFileSync(new URL('../public/ui/game-viewport.css', import.meta.url), 'utf8');
+  assert.match(css, /body #game-shell\s*\{[\s\S]*?position: fixed; inset: 0/);
+  assert.match(css, /#game-shell\.minimal-hud \.chapter-note/);
   const classes = new Set();
   const shell = { classList: { toggle: name => (classes.has(name) ? (classes.delete(name), false) : (classes.add(name), true)) } };
   const attrs = {};
   const button = Object.assign(new EventTarget(), { setAttribute: (key, value) => { attrs[key] = value; } });
   bindOneScreen(button, shell);
   button.dispatchEvent(new Event('click'));
-  assert.ok(classes.has('one-screen'));
+  assert.ok(classes.has('minimal-hud'));
   assert.equal(attrs['aria-pressed'], 'true');
   button.dispatchEvent(new Event('click'));
-  assert.ok(!classes.has('one-screen'));
+  assert.ok(!classes.has('minimal-hud'));
   assert.equal(attrs['aria-pressed'], 'false');
 });
 

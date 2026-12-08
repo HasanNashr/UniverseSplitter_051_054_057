@@ -3,7 +3,26 @@
 Catatan observasi referensi dan keputusan desain untuk overhaul UI JRPG.
 Dokumen ini memisahkan **bukti yang diamati** dari **keputusan yang diusulkan**.
 
-## Status ringkas (milestone benchmark)
+## Koreksi arsitektur viewport — 8 Desember 2026
+
+Status terbaru ada di `docs/VIEWPORT_QA.md`. Baseline baru membuktikan layout
+milestone lama di bawah masih menggulir: eksplorasi 1467 px dan battle 1674 px
+pada viewport setinggi 768 px. Klaim satu layar pada milestone lama bukan
+penerimaan untuk arsitektur yang sekarang diminta.
+
+Gameplay kini memakai shell fixed 100dvh dengan layer rendering, HUD, battle,
+dialogue, menu, dan cinematic terpisah. Kamera lapangan punya framebuffer
+responsif dari dunia Rust asli. Battle menjadi latar utama, dengan komando
+vertikal dan submenu skill/konfirmasi target. Tidak ada navbar gameplay.
+
+`vision_analyze` langsung berhasil pada sesi koreksi ini. Frame eksplorasi
+dan battle dari video system04/system02 situs resmi Octopath Traveler II
+benar-benar diperiksa, bersama screenshot Playwright sebelum/sesudah.
+Aset referensi komersial tidak dipakai dalam game. Analisis membedakan
+keberhasilan komposisi viewport dari kualitas art: environment tetap 2D
+top-down asli, bukan renderer perspektif HD-2D Octopath.
+
+## Status historis (milestone styling, sebelum koreksi arsitektur)
 
 | Layar | Implemented | Functional-tested | Visual-reviewed |
 |---|---|---|---|
@@ -51,7 +70,7 @@ gambar mockup lokal.
 3. **Hierarki lewat tipografi dan ruang**, bukan kotak: serif untuk judul/nama,
    sans-serif untuk label/angka, angka tabular untuk statistik.
 4. **Overlay HUD di atas dunia**, bukan panel di samping dunia. Di battle, arena
-   tetap fokus; command dock berada di bawah arena.
+   tetap fokus; command menu berada di atas arena, bukan di bawah kanvas.
 5. **Fokus dan pilihan berbeda bentuk.** Fokus keyboard = outline terang; pilihan =
    penanda wajik/garis kiri; pressed = perubahan posisi/isi.
 6. **Satu input satu aksi.** Menu yang memblokir menahan input game; fokus

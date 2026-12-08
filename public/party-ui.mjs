@@ -1,3 +1,5 @@
+import { TONIC_BATTLE_REASON, battleTargetLabel, createBattleNavigation, skillUnavailable } from './ui/battle-navigation.mjs';
+
 const TIMING_ASSIST_KEY = 'vector-valley:timing-assist';
 
 // Keep event sources separate and preserve quick taps until the next WASM tick.
@@ -211,20 +213,93 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   let lastPhase = '';
   let skillButtons = [];
 
+  const navigation = createBattleNavigation();
+  menu.classList.add('battle-navigation');
+  const make = (tag, className, text) => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const navButton = (action, text) => {
+    const button = make('button', 'battle-navigation-action', text);
+    button.type = 'button';
+    button.dataset.nav = action;
+    return button;
+  };
+  const main = menu.querySelector('.battle-shortcuts');
+  main.classList.add('battle-navigation-main');
+  main.setAttribute('aria-label', 'Perintah pertarungan');
+  const skillsOpen = navButton('skills', 'Skill');
+  const itemsOpen = navButton('items', 'Item');
+  buttons.attack.textContent = 'Serang · Z';
+  buttons.guard.textContent = 'Jaga · P';
+  main.replaceChildren(buttons.attack, skillsOpen, buttons.guard, itemsOpen);
+  const skillPage = make('div', 'battle-navigation-skills');
+  const execute = menu.querySelector('.battle-execute');
+  const keyHints = menu.querySelector('.battle-keys');
+  skillPage.append(skillList, execute, captions);
+  if (keyHints) skillPage.append(keyHints);
+  const targetPage = make('div', 'battle-navigation-target');
+  const targetHeading = make('strong', '', 'Konfirmasi target');
+  const targetText = make('p', 'battle-navigation-target-text');
+  targetText.setAttribute('aria-live', 'polite');
+  const targetConfirm = navButton('confirm', 'Jalankan skill · Spasi');
+  targetPage.append(targetHeading, targetText, targetConfirm);
+  const itemPage = make('div', 'battle-navigation-items');
+  const tonic = make('button', '', 'Tonik');
+  tonic.type = 'button';
+  tonic.disabled = true;
+  const itemReason = make('p', '', TONIC_BATTLE_REASON);
+  itemPage.append(tonic, itemReason);
+  const back = navButton('cancel', 'Kembali · Esc');
+  const breadcrumb = make('p', 'battle-navigation-breadcrumb');
+  breadcrumb.setAttribute('aria-live', 'polite');
+  menu.prepend(breadcrumb);
+  menu.append(skillPage, targetPage, itemPage, back);
+  // Active resources follow commands; enemy defenses follow the foe.
+  const resources = get('battle-resources');
+  const enemyDetails = make('div', 'battle-enemy-details');
+  enemyDetails.append(breakGauge.closest('span'), effects);
+  panel.append(enemyDetails);
+  menu.prepend(actor, resources);
+  const boostControls = execute.querySelector('.boost-control');
+  menu.append(boostControls);
+  buttons.confirm.textContent = 'Pilih target · Spasi';
+  let previousPage;
+
+  function navigate(action, index) {
+    const engine = getEngine();
+    const state = readBattleState(engine);
+    const effect = navigation.send(action, state, index);
+    if (effect) runBattleCommand(engine, gameInput, effect.command, effect.index);
+    previousRaw = undefined;
+    drawBattle(engine, previousText ?? '');
+  }
+
   panel.addEventListener('click', event => {
-    const button = event.target.closest('button[data-command]');
-    if (!button || button.disabled || button.closest('[hidden]')) return;
-    runBattleCommand(getEngine(), gameInput, button.dataset.command, Number(button.dataset.skillIndex));
+    const button = event.target.closest('button[data-command], button[data-nav]');
+    if (!button || !panel.contains(button) || button.disabled || button.closest('[hidden]')) return;
+    const command = button.dataset.nav ?? button.dataset.command;
+    if (['skills', 'items', 'cancel', 'confirm', 'select', 'attack', 'guard'].includes(command)) {
+      navigate(command, Number(button.dataset.skillIndex));
+    } else {
+      runBattleCommand(getEngine(), gameInput, command);
+      previousRaw = undefined;
+      drawBattle(getEngine(), previousText ?? '');
+    }
     if (event.detail > 0) focusGame();
   });
 
-  return (engine, text) => {
+  const drawBattle = (engine, text = '') => {
     const raw = engine?.get_battle_ui?.();
     if (engine === previousEngine && raw === previousRaw && text === previousText) return;
+    if (engine !== previousEngine) navigation.reset();
     previousEngine = engine;
     previousRaw = raw;
     previousText = text;
     const state = parseBattleState(raw);
+    navigation.sync(state);
     const menuOpen = state?.phase === 'menu';
     const strike = state?.phase === 'strike';
     const enemy = state?.phase === 'enemy';
@@ -287,12 +362,44 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
         });
         skillList.replaceChildren(...skillButtons);
       }
-      skillButtons.forEach((button, ix) => button.setAttribute('aria-pressed', String(ix === state.selected)));
+      const unavailable = skillUnavailable(state);
+      skillButtons.forEach((button, ix) => {
+        const selected = ix === state.selected;
+        const reason = skills[ix].cost > state.ap ? `AP tidak cukup: perlu ${skills[ix].cost} AP.` : selected ? unavailable : '';
+        button.setAttribute('aria-pressed', String(selected));
+        button.dataset.unavailable = String(Boolean(reason));
+        button.title = reason || 'Pilih untuk melihat pratinjau dari engine.';
+        button.lastElementChild.textContent = `${skills[ix].cost} AP${skills[ix].status ? ` · ${skills[ix].status}` : ''}${reason ? ` · ${reason}` : ''}`;
+      });
       boost.textContent = boostLabel(state);
       buttons['boost-up'].disabled = !canBoost(state, 1);
       buttons['boost-down'].disabled = !canBoost(state, -1);
-      buttons.confirm.disabled = !affordableSkill(state);
-      captions.textContent = skillCaption(state, partyNames);
+      buttons.confirm.disabled = Boolean(unavailable);
+      captions.textContent = [...new Set([skillCaption(state, partyNames), unavailable].filter(Boolean))].join(' ');
+      const { page, cursor } = navigation.view;
+      menu.dataset.navigation = page;
+      main.hidden = page !== 'main';
+      skillPage.hidden = page !== 'skills';
+      targetPage.hidden = page !== 'target';
+      itemPage.hidden = page !== 'items';
+      back.hidden = page === 'main';
+      breadcrumb.textContent = page === 'main' ? 'Perintah' : page === 'skills'
+        ? `Perintah / Skill · ${actorName ?? 'Anggota aktif'}` : page === 'target' ? `Skill / ${skills[state.selected]?.name ?? ''} / Target` : 'Perintah / Item';
+      const mainButtons = [buttons.attack, skillsOpen, buttons.guard, itemsOpen];
+      mainButtons.forEach((button, ix) => button.setAttribute('aria-current', String(cursor === ix)));
+      targetText.textContent = [battleTargetLabel(state, partyNames), unavailable].filter(Boolean).join(' · ');
+      targetConfirm.disabled = Boolean(unavailable);
+      if (page === 'items') {
+        let count;
+        try { count = JSON.parse(engine.get_supplies?.() ?? 'null')?.tonics; } catch { /* Unknown stays unknown. */ }
+        tonic.textContent = Number.isInteger(count) ? `Tonik × ${count}` : 'Tonik';
+      }
+      if (page !== previousPage && hadFocus) {
+        const preferred = page === 'main' ? mainButtons[cursor] : page === 'skills'
+          ? skillButtons[state.selected] : page === 'target' ? targetConfirm : back;
+        (preferred?.disabled ? back : preferred)?.focus();
+      }
+      previousPage = page;
     }
 
     buttons.timing.hidden = !strike;
@@ -326,4 +433,51 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
       }
     }
   };
+  // Only menu navigation is captured; reaction timing keeps the original input path.
+  drawBattle.handleKey = event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || panel.closest('[hidden]')) return false;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], dialog[open]')) return false;
+    const engine = getEngine();
+    const state = readBattleState(engine);
+    if (state?.phase !== 'menu') return false;
+    const code = event.code || ({ ' ': 'Space', Enter: 'Enter', Escape: 'Escape', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown' }[event.key] ?? `Key${event.key?.toUpperCase()}`);
+    const known = ['KeyZ', 'KeyP', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Enter', 'Space', 'Escape', 'Backspace'];
+    if (!known.includes(code)) return false;
+    if (event.repeat) return true;
+    const focusedButton = event.target?.closest?.('button[data-command], button[data-nav]');
+    if (['Enter', 'Space'].includes(code) && focusedButton && panel.contains(focusedButton) && !focusedButton.closest('[hidden]')) {
+      if (!focusedButton.disabled) {
+        if (focusedButton.dataset.command === 'select') {
+          navigate('select', Number(focusedButton.dataset.skillIndex));
+          navigate('confirm');
+        } else focusedButton.click();
+      }
+      return true;
+    }
+    if (code === 'KeyW' || code === 'KeyS') {
+      runBattleCommand(engine, gameInput, code === 'KeyW' ? 'boost-up' : 'boost-down');
+      previousRaw = undefined;
+      drawBattle(engine, previousText ?? '');
+    } else if (code === 'KeyA' || code === 'KeyD') {
+      const length = state.skills?.length ?? 0;
+      if (length) navigate('select', (state.selected + (code === 'KeyD' ? 1 : -1) + length) % length);
+    } else {
+      const action = { KeyZ: 'attack', KeyP: 'guard', ArrowUp: 'previous', ArrowDown: 'next', Enter: 'confirm', Space: 'confirm', Escape: 'cancel', Backspace: 'cancel' }[code];
+      navigate(action);
+      const { page, cursor } = navigation.view;
+      if (code.startsWith('Arrow')) {
+        const target = page === 'main' ? [buttons.attack, skillsOpen, buttons.guard, itemsOpen][cursor]
+          : page === 'skills' ? skillButtons[readBattleState(engine)?.selected] : null;
+        target?.focus();
+      }
+    }
+    return true;
+  };
+  drawBattle.reset = () => {
+    navigation.reset();
+    previousRaw = undefined;
+    previousPage = undefined;
+    lastPhase = '';
+  };
+  return drawBattle;
 }
