@@ -2,11 +2,14 @@ mod assets;
 mod assets_pack;
 mod battle_art;
 mod clock;
+mod effects_gfx;
 mod gfx;
 mod linalg;
 mod party;
 mod party_art;
+mod props_gfx;
 mod schedules;
+mod tiles_gfx;
 mod wildlife;
 mod world;
 
@@ -4258,8 +4261,10 @@ impl GameEngine {
         }
 
         self.draw_structures();
+        self.draw_pack_props();
         self.draw_ambient();
         self.draw_ground_detail();
+        self.draw_pack_effects();
         self.draw_objects();
         self.draw_wildlife();
         self.draw_enemies();

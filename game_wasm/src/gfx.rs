@@ -305,8 +305,14 @@ fn facing_index(facing: Facing) -> usize {
 }
 
 pub fn tile(buf: &mut [u8], stride: usize, height: usize, tx: i32, ty: i32, tile: u8) {
-    let idx = (tile as usize).min(assets::TILES.len() - 1);
-    blit(buf, stride, height, tx * 16, ty * 16, &assets::TILES[idx], 0);
+    let (pixels, _) = crate::tiles_gfx::tile_pixels(0, tile);
+    blit(buf, stride, height, tx * 16, ty * 16, pixels, 0);
+}
+
+/// Gambar satu frame sprite 32x32 apa adanya pada koordinat logis.
+/// Dipakai modul efek dan properti yang punya frame sendiri.
+pub fn sprite(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, pixels: &[u32; 1024]) {
+    blit(buf, stride, height, x, y, pixels, 0);
 }
 
 /// Warna tile digeser sesuai identitas wilayah, jadi satu tileset bisa terasa
@@ -357,8 +363,8 @@ pub fn tile_themed(
     tile: u8,
     theme: u8,
 ) {
-    let idx = (tile as usize).min(assets::TILES.len() - 1);
-    let pixels = &assets::TILES[idx];
+    // tiles_gfx memilih frame per wilayah; grading hanya bila diminta.
+    let (pixels, graded) = crate::tiles_gfx::tile_pixels(theme, tile);
     let (stride, height) = (stride * SCALE, height * SCALE);
     let span = CELL * SCALE;
     for py in 0..span {
@@ -368,14 +374,12 @@ pub fn tile_themed(
             if a == 0 {
                 continue;
             }
-            let c = grade(
-                [
-                    ((p >> 16) & 0xff) as u8,
-                    ((p >> 8) & 0xff) as u8,
-                    (p & 0xff) as u8,
-                ],
-                theme,
-            );
+            let rgb = [
+                ((p >> 16) & 0xff) as u8,
+                ((p >> 8) & 0xff) as u8,
+                (p & 0xff) as u8,
+            ];
+            let c = if graded { grade(rgb, theme) } else { rgb };
             let dx = scaled(tx * 16) + px as i32;
             let dy = scaled(ty * 16) + py as i32;
             if dx >= 0 && (dx as usize) < stride && dy >= 0 && (dy as usize) < height {

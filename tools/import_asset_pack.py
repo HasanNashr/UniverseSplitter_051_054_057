@@ -23,6 +23,23 @@ SHEETS = [
     ("NPC_MERCHANT", "characters/npcs/merchant/npc_merchant_sheet.png"),
     ("NPC_GUARD", "characters/npcs/guard/npc_guard_sheet.png"),
     ("NPC_KID", "characters/npcs/resident/npc_kid_sheet.png"),
+    ("TILES_VILLAGE", "tilesets/village/village_tileset_sheet.png"),
+    ("TILES_FOREST", "tilesets/forest/forest_tileset_sheet.png"),
+    ("TILES_LAKE", "tilesets/lake/lake_tileset_sheet.png"),
+    ("TILES_CAVE", "tilesets/cave/cave_tileset_sheet.png"),
+    ("ENV_VILLAGE", "environment/village/village_environment_sheet.png"),
+    ("ENV_FOREST", "environment/forest/forest_environment_sheet.png"),
+    ("ENV_LAKE", "environment/lake/lake_environment_sheet.png"),
+    ("ENV_CAVE", "environment/cave/cave_environment_sheet.png"),
+    ("PROPS_BUILDINGS", "props/buildings/buildings_sheet.png"),
+    ("PROPS_DECORATIONS", "props/decorations/decorations_sheet.png"),
+    ("PROPS_FURNITURE", "props/furniture/furniture_sheet.png"),
+    ("PROPS_VEGETATION", "props/vegetation/vegetation_sheet.png"),
+    ("FX_CRYSTAL", "effects/lighting/crystal_glow_sheet.png"),
+    ("FX_LEAF", "effects/particles/falling_leaf_sheet.png"),
+    ("FX_GRASS", "effects/vegetation/grass_sway_sheet.png"),
+    ("FX_LAMP", "effects/lighting/lamp_flicker_sheet.png"),
+    ("FX_WATER", "effects/water/water_anim_sheet.png"),
 ]
 
 
