@@ -102,6 +102,7 @@
           <div class="region-card" role="status">
             <span id="region-kicker" class="eyebrow"></span>
             <strong id="region-name"></strong>
+            <span id="clock" class="clock" role="timer" aria-label="Jam dunia"></span>
           </div>
           <div id="field-vitals" hidden>
             <div><label for="field-hp">HP</label><span id="field-hp-value"></span><meter id="field-hp" max="1" value="0"></meter></div>
@@ -465,6 +466,7 @@
     const regionRow = document.getElementById('region-row');
     const regionKicker = document.getElementById('region-kicker');
     const regionName = document.getElementById('region-name');
+    const clockEl = document.getElementById('clock');
     const fieldMenu = document.getElementById('field-menu');
     const refreshSupplies = bindSupplies(fieldMenu, () => engine);
     const refreshVectorGate = bindVectorGate(fieldMenu, () => engine);
@@ -1037,6 +1039,18 @@
         const STEP = 1000 / 60;
         let lastTs = 0;
         let acc = 0;
+        let clockAt = -Infinity;
+        let clockLabel = '';
+
+        // Jam dunia cukup diperbarui beberapa kali per detik, seperti minimap.
+        function drawClock(ts) {
+          if (ts - clockAt < 250) return;
+          clockAt = ts;
+          const label = engine?.get_clock?.() ?? '';
+          if (label === clockLabel) return;
+          clockLabel = label;
+          clockEl.textContent = label;
+        }
 
         function loop(ts) {
           try {
@@ -1059,6 +1073,7 @@
             drawChapterNote(engine);
             drawSideQuest(engine);
             drawMinimap(engine);
+            drawClock(ts);
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);
             if (sfxCode === 4) battleFeedback.victory();

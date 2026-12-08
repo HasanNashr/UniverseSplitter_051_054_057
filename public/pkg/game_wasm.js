@@ -95,6 +95,30 @@ export class GameEngine {
         return ret >>> 0;
     }
     /**
+     * Jam dunia saat ini, mis. "08.30 · Pagi".
+     * @returns {string}
+     */
+    get_clock() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_clock(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Jumlah satwa liar ambient aktif (untuk QA/debug).
+     * @returns {number}
+     */
+    get_critter_count() {
+        const ret = wasm.gameengine_get_critter_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * @returns {string}
      */
     get_dialogue_speaker() {

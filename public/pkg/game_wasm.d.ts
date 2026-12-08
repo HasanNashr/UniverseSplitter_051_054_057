@@ -13,6 +13,14 @@ export class GameEngine {
     get_battle_text(): string;
     get_battle_ui(): string;
     get_buffer_ptr(): number;
+    /**
+     * Jam dunia saat ini, mis. "08.30 · Pagi".
+     */
+    get_clock(): string;
+    /**
+     * Jumlah satwa liar ambient aktif (untuk QA/debug).
+     */
+    get_critter_count(): number;
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
     get_enemy_count(): number;
@@ -137,6 +145,8 @@ export interface InitOutput {
     readonly gameengine_get_battle_text: (a: number) => [number, number];
     readonly gameengine_get_battle_ui: (a: number) => [number, number];
     readonly gameengine_get_buffer_ptr: (a: number) => number;
+    readonly gameengine_get_clock: (a: number) => [number, number];
+    readonly gameengine_get_critter_count: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
     readonly gameengine_get_enemy_count: (a: number) => number;

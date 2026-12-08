@@ -102,6 +102,11 @@ button:disabled, .timing-option:has(input:disabled) { opacity: .55; cursor: not-
 .region-card { min-width: 0; }
 #region-kicker { display: block; color: var(--region, var(--gold)); }
 #region-name { display: block; font: 700 clamp(1.15rem, 3vw, 1.65rem)/1.15 var(--title); overflow-wrap: anywhere; }
+#clock {
+  display: block; margin-top: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 clamp(.62rem, 1.4vw, .74rem)/1.2 var(--mono, Consolas, monospace); color: var(--muted);
+  letter-spacing: .05em; font-variant-numeric: tabular-nums;
+}
 #field-menu { width: min(760px, calc(100% - 2 * var(--gutter))); max-height: calc(100dvh - 2 * var(--gutter)); padding: 0; border: 2px solid #cdd3f5; color: #e9ebff; background: linear-gradient(#121a44, #070b22 70%); box-shadow: 0 0 0 2px #05071a, 7px 7px 0 #0008; }
 #field-menu::backdrop { background: #02031bc9; }
 .ff-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #7d86c9; background: linear-gradient(#1a2350, #0b1130); }
@@ -541,6 +546,7 @@ h1, h2, h3, .panel h2, #field-menu h3 { font-family: var(--serif); letter-spacin
 :is(:fullscreen, .one-screen) #minimap { inline-size: min(120px, 22vw); }
 :is(:fullscreen, .one-screen) #region-kicker { font-size: .62rem; }
 :is(:fullscreen, .one-screen) #region-name { font-size: clamp(1rem, 2vw, 1.4rem); }
+:is(:fullscreen, .one-screen) #clock { font-size: .6rem; }
 :is(:fullscreen, .one-screen) #hud {
   display: block; position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 4; margin: 0;
   max-width: min(44vw, 460px); padding: 4px 8px; text-align: center; font-size: .72rem;

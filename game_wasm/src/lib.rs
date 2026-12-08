@@ -923,6 +923,11 @@ impl GameEngine {
         self.enemies.len()
     }
 
+    /// Jumlah satwa liar ambient aktif (untuk QA/debug).
+    pub fn get_critter_count(&self) -> usize {
+        self.critters.len()
+    }
+
     /// Hash deterministik dari frame, peta, dan salt untuk sebaran acak
     /// tanpa dependensi RNG tambahan di WASM.
     fn spawn_hash(&self, salt: u32) -> u32 {
