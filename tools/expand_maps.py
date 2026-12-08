@@ -16,9 +16,11 @@ Setelah --apply wajib menjalankan:
 """
 
 import argparse
+from collections import deque
 import os
 import random
 import re
+import subprocess
 import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -146,35 +148,137 @@ def nearest(cv, x, y, wanted):
     return best
 
 
+DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def safe_corridor(cv, a, b, v, width=2):
+    """L-corridor yang tidak pernah memotong inti lama yang dilindungi."""
+    ax, ay = a
+    bx, by = b
+    cy = max(ay, by)
+    if min(ax, bx) < cv.core_w and cy < cv.core_h:
+        cy = cv.core_h + 2
+    cv.line(ax, ay, ax, cy, v, width)
+    cv.line(ax, cy, bx, cy, v, width)
+    cv.line(bx, cy, bx, by, v, width)
+
+
+def repair_connectivity(cv, seeds, corridor, min_size=16, rounds=40):
+    """Sambungkan komponen wilayah baru yang terputus ke jaringan bukaan."""
+    walk = lambda v: v not in (1, 6)
+    for _ in range(rounds):
+        reached = set(seeds)
+        q = deque(seeds)
+        while q:
+            x, y = q.popleft()
+            for dx, dy in DIRS:
+                n = (x + dx, y + dy)
+                if n in reached or n in cv.protected:
+                    continue
+                if not (0 <= n[0] < cv.w and 0 <= n[1] < cv.h) or not walk(cv.g[n[1]][n[0]]):
+                    continue
+                reached.add(n)
+                q.append(n)
+        visited = set()
+        comp = None
+        for y in range(1, cv.h - 1):
+            for x in range(1, cv.w - 1):
+                if (x, y) in reached or (x, y) in visited or (x, y) in cv.protected or not walk(cv.g[y][x]):
+                    continue
+                cells = []
+                dq = deque([(x, y)])
+                visited.add((x, y))
+                while dq:
+                    p = dq.popleft()
+                    cells.append(p)
+                    for dx, dy in DIRS:
+                        n = (p[0] + dx, p[1] + dy)
+                        if n in visited or n in reached or n in cv.protected:
+                            continue
+                        if 0 <= n[0] < cv.w and 0 <= n[1] < cv.h and walk(cv.g[n[1]][n[0]]):
+                            visited.add(n)
+                            dq.append(n)
+                if len(cells) >= min_size and (comp is None or len(cells) > len(comp)):
+                    comp = cells
+        if comp is None:
+            return
+        target = set(comp)
+        parent = {p: None for p in reached}
+        q = deque(reached)
+        hit = None
+        while q and hit is None:
+            p = q.popleft()
+            for dx, dy in DIRS:
+                n = (p[0] + dx, p[1] + dy)
+                if n in parent:
+                    continue
+                if not (0 <= n[0] < cv.w and 0 <= n[1] < cv.h) or n in cv.protected:
+                    continue
+                parent[n] = p
+                if n in target:
+                    hit = n
+                    break
+                q.append(n)
+        if hit is None:
+            return
+        src = hit
+        while parent[src] is not None:
+            src = parent[src]
+        safe_corridor(cv, src, hit, corridor)
+
+
+def _side_openings(cv, side, max_depth=4):
+    """Cari celah di tepi inti: (kedalaman, bx, by, ox, oy, target dalam inti)."""
+    out = []
+    if side == "south":
+        y = cv.core_h - 1
+        for x in range(2, cv.core_w - 2):
+            for d in range(1, max_depth + 1):
+                if cv.get(x, y - d) not in (1, 6):
+                    out.append((d, x, y, x, y + 1, (x, y - d)))
+                    break
+    else:
+        x = cv.core_w - 1
+        for y in range(2, cv.core_h - 2):
+            for d in range(1, max_depth + 1):
+                if cv.get(x - d, y) not in (1, 6):
+                    out.append((d, x, y, x + 1, y, (x - d, y)))
+                    break
+    return out
+
+
 def connect_core(cv, floor, link):
     """Buka celah di tepi inti lalu sambungkan ke jaringan utama.
 
     `floor` = tile yang dipakai di celah, `link` = tile jaringan yang dituju.
+    Komponen wilayah baru yang terputus diperbaiki setelahnya.
     """
-    openings = []
+    seeds = []
     for side in ("south", "east"):
-        cands = []
-        if side == "south":
-            y = cv.core_h - 1
-            for x in range(2, cv.core_w - 2):
-                if cv.g[y][x] == 1 and cv.get(x, y - 1) not in (1, 6):
-                    cands.append((x, y, x, y + 1))
-        else:
-            x = cv.core_w - 1
-            for y in range(2, cv.core_h - 2):
-                if cv.g[y][x] == 1 and cv.get(x - 1, y) not in (1, 6):
-                    cands.append((x, y, x + 1, y))
+        cands = _side_openings(cv, side)
         if not cands:
             continue
-        openings += [cands[len(cands) // 4], cands[(3 * len(cands)) // 4]]
-    for (bx, by, ox, oy) in openings:
-        cv.set(bx, by, floor, force=True)
-        target = nearest(cv, ox, oy, {link})
-        if target:
-            cv.line(ox, oy, target[0], oy, link, 2)
-            cv.line(target[0], oy, target[0], target[1], link, 2)
-        else:
-            cv.rect(ox - 1, oy - 1, 4, 4, floor)
+        best = min(c[0] for c in cands)
+        shallow = [c for c in cands if c[0] == best]
+        picks = [shallow[len(shallow) // 3]]
+        if len(shallow) > 2:
+            picks.append(shallow[(2 * len(shallow)) // 3])
+        for (_, bx, by, ox, oy, tgt) in picks:
+            cv.set(bx, by, floor, force=True)
+            # Ukir pintu masuk sampai sel berjalan pertama di dalam inti.
+            step = (0, -1) if side == "south" else (-1, 0)
+            cx, cy = bx, by
+            while (cx, cy) != tgt:
+                cx += step[0]
+                cy += step[1]
+                cv.set(cx, cy, floor, force=True)
+            seeds.append((ox, oy))
+            target = nearest(cv, ox, oy, {link})
+            if target:
+                safe_corridor(cv, (ox, oy), target, link)
+            else:
+                cv.rect(ox - 1, oy - 1, 4, 4, floor)
+    repair_connectivity(cv, seeds, link)
 
 
 def hubs(cv, rng, count, margin=8):
@@ -295,8 +399,8 @@ def build_ruins(core, w, h, rng):
     rooms = []
     for _ in range(4000):
         rw, rh = rng.randrange(4, 10), rng.randrange(3, 8)
-        x, y = rng.randrange(cv.core_w + 2, w - rw - 2), rng.randrange(2, h - rh - 2)
-        if x < cv.core_w + 1 and y < cv.core_h + 1:
+        x, y = rng.randrange(2, w - rw - 2), rng.randrange(2, h - rh - 2)
+        if x < cv.core_w and y < cv.core_h:
             continue
         if any(not (x + rw + 1 < rx or rx + rrw + 1 < x or y + rh + 1 < ry or ry + rrh + 1 < y)
                for (rx, ry, rrw, rrh) in rooms):
@@ -440,16 +544,15 @@ def parse_core_grids(text):
     for name in NAMES.values():
         start = text.index(f'name: "{name}"', maps_at)
         gstart = text.index("grid: &[", start)
-        gend = text.index("\r\n        ],", gstart)
-        block = text[gstart + len("grid: &["):gend]
         rows = []
-        for line in block.splitlines():
+        for line in text[gstart + len("grid: &["):].splitlines():
             line = line.strip()
-            if not line.startswith("&["):
-                continue
-            nums = re.findall(r"\d+", line)
-            if nums:
-                rows.append([int(n) for n in nums])
+            if line == "],":
+                break
+            if line.startswith("&["):
+                nums = re.findall(r"\d+", line)
+                if nums:
+                    rows.append([int(n) for n in nums])
         maps[name] = rows
     return maps
 
@@ -478,11 +581,16 @@ def main(argv=None):
     ap.add_argument("--map", type=int, action="append", help="indeks peta (boleh berulang)")
     ap.add_argument("--apply", action="store_true", help="tulis ke world.rs")
     ap.add_argument("--zoom", type=int, default=1, help="lewati setiap N baris/kolom saat pratinjau")
+    ap.add_argument("--base-rev", help="ambil inti dari revisi git (mis. 71588d2) untuk regenerasi peta")
     args = ap.parse_args(argv)
 
     with open(WORLD, "r", encoding="utf-8", newline="") as fh:
         text = fh.read()
-    cores = parse_core_grids(text)
+    base_text = text
+    if args.base_rev:
+        base_text = subprocess.check_output(
+            ["git", "-C", ROOT, "show", f"{args.base_rev}:game_wasm/src/world.rs"], text=True)
+    cores = parse_core_grids(base_text)
     targets = args.map or sorted(BUILDERS)
 
     built = {}

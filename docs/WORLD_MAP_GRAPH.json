@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "unit": "tile",
+  "tile_px": 16,
+  "maps": [
+    { "id": 0, "name": "Kampung Vektor", "w": 64, "h": 48, "biome": "village" },
+    { "id": 1, "name": "Hutan Titik", "w": 160, "h": 160, "biome": "forest" },
+    { "id": 2, "name": "Danau Titik", "w": 96, "h": 96, "biome": "lake" },
+    { "id": 3, "name": "Gua Proyeksi", "w": 96, "h": 96, "biome": "cave" },
+    { "id": 4, "name": "Reruntuhan Resonansi", "w": 96, "h": 96, "biome": "ruins" },
+    { "id": 5, "name": "Menara Prisma", "w": 96, "h": 96, "biome": "tower" },
+    { "id": 6, "name": "Pasar Titik", "w": 96, "h": 96, "biome": "market" },
+    { "id": 7, "name": "Pelabuhan Titik", "w": 96, "h": 96, "biome": "harbor" }
+  ],
+  "edges": [
+    { "from": 0, "to": 1, "portal": { "x": 160, "y": 752, "w": 32, "h": 16 }, "spawn": { "x": 112, "y": 24 } },
+    { "from": 1, "to": 0, "portal": { "x": 96, "y": 0, "w": 32, "h": 16 }, "spawn": { "x": 168, "y": 736 } },
+    { "from": 1, "to": 2, "portal": { "x": 224, "y": 112, "w": 16, "h": 32 }, "spawn": { "x": 24, "y": 48 } },
+    { "from": 2, "to": 1, "portal": { "x": 0, "y": 48, "w": 16, "h": 16 }, "spawn": { "x": 176, "y": 120 } },
+    { "from": 2, "to": 3, "portal": { "x": 224, "y": 48, "w": 16, "h": 16 }, "spawn": { "x": 24, "y": 48 } },
+    { "from": 2, "to": 6, "portal": { "x": 96, "y": 144, "w": 32, "h": 16 }, "spawn": { "x": 112, "y": 24 } },
+    { "from": 3, "to": 2, "portal": { "x": 0, "y": 32, "w": 16, "h": 32 }, "spawn": { "x": 184, "y": 48 } },
+    { "from": 3, "to": 4, "portal": { "x": 208, "y": 64, "w": 16, "h": 16 }, "spawn": { "x": 32, "y": 80 } },
+    { "from": 4, "to": 3, "portal": { "x": 0, "y": 80, "w": 16, "h": 16 }, "spawn": { "x": 176, "y": 64 } },
+    { "from": 4, "to": 5, "portal": { "x": 224, "y": 80, "w": 16, "h": 16 }, "spawn": { "x": 32, "y": 80 } },
+    { "from": 5, "to": 4, "portal": { "x": 0, "y": 80, "w": 16, "h": 16 }, "spawn": { "x": 192, "y": 80 } },
+    { "from": 6, "to": 2, "portal": { "x": 96, "y": 0, "w": 32, "h": 16 }, "spawn": { "x": 112, "y": 128 } },
+    { "from": 6, "to": 7, "portal": { "x": 160, "y": 144, "w": 32, "h": 16 }, "spawn": { "x": 112, "y": 24 } },
+    { "from": 7, "to": 6, "portal": { "x": 96, "y": 0, "w": 32, "h": 16 }, "spawn": { "x": 160, "y": 128 } }
+  ],
+  "notes": [
+    "Semua portal dua arah; spawn tujuan berada di luar rect portal sumber.",
+    "Graf ini diturunkan dari static *_PORTALS di game_wasm/src/world.rs.",
+    "Wilayah barunya juga tersambung lewat bukaan darat di tepi inti lama (tools/expand_maps.py), bukan hanya portal."
+  ]
+}
