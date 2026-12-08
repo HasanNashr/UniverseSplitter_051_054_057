@@ -44,6 +44,7 @@ Fase 2 (UI): selesai.
 
 Fase 3 (visual): sebagian.
 - [x] Warung pasar dan lentera pelabuhan sebagai properti lingkungan.
+- [x] Air beranimasi yang menyambung antar petak, buih di tepi darat, daun teratai, dan detail tanah per wilayah (rumpun, kerikil, gelagah); semua animasi lingkungan membeku saat gerak berkurang.
 - [ ] Animasi sprite karakter, peningkatan tileset, cuaca, latar pertarungan.
 
 Fase 4 (pertarungan)
@@ -64,7 +65,7 @@ Fase 6 (audio)
 - [ ] Verifikasi lengkap lisensi aset lama. Sprite, tile, dan ikon punya sumber atau generator lokal di `assets/aseprite/`. Musik dan ambience baru disintesis di `public/audio.mjs`. Kredit di layar judul mengatribusikan karya ke tim. Metadata atau dokumen sumber yang mengonfirmasi lisensi starter, model pembuat raster sebelumnya, serta hak distribusi aset lama tidak ditemukan di folder proyek.
 
 Fase 7 (QA)
-- [x] Paket WASM dibangun ulang. 87 tes Rust dan 56 tes JavaScript lulus.
+- [x] Paket WASM dibangun ulang. 109 tes Rust dan 74 tes JavaScript lulus.
 - [x] Alur browser dengan sesi simulasi: judul → login → Kampung Vektor → dialog Kakek Vektor → pertarungan di Hutan Titik → kemenangan → permintaan simpan slot aktif. Metadata slot tampil di layar judul setelah simpan.
 - [x] Uji API simpan/muat pada instance server dan database terpisah: Slot 2 menyimpan pos, peta, dan stage_state lalu termuat identik; Slot 1 dan 3 tidak tertimpa; simpan tanpa sesi atau dengan slot salah ditolak 401.
 - [x] Emulasi ponsel 360x800 dengan sentuhan: tidak ada luapan, kontrol arah tampil dan merespons tanpa error. Tangkapan layar QA tersimpan di E:/AI/qa-vector-valley.

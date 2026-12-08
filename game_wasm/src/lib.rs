@@ -2470,6 +2470,17 @@ impl GameEngine {
         }
     }
 
+    /// Fase animasi lingkungan (air, angin, kilau, ayun properti).
+    /// Dibekukan saat pengguna meminta gerak berkurang; kedip mata, masukan,
+    /// dan ritme pertarungan tetap memakai frame asli.
+    fn anim_frame(&self) -> u32 {
+        if self.reduced_battle_motion {
+            0
+        } else {
+            self.frame
+        }
+    }
+
     /// Kedip mata sesekali (6 frame setiap ~4 detik pada 60 fps).
     fn blinking(frame: u32) -> bool {
         frame % 220 < 6
@@ -2484,11 +2495,11 @@ impl GameEngine {
 
     /// Detail pahlawan: ikat kepala, kilau mata, dan syal berkibar.
     fn draw_hero_details(&mut self, x: i32, y: i32, facing: gfx::Facing) {
-        let flap = ((self.frame / 10) % 2) as i32;
+        let flap = ((self.anim_frame() / 10) % 2) as i32;
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 6, 6, 1, [200, 150, 40, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 5, 4, 1, [250, 210, 90, 255]);
         if facing != gfx::Facing::Up {
-            let glint = if (self.frame / 20) % 2 == 0 {
+            let glint = if (self.anim_frame() / 20) % 2 == 0 {
                 [255, 255, 255, 255]
             } else {
                 [190, 220, 255, 255]
@@ -2584,7 +2595,7 @@ impl GameEngine {
     }
 
     fn big_tree(&mut self, x: i32, y: i32, h: u32) {
-        let sway = ((self.frame / 24 + h) % 3) as i32 - 1;
+        let sway = ((self.anim_frame() / 24 + h) % 3) as i32 - 1;
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 8, 3, 8, [88, 58, 34, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 9, y + 12, 3, 4, [66, 42, 24, 255]);
         let leaf = if h % 2 == 0 { [48, 120, 64, 255] } else { [40, 104, 56, 255] };
@@ -2650,7 +2661,7 @@ impl GameEngine {
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 5, 10, 2, [84, 66, 106, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 9, 8, 3, [42, 30, 58, 255]);
         if h % 3 == 0 {
-            let pulse = if (self.frame / 10 + h) % 3 == 0 {
+            let pulse = if (self.anim_frame() / 10 + h) % 3 == 0 {
                 [200, 250, 255, 255]
             } else {
                 [120, 220, 255, 255]
@@ -2683,12 +2694,12 @@ impl GameEngine {
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 3 + k as i32, 4, 1, c);
         }
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 4, y + 15, 8, 1, [90, 84, 140, 255]);
-        let glow = if (self.frame / 12 + h) % 2 == 0 { 60 } else { 24 };
+        let glow = if (self.anim_frame() / 12 + h) % 2 == 0 { 60 } else { 24 };
         gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 1, 6, 14, [200, 220, 255, 255], glow);
     }
 
     fn draw_ambient(&mut self) {
-        let f = self.frame as i32;
+        let f = self.anim_frame() as i32;
         let grid = &MAPS[self.map_idx].grid;
         for ty in 0..MAP_H {
             for tx in 0..MAP_W {
@@ -2733,36 +2744,154 @@ impl GameEngine {
                             );
                         }
                     }
-                    // Air: riak bergeser pelan.
-                    6 => {
-                        let off = (f / 10) % 16;
-                        gfx::rect_blend(
-                            &mut self.buffer,
-                            WIDTH,
-                            HEIGHT,
-                            px + off,
-                            py + 5,
-                            3,
-                            1,
-                            [200, 230, 255, 255],
-                            80,
-                        );
-                        gfx::rect_blend(
-                            &mut self.buffer,
-                            WIDTH,
-                            HEIGHT,
-                            px + (off + 8) % 16,
-                            py + 11,
-                            3,
-                            1,
-                            [200, 230, 255, 255],
-                            60,
-                        );
-                    }
+                    // Air: gelombang menyambung antar petak, buih hanya di tepi darat.
+                    6 => self.draw_water(tx, ty, grid, f / 8),
                     _ => {}
                 }
             }
         }
+    }
+
+    /// Sisi petak yang berbatasan dengan darat: bit 1 kiri, 2 kanan, 4 atas, 8 bawah.
+    fn shore_edges(grid: &[[u8; MAP_W]; MAP_H], tx: usize, ty: usize) -> u8 {
+        let mut edges = 0;
+        if tx > 0 && grid[ty][tx - 1] != 6 {
+            edges |= 1;
+        }
+        if tx + 1 < MAP_W && grid[ty][tx + 1] != 6 {
+            edges |= 2;
+        }
+        if ty > 0 && grid[ty - 1][tx] != 6 {
+            edges |= 4;
+        }
+        if ty + 1 < MAP_H && grid[ty + 1][tx] != 6 {
+            edges |= 8;
+        }
+        edges
+    }
+
+    /// Ada petak air di sebelah petak ini?
+    fn touches_water(grid: &[[u8; MAP_W]; MAP_H], tx: usize, ty: usize) -> bool {
+        (tx > 0 && grid[ty][tx - 1] == 6)
+            || (tx + 1 < MAP_W && grid[ty][tx + 1] == 6)
+            || (ty > 0 && grid[ty - 1][tx] == 6)
+            || (ty + 1 < MAP_H && grid[ty + 1][tx] == 6)
+    }
+
+    /// Warna detail tanah per wilayah: (gelap, terang).
+    fn ground_palette(theme: u8) -> ([u8; 4], [u8; 4]) {
+        match theme {
+            1 => ([32, 88, 48, 255], [110, 176, 108, 255]),
+            2 => ([40, 96, 88, 255], [124, 190, 176, 255]),
+            3 => ([48, 40, 70, 255], [116, 136, 166, 255]),
+            4 => ([96, 76, 48, 255], [190, 164, 118, 255]),
+            5 => ([64, 56, 100, 255], [148, 138, 210, 255]),
+            6 => ([96, 72, 44, 255], [198, 156, 104, 255]),
+            7 => ([56, 92, 84, 255], [136, 196, 184, 255]),
+            _ => ([56, 130, 64, 255], [134, 204, 124, 255]),
+        }
+    }
+
+    /// Air: puncak gelombang memakai posisi x global supaya tidak putus di batas
+    /// petak. Buih hanya digambar pada sisi yang menghadap darat.
+    fn draw_water(&mut self, tx: usize, ty: usize, grid: &[[u8; MAP_W]; MAP_H], phase: i32) {
+        let (px, py) = (tx as i32 * 16, ty as i32 * 16);
+        for (row, alpha) in [(4, 95u8), (11, 70)] {
+            for x in 0..16 {
+                if (px + x + phase).rem_euclid(6) < 2 {
+                    gfx::rect_blend(
+                        &mut self.buffer,
+                        WIDTH,
+                        HEIGHT,
+                        px + x,
+                        py + row,
+                        1,
+                        1,
+                        [150, 205, 245, 255],
+                        alpha,
+                    );
+                }
+            }
+        }
+        let edges = Self::shore_edges(grid, tx, ty);
+        let foam = [246, 251, 255, 255];
+        let shallow = [120, 190, 240, 255];
+        if edges & 1 != 0 {
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px, py + 2, 1, 12, foam, 190);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 1, py + 3, 1, 10, shallow, 60);
+        }
+        if edges & 2 != 0 {
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 15, py + 2, 1, 12, foam, 190);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 14, py + 3, 1, 10, shallow, 60);
+        }
+        if edges & 4 != 0 {
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 2, py, 12, 1, foam, 190);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 3, py + 1, 10, 1, shallow, 60);
+        }
+        if edges & 8 != 0 {
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 2, py + 15, 12, 1, foam, 190);
+            gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, px + 3, py + 14, 10, 1, shallow, 60);
+        }
+        // Daun teratai di tengah kolam; diam agar tidak menambah derau gerak.
+        let h = tx as u32 * 31 + ty as u32 * 57;
+        if edges == 0 && h % 5 == 0 {
+            let (lx, ly) = (px + 4 + (h % 6) as i32, py + 5 + (h / 6 % 5) as i32);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx, ly, 5, 2, [80, 160, 96, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx + 1, ly - 1, 3, 1, [104, 188, 116, 255]);
+            if h % 15 == 0 {
+                gfx::rect(&mut self.buffer, WIDTH, HEIGHT, lx + 2, ly - 2, 1, 1, [244, 168, 204, 255]);
+            }
+        }
+    }
+
+    /// Detail tanah terbuka: rumpun rumput, kerikil, dan gelagah di tepi air.
+    /// Hanya digambar di petak non-solid sehingga collision tidak berubah.
+    fn draw_ground_detail(&mut self) {
+        let map = self.map_idx;
+        let grid = &MAPS[map].grid;
+        for ty in 0..MAP_H {
+            for tx in 0..MAP_W {
+                if matches!(grid[ty][tx], 1 | 3 | 4 | 6 | 7) {
+                    continue;
+                }
+                let h = tx as u32 * 73 + ty as u32 * 151 + map as u32 * 17;
+                let (px, py) = (tx as i32 * 16, ty as i32 * 16);
+                if Self::touches_water(grid, tx, ty) && h % 2 == 0 {
+                    self.reed(px, py, h, map as u8);
+                } else {
+                    match h % 5 {
+                        0 => self.grass_tuft(px, py, h, map as u8),
+                        1 => self.pebble(px, py, h),
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    fn grass_tuft(&mut self, px: i32, py: i32, h: u32, theme: u8) {
+        let (dark, light) = Self::ground_palette(theme);
+        let (x, y) = (px + 2 + (h % 11) as i32, py + 5 + (h / 7 % 8) as i32);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 1, 3, dark);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 1, 1, 3, dark);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 2, 1, 2, light);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y, 1, 1, light);
+    }
+
+    fn pebble(&mut self, px: i32, py: i32, h: u32) {
+        let (x, y) = (px + 3 + (h % 9) as i32, py + 6 + (h / 5 % 7) as i32);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 3, 2, [96, 96, 104, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, y, 2, 1, [154, 154, 164, 255]);
+    }
+
+    fn reed(&mut self, px: i32, py: i32, h: u32, theme: u8) {
+        let (dark, light) = Self::ground_palette(theme);
+        let x = px + 3 + (h % 10) as i32;
+        let base = py + 14;
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, base - 7, 1, 7, dark);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x, base - 9, 1, 2, [150, 110, 60, 255]);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, base - 5, 1, 5, light);
+        gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, base - 1, 3, 1, dark);
     }
 
     /// Suasana lapangan: tint per wilayah, partikel, dan gelap gua.
@@ -2900,7 +3029,7 @@ impl GameEngine {
                 }
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 5, 1, 10, [120, 84, 40, 255]);
                 gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y + 4, 3, 2, [150, 220, 255, 255]);
-                if (self.frame / 16) % 4 == 0 {
+                if (self.anim_frame() / 16) % 4 == 0 {
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 12, y + 2, 1, 1, [255, 255, 255, 255]);
                 }
             }
@@ -3181,7 +3310,7 @@ impl GameEngine {
 
     fn draw_enemies(&mut self) {
         let enemies = self.enemies.clone();
-        let f = self.frame;
+        let f = self.anim_frame();
         let pcx = self.player_pos.x + 8.0;
         let pcy = self.player_pos.y + 8.0;
         let (vision, _, _) = self.vision();
@@ -3396,7 +3525,7 @@ impl GameEngine {
 
     /// Portal antarwilayah: bingkai batu dengan pusaran energi beranimasi.
     fn draw_portals(&mut self) {
-        let f = self.frame as i32;
+        let f = self.anim_frame() as i32;
         let portals = MAPS[self.map_idx].portals;
         for p in portals {
             let (x, y, w, h) = (p.x, p.y, p.w, p.h);
@@ -3464,13 +3593,14 @@ impl GameEngine {
         if self.map_idx != 3 {
             return;
         }
-        let bob = ((self.frame as f32 * 0.08).sin() * 2.0) as i32;
+        let f = self.anim_frame();
+        let bob = ((f as f32 * 0.08).sin() * 2.0) as i32;
         let (cx, cy) = (212, 96 + bob);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 3, cy, 2, 2, [220, 250, 255, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 1, cy + 2, 6, 4, [120, 220, 255, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, cx + 3, cy + 6, 2, 2, [80, 160, 220, 255]);
         gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, cx + 2, cy + 2, 2, 2, [255, 255, 255, 255], 220);
-        let sparkle = (self.frame / 12) % 4;
+        let sparkle = (f / 12) % 4;
         gfx::rect_blend(
             &mut self.buffer,
             WIDTH,
@@ -3507,6 +3637,7 @@ impl GameEngine {
 
         self.draw_structures();
         self.draw_ambient();
+        self.draw_ground_detail();
         self.draw_objects();
         self.draw_enemies();
         // Langkah dianimasikan pada kaki, bukan dengan mengangkat badan.
@@ -3545,12 +3676,13 @@ impl GameEngine {
                 cone_alpha,
             );
 
+            let tf = self.anim_frame();
             let tbob = if t.pause > 0 {
-                Self::breath(self.frame, 40)
+                Self::breath(tf, 40)
             } else {
-                ((self.frame / 8 + i as u32) % 2) as i32
+                ((tf / 8 + i as u32) % 2) as i32
             };
-            let sway = if t.pause > 0 && Self::breath(self.frame + 20, 40) == 1 { 1 } else { 0 };
+            let sway = if t.pause > 0 && Self::breath(tf + 20, 40) == 1 { 1 } else { 0 };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, tx + 3, ty + 14);
             gfx::trainer_variant(
                 &mut self.buffer,
@@ -3576,8 +3708,9 @@ impl GameEngine {
         }
 
         for npc in MAPS[self.map_idx].npcs {
-            let nbob = Self::breath(self.frame, 44);
-            let nsway = if Self::breath(self.frame + 22, 88) == 1 { 1 } else { 0 };
+            let nf = self.anim_frame();
+            let nbob = Self::breath(nf, 44);
+            let nsway = if Self::breath(nf + 22, 88) == 1 { 1 } else { 0 };
             let facing = Self::facing(Self::npc_look_dir(npc, self.player_pos));
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
@@ -3602,7 +3735,7 @@ impl GameEngine {
 
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
         if !blink {
-            let breathe = if self.moving { 0 } else { Self::breath(self.frame, 48) };
+            let breathe = if self.moving { 0 } else { Self::breath(self.anim_frame(), 48) };
             let lean = 0;
             let lunge = if self.attack_timer > 0 {
                 let d = self.player_dir.normalize();
@@ -4555,6 +4688,174 @@ mod battle_tests {
         assert_eq!(frame(&mut engine, 10), frame(&mut engine, 40));
         engine.set_reduced_battle_motion(false);
         assert_ne!(frame(&mut engine, 10), frame(&mut engine, 40));
+    }
+
+    #[test]
+    fn water_waves_bridge_seams_and_foam_only_faces_land() {
+        let grid = &MAPS[2].grid;
+        assert_eq!(grid[4][2], 6);
+        assert_eq!(grid[4][1], 0);
+        assert_ne!(GameEngine::shore_edges(grid, 2, 4) & 1, 0, "tepi kiri menghadap darat");
+        assert_eq!(GameEngine::shore_edges(grid, 3, 4) & 2, 0, "sambungan air tanpa buih");
+
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(2, MAPS[2].spawn);
+        engine.frame = 0;
+        engine.render();
+        let shore = pixel(&engine, 32, 66);
+        let seam = pixel(&engine, 48, 66);
+        // Buih nyaris putih; air bertema danau tetap kebiruan dengan merah rendah.
+        assert!(shore.0 > 150 && shore.1 > 200, "buih tepi tidak tergambar: {shore:?}");
+        assert!(seam.0 < 150 && seam.1 < 200, "buih bocor ke sambungan air: {seam:?}");
+    }
+
+    #[test]
+    fn ambient_animation_is_frozen_by_reduced_motion() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(2, MAPS[2].spawn);
+        let ambient = |engine: &mut GameEngine, frame: u32| {
+            engine.frame = frame;
+            engine.buffer.fill(0);
+            engine.draw_ambient();
+            engine.buffer.clone()
+        };
+        assert_ne!(ambient(&mut engine, 0), ambient(&mut engine, 8), "gelombang air harus bergerak");
+        engine.set_reduced_battle_motion(true);
+        assert_eq!(ambient(&mut engine, 0), ambient(&mut engine, 8));
+        engine.set_reduced_battle_motion(false);
+
+        engine.load_map(0, MAPS[0].spawn);
+        let portal = |engine: &mut GameEngine, frame: u32| {
+            engine.frame = frame;
+            engine.buffer.fill(0);
+            engine.draw_portals();
+            engine.buffer.clone()
+        };
+        assert_ne!(portal(&mut engine, 0), portal(&mut engine, 9));
+        engine.set_reduced_battle_motion(true);
+        assert_eq!(portal(&mut engine, 0), portal(&mut engine, 9));
+        engine.set_reduced_battle_motion(false);
+
+        engine.load_map(3, MAPS[3].spawn);
+        let crystal = |engine: &mut GameEngine, frame: u32| {
+            engine.frame = frame;
+            engine.buffer.fill(0);
+            engine.draw_crystal();
+            engine.buffer.clone()
+        };
+        assert_ne!(crystal(&mut engine, 0), crystal(&mut engine, 12));
+        engine.set_reduced_battle_motion(true);
+        assert_eq!(crystal(&mut engine, 0), crystal(&mut engine, 12));
+        engine.set_reduced_battle_motion(false);
+
+        engine.load_map(0, MAPS[0].spawn);
+        let structures = |engine: &mut GameEngine, frame: u32| {
+            engine.frame = frame;
+            engine.buffer.fill(0);
+            engine.draw_structures();
+            engine.buffer.clone()
+        };
+        assert_ne!(structures(&mut engine, 0), structures(&mut engine, 24), "ayunan pohon");
+        engine.set_reduced_battle_motion(true);
+        assert_eq!(structures(&mut engine, 0), structures(&mut engine, 24));
+    }
+
+    #[test]
+    fn ground_detail_never_covers_walls_or_water() {
+        for map in 0..MAPS.len() {
+            let mut engine = GameEngine::new(112.0, 120.0);
+            engine.set_map(map, MAPS[map].spawn.0, MAPS[map].spawn.1);
+            engine.buffer.fill(0);
+            engine.draw_ground_detail();
+            for ty in 0..MAP_H {
+                for tx in 0..MAP_W {
+                    if !matches!(MAPS[map].grid[ty][tx], 1 | 6) {
+                        continue;
+                    }
+                    for y in ty * 16..(ty + 1) * 16 {
+                        for x in tx * 16..(tx + 1) * 16 {
+                            assert_eq!(
+                                pixel(&engine, x, y),
+                                (0, 0, 0),
+                                "map {map} petak solid ({tx},{ty}) tertimpa detail"
+                            );
+                        }
+                    }
+                }
+            }
+            assert!(
+                engine.buffer.chunks(4).any(|p| p[3] != 0),
+                "map {map} tidak punya detail tanah"
+            );
+        }
+    }
+
+    #[test]
+    fn environment_decorations_do_not_change_collision() {
+        for map in 0..MAPS.len() {
+            let mut engine = GameEngine::new(112.0, 120.0);
+            engine.set_map(map, MAPS[map].spawn.0, MAPS[map].spawn.1);
+            let grid = MAPS[map].grid;
+            let sample = |engine: &GameEngine| {
+                (0..MAP_H)
+                    .flat_map(|ty| (0..MAP_W).map(move |tx| (tx, ty)))
+                    .map(|(tx, ty)| engine.hits_wall(tx as f32 * 16.0, ty as f32 * 16.0))
+                    .collect::<Vec<_>>()
+            };
+            let before = sample(&engine);
+            for frame in 0..6 {
+                engine.frame = frame;
+                engine.render();
+            }
+            assert_eq!(before, sample(&engine), "map {map} collision berubah setelah render");
+            assert_eq!(MAPS[map].grid, grid, "map {map} grid berubah setelah render");
+            for ty in 0..MAP_H {
+                for tx in 0..MAP_W {
+                    if matches!(grid[ty][tx], 1 | 6) {
+                        continue;
+                    }
+                    let (x, y) = (tx as f32 * 16.0, ty as f32 * 16.0);
+                    if engine.gate_closed_at(x, y) {
+                        continue;
+                    }
+                    assert!(!engine.hits_wall(x, y), "map {map} petak terbuka ({tx},{ty}) menghalangi");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn environment_polish_is_deterministic_and_distinct_from_plain_tiles() {
+        let crop = |buf: &[u8]| -> Vec<u8> {
+            let mut out = Vec::new();
+            for y in 64..80 {
+                let start = (y * WIDTH + 32) * 4;
+                out.extend_from_slice(&buf[start..start + 16 * 4]);
+            }
+            out
+        };
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.load_map(2, MAPS[2].spawn);
+        engine.frame = 0;
+        engine.buffer.fill(0);
+        gfx::tile_themed(&mut engine.buffer, WIDTH, HEIGHT, 2, 4, 6, 2);
+        let plain = crop(&engine.buffer);
+        engine.draw_ambient();
+        let decorated = crop(&engine.buffer);
+        assert_ne!(plain, decorated, "air harus punya detail di atas ubin dasar");
+        engine.buffer.fill(0);
+        gfx::tile_themed(&mut engine.buffer, WIDTH, HEIGHT, 2, 4, 6, 2);
+        engine.draw_ambient();
+        assert_eq!(decorated, crop(&engine.buffer), "fase air harus deterministik");
+
+        engine.set_map(0, MAPS[0].spawn.0, MAPS[0].spawn.1);
+        engine.buffer.fill(0);
+        engine.draw_ground_detail();
+        let detailed = engine.buffer.clone();
+        assert_ne!(detailed, vec![0u8; WIDTH * HEIGHT * 4], "detail tanah kosong");
+        engine.buffer.fill(0);
+        engine.draw_ground_detail();
+        assert_eq!(detailed, engine.buffer.clone(), "detail tanah harus deterministik");
     }
 
     #[test]
