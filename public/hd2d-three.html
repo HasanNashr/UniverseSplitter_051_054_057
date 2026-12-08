@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Valley · Prototipe HD-2D 3D</title>
+  <style>
+    :root { --ink: #f1e7d2; --gold: #c5a46d; --line: #544b3c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; gap: 16px; padding: 20px; background: radial-gradient(900px 500px at 50% 0%, #2b2a2d, #141518 70%); color: var(--ink); font: 14px/1.45 'Trebuchet MS', Arial, sans-serif; }
+    main { display: grid; gap: 12px; width: min(100%, 1000px); }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font: 700 clamp(1.3rem, 3vw, 1.8rem)/1.1 Georgia, serif; }
+    h1 span { color: var(--gold); }
+    #fps { color: var(--gold); font: 700 .8rem Consolas, monospace; }
+    .stage { position: relative; grid-template-areas: 'screen'; display: grid; place-items: center; padding: 6px; border: 1px solid var(--gold); background: #0a0b0e; box-shadow: 0 24px 60px #000b, inset 0 0 0 4px #101114, inset 0 0 0 5px #8f704566; }
+    canvas#scene, canvas#view { grid-area: screen; display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; image-rendering: pixelated; background: #0a0b0e; }
+    canvas#view { position: relative; z-index: 1; }
+    fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); background: #202126; }
+    legend { padding: 0 6px; color: var(--gold); font: 700 .72rem Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+    input { accent-color: var(--gold); }
+    p { margin: 0; color: #b7ad9c; font-size: .82rem; }
+    .note { border-left: 2px solid var(--gold); padding-left: 10px; }
+    .speech { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 2; max-width: min(80%, 520px); padding: 10px 14px; border: 1px solid #5a4d3b; color: #2c2621; background: linear-gradient(180deg, #f6efe2f5, #e8dcc5f8); font: 500 .95rem/1.4 Georgia, serif; box-shadow: 0 10px 24px #0009; }
+    .speech[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Vector Valley <span>· HD-2D 3D</span></h1>
+      <span id="fps" aria-live="off">- fps</span>
+      <span id="pos" aria-live="off" style="color:#b7ad9c;font:700 .78rem Consolas,monospace"></span>
+    </header>
+    <div class="stage">
+      <canvas id="scene" width="480" height="320" aria-label="Render 3D HD-2D"></canvas>
+      <canvas id="view" width="480" height="320" aria-label="Prototipe HD-2D 3D: sprite piksel di dunia tiga dimensi dengan efek"></canvas>
+      <div id="speech" class="speech" hidden></div>
+    </div>
+    <fieldset>
+      <legend>Kamera dan efek</legend>
+      <label>Kemiringan <input id="tilt" type="range" min="10" max="35" step="1" value="22" /></label>
+      <label>Eksposur <input id="exposure" type="range" min="60" max="200" step="5" value="120" /></label>
+      <label><input type="checkbox" id="rotate" checked /> Kamera bergerak</label>
+      <label><input type="checkbox" id="follow" checked /> Kamera mengikuti</label>
+      <label>Zona mati <input id="deadzone" type="range" min="0" max="6" step="0.5" value="2.5" /></label>
+      <label>Jam <input id="hour" type="range" min="0" max="23" step="1" value="10" /></label>
+      <label><input type="checkbox" id="dof" checked /> Depth of field</label>
+      <label><input type="checkbox" id="bloom" checked /> Bloom</label>
+      <label><input type="checkbox" id="grade" checked /> Color grading</label>
+      <label><input type="checkbox" id="rain" /> Hujan</label>
+      <label><input type="checkbox" id="occlude" checked /> Pohon transparan</label>
+      <label><input type="checkbox" id="motion" /> Kurangi gerakan</label>
+    </fieldset>
+    <p class="note">Gerakkan karakter dengan WASD atau tombol arah. Prototipe terisolasi. Tidak mengubah renderer, pertarungan, atau UI game utama. Memakai Three.js (MIT) yang disalin ke public/vendor.</p>
+  </main>
+  <script type="module" src="./hd2d-three.mjs"></script>
+</body>
+</html>
