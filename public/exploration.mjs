@@ -18,8 +18,8 @@ export function createCamera() {
   let top = 0;
   let leadX = 0;
   let leadY = 0;
-  return ({ map, x, y, active, reduced, dt }) => {
-    if (!active || reduced) {
+  return ({ map, x, y, active, reduced, dt, cinematic = false }) => {
+    if (!active || reduced || cinematic) {
       previous = null;
       return FULL;
     }
@@ -133,9 +133,9 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     ]),
   }));
 
-  return (frame, { map, x, y, battle = false, spotted = false, reduced = false, dt = 0, ts = 0, embeddedHud = false }) => {
+  return (frame, { map, x, y, battle = false, spotted = false, reduced = false, dt = 0, ts = 0, embeddedHud = false, cinematic = false }) => {
     const directFrame = battle || embeddedHud;
-    const view = camera({ map, x, y, active: !directFrame, reduced, dt });
+    const view = camera({ map, x, y, active: !directFrame, reduced, dt, cinematic });
     if (directFrame) {
       ctx.putImageData(frame, 0, 0);
       return;

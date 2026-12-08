@@ -35,6 +35,12 @@ export class GameEngine {
         return ret !== 0;
     }
     /**
+     * Dipanggil UI saat sisipan anime selesai diputar.
+     */
+    cutscene_insert_done() {
+        wasm.gameengine_cutscene_insert_done(this.__wbg_ptr);
+    }
+    /**
      * @returns {number}
      */
     get_active_ally() {
@@ -117,6 +123,15 @@ export class GameEngine {
     get_critter_count() {
         const ret = wasm.gameengine_get_critter_count(this.__wbg_ptr);
         return ret >>> 0;
+    }
+    /**
+     * Fase adegan untuk UI peramban: 0 tidak ada, 1 kamera bergeser,
+     * 2 sisipan anime, 3 kamera kembali.
+     * @returns {number}
+     */
+    get_cutscene_phase() {
+        const ret = wasm.gameengine_get_cutscene_phase(this.__wbg_ptr);
+        return ret;
     }
     /**
      * @returns {string}
@@ -593,6 +608,13 @@ export class GameEngine {
      */
     set_timing_assist(enabled) {
         wasm.gameengine_set_timing_assist(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Lewati adegan (tombol Lewati / Esc). Menonton dan melewati sama-sama
+     * menandai langkah cerita satu kali.
+     */
+    skip_cutscene() {
+        wasm.gameengine_skip_cutscene(this.__wbg_ptr);
     }
     /**
      * @param {number} answer

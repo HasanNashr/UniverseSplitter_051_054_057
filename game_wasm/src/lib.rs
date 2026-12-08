@@ -192,6 +192,25 @@ struct Dialogue {
     set_flag: u8,
 }
 
+/// Adegan pembuka "Kristal di Timur".
+/// Fase 1 menggeser kamera ke timur, fase 2 menunggu sisipan anime di
+/// peramban, fase 3 mengembalikan kamera lalu melanjutkan dialog Kakek.
+struct Cutscene {
+    phase: u8,
+    timer: u16,
+    cam_target: (f32, f32),
+}
+
+const CUTSCENE_PAN: u8 = 1;
+const CUTSCENE_INSERT: u8 = 2;
+const CUTSCENE_RETURN: u8 = 3;
+/// Lama geseran kamera ke timur, dalam tick (60 tick = 1 detik).
+const CUTSCENE_PAN_TICKS: u16 = 160;
+/// Batas aman bila skrip peramban tidak pernah memberi tahu selesainya sisipan.
+const CUTSCENE_INSERT_TIMEOUT: u16 = 900;
+/// Jarak geser kamera ke arah timur, dalam piksel logis.
+const CUTSCENE_PAN_PX: f32 = 170.0;
+
 #[derive(Clone, Copy)]
 enum Target {
     Npc(usize),
@@ -445,6 +464,8 @@ pub struct GameEngine {
     map_idx: usize,
     flags: u8,
     dialogue: Option<Dialogue>,
+    /// Adegan pembuka yang sedang berjalan, bila ada.
+    cutscene: Option<Cutscene>,
     prev_a: bool,
     portal_lock: u8,
     crates: Vec<(i32, i32)>,
@@ -524,6 +545,7 @@ impl GameEngine {
             map_idx: 0,
             flags: 0,
             dialogue: None,
+            cutscene: None,
             prev_a: false,
             portal_lock: 0,
             crates: Vec::new(),
@@ -1633,6 +1655,14 @@ impl GameEngine {
         let down_pressed = down && !self.prev_down;
         self.prev_down = down;
 
+        if self.cutscene.is_some() {
+            // Selama adegan berjalan semua input ditahan; satu tombol tidak
+            // boleh memicu aksi lain (dialog, menu, gerak).
+            self.update_cutscene();
+            self.render();
+            return;
+        }
+
         if self.dialogue.is_some() {
             if a_pressed {
                 self.advance_dialogue();
@@ -1751,6 +1781,14 @@ impl GameEngine {
             match self.nearest_target() {
                 Some(Target::Npc(i)) => {
                     let npc = &MAPS[self.map_idx].npcs[i];
+                    if self.map_idx == 0
+                        && npc.name == "Kakek Vektor"
+                        && self.flags & (world::FLAG_QUEST | world::FLAG_CUTSCENE_EAST) == 0
+                    {
+                        self.begin_east_crystal_cutscene();
+                        self.render();
+                        return;
+                    }
                     let lines = if npc.path_action == world::PATH_SIDEQUEST {
                         self.side_quest_lines()
                     } else if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
@@ -2041,6 +2079,128 @@ impl GameEngine {
             self.flags |= d.set_flag;
         } else {
             self.dialogue = Some(d);
+        }
+    }
+
+    // ── Adegan pembuka "Kristal di Timur" ────────────────────────────────
+
+    /// Mulai adegan: kamera bergeser ke timur, lalu menunggu sisipan anime
+    /// yang dimainkan UI peramban.
+    fn begin_east_crystal_cutscene(&mut self) {
+        let def = &MAPS[self.map_idx];
+        let max_x = def.px_w().saturating_sub(WIDTH) as f32;
+        let target_x = (self.cam_x + CUTSCENE_PAN_PX).min(max_x);
+        let target_y = self.cam_y;
+        self.cutscene = Some(Cutscene {
+            phase: CUTSCENE_PAN,
+            timer: 0,
+            cam_target: (target_x, target_y),
+        });
+        self.dialogue = Some(Dialogue {
+            speaker: "Kakek Vektor",
+            lines: vec!["Ke timur, Vektor. Lihat kristal di perbukitan itu."],
+            line: 0,
+            set_flag: 0,
+        });
+        self.sfx = 2;
+    }
+
+    /// Satu tick adegan: geser kamera, tunggu sisipan, lalu kembalikan kamera.
+    fn update_cutscene(&mut self) {
+        let Some(mut cs) = self.cutscene.take() else {
+            return;
+        };
+        cs.timer = cs.timer.saturating_add(1);
+        match cs.phase {
+            CUTSCENE_PAN => {
+                self.cam_x += (cs.cam_target.0 - self.cam_x) * 0.035;
+                self.cam_y += (cs.cam_target.1 - self.cam_y) * 0.035;
+                if cs.timer >= CUTSCENE_PAN_TICKS {
+                    cs.phase = CUTSCENE_INSERT;
+                    cs.timer = 0;
+                }
+                self.cutscene = Some(cs);
+            }
+            CUTSCENE_INSERT => {
+                // Sisipan anime dimainkan peramban; batas waktu menjamin
+                // adegan tidak pernah mengunci permainan bila UI gagal.
+                self.cutscene = Some(cs);
+                if self.cutscene.as_ref().is_some_and(|c| c.timer >= CUTSCENE_INSERT_TIMEOUT) {
+                    self.finish_east_crystal_insert();
+                }
+            }
+            CUTSCENE_RETURN => {
+                let (tx, ty) = Self::camera_target(&MAPS[self.map_idx], &self.player_pos);
+                self.cam_x += (tx - self.cam_x) * 0.12;
+                self.cam_y += (ty - self.cam_y) * 0.12;
+                let arrived = (tx - self.cam_x).abs() < 1.0 && (ty - self.cam_y).abs() < 1.0;
+                if arrived || cs.timer >= 90 {
+                    self.cam_x = tx;
+                    self.cam_y = ty;
+                    self.end_east_crystal_cutscene();
+                } else {
+                    self.cutscene = Some(cs);
+                }
+            }
+            _ => self.cutscene = Some(cs),
+        }
+    }
+
+    /// Sisipan selesai (ditonton atau dilewati): tandai langkah cerita satu
+    /// kali, lalu kembalikan kamera.
+    fn finish_east_crystal_insert(&mut self) {
+        self.flags |= world::FLAG_CUTSCENE_EAST;
+        if let Some(cs) = self.cutscene.as_mut() {
+            cs.phase = CUTSCENE_RETURN;
+            cs.timer = 0;
+        }
+    }
+
+    /// Kembalikan kontrol: buka dialog Kakek yang biasa, lalu pemain bebas
+    /// bergerak setelah baris terakhir.
+    fn end_east_crystal_cutscene(&mut self) {
+        self.cutscene = None;
+        if let Some(npc) = MAPS[0].npcs.iter().find(|npc| npc.name == "Kakek Vektor") {
+            let lines = if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
+                npc.repeat_lines
+            } else {
+                npc.lines
+            };
+            if !lines.is_empty() {
+                self.dialogue = Some(Dialogue {
+                    speaker: npc.name,
+                    lines: lines.to_vec(),
+                    line: 0,
+                    set_flag: npc.set_flag,
+                });
+            }
+        }
+    }
+
+    /// Fase adegan untuk UI peramban: 0 tidak ada, 1 kamera bergeser,
+    /// 2 sisipan anime, 3 kamera kembali.
+    pub fn get_cutscene_phase(&self) -> u8 {
+        self.cutscene.as_ref().map(|c| c.phase).unwrap_or(0)
+    }
+
+    /// Dipanggil UI saat sisipan anime selesai diputar.
+    pub fn cutscene_insert_done(&mut self) {
+        if self.cutscene.as_ref().is_some_and(|c| c.phase == CUTSCENE_INSERT) {
+            self.finish_east_crystal_insert();
+        }
+    }
+
+    /// Lewati adegan (tombol Lewati / Esc). Menonton dan melewati sama-sama
+    /// menandai langkah cerita satu kali.
+    pub fn skip_cutscene(&mut self) {
+        if self.cutscene.is_some() {
+            self.flags |= world::FLAG_CUTSCENE_EAST;
+            if let Some(cs) = self.cutscene.as_mut() {
+                if cs.phase != CUTSCENE_RETURN {
+                    cs.phase = CUTSCENE_RETURN;
+                    cs.timer = 0;
+                }
+            }
         }
     }
 
@@ -6027,6 +6187,105 @@ mod path_tests {
         engine.update();
         assert!(engine.dialogue.is_none());
         assert_eq!(engine.get_path_hint(), "");
+    }
+}
+
+#[cfg(test)]
+mod cutscene_tests {
+    use super::*;
+
+    fn near_kakek() -> GameEngine {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        let kakek = MAPS[0].npcs.iter().find(|npc| npc.name == "Kakek Vektor").unwrap();
+        engine.load_map(0, (kakek.x, kakek.y + 10.0));
+        engine
+    }
+
+    fn tick(engine: &mut GameEngine, n: usize) {
+        for _ in 0..n {
+            engine.set_input(0);
+            engine.update();
+        }
+    }
+
+    #[test]
+    fn talking_to_kakek_starts_the_east_crystal_cutscene() {
+        let mut engine = near_kakek();
+        let start_cam = engine.cam_x;
+        engine.set_input(BTN_A);
+        engine.update();
+        assert_eq!(engine.get_cutscene_phase(), CUTSCENE_PAN);
+        assert_eq!(engine.dialogue.as_ref().unwrap().speaker, "Kakek Vektor");
+        assert_eq!(engine.flags & world::FLAG_CUTSCENE_EAST, 0, "belum ditandai selama adegan");
+
+        // Selama fase geser, A tidak memajukan dialog.
+        let line_before = engine.dialogue.as_ref().unwrap().line;
+        engine.set_input(BTN_A);
+        engine.update();
+        assert_eq!(engine.dialogue.as_ref().unwrap().line, line_before);
+
+        tick(&mut engine, CUTSCENE_PAN_TICKS as usize);
+        assert_eq!(engine.get_cutscene_phase(), CUTSCENE_INSERT);
+        assert!(engine.cam_x > start_cam, "kamera harus bergeser ke timur");
+    }
+
+    #[test]
+    fn insert_done_marks_the_story_step_once_and_returns_control() {
+        let mut engine = near_kakek();
+        engine.set_input(BTN_A);
+        engine.update();
+        tick(&mut engine, CUTSCENE_PAN_TICKS as usize);
+        engine.cutscene_insert_done();
+        assert_eq!(engine.flags & world::FLAG_CUTSCENE_EAST, world::FLAG_CUTSCENE_EAST);
+        assert_eq!(engine.get_cutscene_phase(), CUTSCENE_RETURN);
+
+        tick(&mut engine, 100);
+        assert_eq!(engine.get_cutscene_phase(), 0);
+        let kakek = MAPS[0].npcs.iter().find(|npc| npc.name == "Kakek Vektor").unwrap();
+        assert_eq!(engine.dialogue.as_ref().unwrap().lines.len(), kakek.lines.len());
+        let (tx, ty) = GameEngine::camera_target(&MAPS[0], &engine.player_pos);
+        assert!((engine.cam_x - tx).abs() < 0.5 && (engine.cam_y - ty).abs() < 0.5);
+    }
+
+    #[test]
+    fn skipping_completes_the_step_once_and_never_replays() {
+        let mut engine = near_kakek();
+        engine.set_input(BTN_A);
+        engine.update();
+        engine.skip_cutscene();
+        assert_eq!(engine.flags & world::FLAG_CUTSCENE_EAST, world::FLAG_CUTSCENE_EAST);
+        tick(&mut engine, 100);
+        assert_eq!(engine.get_cutscene_phase(), 0);
+
+        // Tuntaskan dialog Kakek (persis sebanyak barisnya).
+        let lines = engine.dialogue.as_ref().unwrap().lines.len();
+        for _ in 0..lines {
+            engine.set_input(0);
+            engine.update();
+            engine.set_input(BTN_A);
+            engine.update();
+        }
+        assert!(engine.dialogue.is_none());
+        assert_ne!(engine.flags & world::FLAG_QUEST, 0);
+
+        // Bicara lagi: adegan tidak diulang.
+        engine.set_input(0);
+        engine.update();
+        engine.set_input(BTN_A);
+        engine.update();
+        assert_eq!(engine.get_cutscene_phase(), 0);
+        assert_eq!(engine.dialogue.as_ref().unwrap().speaker, "Kakek Vektor");
+    }
+
+    #[test]
+    fn old_saves_past_the_story_step_are_not_forced_to_watch() {
+        let mut engine = near_kakek();
+        engine.flags = world::FLAG_QUEST;
+        engine.set_input(BTN_A);
+        engine.update();
+        assert_eq!(engine.get_cutscene_phase(), 0);
+        let kakek = MAPS[0].npcs.iter().find(|npc| npc.name == "Kakek Vektor").unwrap();
+        assert_eq!(engine.dialogue.as_ref().unwrap().lines, kakek.repeat_lines.to_vec());
     }
 }
 

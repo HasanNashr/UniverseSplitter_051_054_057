@@ -128,8 +128,8 @@ test('the game page connects motion preference and journals to actual WASM frame
 test('the game page forwards motion preference changes to the engine', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /engine\.set_reduced_battle_motion\?\.\(motionPreference\.matches\)/);
-  assert.match(html, /motionPreference\.addEventListener\('change', \(\{ matches \}\) => engine\?\.set_reduced_battle_motion\?\.\(matches\)\)/);
+  assert.match(html, /engine\?\.set_reduced_battle_motion\?\.\(matches\)/);
+  assert.match(html, /cutsceneEast\.setReducedMotion\(matches\)/);
 });
 
 test('each region has a distinct still landmark stamped onto the world layer', async () => {

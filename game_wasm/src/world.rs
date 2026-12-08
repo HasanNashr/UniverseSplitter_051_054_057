@@ -18,6 +18,10 @@ pub const FLAG_TOKEN: u8 = 16;
 pub const FLAG_BLESSING: u8 = 32;
 /// Kerang dari peti di teluk tersegel.
 pub const FLAG_SHELL: u8 = 64;
+/// Adegan pembuka "Kristal di Timur" sudah ditonton atau dilewati.
+/// Dipisah dari FLAG_QUEST agar simpanan lama yang sudah menamatkan
+/// percakapan Kakek tidak dipaksa menonton ulang.
+pub const FLAG_CUTSCENE_EAST: u8 = 128;
 
 // Misi sampingan "Gema yang Hilang".
 //

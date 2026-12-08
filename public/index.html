@@ -420,6 +420,7 @@
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
     import { typingStep } from './dialogue.mjs';
+    import { createEastCrystalCutscene } from './cutscene-east.mjs';
     import { applyHd2d } from './hd2d-field.mjs';
     import { bindChapterNote, bindEquipment, bindJobs, bindSideQuest, bindTalisman, renderJobProgress, renderJobTree, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
     bindFieldPages(
@@ -532,6 +533,14 @@
     }
     let animId = null;
     const gameInput = createGameInput();
+    // Adegan sisipan anime "Kristal di Timur": dikendalikan fase dari WASM.
+    const cutsceneEast = createEastCrystalCutscene({
+      root: document.querySelector('.screen-inner'),
+      getEngine: () => engine,
+      reducedMotion: motionPreference.matches,
+      playTone: (freq, dur, type, vol, delay, endFreq) => tone(freq, dur, type, vol, delay, endFreq),
+      playNoise: (dur, vol, delay, cutoff) => noise(dur, vol, delay, cutoff),
+    });
     const focusGame = () => canvas.focus({ preventScroll: true });
     const drawBattle = createBattleUI(battlePanel, {
       partyNames: [...document.querySelectorAll('.party-info strong')].map(name => name.textContent),
@@ -860,10 +869,13 @@
       if (titleMusic.checked) ensureAudio();
     });
 
-    motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
+    motionPreference.addEventListener('change', ({ matches }) => {
+      engine?.set_reduced_battle_motion?.(matches);
+      cutsceneEast.setReducedMotion(matches);
+    });
 
     function openFieldMenu() {
-      if (!engine || engine.is_battle() || fieldMenu.open) return;
+      if (!engine || engine.is_battle() || fieldMenu.open || cutsceneEast.busy()) return;
       gameInput.clear();
       renderJobProgress(jobProgress, engine);
       refreshJobTree();
@@ -1070,6 +1082,8 @@
               steps += 1;
             }
             if (steps > 0 && !fieldMenu.open) syncStoryProgress();
+            const cutscenePhase = engine.get_cutscene_phase?.() ?? 0;
+            cutsceneEast.sync(cutscenePhase);
             drawChapterNote(engine);
             drawSideQuest(engine);
             drawMinimap(engine);
@@ -1094,6 +1108,7 @@
             renderField(new ImageData(px, WIDTH, HEIGHT), {
               map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
               reduced: motionPreference.matches, dt, ts, embeddedHud: !externalHud,
+              cinematic: cutscenePhase !== 0,
             });
             if (document.getElementById('hd2d-effects')?.checked) {
               applyHd2d(ctx, WIDTH, HEIGHT, { reduced: motionPreference.matches });
@@ -1191,6 +1206,8 @@
             } else if (!inBattle) {
               hint = touch ? '\u00bb Tahan untuk lari \u00b7 A Interaksi' : 'Shift: lari \u00b7 Esc: menu';
             }
+            if (cutscenePhase === 1) hint = 'Kakek menunjuk ke timur...';
+            else if (cutscenePhase === 3) hint = 'Kamera kembali ke Vektor...';
             hudEl.classList.toggle('warning', spotted && !inBattle);
             hudEl.hidden = inBattle;
             if (hudEl.textContent !== hint) hudEl.textContent = hint;

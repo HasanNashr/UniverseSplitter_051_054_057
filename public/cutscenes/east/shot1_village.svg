@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Pandangan luas Kampung Vektor dengan perbukitan di timur">
+  <defs>
+    <linearGradient id="s1-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9e3b8"/>
+      <stop offset=".55" stop-color="#f0b57e"/>
+      <stop offset="1" stop-color="#d98a6a"/>
+    </linearGradient>
+    <radialGradient id="s1-sun">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fff6d8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s1-ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ad468"/>
+      <stop offset="1" stop-color="#58a840"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#s1-sky)"/>
+  <circle cx="505" cy="82" r="82" fill="url(#s1-sun)"/>
+  <circle cx="505" cy="82" r="30" fill="#fff1c9"/>
+
+  <g id="ce-clouds" fill="#fff3dd" opacity=".85">
+    <ellipse cx="120" cy="70" rx="58" ry="13"/>
+    <ellipse cx="162" cy="61" rx="38" ry="11"/>
+    <ellipse cx="86" cy="63" rx="30" ry="9"/>
+    <ellipse cx="390" cy="104" rx="48" ry="10"/>
+    <ellipse cx="424" cy="96" rx="30" ry="8"/>
+    <ellipse cx="552" cy="140" rx="40" ry="9" opacity=".7"/>
+  </g>
+
+  <g id="ce-hills-far">
+    <path d="M0 226C60 196 120 210 180 188C240 166 300 198 360 182C420 166 480 188 540 172C590 160 620 166 640 162L640 360 0 360Z" fill="#a58aa8" opacity=".72"/>
+    <path d="M0 252C70 226 130 240 200 222C270 204 330 232 400 218C470 204 540 226 640 206L640 360 0 360Z" fill="#7a5f86" opacity=".85"/>
+    <g id="ce-glint">
+      <path d="M526 158l6 12-6 14-6-14z" fill="#d8f6ff"/>
+      <path d="M526 158l6 12-6 4z" fill="#6be5fc"/>
+      <circle cx="526" cy="154" r="2.2" fill="#fff5df"/>
+    </g>
+  </g>
+
+  <rect y="252" width="640" height="108" fill="url(#s1-ground)"/>
+  <path d="M0 330C90 316 180 324 260 318C360 310 470 318 640 300L640 360 0 360Z" fill="#409040" opacity=".65"/>
+
+  <g id="ce-road">
+    <path d="M286 360C318 320 300 290 342 268C384 246 470 240 640 234L640 256C480 262 404 268 372 286C342 303 352 330 330 360Z" fill="#e0c080" stroke="#b98d5a" stroke-width="2"/>
+    <path d="M310 342c20-30 12-46 38-62" stroke="#c9a068" stroke-width="2" fill="none" opacity=".7"/>
+  </g>
+
+  <g id="ce-village" stroke="#3a2a3e" stroke-width="2" stroke-linejoin="round">
+    <g>
+      <rect x="66" y="212" width="86" height="58" fill="#f0e0c0"/>
+      <path d="M54 212 109 172 164 212Z" fill="#c8503e"/>
+      <path d="M54 212 109 172 164 212" fill="none"/>
+      <rect x="94" y="238" width="20" height="32" fill="#4a3428"/>
+      <rect x="72" y="224" width="14" height="12" fill="#ffd989"/>
+      <rect x="130" y="224" width="14" height="12" fill="#ffd989"/>
+      <path d="M70 238h18M139 238h8" stroke="#c9a068" stroke-width="1"/>
+    </g>
+    <g>
+      <rect x="176" y="228" width="62" height="44" fill="#f4e6c8"/>
+      <path d="M168 228 207 196 246 228Z" fill="#e07a4a"/>
+      <rect x="196" y="248" width="16" height="24" fill="#4a3428"/>
+      <rect x="180" y="236" width="10" height="9" fill="#ffd989"/>
+    </g>
+    <g>
+      <rect x="430" y="206" width="70" height="48" fill="#f0e0c0"/>
+      <path d="M420 206 465 174 510 206Z" fill="#c8503e"/>
+      <rect x="452" y="228" width="18" height="26" fill="#4a3428"/>
+      <rect x="436" y="214" width="11" height="10" fill="#ffd989"/>
+    </g>
+    <rect x="112" y="182" width="10" height="14" fill="#8a4f4a" stroke="#3a2a3e" stroke-width="2"/>
+    <path d="M117 182c-6-14 6-18 3-30" stroke="#fff3dd" stroke-width="4" fill="none" opacity=".65"/>
+  </g>
+
+  <g id="ce-trees">
+    <g stroke="#1a3a22" stroke-width="2">
+      <rect x="40" y="250" width="8" height="24" fill="#5a3a22"/>
+      <circle cx="44" cy="238" r="24" fill="#58a840"/>
+      <circle cx="30" cy="248" r="16" fill="#409040"/>
+      <circle cx="58" cy="248" r="16" fill="#409040"/>
+    </g>
+    <g stroke="#1a3a22" stroke-width="2">
+      <rect x="560" y="242" width="8" height="26" fill="#5a3a22"/>
+      <circle cx="564" cy="230" r="26" fill="#58a840"/>
+      <circle cx="546" cy="242" r="17" fill="#409040"/>
+      <circle cx="582" cy="242" r="17" fill="#409040"/>
+    </g>
+    <g stroke="#1a3a22" stroke-width="2">
+      <rect x="244" y="262" width="6" height="18" fill="#5a3a22"/>
+      <circle cx="247" cy="252" r="18" fill="#58a840"/>
+      <circle cx="235" cy="260" r="12" fill="#409040"/>
+      <circle cx="259" cy="260" r="12" fill="#409040"/>
+    </g>
+  </g>
+
+  <g id="ce-field" fill="#409040">
+    <path d="M0 296h96v4H0zM0 306h96v4H0zM0 316h96v4H0z" opacity=".55"/>
+    <path d="M18 300l4-10 4 10zM38 300l4-10 4 10zM58 300l4-10 4 10zM78 300l4-10 4 10z" fill="#58a840"/>
+  </g>
+
+  <g id="ce-fence" stroke="#5a3a22" stroke-width="3">
+    <path d="M180 300v14M200 298v14M220 296v14M240 294v14"/>
+    <path d="M176 306h68" stroke-width="2"/>
+  </g>
+
+  <g fill="none" stroke="#4a3a5e" stroke-width="2.4" stroke-linecap="round">
+    <path d="M110 118q7-7 14 0q7-7 14 0"/>
+    <path d="M156 106q6-6 12 0q6-6 12 0"/>
+    <path d="M470 130q6-6 12 0q6-6 12 0"/>
+  </g>
+
+  <g id="ce-grass" fill="#2f7a34">
+    <path d="M0 360v-16l8 10 6-14 8 16 8-12 6 16zM540 360v-14l10 8 6-12 8 14 8-10 8 14z" opacity=".8"/>
+  </g>
+</svg>

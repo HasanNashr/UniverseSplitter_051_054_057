@@ -112,7 +112,7 @@ test('the live page initializes battle controls and provides a field-only modal 
   assert.match(html, /drawBattle\(engine, battleText\)/);
   assert.match(html, /<ol id="battle-order"/);
   assert.match(html, /<dialog[^>]+id="field-menu"/);
-  assert.match(html, /if \(!engine \|\| engine\.is_battle\(\) \|\| fieldMenu\.open\) return/);
+  assert.match(html, /if \(!engine \|\| engine\.is_battle\(\) \|\| fieldMenu\.open \|\| cutsceneEast\.busy\(\)\) return/);
   assert.match(html, /if \(!fieldMenu\.open\) \{\s*engine\.set_input/);
   assert.match(html, /KeyW: 1[\s\S]+KeyS: 2[\s\S]+KeyA: 4[\s\S]+KeyD: 8/);
   assert.doesNotMatch(html, /A \/ Spasi/, 'petunjuk menyesatkan: huruf A menggerakkan ke kiri');

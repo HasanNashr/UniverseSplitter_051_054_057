@@ -1052,3 +1052,161 @@ body {
   #battle-text { min-height: 1.9em; }
   #battle-commands, #battle-reactions { margin-top: 2px; }
 }
+
+/* ---------- cutscene: Kristal di Timur ---------- */
+
+.ce-overlay {
+  position: absolute; inset: 0; z-index: 40; overflow: hidden; isolation: isolate;
+  background: #0b0a10; color: var(--ink); font-family: var(--ui);
+}
+.ce-overlay[hidden] { display: none; }
+.ce-stage { position: absolute; inset: 0; overflow: hidden; }
+.ce-shot { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .35s ease; }
+.ce-shot.is-active { opacity: 1; }
+.ce-shot svg { display: block; width: 100%; height: 100%; }
+.ce-fallback {
+  display: flex; align-items: center; justify-content: center;
+  color: #f7e6c4; font: 700 clamp(1rem, 3vw, 1.6rem)/1.2 var(--serif);
+  background: radial-gradient(circle at 60% 40%, #8a4f5e, #241f3a 70%);
+}
+.ce-bar { position: absolute; left: 0; right: 0; height: 13%; background: #050409; z-index: 3; }
+.ce-bar-top { top: 0; }
+.ce-bar-bottom { bottom: 0; }
+.ce-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, #050409d9 100%);
+}
+.ce-subtitle {
+  position: absolute; left: 50%; bottom: .8%; transform: translateX(-50%);
+  z-index: 4; width: min(92%, 52ch); margin: 0; padding: 4px 10px;
+  color: #f7e6c4; background: #050409b8; border: 1px solid #c5a46d55;
+  font: 500 clamp(.74rem, 2.2vw, .92rem)/1.4 var(--ui); text-align: center;
+  text-shadow: 0 1px 0 #000;
+}
+.ce-skip {
+  position: absolute; top: clamp(4px, 2.4%, 16px); right: 12px; z-index: 5;
+  padding: 5px 10px; border: 1px solid var(--gold, #c5a46d); border-radius: 2px;
+  background: #141518e6; color: #f7e6c4; cursor: pointer;
+  font: 700 .78rem/1 var(--mono, monospace); letter-spacing: .04em;
+}
+.ce-skip:hover, .ce-skip:focus-visible { background: #2a2430; outline: 2px solid #fff3d6; outline-offset: 1px; }
+.ce-skip kbd { padding: 1px 3px; border: 1px solid #8f704566; border-radius: 2px; font-family: inherit; }
+
+.ce-shot-1.is-active svg { animation: ce-pan-a 3.6s ease-out both; }
+.ce-shot-2.is-active svg { animation: ce-zoom-b 4.6s ease-out both; }
+.ce-shot-3.is-active svg { animation: ce-pan-c 5.4s ease-out both; }
+
+@keyframes ce-pan-a {
+  from { transform: scale(1.14) translateX(2.2%); }
+  to   { transform: scale(1.04) translateX(-1.4%); }
+}
+@keyframes ce-zoom-b {
+  from { transform: scale(1.02); }
+  to   { transform: scale(1.12); }
+}
+@keyframes ce-pan-c {
+  from { transform: scale(1.06) translateY(1.5%); }
+  to   { transform: scale(1.13) translateY(-1.2%); }
+}
+
+.ce-shot-1.is-active #ce-clouds { animation: ce-drift 16s linear infinite; }
+@keyframes ce-drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-46px); }
+}
+
+.ce-shot-2.is-active #ce-head {
+  transform-box: fill-box; transform-origin: 72% 92%;
+  animation: ce-turn 4.2s ease-in-out both;
+}
+@keyframes ce-turn {
+  0%   { transform: rotate(-3deg) translateX(-3px); }
+  38%  { transform: rotate(1deg) translateX(1px); }
+  70%  { transform: rotate(4deg) translateX(3px); }
+  100% { transform: rotate(2deg) translateX(1px); }
+}
+.ce-shot-2.is-active #ce-bandana-tail {
+  transform-box: fill-box; transform-origin: 100% 40%;
+  animation: ce-sway .9s ease-in-out infinite alternate;
+}
+.ce-shot-2.is-active #ce-scarf-tail {
+  transform-box: fill-box; transform-origin: 92% 28%;
+  animation: ce-sway 1.25s ease-in-out infinite alternate-reverse;
+}
+@keyframes ce-sway {
+  from { transform: rotate(-2.5deg) skewY(1.5deg); }
+  to   { transform: rotate(3deg) skewY(-2deg); }
+}
+.ce-shot-2.is-active .ce-wind { animation: ce-wind 1.4s linear infinite; }
+.ce-shot-2.is-active .ce-wind-b { animation-delay: .35s; }
+.ce-shot-2.is-active .ce-wind-c { animation-delay: .7s; }
+@keyframes ce-wind {
+  0%   { transform: translateX(-46px); opacity: 0; }
+  25%  { opacity: .55; }
+  100% { transform: translateX(66px); opacity: 0; }
+}
+.ce-shot-2.is-active .ce-leaf { animation: ce-leaf 2.8s ease-in-out infinite; }
+@keyframes ce-leaf {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  50%      { transform: translate(18px, -10px) rotate(14deg); }
+}
+
+.ce-shot-3.is-active #ce-glow { animation: ce-glow 5s ease-in-out both; }
+@keyframes ce-glow {
+  0%   { opacity: .45; }
+  18%  { opacity: .9; }
+  32%  { opacity: .5; }
+  46%  { opacity: 1; }
+  58%  { opacity: .55; }
+  70%  { opacity: .6; }
+  82%  { opacity: .12; }
+  100% { opacity: .02; }
+}
+.ce-shot-3.is-active #ce-rays {
+  transform-box: fill-box; transform-origin: center;
+  animation: ce-rays 5s ease-in-out both;
+}
+@keyframes ce-rays {
+  0%   { opacity: .45; transform: rotate(-3deg) scale(.96); }
+  50%  { opacity: .6; }
+  82%  { opacity: .15; }
+  100% { opacity: 0; transform: rotate(2deg) scale(1.04); }
+}
+.ce-shot-3.is-active .ce-sparkle { animation: ce-twinkle 1.6s ease-in-out infinite; }
+@keyframes ce-twinkle {
+  0%, 100% { opacity: .25; }
+  50%      { opacity: 1; }
+}
+.ce-shot-3.is-active #ce-crystal-body { animation: ce-dim-body 5s ease-in-out both; }
+@keyframes ce-dim-body {
+  0%, 60% { filter: brightness(1); }
+  82%     { filter: brightness(.72); }
+  100%    { filter: brightness(.42); }
+}
+.ce-shot-3.is-active #ce-flash {
+  transform-box: fill-box; transform-origin: center;
+  animation: ce-flash 5s ease-in both;
+}
+@keyframes ce-flash {
+  0%, 80% { opacity: 0; transform: scale(.2); }
+  90%     { opacity: .9; transform: scale(1.4); }
+  100%    { opacity: 0; transform: scale(3); }
+}
+
+/* Preferensi kurangi gerakan: potong pan/zoom/kibasan, sisakan perubahan cahaya. */
+.ce-overlay.is-reduced .ce-shot svg,
+.ce-overlay.is-reduced #ce-head,
+.ce-overlay.is-reduced #ce-bandana-tail,
+.ce-overlay.is-reduced #ce-scarf-tail,
+.ce-overlay.is-reduced .ce-wind,
+.ce-overlay.is-reduced .ce-leaf,
+.ce-overlay.is-reduced .ce-sparkle,
+.ce-overlay.is-reduced #ce-rays,
+.ce-overlay.is-reduced #ce-flash,
+.ce-overlay.is-reduced #ce-clouds { animation: none !important; }
+.ce-overlay.is-reduced .ce-shot-3.is-active #ce-glow { animation: ce-glow-soft 5s linear both; }
+@keyframes ce-glow-soft {
+  0%   { opacity: .8; }
+  70%  { opacity: .65; }
+  100% { opacity: .15; }
+}

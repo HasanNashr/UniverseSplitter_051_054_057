@@ -7,6 +7,10 @@ export class GameEngine {
     adjust_battle_boost(delta: number): boolean;
     buy_tonic(): boolean;
     clear_secondary_job(ally: number): boolean;
+    /**
+     * Dipanggil UI saat sisipan anime selesai diputar.
+     */
+    cutscene_insert_done(): void;
     get_active_ally(): number;
     get_ally_hp(index: number): number;
     get_ally_max_hp(index: number): number;
@@ -21,6 +25,11 @@ export class GameEngine {
      * Jumlah satwa liar ambient aktif (untuk QA/debug).
      */
     get_critter_count(): number;
+    /**
+     * Fase adegan untuk UI peramban: 0 tidak ada, 1 kamera bergeser,
+     * 2 sisipan anime, 3 kamera kembali.
+     */
+    get_cutscene_phase(): number;
     get_dialogue_speaker(): string;
     get_dialogue_text(): string;
     get_enemy_count(): number;
@@ -113,6 +122,11 @@ export class GameEngine {
     set_story_flags(flags: number): void;
     set_talisman(index: number): boolean;
     set_timing_assist(enabled: boolean): void;
+    /**
+     * Lewati adegan (tombol Lewati / Esc). Menonton dan melewati sama-sama
+     * menandai langkah cerita satu kali.
+     */
+    skip_cutscene(): void;
     solve_harbor_chart(answer: number): boolean;
     /**
      * Cocokkan resultan arus. Hanya dari dekat papan dan hanya sekali.
@@ -139,6 +153,7 @@ export interface InitOutput {
     readonly gameengine_adjust_battle_boost: (a: number, b: number) => number;
     readonly gameengine_buy_tonic: (a: number) => number;
     readonly gameengine_clear_secondary_job: (a: number, b: number) => number;
+    readonly gameengine_cutscene_insert_done: (a: number) => void;
     readonly gameengine_get_active_ally: (a: number) => number;
     readonly gameengine_get_ally_hp: (a: number, b: number) => number;
     readonly gameengine_get_ally_max_hp: (a: number, b: number) => number;
@@ -147,6 +162,7 @@ export interface InitOutput {
     readonly gameengine_get_buffer_ptr: (a: number) => number;
     readonly gameengine_get_clock: (a: number) => [number, number];
     readonly gameengine_get_critter_count: (a: number) => number;
+    readonly gameengine_get_cutscene_phase: (a: number) => number;
     readonly gameengine_get_dialogue_speaker: (a: number) => [number, number];
     readonly gameengine_get_dialogue_text: (a: number) => [number, number];
     readonly gameengine_get_enemy_count: (a: number) => number;
@@ -191,6 +207,7 @@ export interface InitOutput {
     readonly gameengine_set_story_flags: (a: number, b: number) => void;
     readonly gameengine_set_talisman: (a: number, b: number) => number;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
+    readonly gameengine_skip_cutscene: (a: number) => void;
     readonly gameengine_solve_harbor_chart: (a: number, b: number) => number;
     readonly gameengine_solve_vector_gate: (a: number, b: number, c: number) => number;
     readonly gameengine_spawn_random_enemy: (a: number) => number;
