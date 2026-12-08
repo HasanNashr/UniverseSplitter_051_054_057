@@ -227,47 +227,68 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
   };
 }
 
-// Peta mini HUD: satu sel per petak, ditandai jenis penanda terpenting.
+// Peta mini HUD: satu sel per petak untuk peta kecil; peta besar digabung per
+// blok supaya jumlah simpul DOM dan ukuran string JSON tetap wajar.
+const MINIMAP_MAX = 48;
+const RANK = { '.': 0, '~': 1, '#': 2, 'e': 3, 'c': 4, 'n': 5, 'p': 6, '@': 7 };
+
 export function minimapCells(state) {
+  return minimapGrid(state, Infinity).cells;
+}
+
+function minimapGrid(state, max = MINIMAP_MAX) {
   if (!state || !Number.isInteger(state.w) || !Number.isInteger(state.h)
-    || !Array.isArray(state.tiles) || state.tiles.length !== state.w * state.h) return [];
-  const cells = state.tiles.map(tile => (tile === 1 ? '#' : tile === 2 ? '~' : '.'));
+    || !Array.isArray(state.tiles) || state.tiles.length !== state.w * state.h) {
+    return { cells: [], w: 0, h: 0 };
+  }
+  const step = Math.max(1, Math.ceil(Math.max(state.w, state.h) / max));
+  const w = Math.ceil(state.w / step);
+  const h = Math.ceil(state.h / step);
+  const cells = new Array(w * h).fill('.');
+  const put = (x, y, kind) => {
+    const i = Math.floor(y / step) * w + Math.floor(x / step);
+    if (RANK[kind] > RANK[cells[i]]) cells[i] = kind;
+  };
+  state.tiles.forEach((tile, i) => put(i % state.w, Math.floor(i / state.w), tile === 1 ? '#' : tile === 2 ? '~' : '.'));
   const mark = (list, kind) => {
     for (const [x, y] of list ?? []) {
-      if (x >= 0 && x < state.w && y >= 0 && y < state.h) cells[y * state.w + x] = kind;
+      if (x >= 0 && x < state.w && y >= 0 && y < state.h) put(x, y, kind);
     }
   };
   mark(state.portals, 'p');
   mark(state.npcs, 'n');
   mark(state.chests, 'c');
   mark(state.enemies, 'e');
-  if (state.px >= 0 && state.px < state.w && state.py >= 0 && state.py < state.h) cells[state.py * state.w + state.px] = '@';
-  return cells;
+  if (state.px >= 0 && state.px < state.w && state.py >= 0 && state.py < state.h) put(state.px, state.py, '@');
+  return { cells, w, h };
 }
 
 export function renderMinimap(container, state) {
-  const cells = minimapCells(state);
-  if (!cells.length) {
+  const grid = minimapGrid(state);
+  if (!grid.cells.length) {
     container.replaceChildren();
     return;
   }
-  container.style.gridTemplateColumns = `repeat(${state.w}, 1fr)`;
-  // Peta besar (mis. kampung 64x48) memakai sel seragam tanpa jarak dan
-  // rasio kotak mengikuti peta, supaya sel tidak menyusut jadi nol piksel.
-  container.style.gridTemplateRows = `repeat(${state.h}, 1fr)`;
-  container.style.aspectRatio = `${state.w} / ${state.h}`;
-  container.style.gap = state.w > 24 ? '0px' : '1px';
+  container.style.gridTemplateColumns = `repeat(${grid.w}, 1fr)`;
+  container.style.gridTemplateRows = `repeat(${grid.h}, 1fr)`;
+  container.style.aspectRatio = `${grid.w} / ${grid.h}`;
+  container.style.gap = grid.w > 24 ? '0px' : '1px';
   const doc = container.ownerDocument;
-  container.replaceChildren(...cells.map(kind => {
+  container.replaceChildren(...grid.cells.map(kind => {
     const cell = doc.createElement('span');
     cell.dataset.kind = kind;
     return cell;
   }));
 }
 
-export function bindMinimap(container) {
+export function bindMinimap(container, intervalMs = 200) {
   let last = '';
-  return engine => {
+  let lastAt = -Infinity;
+  return (engine, now = Date.now()) => {
+    // get_minimap() menyerialkan seluruh grid; pada peta besar itu mahal,
+    // jadi cukup beberapa kali per detik.
+    if (now - lastAt < intervalMs) return;
+    lastAt = now;
     const raw = engine?.get_minimap?.() ?? '';
     if (raw === last) return;
     last = raw;

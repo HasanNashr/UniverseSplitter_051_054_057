@@ -1,13 +1,13 @@
-"""Perluas peta Vector Valley selain kampung, dengan inti lama 15x10 tetap utuh.
+"""Perluas peta Vector Valley selain kampung, di atas inti lama yang tetap utuh.
 
-Setiap peta diperbesar ke ukuran baru; inti lama ditempel di (0,0) apa adanya
-sehingga semua koordinat NPC, portal, peti, gerbang, dan tes lama tetap valid.
-Wilayah baru dirancang per region (hutan, danau, gua, reruntuhan, menara,
-pasar, pelabuhan) dan disambung lewat celah di tepi inti lama.
+Setiap peta diperbesar ke ukuran target; isi lama ditempel di (0,0) dan
+DILINDUNGI, sehingga semua koordinat NPC, portal, peti, gerbang, dan tes lama
+tetap valid. Wilayah baru dirancang per region dan disambung lewat celah baru
+di tepi inti yang bersebelahan dengan petak berjalan.
 
 Pemakaian:
     python tools/expand_maps.py                 # pratinjau ASCII semua peta
-    python tools/expand_maps.py --map 1         # satu peta
+    python tools/expand_maps.py --map 1 --zoom 2
     python tools/expand_maps.py --apply         # tulis ke game_wasm/src/world.rs
 
 Setelah --apply wajib menjalankan:
@@ -29,17 +29,29 @@ WORLD = os.path.join(ROOT, "game_wasm", "src", "world.rs")
 # 6 air, 7 bunga, 8 lantai reruntuhan, 9 lapak, 10 dermaga, 11 pasir.
 LEGEND = {0: ".", 1: "#", 2: "*", 3: "~", 4: ",", 5: "=", 6: "w", 7: "f", 8: ":", 9: "S", 10: "D", 11: "s"}
 
-# Ukuran baru per peta (inti lama 15x10 tetap di pojok kiri atas).
-SIZES = {1: (64, 48), 2: (64, 48), 3: (64, 48), 4: (64, 48), 5: (40, 32), 6: (48, 32), 7: (48, 32)}
+# Ukuran target mengikuti tabel dimensi master prompt (petak 16 px).
+# Isi lama tetap di pojok kiri atas.
+SIZES = {
+    1: (160, 160),  # hutan: 160x160 (target 160-256)
+    2: (96, 96),    # danau: rute eksplorasi besar
+    3: (96, 96),    # gua: lantai dungeon 96-128
+    4: (96, 96),    # reruntuhan: lantai dungeon
+    5: (96, 96),    # menara: lantai dungeon
+    6: (96, 96),    # pasar: kampung besar
+    7: (96, 96),    # pelabuhan: kampung besar
+}
 
 
 class Canvas:
     def __init__(self, w, h, fill):
         self.w, self.h = w, h
         self.g = [[fill for _ in range(w)] for _ in range(h)]
+        self.protected = set()
+        self.core_w = 0
+        self.core_h = 0
 
-    def set(self, x, y, v):
-        if 0 <= x < self.w and 0 <= y < self.h:
+    def set(self, x, y, v, force=False):
+        if 0 <= x < self.w and 0 <= y < self.h and (force or (x, y) not in self.protected):
             self.g[y][x] = v
 
     def get(self, x, y):
@@ -101,19 +113,11 @@ class Canvas:
             if allowed is None or self.get(xx, yy) in allowed:
                 self.set(xx, yy, v)
 
-    def frame(self, v=1):
-        for x in range(self.w):
-            self.set(x, 0, v)
-            self.set(x, self.h - 1, v)
-        for y in range(self.h):
-            self.set(0, y, v)
-            self.set(self.w - 1, y, v)
-
-    def frame_extension(self, core_w=15, core_h=10, v=1):
+    def frame_extension(self, v=1):
         """Tutup hanya tepi wilayah baru; tepi inti lama (portal) tidak disentuh."""
-        for x in range(core_w, self.w):
+        for x in range(self.core_w, self.w):
             self.set(x, 0, v)
-        for y in range(core_h, self.h):
+        for y in range(self.core_h, self.h):
             self.set(0, y, v)
         for x in range(self.w):
             self.set(x, self.h - 1, v)
@@ -124,20 +128,57 @@ class Canvas:
 def paste_core(cv, core):
     for y, row in enumerate(core):
         for x, v in enumerate(row):
-            cv.set(x, y, v)
+            cv.g[y][x] = v
+            cv.protected.add((x, y))
+    cv.core_h = len(core)
+    cv.core_w = len(core[0])
 
 
-def open_border(cv, side, start, end, tile):
-    """Buka tepi inti lama (baris/kolom ke-9/14) agar menyambung ke wilayah baru."""
-    for i in range(start, end + 1):
+def nearest(cv, x, y, wanted):
+    best, best_d = None, None
+    for yy in range(1, cv.h - 1):
+        row = cv.g[yy]
+        for xx in range(1, cv.w - 1):
+            if row[xx] in wanted:
+                d = abs(xx - x) + abs(yy - y)
+                if best_d is None or d < best_d:
+                    best, best_d = (xx, yy), d
+    return best
+
+
+def connect_core(cv, floor, link):
+    """Buka celah di tepi inti lalu sambungkan ke jaringan utama.
+
+    `floor` = tile yang dipakai di celah, `link` = tile jaringan yang dituju.
+    """
+    openings = []
+    for side in ("south", "east"):
+        cands = []
         if side == "south":
-            cv.set(i, 9, tile)
-        elif side == "east":
-            cv.set(14, i, tile)
+            y = cv.core_h - 1
+            for x in range(2, cv.core_w - 2):
+                if cv.g[y][x] == 1 and cv.get(x, y - 1) not in (1, 6):
+                    cands.append((x, y, x, y + 1))
+        else:
+            x = cv.core_w - 1
+            for y in range(2, cv.core_h - 2):
+                if cv.g[y][x] == 1 and cv.get(x - 1, y) not in (1, 6):
+                    cands.append((x, y, x + 1, y))
+        if not cands:
+            continue
+        openings += [cands[len(cands) // 4], cands[(3 * len(cands)) // 4]]
+    for (bx, by, ox, oy) in openings:
+        cv.set(bx, by, floor, force=True)
+        target = nearest(cv, ox, oy, {link})
+        if target:
+            cv.line(ox, oy, target[0], oy, link, 2)
+            cv.line(target[0], oy, target[0], target[1], link, 2)
+        else:
+            cv.rect(ox - 1, oy - 1, 4, 4, floor)
 
 
-def dims_of(core):
-    return len(core[0]), len(core)
+def hubs(cv, rng, count, margin=8):
+    return [(rng.randrange(margin, cv.w - margin), rng.randrange(margin, cv.h - margin)) for _ in range(count)]
 
 
 # --------------------------------------------------------------------- peta
@@ -145,33 +186,37 @@ def dims_of(core):
 def build_forest(core, w, h, rng):
     cv = Canvas(w, h, 0)
     paste_core(cv, core)
+    area = w * h
 
-    # Jalan utama dari kampung menyusuri hutan lalu berputar ke timur.
-    cv.polyline([(7, 10), (7, 15), (13, 18), (22, 21), (26, 27), (20, 32), (12, 35), (10, 42)], 5, 2)
-    cv.polyline([(22, 21), (32, 19), (40, 22), (46, 28), (48, 36), (40, 41), (30, 40), (26, 33)], 5, 2)
-    # Jalur utara (strip timur) yang turun menyambung ke hutan selatan.
-    cv.polyline([(15, 5), (24, 6), (33, 4), (42, 7), (49, 5)], 5, 2)
-    cv.polyline([(33, 4), (34, 10), (32, 13), (30, 17)], 5, 2)
+    for _ in range(area // 260):
+        cx, cy = rng.randrange(4, w - 4), rng.randrange(4, h - 4)
+        cv.ellipse(cx, cy, rng.randrange(3, 9), rng.randrange(2, 6), 1)
+    for _ in range(max(3, area // 2000)):
+        cx, cy = rng.randrange(8, w - 8), rng.randrange(8, h - 8)
+        rx, ry = rng.randrange(3, 7), rng.randrange(2, 5)
+        cv.ellipse(cx, cy, rx, ry, 6)
+        cv.ring(cx, cy, rx + 1, ry + 1, 4)
+    for _ in range(max(2, area // 1800)):
+        cx, cy = rng.randrange(6, w - 6), rng.randrange(6, h - 6)
+        cv.ellipse(cx, cy, rng.randrange(2, 5), rng.randrange(1, 4), 7)
+    for _ in range(max(1, area // 5000)):
+        x, y = rng.randrange(10, w - 12), rng.randrange(10, h - 10)
+        cv.rect(x, y, 8, 6, 1)
+        cv.rect(x + 1, y + 1, 6, 4, 8)
+        cv.rect(x + 3, y + 5, 2, 1, 8)
 
-    # Rumpun pohon besar dengan celah alami.
-    for (cx, cy, rx, ry) in [(24, 8, 6, 3), (6, 24, 4, 5), (36, 30, 6, 4), (55, 20, 5, 6),
-                            (18, 42, 6, 4), (52, 44, 7, 3), (44, 13, 5, 4), (58, 34, 5, 5)]:
-        cv.ellipse(cx, cy, rx, ry, 1)
-    # Kolam kecil dengan gelagah.
-    cv.ellipse(48, 16, 6, 4, 6)
-    cv.ring(48, 16, 7, 5, 4)
-    # Padang bunga di tengah barat.
-    cv.ellipse(14, 26, 4, 3, 7)
-    cv.ellipse(14, 26, 2, 1, 0)
-    # Reruntuhan batu di selatan, pintu masuk dari jalan.
-    cv.rect(28, 36, 8, 6, 1)
-    cv.rect(29, 37, 6, 4, 8)
-    cv.rect(31, 41, 2, 1, 8)
-    # Rumput tinggi menyebar di tepi jalur.
-    cv.scatter(rng, 2, 10, w - 4, h - 12, 4, 140, allowed=(0,))
-    cv.scatter(rng, 2, 10, w - 4, h - 12, 7, 40, allowed=(0,))
-    open_border(cv, "south", 6, 7, 0)
-    open_border(cv, "east", 4, 5, 0)
+    # Jaringan jalan di atas terrain supaya tidak tertutup rumpun pohon.
+    pts = [(cv.core_w + 6, cv.core_h // 2)] + hubs(cv, rng, max(6, area // 1600))
+    cv.polyline(pts, 5, 2)
+    for _ in range(max(3, area // 1200)):
+        ax, ay = rng.choice(pts)
+        bx, by = rng.randrange(6, w - 6), rng.randrange(6, h - 6)
+        cv.line(ax, ay, bx, ay, 5, 2)
+        cv.line(bx, ay, bx, by, 5, 2)
+
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 4, area // 24, allowed=(0,))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, area // 90, allowed=(0,))
+    connect_core(cv, 0, 5)
     cv.frame_extension()
     return cv
 
@@ -179,37 +224,37 @@ def build_forest(core, w, h, rng):
 def build_lake(core, w, h, rng):
     cv = Canvas(w, h, 2)
     paste_core(cv, core)
+    area = w * h
 
-    # Padang es dengan bercak rumput dan retakan.
-    for _ in range(36):
-        cx, cy = rng.randrange(16, w - 2), rng.randrange(2, h - 2)
+    for _ in range(area // 300):
+        cx, cy = rng.randrange(4, w - 4), rng.randrange(4, h - 4)
         cv.ellipse(cx, cy, rng.randrange(1, 4), rng.randrange(1, 3), 0)
-    # Danau besar dengan pulau es dan pesisir berumput.
-    cv.ellipse(36, 30, 20, 13, 6)
-    cv.ellipse(22, 22, 10, 7, 2)
-    cv.ellipse(44, 20, 7, 5, 2)
-    cv.ellipse(30, 38, 8, 5, 2)
-    cv.ellipse(52, 36, 6, 4, 2)
-    # Jalan pesisir yang mengelilingi danau.
-    cv.polyline([(10, 10), (14, 16), (20, 19), (24, 14), (32, 12), (42, 13), (48, 16), (52, 22)], 5, 2)
-    cv.polyline([(52, 22), (52, 30), (48, 38), (40, 41), (30, 44), (20, 42), (12, 38)], 5, 2)
-    cv.polyline([(12, 38), (8, 30), (8, 18), (10, 10)], 5, 2)
-    # Jembatan es di atas air.
-    cv.line(20, 19, 28, 25, 5, 2)
-    cv.line(44, 26, 48, 32, 5, 2)
-    # Pulau kecil bertabur bunga.
-    cv.ellipse(34, 24, 3, 2, 0)
-    cv.ellipse(34, 24, 1, 1, 7)
-    # Pesisir gelagah dan bunga.
-    cv.ring(36, 30, 21, 14, 4)
-    cv.scatter(rng, 16, 2, w - 18, h - 4, 7, 70, allowed=(2, 0))
-    cv.scatter(rng, 16, 2, w - 18, h - 4, 4, 60, allowed=(2, 0))
-    # Rumpun pohon jarang di tepi es.
-    for (cx, cy, rx, ry) in [(52, 10, 4, 3), (20, 6, 3, 2), (54, 44, 4, 2), (12, 44, 3, 2)]:
-        cv.ellipse(cx, cy, rx, ry, 1)
-        cv.ellipse(cx, cy, max(rx - 1, 1), max(ry - 1, 1), 0)
-    open_border(cv, "south", 10, 11, 2)
-    open_border(cv, "east", 5, 6, 0)
+    lakes = []
+    for _ in range(max(2, area // 3500)):
+        cx, cy = rng.randrange(14, w - 14), rng.randrange(10, h - 10)
+        rx, ry = rng.randrange(9, 20), rng.randrange(5, 12)
+        lakes.append((cx, cy, rx, ry))
+        cv.ellipse(cx, cy, rx, ry, 6)
+    for (cx, cy, rx, ry) in lakes:
+        for _ in range(rng.randrange(1, 4)):
+            ix, iy = cx + rng.randrange(-rx // 2, rx // 2 + 1), cy + rng.randrange(-ry // 2, ry // 2 + 1)
+            cv.ellipse(ix, iy, rng.randrange(2, 5), rng.randrange(1, 3), 2)
+        cv.ring(cx, cy, rx + 1, ry + 1, 4)
+
+    pts = [(cv.core_w + 4, cv.core_h // 2)] + hubs(cv, rng, max(6, area // 1200))
+    cv.polyline(pts, 5, 2)
+    for _ in range(max(2, area // 1500)):
+        ax, ay = rng.choice(pts)
+        bx, by = rng.randrange(6, w - 6), rng.randrange(6, h - 6)
+        cv.line(ax, ay, bx, ay, 5, 2)
+        cv.line(bx, ay, bx, by, 5, 2)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, area // 80, allowed=(2, 0))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 4, area // 80, allowed=(2, 0))
+    for _ in range(area // 3000):
+        cx, cy = rng.randrange(6, w - 6), rng.randrange(6, h - 6)
+        cv.ellipse(cx, cy, rng.randrange(2, 5), rng.randrange(1, 4), 1)
+        cv.ellipse(cx, cy, rng.randrange(1, 3), rng.randrange(1, 2), 0)
+    connect_core(cv, 2, 5)
     cv.frame_extension()
     return cv
 
@@ -217,24 +262,28 @@ def build_lake(core, w, h, rng):
 def build_cave(core, w, h, rng):
     cv = Canvas(w, h, 1)
     paste_core(cv, core)
+    area = w * h
 
-    # Ruang-ruang gua diukir dari dinding, disambung lorong.
-    for (cx, cy, rx, ry) in [(10, 22, 7, 5), (24, 18, 6, 4), (36, 26, 9, 6), (50, 20, 7, 5),
-                            (22, 36, 8, 5), (40, 38, 7, 4), (54, 34, 6, 5), (30, 44, 10, 3)]:
+    caverns = []
+    for _ in range(max(8, area // 500)):
+        caverns.append((rng.randrange(10, w - 10), rng.randrange(6, h - 8),
+                        rng.randrange(4, 12), rng.randrange(3, 8)))
+    for (cx, cy, rx, ry) in caverns:
         cv.ellipse(cx, cy, rx, ry, 2)
-    cv.polyline([(3, 10), (3, 18), (10, 22), (18, 20), (24, 18), (32, 24), (36, 26), (44, 22), (50, 20)], 2, 3)
-    cv.polyline([(36, 26), (34, 32), (28, 36), (22, 36), (18, 40), (26, 44)], 2, 3)
-    cv.polyline([(36, 26), (44, 30), (50, 32), (54, 34), (52, 38), (44, 38)], 2, 3)
-    cv.polyline([(15, 6), (22, 8), (28, 12), (24, 18)], 2, 3)
-    # Kolam bawah tanah dan dinding lembap.
-    cv.ellipse(46, 28, 4, 2, 6)
-    cv.ellipse(16, 38, 3, 2, 6)
-    # Kristal (bunga) di ruang tengah dan zona angin sempit.
-    cv.scatter(rng, 2, 10, w - 4, h - 12, 7, 50, allowed=(2,))
-    cv.scatter(rng, 2, 10, w - 4, h - 12, 8, 26, allowed=(2,))
-    cv.scatter(rng, 2, 10, w - 4, h - 12, 3, 30, allowed=(2,))
-    open_border(cv, "south", 3, 4, 0)
-    open_border(cv, "east", 6, 7, 2)
+    for a, b in zip(caverns, caverns[1:]):
+        cv.line(a[0], a[1], b[0], a[1], 2, 3)
+        cv.line(b[0], a[1], b[0], b[1], 2, 3)
+    for _ in range(area // 1500):
+        a, b = rng.choice(caverns), rng.choice(caverns)
+        cv.line(a[0], a[1], b[0], a[1], 2, 2)
+        cv.line(b[0], a[1], b[0], b[1], 2, 2)
+    for _ in range(area // 2500):
+        cx, cy = rng.randrange(8, w - 8), rng.randrange(6, h - 6)
+        cv.ellipse(cx, cy, rng.randrange(2, 5), rng.randrange(1, 3), 6)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, area // 120, allowed=(2,))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 8, area // 200, allowed=(2,))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 3, area // 180, allowed=(2,))
+    connect_core(cv, 2, 2)
     cv.frame_extension()
     return cv
 
@@ -243,16 +292,17 @@ def build_ruins(core, w, h, rng):
     cv = Canvas(w, h, 1)
     paste_core(cv, core)
 
-    # Ruang-ruang batu acak yang tidak bertumpuk, lalu lorong penghubung.
     rooms = []
-    for _ in range(900):
+    for _ in range(4000):
         rw, rh = rng.randrange(4, 10), rng.randrange(3, 8)
-        x, y = rng.randrange(17, w - rw - 2), rng.randrange(2, h - rh - 2)
+        x, y = rng.randrange(cv.core_w + 2, w - rw - 2), rng.randrange(2, h - rh - 2)
+        if x < cv.core_w + 1 and y < cv.core_h + 1:
+            continue
         if any(not (x + rw + 1 < rx or rx + rrw + 1 < x or y + rh + 1 < ry or ry + rrh + 1 < y)
                for (rx, ry, rrw, rrh) in rooms):
             continue
         rooms.append((x, y, rw, rh))
-        if len(rooms) >= 16:
+        if len(rooms) >= max(14, w * h // 500):
             break
     for (x, y, rw, rh) in rooms:
         cv.rect(x, y, rw, rh, 8)
@@ -261,27 +311,19 @@ def build_ruins(core, w, h, rng):
         (ax, ay), (bx, by) = centers[i - 1], centers[i]
         cv.line(ax, ay, bx, ay, 5, 2)
         cv.line(bx, ay, bx, by, 5, 2)
-    # Beberapa lingkaran tambahan supaya tidak hanya satu rantai.
-    for _ in range(6):
+    for _ in range(len(centers) // 2):
         (ax, ay), (bx, by) = rng.choice(centers), rng.choice(centers)
         cv.line(ax, ay, bx, ay, 5, 2)
         cv.line(bx, ay, bx, by, 5, 2)
-    # Sambung bukaan inti lama ke ruang terdekat.
-    for (ox, oy) in [(11, 10), (15, 7)]:
-        nx, ny = min(centers, key=lambda p: abs(p[0] - ox) + abs(p[1] - oy))
-        cv.line(ox, oy, nx, oy, 5, 2)
-        cv.line(nx, oy, nx, ny, 5, 2)
-    # Saluran air dan pilar di ruang besar.
     for (x, y, rw, rh) in rooms:
         if rw >= 7:
             cv.line(x + 1, y + rh - 2, x + rw - 2, y + rh - 2, 6, 1)
         if rw >= 6 and rh >= 5:
             for (px, py) in [(x + 2, y + 2), (x + rw - 3, y + 2), (x + 2, y + rh - 3), (x + rw - 3, y + rh - 3)]:
                 cv.set(px, py, 1)
-    cv.scatter(rng, 17, 2, w - 19, h - 4, 7, 80, allowed=(8,))
-    cv.scatter(rng, 17, 2, w - 19, h - 4, 5, 40, allowed=(8,))
-    open_border(cv, "south", 11, 12, 5)
-    open_border(cv, "east", 7, 7, 5)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, w * h // 100, allowed=(8,))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 5, w * h // 260, allowed=(8,))
+    connect_core(cv, 5, 5)
     cv.frame_extension()
     return cv
 
@@ -289,66 +331,74 @@ def build_ruins(core, w, h, rng):
 def build_tower(core, w, h, rng):
     cv = Canvas(w, h, 8)
     paste_core(cv, core)
+    area = w * h
 
-    # Aula prisma: dinding melingkar dengan empat celah.
-    cv.ellipse(26, 20, 11, 8, 1)
-    cv.ellipse(26, 20, 9, 6, 8)
-    for (x, y, ww, hh) in [(25, 12, 2, 2), (25, 26, 2, 2), (15, 19, 2, 2), (37, 19, 2, 2)]:
-        cv.rect(x, y, ww, hh, 8)
-    # Kamar samping dengan pintu.
-    for (x, y, rw, rh) in [(16, 4, 6, 4), (32, 4, 5, 4), (16, 28, 6, 3), (32, 28, 5, 3)]:
-        cv.rect(x, y, rw, rh, 8)
-        cv.rect(x, y, rw, 1, 1)
-        cv.rect(x, y + rh - 1, rw, 1, 1)
-        cv.rect(x, y, 1, rh, 1)
-        cv.rect(x + rw - 1, y, 1, rh, 1)
-        cv.set(x + rw // 2, y + rh - 1, 8)
-    # Taman prisma: kolam cermin dan kristal.
-    cv.ellipse(26, 20, 3, 2, 6)
-    cv.ellipse(9, 24, 4, 3, 6)
-    cv.ellipse(35, 8, 3, 2, 6)
-    cv.polyline([(5, 11), (5, 20), (12, 24), (19, 21), (23, 18)], 5, 2)
-    cv.polyline([(33, 16), (36, 20), (34, 26), (26, 27)], 5, 2)
-    cv.polyline([(20, 6), (26, 6), (26, 12)], 5, 2)
-    cv.scatter(rng, 16, 2, w - 18, h - 4, 7, 50, allowed=(8,))
-    cv.scatter(rng, 16, 2, w - 18, h - 4, 1, 40, allowed=(8,))
-    open_border(cv, "south", 5, 6, 8)
-    open_border(cv, "east", 5, 5, 8)
+    halls = []
+    for _ in range(max(6, area // 700)):
+        cx, cy = rng.randrange(cv.core_w + 10, w - 10), rng.randrange(10, h - 10)
+        rx, ry = rng.randrange(4, 10), rng.randrange(3, 7)
+        halls.append((cx, cy, rx, ry))
+    for (cx, cy, rx, ry) in halls:
+        cv.ellipse(cx, cy, rx, ry, 1)
+        cv.ellipse(cx, cy, max(rx - 2, 1), max(ry - 2, 1), 8)
+        cv.ellipse(cx, cy, max(rx // 3, 1), max(ry // 3, 1), 6)
+        for _ in range(3):
+            cv.set(cx + rng.randrange(-rx + 1, rx - 1), cy + rng.randrange(-ry + 1, ry - 1), 7)
+    for a, b in zip(halls, halls[1:]):
+        cv.line(a[0], a[1], b[0], a[1], 5, 2)
+        cv.line(b[0], a[1], b[0], b[1], 5, 2)
+    for _ in range(area // 1200):
+        a, b = rng.choice(halls), rng.choice(halls)
+        cv.line(a[0], a[1], b[0], a[1], 5, 2)
+        cv.line(b[0], a[1], b[0], b[1], 5, 2)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, area // 160, allowed=(8,))
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 1, area // 140, allowed=(8,))
+    connect_core(cv, 8, 5)
     cv.frame_extension()
     return cv
+
+
+def town(cv, rng, kind):
+    step = 12
+    for gx in range(1, cv.w // step + 1):
+        cv.rect(gx * step, 1, 2, cv.h - 2, 5)
+    for gy in range(1, cv.h // step + 1):
+        cv.rect(1, gy * step, cv.w - 2, 2, 5)
+    for gx in range(1, cv.w // step):
+        for gy in range(1, cv.h // step):
+            bx, by = gx * step + 2, gy * step + 2
+            bw, bh = step - 3, step - 3
+            if bx < cv.core_w and by < cv.core_h:
+                continue
+            r = rng.random()
+            if kind == "harbor" and r > 0.55 and bx > cv.w * 0.45 and by > cv.h * 0.45:
+                cv.rect(bx, by, bw, bh, 6)
+                cv.rect(bx + bw // 2, by, 1, bh, 10)
+            elif r < 0.30:
+                hw, hh = rng.randrange(3, 6), rng.randrange(2, 4)
+                cv.rect(bx + 1, by + 1, hw, hh, 1)
+                cv.rect(bx + 1, by + hh + 1, hw, 1, 5)
+            elif r < 0.50:
+                cv.ellipse(bx + bw // 2, by + bh // 2, rng.randrange(2, 4), rng.randrange(1, 3), 7)
+            elif r < 0.62:
+                cv.ellipse(bx + bw // 2, by + bh // 2, 2, 2, 6)
+            elif r < 0.78:
+                cv.rect(bx + 2, by + 2, 2, 2, 9)
+            else:
+                cv.ellipse(bx + bw // 2, by + bh // 2, 2, 1, 4)
+            if rng.random() < 0.4:
+                cv.ellipse(bx + bw - 1, by + 1, 1, 1, 1)
 
 
 def build_market(core, w, h, rng):
     cv = Canvas(w, h, 0)
     paste_core(cv, core)
-
-    # Taman timur laut: kolam hias, rumpun pohon, dan jalur dari pasar lama.
-    cv.ellipse(28, 4, 4, 2, 6)
-    cv.ring(28, 4, 5, 3, 7)
-    for (cx, cy) in [(38, 3), (44, 7), (20, 4), (34, 8)]:
-        cv.ellipse(cx, cy, 2, 2, 1)
-        cv.ellipse(cx, cy, 1, 1, 0)
-    cv.polyline([(15, 8), (20, 6), (26, 7), (32, 5), (38, 6), (44, 8)], 5, 2)
-    cv.polyline([(32, 5), (32, 10), (30, 12)], 5, 2)
-    # Alun-alun pasar besar dengan deretan lapak.
-    cv.rect(18, 12, 24, 14, 5)
-    cv.rect(21, 15, 18, 8, 0)
-    for x in range(20, 40, 4):
-        cv.rect(x, 13, 2, 2, 9)
-        cv.rect(x, 23, 2, 2, 9)
-    # Kolam hias dan taman.
-    cv.ellipse(34, 28, 5, 3, 6)
-    cv.ring(34, 28, 6, 4, 7)
-    cv.ellipse(24, 28, 4, 2, 7)
-    # Rumah/hedge di pinggir.
-    cv.rect(6, 18, 6, 4, 1)
-    cv.rect(40, 16, 5, 4, 1)
-    cv.rect(10, 28, 5, 3, 1)
-    cv.polyline([(8, 10), (12, 14), (18, 12), (18, 20), (12, 24), (16, 30)], 5, 2)
-    cv.polyline([(42, 12), (42, 22), (40, 26), (38, 28)], 5, 2)
-    cv.scatter(rng, 16, 2, w - 18, h - 4, 7, 50, allowed=(0,))
-    open_border(cv, "south", 2, 3, 0)
-    open_border(cv, "east", 8, 8, 0)
+    town(cv, rng, "market")
+    cv.rect(20, 14, 18, 10, 5)
+    cv.rect(24, 17, 10, 4, 7)
+    cv.ellipse(30, 30, 5, 3, 6)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, w * h // 150, allowed=(0,))
+    connect_core(cv, 0, 5)
     cv.frame_extension()
     return cv
 
@@ -356,26 +406,13 @@ def build_market(core, w, h, rng):
 def build_harbor(core, w, h, rng):
     cv = Canvas(w, h, 11)
     paste_core(cv, core)
-
-    # Bukit pasir dan pohon palem di timur laut.
-    for (cx, cy) in [(22, 3), (30, 6), (40, 4), (45, 8), (26, 9)]:
-        cv.ellipse(cx, cy + 2, 3, 1, 0)
-        cv.rect(cx, cy, 1, 3, 1)
-        cv.ellipse(cx, cy - 1, 2, 1, 1)
-    # Teluk dengan dermaga lurus menjorok dari pesisir.
-    cv.ellipse(36, 24, 14, 7, 6)
-    for yy in (18, 22, 26):
-        cv.rect(20, yy, 18, 1, 10)
-    cv.rect(16, 12, 5, 3, 1)
-    cv.rect(42, 12, 4, 3, 1)
-    # Jalan pesisir dari pasar lama ke dermaga.
-    cv.polyline([(15, 8), (18, 12), (20, 16), (20, 18)], 5, 2)
-    cv.polyline([(20, 22), (16, 26), (12, 28)], 5, 2)
-    cv.polyline([(38, 18), (42, 16), (44, 22)], 5, 2)
-    cv.ellipse(12, 20, 4, 3, 0)
-    cv.scatter(rng, 16, 2, w - 18, 10, 7, 30, allowed=(11, 0))
-    open_border(cv, "south", 2, 3, 11)
-    open_border(cv, "east", 8, 8, 0)
+    town(cv, rng, "harbor")
+    # Teluk besar di tenggara dengan dermaga.
+    cv.ellipse(int(w * 0.72), int(h * 0.72), int(w * 0.24), int(h * 0.18), 6)
+    for yy in range(int(h * 0.5), int(h * 0.9), 6):
+        cv.rect(int(w * 0.45), yy, int(w * 0.3), 1, 10)
+    cv.scatter(rng, 2, 2, w - 4, h - 4, 7, w * h // 200, allowed=(11, 0))
+    connect_core(cv, 11, 5)
     cv.frame_extension()
     return cv
 
@@ -429,11 +466,10 @@ def replace_map(text, name, grid, w, h):
     return head + rows + "        ],\r\n        w: " + str(w) + ",\r\n        h: " + str(h) + "," + tail
 
 
-def preview(cv, title):
+def preview(cv, title, zoom=1):
     print(f"== {title} ({cv.w}x{cv.h}) ==")
-    for row in cv.g:
-        line = "".join(LEGEND.get(v, "?") for v in row)
-        print(line)
+    for y in range(0, cv.h, zoom):
+        print("".join(LEGEND.get(cv.g[y][x], "?") for x in range(0, cv.w, zoom)))
     print()
 
 
@@ -441,6 +477,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--map", type=int, action="append", help="indeks peta (boleh berulang)")
     ap.add_argument("--apply", action="store_true", help="tulis ke world.rs")
+    ap.add_argument("--zoom", type=int, default=1, help="lewati setiap N baris/kolom saat pratinjau")
     args = ap.parse_args(argv)
 
     with open(WORLD, "r", encoding="utf-8", newline="") as fh:
@@ -455,11 +492,13 @@ def main(argv=None):
             return 2
         core = cores[NAMES[idx]]
         w, h = SIZES[idx]
-        cv = Canvas(w, h, 0)
+        if w < len(core[0]) or h < len(core):
+            print(f"peta {idx}: ukuran target lebih kecil dari inti", file=sys.stderr)
+            return 2
         rng = random.Random(1000 + idx)
         cv = BUILDERS[idx](core, w, h, rng)
         built[idx] = cv
-        preview(cv, f"{idx} {NAMES[idx]}")
+        preview(cv, f"{idx} {NAMES[idx]}", args.zoom)
 
     if args.apply:
         for idx, cv in built.items():
