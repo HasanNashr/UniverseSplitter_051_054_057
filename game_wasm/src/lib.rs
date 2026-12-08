@@ -2526,9 +2526,17 @@ impl GameEngine {
                 let x = tx as i32 * 16;
                 let y = ty as i32 * 16;
                 let h = (tx as u32 * 7 + ty as u32 * 13) as u32;
+                let interior = ty > 0 && ty < MAP_H - 1 && tx > 0 && tx < MAP_W - 1;
                 match map {
                     0 => {
-                        if ty == 0 && tx % 3 == 0 {
+                        if interior {
+                            // Rumah-rumah di dalam kampung, bukan hanya di tepi peta.
+                            if h % 3 == 0 {
+                                self.hedge(x, y, h);
+                            } else {
+                                self.house(x, y, h);
+                            }
+                        } else if ty == 0 && tx % 3 == 0 {
                             self.house(x, y, h);
                         } else if ty == 0 || ty == MAP_H - 1 {
                             self.hedge(x, y, h);
@@ -2548,6 +2556,8 @@ impl GameEngine {
                     4 => self.ruin_pillar(x, y, h),
                     6 => {
                         if ty == 0 {
+                            self.house(x, y, h);
+                        } else if interior && h % 4 == 0 {
                             self.house(x, y, h);
                         } else if h % 3 == 0 {
                             self.market_stall(x, y, h);
@@ -2606,10 +2616,10 @@ impl GameEngine {
     }
 
     fn house(&mut self, x: i32, y: i32, h: u32) {
-        let (roof, roof_hi) = if h % 2 == 0 {
-            ([168, 64, 58, 255], [224, 110, 96, 255])
-        } else {
-            ([64, 92, 140, 255], [104, 150, 200, 255])
+        let (roof, roof_hi) = match h % 3 {
+            0 => ([168, 64, 58, 255], [224, 110, 96, 255]),
+            1 => ([64, 92, 140, 255], [104, 150, 200, 255]),
+            _ => ([70, 116, 84, 255], [112, 170, 118, 255]),
         };
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 8, 14, 8, [234, 222, 196, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 1, y + 15, 14, 1, [176, 154, 124, 255]);
@@ -2618,6 +2628,11 @@ impl GameEngine {
             gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + k, y + 2 + k, w, 1, roof);
         }
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 3, 12, 1, roof_hi);
+        if h % 2 == 0 {
+            // Cerobong asap kecil.
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y, 2, 4, [120, 108, 96, 255]);
+            gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 11, y, 2, 1, [90, 80, 72, 255]);
+        }
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 6, y + 11, 4, 5, [92, 60, 36, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 12, 2, 3, [140, 96, 56, 255]);
         gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 9, 3, 3, [124, 192, 232, 255]);

@@ -693,12 +693,12 @@ pub static MAPS: &[MapDef] = &[
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
             [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
             [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1],
-            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 7, 7, 5, 1],
-            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 7, 7, 5, 1],
+            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 1, 1, 5, 1],
+            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 1, 1, 5, 1],
             [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1],
             [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
             [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-            [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 1, 1, 1],
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
         ],
         spawn: (112.0, 96.0),
@@ -1077,5 +1077,22 @@ mod tests {
         assert_ne!(game.flags & FLAG_BLESSING, 0);
         assert!(game.is_gate_open(1));
         assert!(game.dialogue.as_ref().expect("juru catat berbicara").lines[0].contains("lengkap"));
+    }
+
+    #[test]
+    fn village_buildings_sit_inside_the_map_not_only_at_the_border() {
+        let grid = &MAPS[0].grid;
+        let mut interior_walls = 0;
+        for ty in 1..MAP_H - 1 {
+            for tx in 1..MAP_W - 1 {
+                if grid[ty][tx] == 1 {
+                    interior_walls += 1;
+                }
+            }
+        }
+        assert!(
+            interior_walls >= 4,
+            "Kampung Vektor hanya punya bangunan di tepi peta"
+        );
     }
 }
