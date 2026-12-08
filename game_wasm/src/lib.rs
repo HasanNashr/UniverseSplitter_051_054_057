@@ -34,6 +34,11 @@ const BTN_B: u8 = 1 << 5;
 const BTN_P: u8 = 1 << 6;
 /// Tahan Shift untuk berlari di lapangan (diabaikan saat pertarungan).
 const BTN_SPRINT: u8 = 1 << 7;
+/// Stamina yang terkuras tiap frame saat berlari.
+const SPRINT_DRAIN: f32 = 0.15;
+/// Stamina minimum untuk MULAI berlari; setelah itu boleh lanjut sampai habis
+/// (histeresis supaya kecepatan tidak berkedip saat stamina kritis).
+const SPRINT_MIN: f32 = 8.0;
 
 const MAX_AP: i32 = 5;
 const MAX_BP: i32 = 5;
@@ -1669,8 +1674,15 @@ impl GameEngine {
         }
 
         let tile = self.tile_at(self.player_pos.x + 8.0, self.player_pos.y + 8.0);
-        let sprinting = self.input_mask & BTN_SPRINT != 0 && input.norm() > 0.0;
+        // Lari menguras stamina sedikit demi sedikit; mulai butuh cadangan,
+        // melanjutkan boleh sampai habis.
+        let wants_sprint = self.input_mask & BTN_SPRINT != 0 && input.norm() > 0.0;
+        let sprinting = wants_sprint
+            && if self.sprinting { self.stamina > 0.0 } else { self.stamina >= SPRINT_MIN };
         self.sprinting = sprinting;
+        if sprinting {
+            self.stamina = (self.stamina - SPRINT_DRAIN).max(0.0);
+        }
         if tile == 2 {
             if input.norm() > 0.0 {
                 let target = input.normalize().scale(if sprinting { 1.9 } else { 1.1 });
@@ -2099,7 +2111,7 @@ impl GameEngine {
         if self.hurt_flash > 0 {
             self.hurt_flash -= 1;
         }
-        if self.attack_timer == 0 && self.parry_timer == 0 {
+        if self.attack_timer == 0 && self.parry_timer == 0 && !self.sprinting {
             self.stamina = (self.stamina + 0.1).min(100.0);
         }
         self.update_enemies();
@@ -5763,6 +5775,29 @@ mod sprint_tests {
         assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
         assert!(game.get_pos_x() < 224.0, "pemain menembus dinding barat peta 0");
         assert_eq!(game.get_map_index(), 0);
+    }
+
+    #[test]
+    fn sprint_drains_stamina_and_stops_when_empty() {
+        let mut game = GameEngine::new(112.0, 120.0);
+        game.stamina = 100.0;
+        game.set_input(BTN_RIGHT | BTN_SPRINT);
+        for _ in 0..60 {
+            game.update();
+        }
+        // 60 frame x 0,15 = 9 poin; regenerasi tidak berlaku saat berlari.
+        assert!(
+            (85.0..92.0).contains(&game.stamina),
+            "stamina harus turun bertahap, bukan langsung habis: {}",
+            game.stamina
+        );
+        game.stamina = 0.0;
+        game.update();
+        assert!(!game.sprinting, "tidak bisa berlari tanpa stamina");
+        game.set_input(0);
+        let before = game.stamina;
+        game.update();
+        assert!(game.stamina > before, "stamina pulih saat tidak berlari");
     }
 }
 
