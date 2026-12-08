@@ -1,9 +1,12 @@
 mod assets;
 mod battle_art;
+mod clock;
 mod gfx;
 mod linalg;
 mod party;
 mod party_art;
+mod schedules;
+mod wildlife;
 mod world;
 
 use linalg::{trainer_can_see, Vec2};
@@ -481,6 +484,12 @@ pub struct GameEngine {
     side_quest: u8,
     /// Teka-teki Gerbang Vektor Menara Prisma sudah terjawab (kunci `vg`).
     vector_gate_solved: bool,
+    /// Penghitung frame dunia untuk jam dan siklus siang-malam.
+    day_frame: u32,
+    /// Posisi NPC hasil jadwal harian: (indeks NPC, x, y).
+    npc_override: Vec<(usize, f32, f32)>,
+    /// Satwa liar ambient di sekitar pemain.
+    critters: Vec<wildlife::Critter>,
 }
 
 #[wasm_bindgen]
@@ -551,6 +560,9 @@ impl GameEngine {
             harbor_reported: false,
             side_quest: world::SIDE_QUEST_NONE,
             vector_gate_solved: false,
+            day_frame: clock::START_FRAME,
+            npc_override: Vec::new(),
+            critters: Vec::new(),
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -590,6 +602,26 @@ impl GameEngine {
         self.map_idx
     }
 
+    /// Jumlah NPC di peta ini.
+    fn npc_count(&self) -> usize {
+        MAPS[self.map_idx].npcs.len()
+    }
+
+    /// Definisi NPC dengan posisi jadwal harian diterapkan (bila ada).
+    fn npc_at(&self, i: usize) -> world::NpcDef {
+        let mut npc = MAPS[self.map_idx].npcs[i];
+        if let Some((_, x, y)) = self.npc_override.iter().find(|(idx, _, _)| *idx == i) {
+            npc.x = *x;
+            npc.y = *y;
+        }
+        npc
+    }
+
+    /// Jam dunia saat ini, mis. "08.30 · Pagi".
+    pub fn get_clock(&self) -> String {
+        clock::clock_text(self.day_frame)
+    }
+
     /// Data peta mini untuk HUD: ubin, penanda, dan posisi pemain dalam satuan petak.
     pub fn get_minimap(&self) -> String {
         let def = &MAPS[self.map_idx];
@@ -615,10 +647,11 @@ impl GameEngine {
             .iter()
             .map(|portal| MAPS[portal.target].name)
             .collect();
-        let npcs: Vec<[i32; 2]> = def
-            .npcs
-            .iter()
-            .map(|npc| [((npc.x + 8.0) / 16.0) as i32, ((npc.y + 8.0) / 16.0) as i32])
+        let npcs: Vec<[i32; 2]> = (0..self.npc_count())
+            .map(|i| {
+                let npc = self.npc_at(i);
+                [((npc.x + 8.0) / 16.0) as i32, ((npc.y + 8.0) / 16.0) as i32]
+            })
             .collect();
         let chests: Vec<[i32; 2]> = def.chests.iter().map(|chest| [chest.x, chest.y]).collect();
         let enemies: Vec<[i32; 2]> = self
@@ -837,7 +870,7 @@ impl GameEngine {
 
     pub fn get_near_name(&self) -> String {
         match self.nearest_target() {
-            Some(Target::Npc(i)) => MAPS[self.map_idx].npcs[i].name.to_string(),
+            Some(Target::Npc(i)) => self.npc_at(i).name.to_string(),
             Some(Target::Sign(_)) => "Papan".to_string(),
             Some(Target::Chest(_)) => "Peti Tua".to_string(),
             None => String::new(),
@@ -848,7 +881,7 @@ impl GameEngine {
     pub fn get_path_hint(&self) -> String {
         match self.nearest_target() {
             Some(Target::Npc(i)) => {
-                let action = MAPS[self.map_idx].npcs[i].path_action;
+                let action = self.npc_at(i).path_action;
                 if action == world::PATH_NONE {
                     String::new()
                 } else {
@@ -936,7 +969,10 @@ impl GameEngine {
             if !far(self.player_pos.x, self.player_pos.y, 120.0)
                 || self.enemies.iter().any(|enemy| !far(enemy.pos.x, enemy.pos.y, 32.0))
                 || self.trainers.iter().any(|t| !far(t.pos.x, t.pos.y, 32.0))
-                || def.npcs.iter().any(|npc| !far(npc.x, npc.y, 32.0))
+                || (0..self.npc_count()).any(|i| {
+                    let npc = self.npc_at(i);
+                    !far(npc.x, npc.y, 32.0)
+                })
             {
                 continue;
             }
@@ -1604,6 +1640,11 @@ impl GameEngine {
             return;
         }
 
+        // Dunia hidup: jam berjalan, jadwal NPC dan satwa liar diperbarui.
+        self.tick_clock();
+        self.sync_npc_schedule();
+        self.update_wildlife();
+
         let mut input = Vec2::new(0.0, 0.0);
         if self.input_mask & BTN_UP != 0 {
             input.y -= 1.0;
@@ -1817,6 +1858,9 @@ impl GameEngine {
         self.pending_battle = None;
         self.push_lock = 0;
         self.crates = self.crate_state[idx].clone();
+        self.npc_override.clear();
+        self.critters.clear();
+        self.sync_npc_schedule();
         self.refresh_spawns();
     }
 
@@ -1908,7 +1952,7 @@ impl GameEngine {
         let Some(Target::Npc(i)) = self.nearest_target() else {
             return false;
         };
-        let npc = &MAPS[self.map_idx].npcs[i];
+        let npc = self.npc_at(i);
         if npc.path_action == world::PATH_NONE {
             return false;
         }
@@ -2776,7 +2820,8 @@ impl GameEngine {
                 best = Some((target, d));
             }
         };
-        for (i, npc) in MAPS[self.map_idx].npcs.iter().enumerate() {
+        for i in 0..self.npc_count() {
+            let npc = self.npc_at(i);
             consider(Target::Npc(i), npc.x + 8.0, npc.y + 8.0);
         }
         for (i, sign) in MAPS[self.map_idx].signs.iter().enumerate() {
@@ -4187,6 +4232,7 @@ impl GameEngine {
         self.draw_ambient();
         self.draw_ground_detail();
         self.draw_objects();
+        self.draw_wildlife();
         self.draw_enemies();
         // Langkah dianimasikan pada kaki, bukan dengan mengangkat badan.
         let bob = 0;
@@ -4255,11 +4301,12 @@ impl GameEngine {
             }
         }
 
-        for npc in MAPS[self.map_idx].npcs {
+        for i in 0..self.npc_count() {
+            let npc = self.npc_at(i);
             let nf = self.anim_frame();
             let nbob = Self::breath(nf, 44);
             let nsway = if Self::breath(nf + 22, 88) == 1 { 1 } else { 0 };
-            let facing = Self::facing(Self::npc_look_dir(npc, self.player_pos));
+            let facing = Self::facing(Self::npc_look_dir(&npc, self.player_pos));
             gfx::shadow(&mut self.world_buf, self.world_stride, self.world_height, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
                 &mut self.world_buf,
@@ -4333,7 +4380,22 @@ impl GameEngine {
     }
 
     /// Lapisan layar: atmosfer wilayah, kilat damage, bingkai deteksi, bar HUD.
-    fn render_screen_overlay(&mut self) {        if self.hurt_flash > 0 {
+    fn render_screen_overlay(&mut self) {
+        // Lapisan waktu (pagi/siang/sore/malam) di atas dunia, di bawah HUD.
+        if let Some((color, alpha)) = clock::tint(self.day_frame) {
+            gfx::rect_blend(
+                &mut self.buffer,
+                WIDTH,
+                HEIGHT,
+                0,
+                0,
+                WIDTH as i32,
+                HEIGHT as i32,
+                color,
+                alpha,
+            );
+        }
+        if self.hurt_flash > 0 {
             gfx::rect_blend(
                 &mut self.buffer,
                 WIDTH,
