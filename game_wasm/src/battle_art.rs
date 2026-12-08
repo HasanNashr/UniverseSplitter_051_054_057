@@ -586,9 +586,10 @@ impl Stage<'_> {
             return;
         }
         // Keep the original trainer palette and 3x pixels; articulate torso around boots.
+        // Aset 32px: sampel grid genap agar siluet 16px lama tetap sama.
         for row in 0..16 {
             for col in 0..16 {
-                let pixel = crate::assets::TRAINER[2][row * 16 + col];
+                let pixel = crate::assets::TRAINER[2][row * 2 * 32 + col * 2];
                 if pixel >> 24 == 0 { continue; }
                 let color = [(pixel >> 16) as u8, (pixel >> 8) as u8, pixel as u8, 255];
                 let row = row as i32;

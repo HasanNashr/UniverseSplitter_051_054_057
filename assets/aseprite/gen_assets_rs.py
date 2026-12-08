@@ -1,7 +1,10 @@
 """Konversi PNG hasil Aseprite menjadi game_wasm/src/assets.rs.
 
-Jalankan setelah assets/aseprite/generate.lua:
+Jalankan setelah assets/aseprite/redraw_assets.py:
     python assets/aseprite/gen_assets_rs.py
+
+Ukuran frame dibaca dari tinggi gambar (32px). Grid genap aset 32px identik
+dengan desain 16px lama; lihat refine() di redraw_assets.py.
 """
 
 import os
@@ -12,7 +15,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(BASE, "..", "..", "game_wasm", "src", "assets.rs"))
 
 
-def frame_pixels(path, frame, size=16):
+def frame_pixels(path, frame, size):
     im = Image.open(path).convert("RGBA")
     ox = frame * size
     vals = []
@@ -35,19 +38,22 @@ parts = ["//! Pixel art yang dibuat di Aseprite. Jangan diedit manual.", ""]
 
 for name, count in [("PLAYER", 4), ("TRAINER", 4)]:
     path = os.path.join(BASE, name.lower() + ".png")
-    parts.append(f"pub const {name}: [[u32; 256]; {count}] = [")
+    size = Image.open(path).height
+    parts.append(f"pub const {name}: [[u32; {size * size}]; {count}] = [")
     for f in range(count):
         parts.append("  [")
-        parts.append(array(frame_pixels(path, f)))
+        parts.append(array(frame_pixels(path, f, size)))
         parts.append("  ],")
     parts.append("];")
     parts.append("")
 
-tile_frames = Image.open(os.path.join(BASE, "tiles.png")).width // 16
-parts.append(f"pub const TILES: [[u32; 256]; {tile_frames}] = [")
+tiles_path = os.path.join(BASE, "tiles.png")
+tile_size = Image.open(tiles_path).height
+tile_frames = Image.open(tiles_path).width // tile_size
+parts.append(f"pub const TILES: [[u32; {tile_size * tile_size}]; {tile_frames}] = [")
 for f in range(tile_frames):
     parts.append("  [")
-    parts.append(array(frame_pixels(os.path.join(BASE, "tiles.png"), f)))
+    parts.append(array(frame_pixels(tiles_path, f, tile_size)))
     parts.append("  ],")
 parts.append("];")
 parts.append("")

@@ -457,14 +457,93 @@ def save_preview(im, path, scale=8):
     im.resize((im.width * scale, im.height * scale), Image.Resampling.NEAREST).save(path)
 
 
+# ------------------------------------------------------- 32px refinement pass
+#
+# Desain master tetap 16x16. Setiap petak diperbesar 2x; grid genap
+# (2x, 2y) dipertahankan identik dengan desain lama supaya tes piksel Rust
+# tetap bermakna, sedangkan piksel ganjil dipakai untuk detail subpiksel:
+# tepi yang lebih halus pada karakter dan butiran tekstur yang lebih rapat
+# pada tile.
+
+def _hash(x, y, salt):
+    n = (x * 374761393 + y * 668265263 + salt * 1442695040888963407) & 0xFFFFFFFF
+    n = (n ^ (n >> 13)) * 1274126177 & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFF) / 255.0
+
+
+def _blend(a, b, t):
+    return (
+        round(a[0] * (1 - t) + b[0] * t),
+        round(a[1] * (1 - t) + b[1] * t),
+        round(a[2] * (1 - t) + b[2] * t),
+        a[3],
+    )
+
+
+def _shade(c, amount):
+    return tuple(max(0, min(255, c[i] + amount)) for i in range(3)) + (c[3],)
+
+
+def refine(src, salt, texture=0, keys=()):
+    """Perbesar 2x dengan detail subpiksel; grid genap tidak berubah.
+
+    Warna di `keys` dipakai palet runtime (remap NPC/party), jadi tepinya tidak
+    dicampur: piksel ganjil tetap warna aslinya agar penukaran palet tidak
+    menyisakan pinggiran warna lama.
+    """
+    w, h = src.size
+    out = Image.new("RGBA", (w * 2, h * 2), T)
+    sp = src.load()
+    op = out.load()
+    assert sp is not None and op is not None
+    for y in range(h):
+        for x in range(w):
+            c = sp[x, y]
+            if c[3] == 0:
+                continue
+            right = sp[x + 1, y] if x + 1 < w else T
+            down = sp[x, y + 1] if y + 1 < h else T
+            diag = sp[x + 1, y + 1] if x + 1 < w and y + 1 < h else T
+            locked = c in keys or right in keys or down in keys or diag in keys
+
+            def detail(dx, dy):
+                n = _hash(x * 2 + dx, y * 2 + dy, salt)
+                if texture:
+                    return _shade(c, int((n - 0.5) * 2 * texture))
+                return c
+
+            op[2 * x, 2 * y] = c
+            if right[3] and right != c and not locked:
+                op[2 * x + 1, 2 * y] = _blend(c, right, 0.45)
+            else:
+                op[2 * x + 1, 2 * y] = detail(1, 0)
+            if down[3] and down != c and not locked:
+                op[2 * x, 2 * y + 1] = _blend(c, down, 0.40)
+            else:
+                op[2 * x, 2 * y + 1] = detail(0, 1)
+            if right[3] and down[3] and (right != c or down != c) and not locked:
+                op[2 * x + 1, 2 * y + 1] = _blend(_blend(c, right, 0.3), down, 0.3)
+            elif diag[3] and diag != c and not locked:
+                op[2 * x + 1, 2 * y + 1] = _blend(c, diag, 0.25)
+            else:
+                op[2 * x + 1, 2 * y + 1] = detail(1, 1)
+    return out
+
+
 if __name__ == "__main__":
     player = character_sheet(PLAYER_DOWN, PLAYER_UP, PLAYER_LEFT, mirror(PLAYER_LEFT))
     trainer = character_sheet(TRAINER_DOWN, TRAINER_UP, TRAINER_LEFT, mirror(TRAINER_LEFT))
     tiles = tile_sheet()
+    # Detail subpiksel: karakter halus di tepi, tile berbutir lebih rapat.
+    # Warna kunci remap runtime dibiarkan keras agar palet NPC tetap bersih.
+    KEY = {(216, 56, 64, 255), (160, 32, 48, 255)}
+    player = refine(player, salt=1, keys=KEY)
+    trainer = refine(trainer, salt=2, keys=KEY)
+    tiles = refine(tiles, salt=3, texture=7)
     player.save(os.path.join(BASE, "player.png"))
     trainer.save(os.path.join(BASE, "trainer.png"))
     tiles.save(os.path.join(BASE, "tiles.png"))
-    save_preview(player, os.path.join(BASE, "preview_player.png"))
-    save_preview(trainer, os.path.join(BASE, "preview_trainer.png"))
-    save_preview(tiles, os.path.join(BASE, "preview_tiles.png"))
-    print("wrote player.png, trainer.png, tiles.png + previews")
+    save_preview(player, os.path.join(BASE, "preview_player.png"), scale=4)
+    save_preview(trainer, os.path.join(BASE, "preview_trainer.png"), scale=4)
+    save_preview(tiles, os.path.join(BASE, "preview_tiles.png"), scale=4)
+    print("wrote player.png, trainer.png, tiles.png (32px) + previews")

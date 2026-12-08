@@ -83,12 +83,13 @@ Selesai (branch hd2d, 2026-12-08):
 - Tujuh NPC baru (Penjaga Gerbang, Petani Kebun, Ibu Pasar, Anak Alun, Tukang Kayu, Musafir, Pengelola Kolam) dan dua papan distrik. Portal kampung-hutan berpindah ke (160, 752, 32, 16); kedatangan dari hutan ke (168, 736).
 - Toolkit di `tools/`: `validate_maps.py` memeriksa dimensi, rentang tile 0..=11, spawn, batas portal, keterjangkauan BFS dari spawn, dan duplikat entitas; `genmap.py` menghasilkan literal Rust deterministik per seed (template grassland, forest, lake). Validator lulus untuk kedelapan peta.
 - Minimap menyesuaikan peta besar: baris dan rasio mengikuti w x h, jarak sel nol untuk peta lebar agar sel tidak menyusut ke nol piksel.
-- Verifikasi: 132 tes Rust (lima di antaranya tes kamera) dan 82 tes JavaScript lulus; WASM dibangun ulang; QA browser pada localhost:3000 mencakup login, kampung tampil dengan rumah/jalan/bunga/NPC, kamera bergerak saat pemain berjalan barat-timur, simpan-muat mengembalikan posisi (13,6), tampilan 360x800 tanpa luapan, dan tidak ada galat konsol.
+- Resolusi internal 480x320: `SCALE` di `lib.rs` memperbesar framebuffer fisik 2x sementara tata letak permainan tetap logis 240x160. Primitif `gfx` mengalikan koordinat dan indeks aset; kamera menyalin jendela 480x320 dari lapisan dunia yang juga 2x. Aset sprite/tile kini 32px (grid genap identik dengan desain 16px lama, piksel ganjil berisi detail subpiksel), kanvas `index.html` 480x320, dan renderer lapangan JS memakai ukuran fisik dengan kamera tetap logis.
+- Verifikasi: 132 tes Rust (lima di antaranya tes kamera) dan 82 tes JavaScript lulus; WASM dibangun ulang; QA browser pada localhost:3000 mencakup login, kampung tampil dengan rumah/jalan/bunga/NPC, kamera bergerak saat pemain berjalan barat-timur, simpan-muat mengembalikan posisi (13,6), tampilan 360x800 tanpa luapan, dan tidak ada galat konsol. Sesi resolusi: buffer WASM 480x320x4 terisi penuh (614.400 bita, semua piksel opak) untuk kampung, pertarungan, dan pertarungan dipicu lewat posisi musuh; kamera bergeser pada peta 64x48; renderer lapangan JS penuh juga dijalankan dengan frame asli 480x320.
 
 Belum dikerjakan pada fase ini:
 - Interior gedung, pedagang, dan jadwal harian NPC di kampung.
 - Perluasan peta lain (hutan, danau, gua) masih 15x10; pola kamera siap dipakai.
-- Resolusi internal masih 240x160. Kenaikan ke 480x320 menunggu aset digambar ulang pada resolusi baru (bagian 5 master prompt), bukan sekadar mengubah angka.
+- Detail aset 32px masih hasil perbesar 2x desain 16px + penyempurnaan subpiksel, belum gambar ulang tangan penuh. Aseprite tidak terpasang di host sesi ini, jadi pipeline Python (`redraw_assets.py` -> `gen_assets_rs.py`) dipakai dan berkas sumber `.aseprite` masih 16px.
 - Spritesheet karakter dan musuh beresolusi lebih tinggi; pipeline Aseprite sudah ada di `assets/aseprite/`.
 
 ## Fase 2: Perombakan UI

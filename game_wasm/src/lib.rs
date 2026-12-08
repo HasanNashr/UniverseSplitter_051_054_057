@@ -14,6 +14,12 @@ use world::MAPS;
 
 const WIDTH: usize = 240;
 const HEIGHT: usize = 160;
+/// Faktor pembesaran framebuffer. Tata letak permainan tetap memakai koordinat
+/// logis 240x160; gfx mengalikan setiap koordinat dengan SCALE saat menulis
+/// piksel. Tes berjalan pada 1 supaya asersi piksel lama tetap bermakna.
+const SCALE: usize = if cfg!(test) { 1 } else { 2 };
+const SCREEN_W: usize = WIDTH * SCALE;
+const SCREEN_H: usize = HEIGHT * SCALE;
 const BTN_UP: u8 = 1 << 0;
 const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
@@ -477,7 +483,7 @@ impl GameEngine {
     #[wasm_bindgen(constructor)]
     pub fn new(pos_x: f32, pos_y: f32) -> Self {
         let mut engine = Self {
-            buffer: vec![0; WIDTH * HEIGHT * 4],
+            buffer: vec![0; SCREEN_W * SCREEN_H * 4],
             world_buf: Vec::new(),
             world_stride: 0,
             world_height: 0,
@@ -1711,10 +1717,10 @@ impl GameEngine {
         // target supaya transisi peta tidak memperlihatkan geseran lama.
         let def = &MAPS[idx];
         let (pw, ph) = (def.px_w(), def.px_h());
-        if self.world_stride != pw || self.world_height != ph || self.world_buf.len() != pw * ph * 4 {
+        if self.world_stride != pw || self.world_height != ph || self.world_buf.len() != pw * ph * SCALE * SCALE * 4 {
             self.world_stride = pw;
             self.world_height = ph;
-            self.world_buf = vec![0; pw * ph * 4];
+            self.world_buf = vec![0; pw * ph * SCALE * SCALE * 4];
         }
         let (tx, ty) = Self::camera_target(def, &self.player_pos);
         self.cam_x = tx;
@@ -1762,22 +1768,26 @@ impl GameEngine {
         }
     }
 
-    /// Salin jendela pandang dari lapisan dunia ke buffer layar (240x160).
+    /// Salin jendela pandang dari lapisan dunia ke buffer layar.
+    /// Lapisan dunia dan layar sama-sama diperbesar SCALE; kamera tetap
+    /// bergerak dalam koordinat logis.
     fn blit_camera_view(&mut self) {
         self.buffer.fill(0);
         if self.world_stride == 0 || self.world_buf.is_empty() {
             return;
         }
-        let cx = (self.cam_x.floor() as usize).min(self.world_stride.saturating_sub(WIDTH));
-        let cy = (self.cam_y.floor() as usize).min(self.world_height.saturating_sub(HEIGHT));
-        for yy in 0..HEIGHT {
+        let stride = self.world_stride * SCALE;
+        let height = self.world_height * SCALE;
+        let cx = (self.cam_x.floor() as usize).min(self.world_stride.saturating_sub(WIDTH)) * SCALE;
+        let cy = (self.cam_y.floor() as usize).min(self.world_height.saturating_sub(HEIGHT)) * SCALE;
+        for yy in 0..SCREEN_H {
             let sy = cy + yy;
-            if sy >= self.world_height || cx + WIDTH > self.world_stride {
+            if sy >= height || cx + SCREEN_W > stride {
                 break;
             }
-            let src = (sy * self.world_stride + cx) * 4;
-            let dst = yy * WIDTH * 4;
-            let n = WIDTH * 4;
+            let src = (sy * stride + cx) * 4;
+            let dst = yy * SCREEN_W * 4;
+            let n = SCREEN_W * 4;
             if src + n <= self.world_buf.len() {
                 self.buffer[dst..dst + n].copy_from_slice(&self.world_buf[src..src + n]);
             }

@@ -1,9 +1,9 @@
-// Prototipe HD-2D terisolasi: frame WASM 240x160 dinaikkan 2x, lalu diberi
+// Prototipe HD-2D terisolasi: frame WASM 480x320 (framebuffer fisik) lalu diberi
 // bloom, depth-of-field tilt-shift, color grading, vignette, butir film, dan partikel.
 // Halaman ini tidak menyentuh renderer atau UI game utama.
-export const BASE_W = 240;
-export const BASE_H = 160;
-export const WORK_SCALE = 2;
+export const BASE_W = 480;
+export const BASE_H = 320;
+export const WORK_SCALE = 1;
 
 // Urutan pipeline baku; tiap langkah bisa dimatikan dari panel kontrol.
 export function postProcessSteps({ bloom = true, dof = true, grade = true, vignette = true, grain = true, particles = true } = {}, reducedMotion = false) {

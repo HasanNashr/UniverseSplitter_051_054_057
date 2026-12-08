@@ -110,7 +110,7 @@
           <div id="minimap" role="img" aria-label="Peta mini wilayah. Titik putih: posisimu. Emas: NPC. Biru: portal. Merah: musuh. Coklat: peti." title="Titik putih: kamu · emas: NPC · biru: portal · merah: musuh · coklat: peti"></div>
         </div>
         <div class="screen-inner">
-          <canvas id="gba" width="240" height="160" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
+          <canvas id="gba" width="480" height="320" tabindex="0" aria-label="Layar permainan Vector Valley"></canvas>
           <div id="battle-transition" aria-hidden="true"></div>
           <div id="battle-feedback" aria-hidden="true"></div>
           <div id="battle-result" class="jrpg-frame" role="status" hidden>Kemenangan</div>
@@ -412,7 +412,7 @@
   </script>
   <script type="module">
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
-    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs?v=field-hud';
+    import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs?v=hd2d-480';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
     import { typingStep } from './dialogue.mjs';

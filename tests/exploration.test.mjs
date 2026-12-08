@@ -58,7 +58,7 @@ test('field compositor preserves the full map and restores only the detection wa
   const { createFieldRenderer } = await import('../public/exploration.mjs');
   const { ctx, trace, makeCanvas } = canvasFixture();
   const render = createFieldRenderer(ctx, makeCanvas);
-  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  const frame = { width: 480, height: 320, data: new Uint8ClampedArray(480 * 320 * 4) };
   render(frame, { map: 3, x: 110, y: 50, dt: 16, spotted: true, ts: 300 });
   const raw = trace.find(line => line.method === 'putImageData').canvas;
   const drawn = trace.filter(call => call.canvas === 'display' && call.method === 'drawImage');
@@ -68,8 +68,8 @@ test('field compositor preserves the full map and restores only the detection wa
     [{ canvas: stage, method: 'putImageData', args: [frame, 0, 0] }],
     'the graded map must use the full frame without substituting the old HUD strips');
   assert.deepEqual(drawn.filter(call => call.args[0].id === raw).map(call => call.args.slice(1)), [
-    [0, 0, 240, 2, 0, 0, 240, 2], [0, 158, 240, 2, 0, 158, 240, 2],
-    [0, 0, 2, 160, 0, 0, 2, 160], [238, 0, 2, 160, 238, 0, 2, 160],
+    [0, 0, 480, 4, 0, 0, 480, 4], [0, 316, 480, 4, 0, 316, 480, 4],
+    [0, 0, 4, 320, 0, 0, 4, 320], [476, 0, 4, 320, 476, 0, 4, 320],
   ]);
   assert.equal(trace.filter(call => call.canvas === 'display').at(-1), drawn.at(-1));
 });
@@ -91,11 +91,11 @@ test('reduced motion retains a still full-map field view without particle drawin
   const { createFieldRenderer } = await import('../public/exploration.mjs');
   const { ctx, trace, makeCanvas } = canvasFixture();
   const render = createFieldRenderer(ctx, makeCanvas);
-  const frame = { width: 240, height: 160, data: new Uint8ClampedArray(240 * 160 * 4) };
+  const frame = { width: 480, height: 320, data: new Uint8ClampedArray(480 * 320 * 4) };
   const sample = { map: 2, x: 155, y: 95, ts: 300, reduced: true };
   render(frame, sample);
   const still = trace.filter(call => call.canvas === 'display');
-  assert.deepEqual(still.find(call => call.method === 'drawImage').args.slice(1), [0, 0, 240, 160, 0, 0, 240, 160]);
+  assert.deepEqual(still.find(call => call.method === 'drawImage').args.slice(1), [0, 0, 480, 320, 0, 0, 480, 320]);
   assert.equal(still.filter(call => call.method === 'fillRect' && call.args[2] < 3).length, 0);
 });
 
@@ -138,7 +138,7 @@ test('each region has a distinct still landmark stamped onto the world layer', a
   for (let map = 0; map < 6; map++) {
     const { ctx, trace, makeCanvas } = canvasFixture();
     const render = createFieldRenderer(ctx, makeCanvas);
-    const frame = { data: new Uint8ClampedArray(240 * 160 * 4) };
+    const frame = { width: 480, height: 320, data: new Uint8ClampedArray(480 * 320 * 4) };
     function marks(ts, reduced) {
       trace.length = 0;
       render(frame, { map, x: 112, y: 96, reduced, ts });
@@ -147,7 +147,7 @@ test('each region has a distinct still landmark stamped onto the world layer', a
     }
     const still = marks(0, true);
     assert.ok(still.length >= 3 && still.length <= 32, `sparse map ${map} detail`);
-    for (const [x,y,w,h] of still) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x+w <= 240 && y+h <= 160);
+    for (const [x,y,w,h] of still) assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x+w <= 480 && y+h <= 320);
     assert.deepEqual(marks(4000, true), still);
     assert.deepEqual(marks(500, false), still, 'landmarks stay tied to terrain when the camera moves');
     const [ox, oy] = still[0];

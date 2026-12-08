@@ -1,6 +1,11 @@
-export const WIDTH = 240;
-export const HEIGHT = 160;
-const FULL = Object.freeze({ x: 0, y: 0, width: WIDTH, height: HEIGHT });
+// Framebuffer fisik yang dikirim WASM: 480x320 (2x tata letak logis).
+// Kamera dan penanda tetap memakai koordinat logis 240x160.
+export const WIDTH = 480;
+export const HEIGHT = 320;
+const BASE_W = 240;
+const BASE_H = 160;
+const S = WIDTH / BASE_W;
+const FULL = Object.freeze({ x: 0, y: 0, width: BASE_W, height: BASE_H });
 const VIEW_W = 216;
 const VIEW_H = 144;
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
@@ -30,8 +35,8 @@ export function createCamera() {
       leadX += (clamp((x - previous.x) * gain, -10, 10) - leadX) * leadWeight;
       leadY += (clamp((y - previous.y) * gain, -7, 7) - leadY) * leadWeight;
     }
-    const targetX = clamp(x + 8 + leadX - VIEW_W / 2, 0, WIDTH - VIEW_W);
-    const targetY = clamp(y + 8 + leadY - VIEW_H / 2, 0, HEIGHT - VIEW_H);
+    const targetX = clamp(x + 8 + leadX - VIEW_W / 2, 0, BASE_W - VIEW_W);
+    const targetY = clamp(y + 8 + leadY - VIEW_H / 2, 0, BASE_H - VIEW_H);
     left += (targetX - left) * (cut ? 1 : approach);
     top += (targetY - top) * (cut ? 1 : approach);
     previous = { map, x, y };
@@ -74,7 +79,7 @@ export function createJournal(storage, userId) {
   };
 }
 
-const WARNING = [[0, 0, 240, 2], [0, 158, 240, 2], [0, 0, 2, 160], [238, 0, 2, 160]];
+const WARNING = [[0, 0, WIDTH, 2 * S], [0, HEIGHT - 2 * S, WIDTH, 2 * S], [0, 0, 2 * S, HEIGHT], [WIDTH - 2 * S, 0, 2 * S, HEIGHT]];
 const PALETTES = [
   { shadow: '39, 31, 66', light: '255, 213, 141', mist: '209, 147, 102', sun: [172, 37, 132] },
   { shadow: '20, 43, 57', light: '229, 242, 150', mist: '110, 155, 132', sun: [104, 29, 110] },
@@ -117,7 +122,7 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     [0, 'rgba(0, 0, 0, 0.46)'], [0.24, 'transparent'],
     [0.77, 'transparent'], [1, 'rgba(0, 0, 0, 0.36)'],
   ]);
-  const vignette = paintStops(ctx.createRadialGradient(120, 77, 48, 120, 77, 145), [
+  const vignette = paintStops(ctx.createRadialGradient(120 * S, 77 * S, 48 * S, 120 * S, 77 * S, 145 * S), [
     [0, 'rgba(12, 13, 26, 0)'], [0.65, 'rgba(12, 13, 26, 0.11)'], [1, 'rgba(12, 13, 26, 0.53)'],
   ]);
   const grades = PALETTES.map(({ shadow, mist }) => ({
@@ -145,17 +150,17 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     if (landmark) {
       stageCtx.fillStyle = landmark[0];
       stageCtx.globalAlpha = 0.64;
-      for (const rect of landmark[1]) stageCtx.fillRect(...rect);
+      for (const [lx, ly, lw, lh] of landmark[1]) stageCtx.fillRect(lx * S, ly * S, lw * S, lh * S);
       stageCtx.globalAlpha = 1;
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(stage, view.x, view.y, view.width, view.height, 0, 0, WIDTH, HEIGHT);
+    ctx.drawImage(stage, view.x * S, view.y * S, view.width * S, view.height * S, 0, 0, WIDTH, HEIGHT);
 
     // Blend a defocused duplicate into the far/near edges, leaving the middle sharp.
     depthCtx.clearRect(0, 0, WIDTH, HEIGHT);
     depthCtx.filter = 'blur(2px)';
-    depthCtx.drawImage(stage, view.x, view.y, view.width, view.height, 0, 0, WIDTH, HEIGHT);
+    depthCtx.drawImage(stage, view.x * S, view.y * S, view.width * S, view.height * S, 0, 0, WIDTH, HEIGHT);
     depthCtx.filter = 'none';
     depthCtx.globalCompositeOperation = 'destination-in';
     depthCtx.fillStyle = depthMask;
@@ -196,7 +201,7 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     bloomCtx.putImageData(highlights, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.filter = 'blur(4px)';
-    ctx.drawImage(bloom, view.x / 4, view.y / 4, view.width / 4, view.height / 4, 0, 0, WIDTH, HEIGHT);
+    ctx.drawImage(bloom, view.x * S / 4, view.y * S / 4, view.width * S / 4, view.height * S / 4, 0, 0, WIDTH, HEIGHT);
     ctx.filter = 'none';
 
     // Haze and the lens vignette soften depth at the fringes, not the sprites.
@@ -208,8 +213,8 @@ export function createFieldRenderer(ctx, makeCanvas = makeLayer) {
     if (!reduced) {
       ctx.fillStyle = color(palette.light, 0.37);
       for (let i = 0; i < 13; i++) {
-        const px = ((i * 53 + ts * (0.004 + (i % 3) * 0.001) - view.x * 0.55) % WIDTH + WIDTH) % WIDTH;
-        const py = ((i * 37 + 23 + Math.sin(ts / 1700 + i) * 5 - view.y * 0.45) % HEIGHT + HEIGHT) % HEIGHT;
+        const px = ((i * 53 + ts * (0.004 + (i % 3) * 0.001) - view.x * S * 0.55) % WIDTH + WIDTH) % WIDTH;
+        const py = ((i * 37 + 23 + Math.sin(ts / 1700 + i) * 5 - view.y * S * 0.45) % HEIGHT + HEIGHT) % HEIGHT;
         ctx.globalAlpha = 0.48 + Math.sin(ts / 930 + i) * 0.22;
         ctx.fillRect(Math.round(px), Math.round(py), i % 5 === 0 ? 2 : 1, 1);
       }
