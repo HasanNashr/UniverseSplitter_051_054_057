@@ -106,6 +106,29 @@ test('chapter notes use the current quest text in the play area and in the menu'
   for (const history of updates) assert.deepEqual(history, ['Cari Kristal Proyeksi.', 'Lanjutkan ke Menara Prisma.']);
 });
 
+test('side quest journal reads structured WASM state and ignores malformed payloads', async () => {
+  const html = await page();
+  assert.match(html, /<h3 class="eyebrow">Misi sampingan<\/h3>\s*<p id="side-quest-text"/);
+  assert.match(html, /function loop\(ts\)[\s\S]*?drawSideQuest\(engine\)/);
+
+  const { bindSideQuest } = await import('../public/expedition.mjs');
+  const writes = [];
+  const label = { set textContent(text) { writes.push(text); } };
+  let payload = JSON.stringify({ title: 'Gema yang Hilang', objective: 'Cari Penjaga Mercusuar.' });
+  const render = bindSideQuest(label);
+  render({ get_side_quest_ui: () => payload });
+  render({ get_side_quest_ui: () => payload });
+  payload = 'bukan json';
+  render({ get_side_quest_ui: () => payload });
+  payload = JSON.stringify({ title: 'Gema yang Hilang', objective: 'Kalahkan Gema Karang.' });
+  render({ get_side_quest_ui: () => payload });
+  render({});
+  assert.deepEqual(writes, [
+    'Gema yang Hilang · Cari Penjaga Mercusuar.',
+    'Gema yang Hilang · Kalahkan Gema Karang.',
+  ]);
+});
+
 test('secondary jobs load per account and save only for that account', async () => {
   const html = await page();
   assert.match(html, /bindJobs\(\[\.\.\.document\.querySelectorAll\('\.job-options select'\)\]/);
@@ -258,4 +281,91 @@ test('job progress persists only when it changes and restores for the same accou
   data.set('vector-valley:job-progress:v1:54', 'corrupt');
   restoreJobProgress(reloaded, storage, 54);
   assert.equal(reloaded.progress, zero);
+});
+
+test('skill tree menu lists WASM rows and learns only available skills', async () => {
+  const html = await page();
+  assert.match(html, /<ul id="job-tree" aria-label="Skill job yang bisa dipelajari"><\/ul>/);
+  assert.match(html, /<p id="job-tree-status" role="status"><\/p>/);
+  assert.match(html, /refreshJobTree\(\);/);
+
+  const { jobTreeRows, learnJobSkill } = await import('../public/expedition.mjs');
+  const payload = {
+    max_jp: 12,
+    allies: [{
+      ally: 0,
+      name: 'Vektor',
+      jobs: [{
+        job: 0, name: 'Penebas', role: 'primary', jp: 5, spent: 0, available_jp: 5,
+        skills: [
+          { index: 0, name: 'Tebasan Silang', cost: 5, requires: null, learned: false, available: true, reason: 'ok' },
+          { index: 1, name: 'Putaran Vektor', cost: 7, requires: 'Tebasan Silang', learned: false, available: false, reason: 'requires' },
+        ],
+      }],
+    }],
+  };
+  const rows = jobTreeRows({ get_skill_tree_ui: () => JSON.stringify(payload) });
+  assert.deepEqual(rows.map(row => [row.ally, row.job, row.index, row.name, row.cost, row.available]), [
+    [0, 0, 0, 'Tebasan Silang', 5, true],
+    [0, 0, 1, 'Putaran Vektor', 7, false],
+  ]);
+  assert.deepEqual(jobTreeRows({ get_skill_tree_ui: () => 'bukan json' }), []);
+  assert.deepEqual(jobTreeRows({}), []);
+
+  const calls = [];
+  let allowed = true;
+  const engine = { learn_job_skill: (ally, job, index) => { calls.push([ally, job, index]); return allowed; } };
+  assert.deepEqual(learnJobSkill(engine, 0, 0, 0), { ok: true, message: 'Skill dipelajari.' });
+  allowed = false;
+  assert.deepEqual(learnJobSkill(engine, 0, 0, 1), { ok: false, message: 'Skill belum bisa dipelajari.' });
+  assert.deepEqual(learnJobSkill({}, 0, 0, 0), { ok: false, message: 'Pohon skill belum tersedia.' });
+  assert.deepEqual(calls, [[0, 0, 0], [0, 0, 1]]);
+});
+
+test('skill tree buttons reflect availability and persist after a successful learn', async () => {
+  const { renderJobTree } = await import('../public/expedition.mjs');
+  const makeDoc = () => {
+    const make = tag => ({
+      tag, children: [], attrs: {}, listeners: {},
+      setAttribute(name, value) { this.attrs[name] = value; },
+      addEventListener(type, listener) { this.listeners[type] = listener; },
+      append(...items) { this.children.push(...items); },
+      replaceChildren(...items) { this.children = items; },
+    });
+    const doc = { createElement: tag => make(tag) };
+    return { doc, list: Object.assign(make('ul'), { ownerDocument: doc }) };
+  };
+  const { list } = makeDoc();
+  let learned = 0;
+  const engine = {
+    get_skill_tree_ui: () => JSON.stringify({
+      allies: [{
+        ally: 0, name: 'Vektor',
+        jobs: [{
+          job: 0, name: 'Penebas', role: 'primary', available_jp: 5,
+          skills: [
+            { index: 0, name: 'Tebasan Silang', cost: 5, requires: null, learned: learned === 1, available: learned === 0, reason: learned === 1 ? 'learned' : 'ok' },
+            { index: 1, name: 'Putaran Vektor', cost: 7, requires: 'Tebasan Silang', learned: false, available: false, reason: 'requires' },
+          ],
+        }],
+      }],
+    }),
+    learn_job_skill() { learned = 1; return true; },
+  };
+  const status = { textContent: '' };
+  const changes = [];
+  renderJobTree(list, engine, status, () => changes.push('saved'));
+
+  const buttons = () => list.children.map(item => item.children.at(-1));
+  assert.equal(buttons()[0].disabled, false);
+  assert.equal(buttons()[1].disabled, true);
+  assert.match(buttons()[0].attrs['aria-label'], /Tebasan Silang untuk Vektor/);
+  assert.equal(buttons()[1].textContent, 'Pelajari · 7 JP');
+  assert.match(list.children[1].children[1].textContent, /Butuh Tebasan Silang/);
+
+  buttons()[0].listeners.click();
+  assert.equal(status.textContent, 'Skill dipelajari.');
+  assert.deepEqual(changes, ['saved']);
+  assert.equal(buttons()[0].disabled, true);
+  assert.equal(buttons()[0].textContent, 'Dipelajari');
 });

@@ -314,6 +314,39 @@ export class GameEngine {
         }
     }
     /**
+     * Status misi sampingan terstruktur untuk UI jurnal.
+     * @returns {string}
+     */
+    get_side_quest_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_side_quest_ui(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Pohon skill terstruktur untuk menu: hanya job yang terpasang, lengkap
+     * dengan biaya, prasyarat, dan alasan ketersediaan (aturan dari Rust).
+     * @returns {string}
+     */
+    get_skill_tree_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_skill_tree_ui(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * Serialisasi progres panggung: flag cerita, musuh/pengawas yang sudah
      * dikalahkan, dan posisi peti yang didorong. Disimpan bersama progres lain.
      * @returns {string}
@@ -360,6 +393,22 @@ export class GameEngine {
         }
     }
     /**
+     * Keadaan teka-teki gerbang vektor untuk Jurnal (JSON terstruktur).
+     * @returns {string}
+     */
+    get_vector_gate() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_vector_gate(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {boolean}
      */
     is_battle() {
@@ -386,6 +435,20 @@ export class GameEngine {
      */
     is_spotted() {
         const ret = wasm.gameengine_is_spotted(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Pelajari satu skill pohon job. JP tidak dikurangi; JP terpakai
+     * diturunkan dari bitmask yang sudah dipelajari sehingga tidak ada
+     * pembayaran ganda. Ditolak saat bertarung, untuk job yang tidak
+     * terpasang, tanpa prasyarat, atau bila sisa JP kurang.
+     * @param {number} ally
+     * @param {number} job
+     * @param {number} index
+     * @returns {boolean}
+     */
+    learn_job_skill(ally, job, index) {
+        const ret = wasm.gameengine_learn_job_skill(this.__wbg_ptr, ally, job, index);
         return ret !== 0;
     }
     /**
@@ -513,6 +576,16 @@ export class GameEngine {
      */
     solve_harbor_chart(answer) {
         const ret = wasm.gameengine_solve_harbor_chart(this.__wbg_ptr, answer);
+        return ret !== 0;
+    }
+    /**
+     * Cocokkan resultan arus. Hanya dari dekat papan dan hanya sekali.
+     * @param {number} x
+     * @param {number} y
+     * @returns {boolean}
+     */
+    solve_vector_gate(x, y) {
+        const ret = wasm.gameengine_solve_vector_gate(this.__wbg_ptr, x, y);
         return ret !== 0;
     }
     /**

@@ -43,6 +43,15 @@ export class GameEngine {
     get_pos_y(): number;
     get_quest_text(): string;
     /**
+     * Status misi sampingan terstruktur untuk UI jurnal.
+     */
+    get_side_quest_ui(): string;
+    /**
+     * Pohon skill terstruktur untuk menu: hanya job yang terpasang, lengkap
+     * dengan biaya, prasyarat, dan alasan ketersediaan (aturan dari Rust).
+     */
+    get_skill_tree_ui(): string;
+    /**
      * Serialisasi progres panggung: flag cerita, musuh/pengawas yang sudah
      * dikalahkan, dan posisi peti yang didorong. Disimpan bersama progres lain.
      */
@@ -50,10 +59,21 @@ export class GameEngine {
     get_stamina(): number;
     get_story_flags(): number;
     get_supplies(): string;
+    /**
+     * Keadaan teka-teki gerbang vektor untuk Jurnal (JSON terstruktur).
+     */
+    get_vector_gate(): string;
     is_battle(): boolean;
     is_ending(): boolean;
     is_gate_open(id: number): boolean;
     is_spotted(): boolean;
+    /**
+     * Pelajari satu skill pohon job. JP tidak dikurangi; JP terpakai
+     * diturunkan dari bitmask yang sudah dipelajari sehingga tidak ada
+     * pembayaran ganda. Ditolak saat bertarung, untuk job yang tidak
+     * terpasang, tanpa prasyarat, atau bila sisa JP kurang.
+     */
+    learn_job_skill(ally: number, job: number, index: number): boolean;
     constructor(pos_x: number, pos_y: number);
     report_harbor_quest(): boolean;
     restore_job_progress(raw: string): boolean;
@@ -86,6 +106,10 @@ export class GameEngine {
     set_talisman(index: number): boolean;
     set_timing_assist(enabled: boolean): void;
     solve_harbor_chart(answer: number): boolean;
+    /**
+     * Cocokkan resultan arus. Hanya dari dekat papan dan hanya sekali.
+     */
+    solve_vector_gate(x: number, y: number): boolean;
     /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      */
@@ -125,14 +149,18 @@ export interface InitOutput {
     readonly gameengine_get_pos_x: (a: number) => number;
     readonly gameengine_get_pos_y: (a: number) => number;
     readonly gameengine_get_quest_text: (a: number) => [number, number];
+    readonly gameengine_get_side_quest_ui: (a: number) => [number, number];
+    readonly gameengine_get_skill_tree_ui: (a: number) => [number, number];
     readonly gameengine_get_stage_state: (a: number) => [number, number];
     readonly gameengine_get_stamina: (a: number) => number;
     readonly gameengine_get_story_flags: (a: number) => number;
     readonly gameengine_get_supplies: (a: number) => [number, number];
+    readonly gameengine_get_vector_gate: (a: number) => [number, number];
     readonly gameengine_is_battle: (a: number) => number;
     readonly gameengine_is_ending: (a: number) => number;
     readonly gameengine_is_gate_open: (a: number, b: number) => number;
     readonly gameengine_is_spotted: (a: number) => number;
+    readonly gameengine_learn_job_skill: (a: number, b: number, c: number, d: number) => number;
     readonly gameengine_new: (a: number, b: number) => number;
     readonly gameengine_report_harbor_quest: (a: number) => number;
     readonly gameengine_restore_job_progress: (a: number, b: number, c: number) => number;
@@ -149,6 +177,7 @@ export interface InitOutput {
     readonly gameengine_set_talisman: (a: number, b: number) => number;
     readonly gameengine_set_timing_assist: (a: number, b: number) => void;
     readonly gameengine_solve_harbor_chart: (a: number, b: number) => number;
+    readonly gameengine_solve_vector_gate: (a: number, b: number, c: number) => number;
     readonly gameengine_take_sfx: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly gameengine_use_tonic: (a: number) => number;

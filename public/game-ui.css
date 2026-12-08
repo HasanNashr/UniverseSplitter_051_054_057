@@ -870,7 +870,7 @@ body {
 #field-menu p { color: var(--muted); font-size: .85rem; line-height: 1.5; }
 :is(.job-options, .equipment-options) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :is(.job-options, .equipment-options) label { align-items: stretch; flex-direction: column; }
-#field-menu :is(select, input:not([type='checkbox'],[type='range'],[type='radio']), #use-tonic, #buy-tonic, #harbor-report, #harbor-chart button) {
+#field-menu :is(select, input:not([type='checkbox'],[type='range'],[type='radio']), #use-tonic, #buy-tonic, #harbor-report, #harbor-chart button, #vector-gate button) {
   min-height: 42px;
   max-width: 100%;
   padding: 7px 10px;
@@ -879,9 +879,9 @@ body {
   background: #23372f;
   color: var(--ink);
 }
-#field-menu :is(#use-tonic, #buy-tonic, #harbor-report, #harbor-chart button):hover { border-color: var(--gold); }
-#harbor-chart { display: grid; gap: 8px; margin-top: 10px; }
-#harbor-answer { display: block; width: 100%; margin-top: 4px; }
+#field-menu :is(#use-tonic, #buy-tonic, #harbor-report, #harbor-chart button, #vector-gate button):hover { border-color: var(--gold); }
+:is(#harbor-chart, #vector-gate) { display: grid; gap: 8px; margin-top: 10px; }
+:is(#harbor-answer, #vector-x, #vector-y) { display: block; width: 100%; margin-top: 4px; }
 .talisman-options label { border-color: var(--valley-line); }
 .field-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .field-settings :is(button, .timing-option) { justify-content: start; white-space: normal; overflow-wrap: anywhere; }
@@ -890,7 +890,7 @@ body {
 :is(#world-routes, #bestiary-list, #party-status) { padding: 0; margin: 8px 0 12px; list-style: none; }
 :is(#world-routes, #bestiary-list, #party-status) li { padding: 8px; margin-block: 5px; border: 1px solid var(--line); border-radius: 3px; }
 #world-routes [aria-current='location'] { border-color: #b18c57; color: #ffdba3; }
-#field-menu :is(#supplies-count, #harbor-progress) { color: var(--ink); }
+#field-menu :is(#supplies-count, #harbor-progress, #vector-gate-progress) { color: var(--ink); }
 .controls { background: #15241f; border-color: #50675a; box-shadow: 0 -5px 20px #06110d76; }
 .controls .btn { border-color: #566e60; background: #263931; border-radius: 8px; }
 .controls .btn:active { color: #231b12; background: var(--gold); }

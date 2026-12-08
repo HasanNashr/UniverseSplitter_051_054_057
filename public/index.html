@@ -289,6 +289,21 @@
           <button id="harbor-report" type="button" hidden>Lapor ke Kapten</button>
           <p id="harbor-message" role="status"></p>
         </section>
+        <section aria-labelledby="vector-gate-heading">
+          <h3 id="vector-gate-heading" class="eyebrow">Teka-teki · Gerbang Vektor Menara</h3>
+          <p id="vector-gate-progress">Baca papan juru ukur di Menara Prisma, lalu buka Jurnal di dekatnya.</p>
+          <form id="vector-gate" hidden>
+            <p>Jumlahkan arus <span id="vector-terms"></span></p>
+            <label>Resultan X
+              <input id="vector-x" type="number" step="1" required />
+            </label>
+            <label>Resultan Y
+              <input id="vector-y" type="number" step="1" required />
+            </label>
+            <button type="submit">Cocokkan resultan</button>
+          </form>
+          <p id="vector-message" role="status"></p>
+        </section>
       </section>
       <section data-menu-page="jobs" aria-labelledby="job-heading">
         <h3 id="job-heading" class="eyebrow">Job sekunder</h3>
@@ -317,6 +332,10 @@
         <h4 class="eyebrow">Progres job</h4>
         <ul id="job-progress" aria-label="JP dan level tiap anggota"></ul>
         <p>Setiap kemenangan memberi 2 JP untuk job utama dan 1 JP untuk job sekunder yang terpasang. Tiap 4 JP menaikkan level dan menambah 1 daya skill hingga level 4. Pada 12 JP job utama, anggota membuka skill penguasaan. JP disimpan per slot di peramban ini.</p>
+        <h4 class="eyebrow">Pohon skill job</h4>
+        <ul id="job-tree" aria-label="Skill job yang bisa dipelajari"></ul>
+        <p id="job-tree-status" role="status"></p>
+        <p>Skill pohon memakai JP yang sama: biaya dan prasyarat diperiksa mesin. JP yang sudah terpakai tidak bisa dipakai dua kali, dan simpanan lama tetap terbaca.</p>
         <h3 class="eyebrow">Aksi jalur <kbd>P</kbd> di dekat NPC</h3>
         <ul class="job-legend" aria-hidden="true">
           <li><img src="./icons/path_selidik.png" width="16" height="16" alt="" />Selidik (Lina)</li>
@@ -350,6 +369,8 @@
         <ul id="world-routes" aria-label="Wilayah dan koneksi antarjalur"></ul>
         <h3 class="eyebrow">Bestiary</h3>
         <ul id="bestiary-list"></ul>
+        <h3 class="eyebrow">Misi sampingan</h3>
+        <p id="side-quest-text">Cari Penjaga Mercusuar di Pelabuhan Titik.</p>
         <p>Jurnal disimpan di peramban ini.</p>
       </section>
       </div>
@@ -396,7 +417,7 @@
     import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
     import { typingStep } from './dialogue.mjs';
     import { applyHd2d } from './hd2d-field.mjs';
-    import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
+    import { bindChapterNote, bindEquipment, bindJobs, bindSideQuest, bindTalisman, renderJobProgress, renderJobTree, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
     bindFieldPages(
       document.querySelectorAll('#expedition-nav button'),
       document.querySelectorAll('[data-menu-page]'),
@@ -405,6 +426,7 @@
     const showTitlePage = bindTitleMenu(document.querySelectorAll('[data-title-target]'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindSupplies } from './supplies.mjs';
+    import { bindVectorGate } from './vector-gate.mjs';
     import { createBestiary, renderWorldRoutes } from './adventure-journal.mjs';
     import { createBattleFeedback } from './battle-feedback.mjs';
     import { bindTimingAssist, createBattleUI, createGameInput, createRoster } from './party-ui.mjs';
@@ -442,6 +464,7 @@
     const regionName = document.getElementById('region-name');
     const fieldMenu = document.getElementById('field-menu');
     const refreshSupplies = bindSupplies(fieldMenu, () => engine);
+    const refreshVectorGate = bindVectorGate(fieldMenu, () => engine);
     const menuBtn = document.getElementById('btn-menu');
     const journalCount = document.getElementById('journal-count');
     const journalList = document.getElementById('journal-list');
@@ -455,11 +478,17 @@
     const attachTalisman = bindTalisman(document.querySelectorAll('input[name="talisman"]'), document.getElementById('talisman-status'), storage);
     const attachJobs = bindJobs([...document.querySelectorAll('.job-options select')], document.getElementById('job-status'), storage);
     const jobProgress = document.getElementById('job-progress');
+    const jobTree = document.getElementById('job-tree');
+    const jobTreeStatus = document.getElementById('job-tree-status');
     const menuParty = document.getElementById('menu-party');
-    document.querySelector('.job-options').addEventListener('change', () => renderJobProgress(jobProgress, engine));
+    document.querySelector('.job-options').addEventListener('change', () => {
+      renderJobProgress(jobProgress, engine);
+      refreshJobTree();
+    });
     document.querySelector('#expedition-nav').addEventListener('click', () => renderPartyStatus(document.getElementById('party-status'), engine));
     const attachEquipment = bindEquipment(document.querySelectorAll('.equipment-options select'), document.getElementById('equipment-status'), storage);
     const drawChapterNote = bindChapterNote(chapterText, menuChapterText);
+    const drawSideQuest = bindSideQuest(document.getElementById('side-quest-text'));
     const drawMinimap = bindMinimap(document.getElementById('minimap'));
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
@@ -474,6 +503,25 @@
     ];
 
     let engine = null;
+    let activeProfile = null;
+
+    // Simpan JP + skill pohon segera setelah belajar, memakai kunci per akun/slot
+    // yang sama dengan restoreJobProgress.
+    function persistJobProgress() {
+      if (!engine || activeProfile === null) return;
+      try {
+        storage?.setItem(`vector-valley:job-progress:v1:${activeProfile}`, engine.get_job_progress());
+      } catch {
+        // JP tetap berlaku untuk sesi ini.
+      }
+    }
+
+    function refreshJobTree() {
+      renderJobTree(jobTree, engine, jobTreeStatus, () => {
+        renderJobProgress(jobProgress, engine);
+        persistJobProgress();
+      });
+    }
     let animId = null;
     const gameInput = createGameInput();
     const focusGame = () => canvas.focus({ preventScroll: true });
@@ -808,9 +856,11 @@
       if (!engine || engine.is_battle() || fieldMenu.open) return;
       gameInput.clear();
       renderJobProgress(jobProgress, engine);
+      refreshJobTree();
       renderMenuParty(menuParty, engine);
       renderPartyStatus(document.getElementById('party-status'), engine);
       refreshSupplies();
+      refreshVectorGate();
       fieldMenu.showModal();
       ensureAudio();
       tone(520, 0.05, 'triangle', 0.03);
@@ -949,6 +999,7 @@
         activeSlot = data.slot ?? 1;
         try { storage?.setItem(LAST_SLOT_KEY, String(activeSlot)); } catch { /* sesi ini tetap jalan */ }
         const profile = activeSlot === 1 ? userId : `${userId}.slot${activeSlot}`;
+        activeProfile = profile;
         attachTalisman(engine, profile);
         attachJobs(engine, profile);
         attachEquipment(engine, profile);
@@ -998,6 +1049,7 @@
             }
             if (steps > 0 && !fieldMenu.open) syncStoryProgress();
             drawChapterNote(engine);
+            drawSideQuest(engine);
             drawMinimap(engine);
             const sfxCode = engine.take_sfx();
             if (sfxCode) sfx(sfxCode);

@@ -31,7 +31,21 @@ const MAX_BOOST: u8 = 3;
 const NO_JOB: u8 = 255;
 const JP_PER_LEVEL: u8 = 4;
 const MAX_JOB_JP: u8 = 12;
+/// Versi isi `get_job_progress`. v1 = array JP mentah; v2 = objek
+/// `{"v":2,"jp":...,"learned":...}`. Simpanan v1 tetap dibaca dan `learned`
+/// default nol, sedangkan JP yang sudah dipakai selalu diturunkan dari bitmask
+/// `learned` (lihat `party::spent_jp`) supaya tidak bisa terpakai dua kali.
+const JOB_SAVE_VERSION: u8 = 2;
 type JobProgress = [[u8; party::JOBS.len()]; party::PARTY.len()];
+type JobLearned = [[u32; party::JOBS.len()]; party::PARTY.len()];
+
+#[derive(Deserialize)]
+struct JobSaveV2 {
+    v: u8,
+    jp: JobProgress,
+    #[serde(default)]
+    learned: JobLearned,
+}
 
 fn job_level(jp: u8) -> u8 {
     1 + jp / JP_PER_LEVEL
@@ -58,7 +72,7 @@ fn weakness_for(kind: u8) -> u8 {
         0 => WEAK_ATTACK,
         1 => WEAK_HEAVY,
         2 => WEAK_ATTACK | WEAK_HEAVY,
-        4 | 5 => WEAK_HEAVY,
+        4 | 5 | 6 => WEAK_HEAVY,
         _ => 0,
     }
 }
@@ -79,6 +93,7 @@ fn path_name(action: u8) -> &'static str {
         world::PATH_HEAL => "Pulihkan",
         world::PATH_REST => "Istirahat",
         world::PATH_REPORT => "Lapor",
+        world::PATH_SIDEQUEST => "Bantu",
         _ => "",
     }
 }
@@ -90,6 +105,7 @@ fn path_actor(action: u8) -> &'static str {
         world::PATH_HEAL => "Sari",
         world::PATH_REST => "gratis",
         world::PATH_REPORT => "Juru Catat",
+        world::PATH_SIDEQUEST => "Penjaga Mercusuar",
         _ => "",
     }
 }
@@ -103,7 +119,17 @@ fn foe_name(kind: u8) -> &'static str {
         3 => "Pengawas",
         4 => "Penjaga Prisma",
         5 => "Arus Penjaga",
+        6 => "Gema Karang",
         _ => "Makhluk Liar",
+    }
+}
+
+/// Hadiah koin per jenis lawan; dipakai pertarungan dan UI hadiah.
+fn foe_coin_reward(kind: u8) -> u16 {
+    match kind {
+        world::SIDE_QUEST_BOSS_KIND => 20,
+        5 => 15,
+        _ => 5,
     }
 }
 
@@ -170,12 +196,15 @@ struct Enemy {
     timer: u16,
     speed: f32,
     kind: u8,
+    /// Mini-bos misi sampingan: tidak punya bit di cleared_enemies.
+    quest: bool,
 }
 
 #[derive(Clone, Copy)]
 enum BattleFoe {
     Enemy(usize),
     Trainer(usize),
+    QuestBoss,
 }
 
 #[derive(Clone, Copy)]
@@ -346,14 +375,18 @@ impl Battle {
     fn phase_two_message(&self) -> &'static str {
         match self.kind {
             5 => "Arus Penjaga menguat! Fase kedua!",
+            world::SIDE_QUEST_BOSS_KIND => "Gema Karang memecah! Fase kedua!",
             _ => "Penjaga Prisma memecah! Fase kedua!",
         }
     }
 
-    /// Bos Prisma bangkit sekali saat HP tersisa setengah: pulih sebagian,
+    /// Bos bangkit sekali saat HP tersisa setengah: pulih sebagian,
     /// lebih cepat, dan lebih sakit. Mengembalikan true bila baru bangkit.
     fn awaken_boss(&mut self) -> bool {
-        if self.phase_two || !matches!(self.kind, 4 | 5) || self.enemy_hp > self.enemy_max / 2 {
+        if self.phase_two
+            || !matches!(self.kind, 4 | 5 | world::SIDE_QUEST_BOSS_KIND)
+            || self.enemy_hp > self.enemy_max / 2
+        {
             return false;
         }
         self.phase_two = true;
@@ -419,10 +452,16 @@ pub struct GameEngine {
     /// Job sekunder tiap anggota (NO_JOB = tidak ada).
     secondary_jobs: [u8; 4],
     job_progress: JobProgress,
+    /// Bitmask skill pohon job yang sudah dipelajari per anggota/job.
+    job_learned: JobLearned,
     coins: u16,
     tonics: u8,
     harbor_chart: bool,
     harbor_reported: bool,
+    /// Tahap misi sampingan "Gema yang Hilang" (lihat world::SIDE_QUEST_*).
+    side_quest: u8,
+    /// Teka-teki Gerbang Vektor Menara Prisma sudah terjawab (kunci `vg`).
+    vector_gate_solved: bool,
 }
 
 #[wasm_bindgen]
@@ -481,10 +520,13 @@ impl GameEngine {
             equipment: [0; 4],
             secondary_jobs: [NO_JOB; 4],
             job_progress: JobProgress::default(),
+            job_learned: JobLearned::default(),
             coins: 10,
             tonics: 1,
             harbor_chart: false,
             harbor_reported: false,
+            side_quest: world::SIDE_QUEST_NONE,
+            vector_gate_solved: false,
         };
         let spawn = if pos_x == 0.0 && pos_y == 0.0 {
             MAPS[0].spawn
@@ -592,12 +634,14 @@ impl GameEngine {
             .collect::<Vec<_>>()
             .join("/");
         format!(
-            "v1|f={}|e={}|t={}|c={}|coins={}|tonics={}|chart={}|report={}",
+            "v1|f={}|e={}|t={}|c={}|coins={}|tonics={}|chart={}|report={}|sq={}|vg={}",
             self.flags,
             bits(&self.cleared_enemies),
             bits(&self.cleared_trainers),
             crates, self.coins, self.tonics, u8::from(self.harbor_chart),
-            u8::from(self.harbor_reported)
+            u8::from(self.harbor_reported),
+            self.side_quest,
+            u8::from(self.vector_gate_solved)
         )
     }
 
@@ -622,6 +666,10 @@ impl GameEngine {
                 "tonics" => self.tonics = value.parse::<u8>().unwrap_or(1).min(9),
                 "chart" => self.harbor_chart = value == "1",
                 "report" => self.harbor_reported = value == "1",
+                // Kunci tambahan v1; simpanan lama tanpa `sq` tetap 0.
+                "sq" => self.side_quest = value.parse::<u8>().unwrap_or(0).min(world::SIDE_QUEST_DONE),
+                // Kunci tambahan v1; simpanan lama tanpa `vg` = gerbang tertutup.
+                "vg" => self.vector_gate_solved = value == "1",
                 "c" => {
                     if value.contains('/') {
                         for (i, group) in value.split('/').enumerate() {
@@ -669,6 +717,55 @@ impl GameEngine {
         } else {
             "Bicaralah dengan Kakek Vektor di Kampung Vektor.".to_string()
         }
+    }
+
+    /// Baris dialog misi sampingan sesuai tahapnya; dipakai untuk tombol A.
+    fn side_quest_lines(&self) -> &'static [&'static str] {
+        match self.side_quest {
+            world::SIDE_QUEST_ACTIVE => &[
+                "Gema Karang masih mengaum di teluk tersegel.",
+                "Gerbang teluk dibuka Juru Catat bila catatan ekspedisimu lengkap.",
+            ],
+            world::SIDE_QUEST_BOSS_DOWN => &[
+                "Gema yang tenang itu kau bawa pulang!",
+                "Tekan P untuk menyerahkannya dan menerima hadiah.",
+            ],
+            world::SIDE_QUEST_DONE => &["Teluk sudah bernyanyi dengan nada yang benar. Terima kasih, pengembara."],
+            _ => &[
+                "Gema di teluk tersegel terdengar seperti lonceng yang salah nada.",
+                "Tenangkan Gema Karang di sana. Tekan P kalau kau menerima misi ini.",
+            ],
+        }
+    }
+
+    fn side_quest_objective(&self) -> &'static str {
+        match self.side_quest {
+            world::SIDE_QUEST_ACTIVE => "Buka gerbang teluk lewat Juru Catat, lalu kalahkan Gema Karang.",
+            world::SIDE_QUEST_BOSS_DOWN => "Kembali ke Penjaga Mercusuar dan serahkan gema.",
+            world::SIDE_QUEST_DONE => "Selesai. Teluk Titik kembali tenang.",
+            _ => "Cari Penjaga Mercusuar di Pelabuhan Titik.",
+        }
+    }
+
+    /// Status misi sampingan terstruktur untuk UI jurnal.
+    pub fn get_side_quest_ui(&self) -> String {
+        let state_name = match self.side_quest {
+            world::SIDE_QUEST_ACTIVE => "active",
+            world::SIDE_QUEST_BOSS_DOWN => "boss_down",
+            world::SIDE_QUEST_DONE => "done",
+            _ => "none",
+        };
+        serde_json::json!({
+            "state": self.side_quest,
+            "state_name": state_name,
+            "title": "Gema yang Hilang",
+            "objective": self.side_quest_objective(),
+            "boss_active": self.enemies.iter().any(|enemy| enemy.quest),
+            "gate_open": self.map_idx == world::SIDE_QUEST_MAP
+                && self.is_gate_open(world::SIDE_QUEST_GATE),
+            "reward_claimed": self.side_quest == world::SIDE_QUEST_DONE,
+        })
+        .to_string()
     }
 
     /// Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
@@ -725,6 +822,14 @@ impl GameEngine {
                     String::new()
                 } else {
                     format!("P: {} ({})", path_name(action), path_actor(action))
+                }
+            }
+            Some(Target::Sign(i)) => {
+                let sign = &MAPS[self.map_idx].signs[i];
+                if (sign.x, sign.y) == (world::VECTOR_GATE_SIGN_X, world::VECTOR_GATE_SIGN_Y) {
+                    "Menu → Jurnal: Gerbang Vektor".to_string()
+                } else {
+                    String::new()
                 }
             }
             _ => String::new(),
@@ -832,6 +937,43 @@ impl GameEngine {
         true
     }
 
+    /// Pemain berdiri di jangkauan papan juru ukur gerbang vektor.
+    fn near_vector_sign(&self) -> bool {
+        matches!(
+            self.nearest_target(),
+            Some(Target::Sign(i))
+                if (MAPS[self.map_idx].signs[i].x, MAPS[self.map_idx].signs[i].y)
+                    == (world::VECTOR_GATE_SIGN_X, world::VECTOR_GATE_SIGN_Y)
+        )
+    }
+
+    /// Keadaan teka-teki gerbang vektor untuk Jurnal (JSON terstruktur).
+    pub fn get_vector_gate(&self) -> String {
+        serde_json::json!({
+            "near": self.near_vector_sign(),
+            "solved": self.vector_gate_solved,
+            "gate_open": self.map_idx == world::VECTOR_GATE_MAP
+                && self.is_gate_open(world::VECTOR_GATE),
+            "terms": world::VECTOR_TERMS,
+        })
+        .to_string()
+    }
+
+    /// Cocokkan resultan arus. Hanya dari dekat papan dan hanya sekali.
+    pub fn solve_vector_gate(&mut self, x: i32, y: i32) -> bool {
+        if self.battle.is_some() || self.vector_gate_solved || !self.near_vector_sign() {
+            return false;
+        }
+        let sum = world::VECTOR_TERMS
+            .iter()
+            .fold((0, 0), |(ax, ay), (bx, by)| (ax + bx, ay + by));
+        if (x, y) != sum {
+            return false;
+        }
+        self.vector_gate_solved = true;
+        true
+    }
+
     pub fn get_equipment_ui(&self) -> String {
         serde_json::json!({"items": party::EQUIPMENT, "equipped": self.equipment}).to_string()
     }
@@ -890,6 +1032,21 @@ impl GameEngine {
                 mastery.power += i32::from(job_level(progress[base]) - 1);
                 skills.push(mastery);
             }
+            for job in std::iter::once(base).chain(secondary) {
+                let mask = self.job_learned[ally][job];
+                for (index, entry) in party::tree(job).iter().enumerate() {
+                    if mask & (1 << index) == 0
+                        || skills.iter().any(|skill| skill.name == entry.skill.name)
+                    {
+                        continue;
+                    }
+                    let mut skill = entry.skill;
+                    if skill.power > 0 {
+                        skill.power += i32::from(job_level(progress[job]) - 1);
+                    }
+                    skills.push(skill);
+                }
+            }
         }
         skills
     }
@@ -915,25 +1072,149 @@ impl GameEngine {
         true
     }
 
+    /// Apakah `job` sedang terpasang untuk `ally` (utama atau sekunder).
+    fn owns_job(&self, ally: usize, job: usize) -> bool {
+        ally < party::PARTY.len()
+            && job < party::JOBS.len()
+            && (job == party::base_job(ally)
+                || self.secondary_jobs.get(ally).copied() == Some(job as u8))
+    }
+
+    fn learned_mask(&self, ally: usize, job: usize) -> u32 {
+        self.job_learned.get(ally).and_then(|row| row.get(job)).copied().unwrap_or(0)
+    }
+
+    /// Pelajari satu skill pohon job. JP tidak dikurangi; JP terpakai
+    /// diturunkan dari bitmask yang sudah dipelajari sehingga tidak ada
+    /// pembayaran ganda. Ditolak saat bertarung, untuk job yang tidak
+    /// terpasang, tanpa prasyarat, atau bila sisa JP kurang.
+    pub fn learn_job_skill(&mut self, ally: usize, job: usize, index: usize) -> bool {
+        if self.battle.is_some() || !self.owns_job(ally, job) {
+            return false;
+        }
+        let Some(entry) = party::tree(job).get(index) else { return false };
+        let mask = self.job_learned[ally][job];
+        if mask & (1 << index) != 0 {
+            return false;
+        }
+        if let Some(req) = entry.requires {
+            if mask & (1 << req) == 0 {
+                return false;
+            }
+        }
+        let available = self.job_progress[ally][job].saturating_sub(party::spent_jp(job, mask));
+        if available < entry.jp_cost {
+            return false;
+        }
+        self.job_learned[ally][job] |= 1 << index;
+        true
+    }
+
     pub fn get_job_progress(&self) -> String {
-        serde_json::json!(self.job_progress).to_string()
+        serde_json::json!({
+            "v": JOB_SAVE_VERSION,
+            "jp": self.job_progress,
+            "learned": self.job_learned,
+        })
+        .to_string()
     }
 
     pub fn restore_job_progress(&mut self, raw: &str) -> bool {
         if self.battle.is_some() {
             return false;
         }
-        let progress = if raw.is_empty() {
-            JobProgress::default()
+        let (progress, learned) = if raw.is_empty() {
+            (JobProgress::default(), JobLearned::default())
+        } else if let Ok(progress) = serde_json::from_str::<JobProgress>(raw) {
+            // Simpanan v1: array JP lama, tanpa skill pohon yang dipelajari.
+            (progress, JobLearned::default())
         } else {
-            let Ok(progress) = serde_json::from_str::<JobProgress>(raw) else { return false };
-            if progress.iter().flatten().any(|&jp| jp > MAX_JOB_JP) {
+            let Ok(save) = serde_json::from_str::<JobSaveV2>(raw) else { return false };
+            if save.v != JOB_SAVE_VERSION {
                 return false;
             }
-            progress
+            (save.jp, save.learned)
         };
+        if progress.iter().flatten().any(|&jp| jp > MAX_JOB_JP) {
+            return false;
+        }
+        for (ally, row) in learned.iter().enumerate() {
+            for (job, &mask) in row.iter().enumerate() {
+                if !party::valid_learned(job, mask)
+                    || party::spent_jp(job, mask) > progress[ally][job]
+                {
+                    return false;
+                }
+            }
+        }
         self.job_progress = progress;
+        self.job_learned = learned;
         true
+    }
+
+    /// Pohon skill terstruktur untuk menu: hanya job yang terpasang, lengkap
+    /// dengan biaya, prasyarat, dan alasan ketersediaan (aturan dari Rust).
+    pub fn get_skill_tree_ui(&self) -> String {
+        let allies: Vec<_> = (0..party::PARTY.len())
+            .map(|ally| {
+                let base = party::base_job(ally);
+                let secondary = self.secondary_jobs[ally];
+                let jobs: Vec<_> = std::iter::once(base)
+                    .chain((secondary != NO_JOB).then_some(secondary as usize))
+                    .map(|job| {
+                        let mask = self.learned_mask(ally, job);
+                        let jp = self.job_progress[ally][job];
+                        let spent = party::spent_jp(job, mask);
+                        let skills: Vec<_> = party::tree(job)
+                            .iter()
+                            .enumerate()
+                            .map(|(index, entry)| {
+                                let learned = mask & (1 << index) != 0;
+                                let prerequisite = entry
+                                    .requires
+                                    .map(|req| mask & (1 << req) != 0)
+                                    .unwrap_or(true);
+                                let affordable = jp.saturating_sub(spent) >= entry.jp_cost;
+                                let reason = if learned {
+                                    "learned"
+                                } else if !prerequisite {
+                                    "requires"
+                                } else if !affordable {
+                                    "jp"
+                                } else {
+                                    "ok"
+                                };
+                                serde_json::json!({
+                                    "index": index,
+                                    "name": entry.skill.name,
+                                    "cost": entry.jp_cost,
+                                    "requires": entry.requires
+                                        .map(|req| party::tree(job)[req as usize].skill.name),
+                                    "learned": learned,
+                                    "available": reason == "ok",
+                                    "reason": reason,
+                                })
+                            })
+                            .collect();
+                        serde_json::json!({
+                            "job": job,
+                            "name": party::JOBS[job].name,
+                            "role": if job == base { "primary" } else { "secondary" },
+                            "jp": jp,
+                            "spent": spent,
+                            "available_jp": jp.saturating_sub(spent),
+                            "skills": skills,
+                        })
+                    })
+                    .collect();
+                serde_json::json!({
+                    "ally": ally,
+                    "name": party::PARTY[ally].name,
+                    "jobs": jobs,
+                })
+            })
+            .collect();
+        serde_json::json!({"max_jp": MAX_JOB_JP, "allies": allies}).to_string()
     }
 
     /// Status job seluruh regu untuk menu peramban (JSON).
@@ -1051,7 +1332,7 @@ impl GameEngine {
             _ => None,
         }).collect();
         let reward = if b.phase == BattlePhase::Won && b.remove_enemy {
-            serde_json::json!({"coins": if b.kind == 5 { 15 } else { 5 }, "jp": 2})
+            serde_json::json!({"coins": foe_coin_reward(b.kind), "jp": 2})
         } else {
             serde_json::Value::Null
         };
@@ -1302,7 +1583,9 @@ impl GameEngine {
             match self.nearest_target() {
                 Some(Target::Npc(i)) => {
                     let npc = &MAPS[self.map_idx].npcs[i];
-                    let lines = if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
+                    let lines = if npc.path_action == world::PATH_SIDEQUEST {
+                        self.side_quest_lines()
+                    } else if npc.set_flag != 0 && self.flags & npc.set_flag != 0 {
                         npc.repeat_lines
                     } else {
                         npc.lines
@@ -1421,13 +1704,7 @@ impl GameEngine {
     /// Buat ulang musuh dan pengawas dari definisi peta, melewati yang sudah dikalahkan.
     fn refresh_spawns(&mut self) {
         let idx = self.map_idx;
-        self.enemies = MAPS[idx]
-            .enemies
-            .iter()
-            .enumerate()
-            .filter(|(i, enemy)| !self.cleared_enemies[idx][*i] && (enemy.kind != 5 || self.harbor_chart))
-            .map(|(i, d)| Self::make_enemy(i, d))
-            .collect();
+        self.enemies = self.spawn_enemies();
         self.trainers = MAPS[idx]
             .trainers
             .iter()
@@ -1456,6 +1733,7 @@ impl GameEngine {
         if npc.path_action == world::PATH_NONE {
             return false;
         }
+        let mut text = npc.path_text;
         match npc.path_action {
             world::PATH_HEAL | world::PATH_REST => {
                 self.hp = self.max_hp;
@@ -1473,12 +1751,31 @@ impl GameEngine {
                     self.flags |= world::FLAG_BLESSING;
                 }
             }
+            world::PATH_SIDEQUEST => {
+                text = match self.side_quest {
+                    world::SIDE_QUEST_NONE => {
+                        self.side_quest = world::SIDE_QUEST_ACTIVE;
+                        self.refresh_spawns();
+                        "Misi diterima: Gema yang Hilang. Gema Karang kini menunggu di teluk tersegel."
+                    }
+                    world::SIDE_QUEST_ACTIVE => {
+                        "Gema Karang masih mengaum di teluk tersegel. Gerbangnya dibuka Juru Catat."
+                    }
+                    world::SIDE_QUEST_BOSS_DOWN => {
+                        self.side_quest = world::SIDE_QUEST_DONE;
+                        self.coins = self.coins.saturating_add(world::SIDE_QUEST_COINS);
+                        self.tonics = (self.tonics + world::SIDE_QUEST_TONICS).min(9);
+                        "Gema Karang telah tenang. Terima 25 koin dan satu tonik."
+                    }
+                    _ => "Teluk sudah tenang. Tak ada yang perlu kau lakukan lagi.",
+                };
+            }
             _ => {}
         }
         let text = if npc.path_action == world::PATH_REPORT && self.flags & world::FLAG_BLESSING != 0 {
             "Juru Catat: catatan lengkap! Gerbang teluk tersegel kini terbuka."
         } else {
-            npc.path_text
+            text
         };
         self.dialogue = Some(Dialogue {
             speaker: npc.name,
@@ -1513,7 +1810,25 @@ impl GameEngine {
             timer: 0,
             speed: d.speed,
             kind: d.kind,
+            quest: d.kind == world::SIDE_QUEST_BOSS_KIND,
         }
+    }
+
+    /// Daftar musuh aktif untuk peta ini, termasuk mini-bos misi bila relevan.
+    fn spawn_enemies(&self) -> Vec<Enemy> {
+        let idx = self.map_idx;
+        MAPS[idx]
+            .enemies
+            .iter()
+            .enumerate()
+            .filter(|(i, enemy)| {
+                !self.cleared_enemies[idx][*i]
+                    && (enemy.kind != 5 || self.harbor_chart)
+                    && (enemy.kind != world::SIDE_QUEST_BOSS_KIND
+                        || self.side_quest == world::SIDE_QUEST_ACTIVE)
+            })
+            .map(|(i, d)| Self::make_enemy(i, d))
+            .collect()
     }
 
     fn update_combat(&mut self, b_pressed: bool, p_pressed: bool) {
@@ -1714,13 +2029,7 @@ impl GameEngine {
         let spawn = MAPS[self.map_idx].spawn;
         self.player_pos = Vec2::new(spawn.0, spawn.1);
         self.player_vel = Vec2::new(0.0, 0.0);
-        self.enemies = MAPS[self.map_idx]
-            .enemies
-            .iter()
-            .enumerate()
-            .filter(|(i, enemy)| !self.cleared_enemies[self.map_idx][*i] && (enemy.kind != 5 || self.harbor_chart))
-            .map(|(i, d)| Self::make_enemy(i, d))
-            .collect();
+        self.enemies = self.spawn_enemies();
     }
 
     fn start_enemy_battle(&mut self, idx: usize) {
@@ -1732,6 +2041,7 @@ impl GameEngine {
             1 => (8.0, 13),
             2 => (8.5, 15),
             5 => (9.0, 16),
+            world::SIDE_QUEST_BOSS_KIND => (9.5, 18),
             _ => (7.5, 11),
         };
         self.battle = Some(Battle {
@@ -1739,7 +2049,11 @@ impl GameEngine {
             enemy_max: e.max_hp,
             enemy_atk,
             enemy_speed,
-            foe: BattleFoe::Enemy(idx),
+            foe: if e.quest {
+                BattleFoe::QuestBoss
+            } else {
+                BattleFoe::Enemy(idx)
+            },
             kind: e.kind,
             weak: weakness_for(e.kind),
             revealed: 0,
@@ -2195,7 +2509,7 @@ impl GameEngine {
                 if b.timer == 0 {
                     self.sfx = 4;
                     if b.remove_enemy {
-                        self.coins = self.coins.saturating_add(if b.kind == 5 { 15 } else { 5 });
+                        self.coins = self.coins.saturating_add(foe_coin_reward(b.kind));
                         for (i, progress) in self.job_progress.iter_mut().enumerate() {
                             let base = party::base_job(i);
                             progress[base] = (progress[base] + 2).min(MAX_JOB_JP);
@@ -2223,6 +2537,18 @@ impl GameEngine {
                             } else if let Some(t) = self.trainers.get_mut(i) {
                                 t.speed = 0.0;
                                 t.spotted = false;
+                            }
+                        }
+                        BattleFoe::QuestBoss => {
+                            if b.remove_enemy {
+                                self.side_quest = world::SIDE_QUEST_BOSS_DOWN;
+                                if let Some(pos) = self.enemies.iter().position(|enemy| enemy.quest) {
+                                    let id = self.enemies[pos].id;
+                                    if let Some(cleared) = self.cleared_enemies[self.map_idx].get_mut(id) {
+                                        *cleared = true;
+                                    }
+                                    self.enemies.remove(pos);
+                                }
                             }
                         }
                     }
@@ -2300,7 +2626,12 @@ impl GameEngine {
     }
 
     fn gate_open(&self, g: &world::GateDef) -> bool {
-        (g.requires_flag != 0 && self.flags & g.requires_flag != 0) || self.plate_pressed(g.id)
+        (g.requires_flag != 0 && self.flags & g.requires_flag != 0)
+            || self.plate_pressed(g.id)
+            // Gerbang teka-teki vektor: id-nya hanya ada di Menara Prisma.
+            || (self.map_idx == world::VECTOR_GATE_MAP
+                && g.id == world::VECTOR_GATE
+                && self.vector_gate_solved)
     }
 
     fn gate_closed_at(&self, px: f32, py: f32) -> bool {
@@ -3372,6 +3703,7 @@ impl GameEngine {
             let base = match e.kind {
                 1 => [90, 200, 230, 255],
                 5 => [97, 246, 188, 255],
+                world::SIDE_QUEST_BOSS_KIND => [235, 190, 92, 255],
                 2 => [150, 90, 200, 255],
                 _ => [90, 180, 90, 255],
             };
@@ -3382,7 +3714,7 @@ impl GameEngine {
             };
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, x + 3, y + 14);
             match e.kind {
-                1 | 5 => {
+                1 | 5 | 6 => {
                     gfx::rect_blend(&mut self.buffer, WIDTH, HEIGHT, x + 2, y + 2, 12, 12, body, 50);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 7, y + 2, 2, 2, body);
                     gfx::rect(&mut self.buffer, WIDTH, HEIGHT, x + 5, y + 4, 6, 2, body);
@@ -4113,9 +4445,10 @@ mod battle_tests {
         let mut engine = GameEngine::new(0.0, 0.0);
         let mut saved = JobProgress::default();
         saved[0][1] = 12;
-        let raw = serde_json::to_string(&saved).unwrap();
-        assert!(engine.restore_job_progress(&raw));
-        assert_eq!(engine.get_job_progress(), raw);
+        let legacy = serde_json::to_string(&saved).unwrap();
+        assert!(engine.restore_job_progress(&legacy), "simpanan v1 lama tetap diterima");
+        let current = engine.get_job_progress();
+        assert!(current.contains("\"v\":2"), "format baru memakai versi 2");
         assert!(engine.set_secondary_job(0, 1));
         let fire = engine.skills_for(0).into_iter().find(|skill| skill.name == "API").unwrap();
         assert_eq!(fire.power, party::JOBS[1].skills[0].power + 3);
@@ -4125,7 +4458,93 @@ mod battle_tests {
         engine.set_map(1, 40.0, 40.0);
         engine.start_trainer_battle(0);
         assert!(!engine.restore_job_progress(""));
-        assert_eq!(engine.get_job_progress(), raw);
+        assert_eq!(engine.get_job_progress(), current);
+    }
+
+    #[test]
+    fn learnable_tree_requires_jp_and_prerequisite() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        let job = party::base_job(0);
+        assert!(!game.learn_job_skill(0, job, 0), "tanpa JP tidak bisa belajar");
+        game.job_progress[0][job] = 5;
+        assert!(game.learn_job_skill(0, job, 0));
+        assert!(!game.learn_job_skill(0, job, 1), "prasyarat ada tapi sisa JP kurang");
+        game.job_progress[0][job] = MAX_JOB_JP;
+        assert!(game.learn_job_skill(0, job, 1), "prasyarat dan JP terpenuhi");
+        let names: Vec<_> = game.skills_for(0).iter().map(|skill| skill.name).collect();
+        for entry in party::tree(job) {
+            assert!(names.contains(&entry.skill.name), "{} masuk daftar skill", entry.skill.name);
+        }
+    }
+
+    #[test]
+    fn learning_never_double_spends_or_repeats_a_skill() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        let job = party::base_job(0);
+        game.job_progress[0][job] = MAX_JOB_JP;
+        assert!(game.learn_job_skill(0, job, 0));
+        let spent = party::spent_jp(job, game.learned_mask(0, job));
+        assert_eq!(spent, party::tree(job)[0].jp_cost);
+        assert!(!game.learn_job_skill(0, job, 0), "skill sama tidak bisa dipelajari dua kali");
+        assert_eq!(party::spent_jp(job, game.learned_mask(0, job)), spent);
+    }
+
+    #[test]
+    fn tree_skills_are_limited_to_equipped_jobs_and_outside_battle() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.job_progress[0] = [MAX_JOB_JP; party::JOBS.len()];
+        let base = party::base_job(0);
+        let other = (base + 1) % party::JOBS.len();
+        assert!(!game.learn_job_skill(0, other, 0), "job tidak terpasang");
+        assert!(game.set_secondary_job(0, other as u8));
+        assert!(game.learn_job_skill(0, other, 0));
+        assert!(game.learn_job_skill(0, base, 0));
+        game.start_trainer_battle(0);
+        assert!(!game.learn_job_skill(0, base, 1), "tidak bisa belajar saat bertarung");
+    }
+
+    #[test]
+    fn job_save_v2_round_trips_learned_skills_and_v1_defaults_to_none() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        let job = party::base_job(0);
+        game.job_progress[0][job] = MAX_JOB_JP;
+        assert!(game.learn_job_skill(0, job, 0));
+        let saved = game.get_job_progress();
+        let mut restored = GameEngine::new(0.0, 0.0);
+        assert!(restored.restore_job_progress(&saved));
+        assert_eq!(restored.job_progress, game.job_progress);
+        assert_eq!(restored.learned_mask(0, job), game.learned_mask(0, job));
+        assert!(restored.skills_for(0).iter().any(|skill| skill.name == party::tree(job)[0].skill.name));
+
+        let legacy = "[[12,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]";
+        let mut old = GameEngine::new(0.0, 0.0);
+        assert!(old.restore_job_progress(legacy));
+        assert_eq!(old.job_progress[0][0], 12);
+        assert!(old.job_learned.iter().flatten().all(|&mask| mask == 0), "v1 tanpa learned");
+    }
+
+    #[test]
+    fn job_save_rejects_unknown_or_unaffordable_learned_bits() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        let mut jp = JobProgress::default();
+        jp[0][0] = MAX_JOB_JP;
+        let learned = |mask: u32| {
+            let mut row = JobLearned::default();
+            row[0][0] = mask;
+            row
+        };
+        let save = |jp: &JobProgress, learned: &JobLearned| {
+            serde_json::json!({"v": 2, "jp": jp, "learned": learned}).to_string()
+        };
+        assert!(!game.restore_job_progress(&save(&jp, &learned(0b100))), "bit di luar pohon");
+        assert!(!game.restore_job_progress(&save(&jp, &learned(0b10))), "prasyarat belum ada");
+        let mut poor = JobProgress::default();
+        poor[0][0] = 5;
+        assert!(!game.restore_job_progress(&save(&poor, &learned(0b11))), "JP terpakai melebihi JP");
+        assert!(game.restore_job_progress(&save(&jp, &learned(0b11))));
+        assert!(!game.restore_job_progress(
+            &serde_json::json!({"v": 1, "jp": jp, "learned": learned(0)}).to_string()
+        ), "versi tak dikenal ditolak");
     }
 
     #[test]
@@ -5352,5 +5771,260 @@ mod supplies_tests {
         assert_eq!(game.skills_for(0).len(), old);
         game.job_progress[0][job] = MAX_JOB_JP;
         assert_eq!(game.skills_for(0).last().unwrap().name, party::MASTERY_SKILLS[job].name);
+    }
+}
+
+#[cfg(test)]
+mod side_quest_tests {
+    use super::*;
+
+    fn near_keeper(game: &mut GameEngine) {
+        let index = MAPS[world::SIDE_QUEST_MAP]
+            .npcs
+            .iter()
+            .position(|npc| npc.name == "Penjaga Mercusuar")
+            .expect("Penjaga Mercusuar ada di pelabuhan");
+        let npc = &MAPS[world::SIDE_QUEST_MAP].npcs[index];
+        game.load_map(world::SIDE_QUEST_MAP, (npc.x, npc.y + 8.0));
+    }
+
+    fn press(game: &mut GameEngine, mask: u8) {
+        game.set_input(mask);
+        game.update();
+        game.set_input(0);
+        game.update();
+    }
+
+    #[test]
+    fn side_quest_runs_from_accept_to_reward_once() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        near_keeper(&mut game);
+        assert_eq!(game.side_quest, world::SIDE_QUEST_NONE);
+        assert!(!game.enemies.iter().any(|enemy| enemy.quest));
+
+        press(&mut game, BTN_P);
+        assert_eq!(game.side_quest, world::SIDE_QUEST_ACTIVE);
+        assert!(
+            game.enemies.iter().any(|enemy| enemy.quest),
+            "Gema Karang muncul setelah misi diterima"
+        );
+        assert!(game
+            .dialogue
+            .as_ref()
+            .unwrap()
+            .lines[0]
+            .contains("Misi diterima"));
+        press(&mut game, BTN_A);
+
+        let index = game.enemies.iter().position(|enemy| enemy.quest).unwrap();
+        game.start_enemy_battle(index);
+        {
+            let battle = game.battle.as_mut().unwrap();
+            assert_eq!(battle.kind, world::SIDE_QUEST_BOSS_KIND);
+            assert!(matches!(battle.foe, BattleFoe::QuestBoss));
+            assert_eq!(foe_name(battle.kind), "Gema Karang");
+            battle.enemy_hp = 0;
+            battle.phase = BattlePhase::Won;
+            battle.remove_enemy = true;
+            battle.timer = 1;
+        }
+        let coins_before = game.coins;
+        game.update();
+        assert!(!game.is_battle());
+        assert_eq!(game.side_quest, world::SIDE_QUEST_BOSS_DOWN);
+        assert!(!game.enemies.iter().any(|enemy| enemy.quest));
+        assert!(game.coins > coins_before, "kemenangan memberi koin");
+
+        near_keeper(&mut game);
+        press(&mut game, BTN_P);
+        assert_eq!(game.side_quest, world::SIDE_QUEST_DONE);
+        let coins_after_reward = game.coins;
+        press(&mut game, BTN_P);
+        assert_eq!(game.coins, coins_after_reward, "hadiah hanya diberikan sekali");
+    }
+
+    #[test]
+    fn sealed_bay_gate_is_closed_without_records_and_open_with_blessing() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(world::SIDE_QUEST_MAP, (192.0, 80.0));
+        let gate_center = (12.0 * 16.0 + 8.0, 5.0 * 16.0 + 8.0);
+        assert!(!game.is_gate_open(world::SIDE_QUEST_GATE));
+        assert!(game.gate_closed_at(gate_center.0, gate_center.1));
+
+        game.flags |= world::FLAG_BLESSING;
+        assert!(game.is_gate_open(world::SIDE_QUEST_GATE));
+        assert!(!game.gate_closed_at(gate_center.0, gate_center.1));
+    }
+
+    #[test]
+    fn stage_state_keeps_old_saves_and_round_trips_side_quest() {
+        let mut legacy = GameEngine::new(0.0, 0.0);
+        legacy.restore_stage_state("v1|f=69|e=|t=|c=|coins=42|tonics=2|chart=1|report=0");
+        assert_eq!(legacy.flags, 69);
+        assert_eq!(legacy.coins, 42);
+        assert_eq!(legacy.tonics, 2);
+        assert!(legacy.harbor_chart);
+        assert_eq!(legacy.side_quest, world::SIDE_QUEST_NONE, "simpanan lama = belum mulai");
+
+        legacy.side_quest = world::SIDE_QUEST_BOSS_DOWN;
+        legacy.coins = 77;
+        let saved = legacy.get_stage_state();
+        assert!(saved.starts_with("v1|f=69|"), "format lama tetap di depan");
+        assert!(saved.contains("|sq=2"));
+        let mut restored = GameEngine::new(0.0, 0.0);
+        restored.restore_stage_state(&saved);
+        assert_eq!(restored.side_quest, world::SIDE_QUEST_BOSS_DOWN);
+        assert_eq!(restored.coins, 77);
+        assert_eq!(restored.flags, 69);
+    }
+
+    #[test]
+    fn old_enemy_bits_keep_their_meaning_when_the_side_boss_is_added() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.set_map(
+            world::SIDE_QUEST_MAP,
+            MAPS[world::SIDE_QUEST_MAP].spawn.0,
+            MAPS[world::SIDE_QUEST_MAP].spawn.1,
+        );
+        game.cleared_enemies[world::SIDE_QUEST_MAP][0] = true;
+        let saved = game.get_stage_state();
+        let mut restored = GameEngine::new(0.0, 0.0);
+        restored.set_map(
+            world::SIDE_QUEST_MAP,
+            MAPS[world::SIDE_QUEST_MAP].spawn.0,
+            MAPS[world::SIDE_QUEST_MAP].spawn.1,
+        );
+        restored.restore_stage_state(&saved);
+        assert!(restored.cleared_enemies[world::SIDE_QUEST_MAP][0], "bit bos pelabuhan lama tetap");
+        assert!(
+            !restored.cleared_enemies[world::SIDE_QUEST_MAP][1],
+            "bit Gema Karang yang baru default belum dikalahkan"
+        );
+    }
+
+    #[test]
+    fn quest_boss_starts_a_battle_within_melee_range() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.side_quest = world::SIDE_QUEST_ACTIVE;
+        game.load_map(world::SIDE_QUEST_MAP, (192.0, 48.0));
+        assert!(game.enemies.iter().any(|enemy| enemy.quest));
+        for _ in 0..240 {
+            game.set_input(0);
+            game.update();
+            if game.is_battle() {
+                break;
+            }
+        }
+        let battle = game.battle.as_ref().expect("Gema Karang memicu pertarungan");
+        assert_eq!(battle.kind, world::SIDE_QUEST_BOSS_KIND);
+        assert!(matches!(battle.foe, BattleFoe::QuestBoss));
+        let boss = game.enemies.iter().find(|enemy| enemy.quest).unwrap();
+        let dx = boss.pos.x - game.player_pos.x;
+        let dy = boss.pos.y - game.player_pos.y;
+        assert!((dx * dx + dy * dy).sqrt() < 32.0, "pertemuan di dalam jarak serang");
+    }
+}
+
+#[cfg(test)]
+mod vector_gate_tests {
+    use super::*;
+
+    fn gate_center() -> (f32, f32) {
+        (13.0 * 16.0 + 8.0, 3.0 * 16.0 + 8.0)
+    }
+
+    fn at_sign() -> GameEngine {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(world::VECTOR_GATE_MAP, (176.0, 48.0));
+        game.enemies.clear();
+        game
+    }
+
+    #[test]
+    fn vector_sign_is_reachable_at_the_radius_and_gate_starts_closed() {
+        let mut game = at_sign();
+        assert!(!game.hits_wall(176.0, 48.0), "posisi baca papan harus lapang");
+        assert_eq!(game.get_near_name(), "Papan");
+        assert!(game.get_path_hint().contains("Jurnal"), "HUD menunjuk Jurnal");
+        assert!(!game.is_gate_open(world::VECTOR_GATE));
+        assert!(game.gate_closed_at(gate_center().0, gate_center().1));
+        let state = game.get_vector_gate();
+        assert!(state.contains("\"near\":true"));
+        assert!(state.contains("\"solved\":false"));
+
+        // Tepat 24 px dari pusat papan: di luar jangkauan.
+        game.load_map(world::VECTOR_GATE_MAP, (168.0, 48.0));
+        assert_ne!(game.get_near_name(), "Papan");
+        // 8 px lebih dekat: masuk jangkauan.
+        game.load_map(world::VECTOR_GATE_MAP, (176.0, 48.0));
+        assert_eq!(game.get_near_name(), "Papan");
+    }
+
+    #[test]
+    fn vector_gate_accepts_only_the_resultant_and_opens_both_states() {
+        let mut game = at_sign();
+        assert!(!game.solve_vector_gate(3, 5), "jawaban salah ditolak");
+        assert!(!game.is_gate_open(world::VECTOR_GATE));
+        assert!(game.gate_closed_at(gate_center().0, gate_center().1));
+
+        assert!(game.solve_vector_gate(4, 5), "jumlah (2,-1)+(3,2)+(-1,4)");
+        assert!(game.is_gate_open(world::VECTOR_GATE));
+        assert!(!game.gate_closed_at(gate_center().0, gate_center().1));
+        assert!(!game.solve_vector_gate(4, 5), "hanya sekali");
+        assert!(game.get_vector_gate().contains("\"solved\":true"));
+    }
+
+    #[test]
+    fn vector_gate_requires_the_sign_and_blocks_the_nook_until_solved() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(world::VECTOR_GATE_MAP, MAPS[world::VECTOR_GATE_MAP].spawn);
+        assert!(!game.solve_vector_gate(4, 5), "tidak bisa dari jauh");
+        assert!(!game.is_gate_open(world::VECTOR_GATE));
+
+        game.load_map(world::VECTOR_GATE_MAP, (192.0, 48.0));
+        game.enemies.clear();
+        game.set_input(BTN_RIGHT);
+        for _ in 0..60 {
+            game.update();
+        }
+        assert!(
+            game.get_pos_x() < 195.0,
+            "gerbang tertutup menahan pemain di {}, ",
+            game.get_pos_x()
+        );
+
+        game.load_map(world::VECTOR_GATE_MAP, (176.0, 48.0));
+        game.enemies.clear();
+        assert!(game.solve_vector_gate(4, 5));
+        game.load_map(world::VECTOR_GATE_MAP, (192.0, 48.0));
+        game.enemies.clear();
+        game.set_input(BTN_RIGHT);
+        for _ in 0..60 {
+            game.update();
+        }
+        assert!(
+            game.get_pos_x() > 200.0,
+            "gerbang terbuka membiarkan pemain lewat (x={})",
+            game.get_pos_x()
+        );
+    }
+
+    #[test]
+    fn stage_state_round_trips_vector_gate_and_keeps_old_saves() {
+        let mut legacy = GameEngine::new(0.0, 0.0);
+        legacy.load_map(world::VECTOR_GATE_MAP, MAPS[world::VECTOR_GATE_MAP].spawn);
+        legacy.restore_stage_state("v1|f=69|e=|t=|c=|coins=42|tonics=2|chart=1|report=0|sq=1");
+        assert!(!legacy.vector_gate_solved, "simpanan lama = gerbang tertutup");
+        assert!(!legacy.is_gate_open(world::VECTOR_GATE));
+
+        let mut game = at_sign();
+        assert!(game.solve_vector_gate(4, 5));
+        let saved = game.get_stage_state();
+        assert!(saved.contains("|vg=1"), "progres ditulis sebagai kunci vg");
+        let mut restored = GameEngine::new(0.0, 0.0);
+        restored.load_map(world::VECTOR_GATE_MAP, MAPS[world::VECTOR_GATE_MAP].spawn);
+        restored.restore_stage_state(&saved);
+        assert!(restored.vector_gate_solved);
+        assert!(restored.is_gate_open(world::VECTOR_GATE));
     }
 }

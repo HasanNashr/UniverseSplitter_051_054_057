@@ -179,6 +179,83 @@ export function renderJobProgress(list, engine) {
   }));
 }
 
+// Baris pohon skill dari JSON terstruktur WASM: satu baris per skill per job
+// yang terpasang. Rust tetap pemilik aturan biaya, prasyarat, dan ketersediaan.
+export function jobTreeRows(engine) {
+  let data;
+  try {
+    data = JSON.parse(engine?.get_skill_tree_ui?.() ?? '{}');
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data.allies)) return [];
+  const rows = [];
+  for (const ally of data.allies) {
+    for (const job of ally.jobs ?? []) {
+      for (const skill of job.skills ?? []) {
+        rows.push({
+          ally: ally.ally,
+          allyName: ally.name,
+          job: job.job,
+          jobName: job.name,
+          role: job.role,
+          availableJp: job.available_jp,
+          index: skill.index,
+          name: skill.name,
+          cost: skill.cost,
+          requires: skill.requires,
+          learned: skill.learned,
+          available: skill.available,
+          reason: skill.reason,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function treeReason(row) {
+  if (row.learned) return 'Sudah dipelajari';
+  if (row.reason === 'requires') return `Butuh ${row.requires}`;
+  if (row.reason === 'jp') return `JP kurang · butuh ${row.cost} JP`;
+  return `${row.cost} JP`;
+}
+
+export function learnJobSkill(engine, ally, job, index) {
+  if (typeof engine?.learn_job_skill !== 'function') {
+    return { ok: false, message: 'Pohon skill belum tersedia.' };
+  }
+  if (engine.learn_job_skill(ally, job, index) !== true) {
+    return { ok: false, message: 'Skill belum bisa dipelajari.' };
+  }
+  return { ok: true, message: 'Skill dipelajari.' };
+}
+
+// Daftar tombol pohon skill; tombol asli sehingga bisa diakses papan ketik.
+export function renderJobTree(list, engine, status, onChange) {
+  const doc = list.ownerDocument;
+  list.replaceChildren(...jobTreeRows(engine).map(row => {
+    const item = doc.createElement('li');
+    const name = doc.createElement('strong');
+    name.textContent = `${row.allyName} · ${row.name}`;
+    const detail = doc.createElement('small');
+    detail.textContent = `${row.jobName} (${row.role === 'primary' ? 'utama' : 'sekunder'}) · ${treeReason(row)}`;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = row.learned ? 'Dipelajari' : `Pelajari · ${row.cost} JP`;
+    button.disabled = !row.available;
+    button.setAttribute('aria-label', `Pelajari ${row.name} untuk ${row.allyName} dari job ${row.jobName}`);
+    button.addEventListener('click', () => {
+      const result = learnJobSkill(engine, row.ally, row.job, row.index);
+      if (status) status.textContent = result.message;
+      if (result.ok) onChange?.();
+      renderJobTree(list, engine, status, onChange);
+    });
+    item.append(name, detail, button);
+    return item;
+  }));
+}
+
 // Baris status regu untuk menu jeda bergaya JRPG klasik: nama, level, HP, JP.
 export function menuPartyRows(engine) {
   let allies;
@@ -246,6 +323,24 @@ export function bindChapterNote(...labels) {
     if (text === last) return;
     last = text;
     for (const label of labels) label.textContent = text;
+  };
+}
+
+export function bindSideQuest(label) {
+  let last;
+  return engine => {
+    const raw = engine?.get_side_quest_ui?.();
+    if (typeof raw !== 'string') return;
+    let quest;
+    try {
+      quest = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    const text = quest ? `${quest.title} · ${quest.objective}` : '';
+    if (text === last) return;
+    last = text;
+    label.textContent = text;
   };
 }
 

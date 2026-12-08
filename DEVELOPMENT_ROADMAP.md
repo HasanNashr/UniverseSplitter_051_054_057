@@ -58,6 +58,7 @@ Fase 5 (sistem RPG)
 - [x] Inventori koin dan tonik. Menang memberi koin. Pedagang Titik menjual tonik, dan tonik memulihkan anggota regu yang paling terluka.
 - [x] Peta jalur wilayah yang sudah ditemukan dan bestiary yang mencatat kelemahan terungkap. Keduanya tersedia di Jurnal.
 - [x] Empat skill penguasaan terbuka masing-masing pada 12 JP job utama.
+- [x] Pohon skill job: dua skill tambahan per job (5 JP lalu 7 JP dengan prasyarat), ditampilkan di menu Job dengan tombol yang bisa diakses papan ketik. JP terpakai diturunkan dari skill yang dipelajari sehingga tidak bisa dipakai ganda; simpanan job v1 lama tetap terbaca sebagai "tanpa skill pohon".
 - [x] Misi Arus di Dermaga. Pemain menyelesaikan hasil kali titik di dekat Kapten Perahu, menghadapi Arus Penjaga, lalu kembali melapor. Progres puzzle, bos, hadiah, dan inventori ikut disimpan ke slot aktif.
 
 Fase 6 (audio)
@@ -65,7 +66,7 @@ Fase 6 (audio)
 - [ ] Verifikasi lengkap lisensi aset lama. Sprite, tile, dan ikon punya sumber atau generator lokal di `assets/aseprite/`. Musik dan ambience baru disintesis di `public/audio.mjs`. Kredit di layar judul mengatribusikan karya ke tim. Metadata atau dokumen sumber yang mengonfirmasi lisensi starter, model pembuat raster sebelumnya, serta hak distribusi aset lama tidak ditemukan di folder proyek.
 
 Fase 7 (QA)
-- [x] Paket WASM dibangun ulang. 109 tes Rust dan 74 tes JavaScript lulus.
+- [x] Paket WASM dibangun ulang. 121 tes Rust dan 77 tes JavaScript lulus.
 - [x] Alur browser dengan sesi simulasi: judul → login → Kampung Vektor → dialog Kakek Vektor → pertarungan di Hutan Titik → kemenangan → permintaan simpan slot aktif. Metadata slot tampil di layar judul setelah simpan.
 - [x] Uji API simpan/muat pada instance server dan database terpisah: Slot 2 menyimpan pos, peta, dan stage_state lalu termuat identik; Slot 1 dan 3 tidak tertimpa; simpan tanpa sesi atau dengan slot salah ditolak 401.
 - [x] Emulasi ponsel 360x800 dengan sentuhan: tidak ada luapan, kontrol arah tampil dan merespons tanpa error. Tangkapan layar QA tersimpan di E:/AI/qa-vector-valley.

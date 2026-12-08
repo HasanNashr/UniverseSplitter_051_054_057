@@ -18,6 +18,51 @@ pub const FLAG_BLESSING: u8 = 32;
 /// Kerang dari peti di teluk tersegel.
 pub const FLAG_SHELL: u8 = 64;
 
+// Misi sampingan "Gema yang Hilang".
+//
+// Progresnya TIDAK memakai bit flag cerita. Satu-satunya bit yang masih bebas
+// adalah 128, dan flag u8 juga disinkronkan ke localStorage oleh UI (lihat
+// restoreStoryProgress di public/expedition.mjs), sehingga memakai bit itu
+// berisiko tertimpa saat simpanan lama dimuat. Sebagai gantinya progres
+// disimpan sebagai kunci tambahan `sq` di stage_state v1:
+//   v1|f=..|e=..|t=..|c=..|coins=..|tonics=..|chart=..|report=..|sq=..
+// Simpanan lama tanpa `sq` dibaca sebagai 0 (belum dimulai), dan kode lama
+// mengabaikan kunci yang tidak dikenal. Bit 128 tetap dicadangkan.
+pub const SIDE_QUEST_NONE: u8 = 0;
+/// Misi diterima; Gema Karang muncul di teluk tersegel.
+pub const SIDE_QUEST_ACTIVE: u8 = 1;
+/// Gema Karang dikalahkan; pemain kembali ke pemberi misi.
+pub const SIDE_QUEST_BOSS_DOWN: u8 = 2;
+/// Hadiah sudah diambil.
+pub const SIDE_QUEST_DONE: u8 = 3;
+/// Peta tempat misi berlangsung (Pelabuhan Titik).
+pub const SIDE_QUEST_MAP: usize = 7;
+/// Gerbang teluk tersegel yang membuka jalan ke Gema Karang.
+pub const SIDE_QUEST_GATE: u8 = 1;
+/// Jenis visual/statistik Gema Karang.
+pub const SIDE_QUEST_BOSS_KIND: u8 = 6;
+/// Hadiah saat menyerahkan gema: koin dan tonik.
+pub const SIDE_QUEST_COINS: u16 = 25;
+pub const SIDE_QUEST_TONICS: u8 = 1;
+
+// Teka-teki lingkungan "Gerbang Vektor" di Menara Prisma.
+//
+// Seperti misi sampingan di atas, progresnya TIDAK memakai bit flag cerita 128
+// (bit itu disinkronkan ke localStorage oleh UI dan bisa tertimpa simpanan
+// lama). Progres disimpan sebagai kunci tambahan `vg` di stage_state v1:
+//   v1|f=..|e=..|t=..|c=..|coins=..|tonics=..|chart=..|report=..|sq=..|vg=..
+// Simpanan lama tanpa `vg` dibaca 0 (gerbang tertutup), dan kode lama
+// mengabaikan kunci yang tidak dikenal.
+/// Id gerbang vektor di peta Menara Prisma.
+pub const VECTOR_GATE: u8 = 3;
+/// Peta tempat teka-teki berada (Menara Prisma).
+pub const VECTOR_GATE_MAP: usize = 5;
+/// Papan juru ukur yang harus didekati sebelum mengisi jawaban.
+pub const VECTOR_GATE_SIGN_X: i32 = 12;
+pub const VECTOR_GATE_SIGN_Y: i32 = 3;
+/// Tiga arus yang dijumlahkan; resultannya (4, 5).
+pub const VECTOR_TERMS: [(i32, i32); 3] = [(2, -1), (3, 2), (-1, 4)];
+
 /// Aksi jalur saat berbicara dengan NPC (0 = tidak ada).
 pub const PATH_NONE: u8 = 0;
 /// Lina menyelidik: membuka petunjuk tersembunyi.
@@ -30,6 +75,8 @@ pub const PATH_HEAL: u8 = 3;
 pub const PATH_REST: u8 = 4;
 /// Juru catat: memeriksa catatan ekspedisi dan membuka gerbang teluk.
 pub const PATH_REPORT: u8 = 5;
+/// Penjaga mercusuar: menerima, memeriksa, dan menutup misi sampingan.
+pub const PATH_SIDEQUEST: u8 = 6;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -515,6 +562,22 @@ static HARBOR_NPCS: &[NpcDef] = &[
         path_action: PATH_NONE,
         path_text: "",
     },
+    NpcDef {
+        name: "Penjaga Mercusuar",
+        x: 64.0,
+        y: 96.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 1,
+        lines: &[
+            "Gema di teluk tersegel terdengar seperti lonceng yang salah nada.",
+            "Kalau kau berani masuk, tenangkan Gema Karang di sana. Aku menunggu kabarmu.",
+        ],
+        repeat_lines: &["Gema Karang menunggu di teluk tersegel."],
+        set_flag: 0,
+        path_action: PATH_SIDEQUEST,
+        path_text: "Misi diterima: Gema yang Hilang. Cari Gema Karang di teluk tersegel.",
+    },
 ];
 
 static HARBOR_SIGNS: &[SignDef] = &[SignDef {
@@ -664,13 +727,24 @@ static RUINS_ENEMIES: &[EnemyDef] = &[
     },
 ];
 
-static HARBOR_ENEMIES: &[EnemyDef] = &[EnemyDef {
-    x: 184.0,
-    y: 128.0,
-    hp: 145,
-    speed: 0.35,
-    kind: 5,
-}];
+static HARBOR_ENEMIES: &[EnemyDef] = &[
+    EnemyDef {
+        x: 184.0,
+        y: 128.0,
+        hp: 145,
+        speed: 0.35,
+        kind: 5,
+    },
+    // Gema Karang: penjaga mini-bos di teluk tersegel. Ditambahkan di AKHIR daftar
+    // agar bit `e=` simpanan lama untuk peta ini tetap di indeks yang sama.
+    EnemyDef {
+        x: 192.0,
+        y: 64.0,
+        hp: 160,
+        speed: 0.0,
+        kind: SIDE_QUEST_BOSS_KIND,
+    },
+];
 
 static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
     x: 208.0,
@@ -680,10 +754,33 @@ static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
     kind: 4,
 }];
 
-static TOWER_SIGNS: &[SignDef] = &[SignDef {
-    x: 2,
-    y: 4,
-    text: "Buku tamu menara. Vektor: Biasanya cuma kutulis namaku. Kali ini: Vektor, Lina, Bram, Sari. Bram menggambar mangkuk di atas i terakhir.",
+static TOWER_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 2,
+        y: 4,
+        text: "Buku tamu menara. Vektor: Biasanya cuma kutulis namaku. Kali ini: Vektor, Lina, Bram, Sari. Bram menggambar mangkuk di atas i terakhir.",
+    },
+    // Papan teka-teki gerbang vektor: harus didekati untuk mengisi Jurnal.
+    SignDef {
+        x: VECTOR_GATE_SIGN_X,
+        y: VECTOR_GATE_SIGN_Y,
+        text: "Juru ukur menara mencatat tiga arus dari celah prisma: (2, -1), (3, 2), dan (-1, 4). Jumlahkan ketiganya, lalu tulis resultan itu di Jurnal. Gerbang di timur hanya mengenal satu jawaban.",
+    },
+    // Hadiah di balik gerbang.
+    SignDef {
+        x: 13,
+        y: 1,
+        text: "Di balik gerbang: lantai prisma memantulkan tiga arus yang kini searah. Resultan (4, 5) berdenyut pelan, seperti napas yang akhirnya tenang.",
+    },
+];
+
+static TOWER_GATES: &[GateDef] = &[GateDef {
+    x: 13,
+    y: 3,
+    w: 1,
+    h: 1,
+    id: VECTOR_GATE,
+    requires_flag: 0,
 }];
 
 pub static MAPS: &[MapDef] = &[
@@ -835,7 +932,7 @@ pub static MAPS: &[MapDef] = &[
         chests: &[],
         crates: &[],
         plates: &[],
-        gates: &[],
+        gates: TOWER_GATES,
         enemies: TOWER_ENEMIES,
     },
     MapDef {
