@@ -1,0 +1,179 @@
+# DEVELOPMENT_ROADMAP.md
+
+Peta jalan Vector Valley menuju JRPG HD-2D bergaya profesional, disusun dari audit kode dan aset yang ada (bukan dari asumsi). Satu fase dikerjakan pada satu waktu.
+
+## Kondisi Awal (Audit Singkat)
+
+Sudah ada dan bekerja:
+- Mesin Rust/WASM: 8 peta terhubung, portal dua arah, gerbang/lempeng, peti, peti dorong, musuh, pengawas, opsi dialog, aksi jalur (Selidik, Kutil, Pulihkan, Istirahat, Lapor), flag cerita, jurnal wilayah, kamera.
+- Pertarungan berbasis giliran: turn order, kelemahan, Break, Boost, AP/BP, timing serangan/parry/elak, efek status (Bakar, Racun), bos Prisma, suara per karakter.
+- Progresi: job utama + sekunder, perlengkapan, talisman, JP dan level job.
+- Antarmuka: mode satu layar, menu ekspedisi berhalaman, dialog perkamen, HUD regu/wilayah/catatan bab, layar penuh, kontrol sentuh.
+- Server: Axum + SQLite (login dan simpan posisi/peta/flag panggung).
+- Aset: pixel art dari pipeline Aseprite, portrait SVG, ikon, ornamen SVG, tekstur SDXL orisinal.
+- Tes: 74 tes Rust, 46 tes JavaScript.
+
+Belum ada / masih lemah:
+- Layar judul belum terpisah dari autentikasi; belum ada menu utama (New Game/Continue/Pengaturan/Kredit/Keluar).
+- HUD in-game belum punya minimap, quest tracker, dan prompt interaksi di dalam viewport.
+- Pertarungan masih berupa panel samping, belum arena dengan turn order di atas dan command di bawah.
+- Belum ada angka damage melayang, transisi pertarungan, layar kemenangan, bestiary, inventori, pedagang, peta dunia, slot simpan, pohon skill.
+- Temuan playtest: petunjuk "A / Spasi" menyesatkan (A = gerak kiri), pertarungan bisa langsung terpicu lagi setelah menang, skill tak terjangkau bisa jadi pilihan awal, Boost "0/0" tanpa batas jelas, kolom sandi tanpa tombol lihat.
+- Audio hanya bisukan; belum ada pengaturan volume, ambience, atau crossfade.
+
+Batasan sesi: `qa_menu.zip` tidak ditemukan di proyek maupun folder pengguna, jadi rujukannya adalah tiga gambar konsep yang dikirim. Playwright tidak terpasang; QA browser memakai Chromium/CDP.
+
+## Prioritas Global
+
+- P0: wajib untuk terasa seperti game, bukan prototipe.
+- P1: memperdalam sistem dan isi.
+- P2: pemolesan seni dan konten tambahan.
+
+## Status Pelaksanaan
+
+Fase 2 (UI): selesai.
+- [x] Menu judul terpisah dari autentikasi (Masuk, Panduan, Kredit).
+- [x] Alur judul Lanjutkan / Game Baru / Pilih Slot / Pengaturan, konfirmasi sebelum menimpa slot, metadata slot dari simpanan lokal, suara pilih/konfirmasi/kembali, dan navigasi panah/Enter/Esc dengan fokus terlihat.
+- [x] HUD in-game: minimap, catatan misi, prompt interaksi, status regu.
+- [x] NPC menoleh ke pemain saat didekati; teks dialog muncul bertahap dan Konfirmasi mempercepatnya; fokus berpindah ke aksi pertarungan yang relevan per fase.
+- [x] Pratinjau perubahan stat perlengkapan pada label pilihan (mis. ATK 12 → 16) dari data mesin.
+- [x] Arena pertarungan: urutan giliran di atas, perintah di bawah.
+- [x] Menu halaman Jurnal, Bekal, Job, Status, Setelan.
+- [x] Petunjuk tombol diperbaiki, pesan duplikat dihapus, skill terjangkau dipilih otomatis, batas Boost jelas.
+- [x] Volume utama tersimpan dan responsif di 360-2560 px.
+
+Fase 3 (visual): sebagian.
+- [x] Warung pasar dan lentera pelabuhan sebagai properti lingkungan.
+- [x] Air beranimasi yang menyambung antar petak, buih di tepi darat, daun teratai, dan detail tanah per wilayah (rumpun, kerikil, gelagah); semua animasi lingkungan membeku saat gerak berkurang.
+- [ ] Animasi sprite karakter, peningkatan tileset, cuaca, latar pertarungan.
+
+Fase 4 (pertarungan)
+- [x] Angka damage dan pemulihan muncul dari perubahan HP. Kemenangan tampil di arena dan transisi kembali ke eksplorasi memakai fade.
+- [x] Ringkasan hadiah kemenangan (koin dan JP) berasal dari data mesin; hadiah diberikan sekali dan tidak bisa terpicu ganda.
+- [x] Animasi idle, serang, casting/pemulihan, reaksi kena, efek skill, target ancang-ancang, dan jeda aman tersedia di build.
+- [ ] Penyetelan Break, Boost, dan AP berdasarkan data dari beberapa pemain. Nilai mekanik yang ada tetap dipakai setelah uji regresi.
+
+Fase 5 (sistem RPG)
+- [x] Tiga slot per akun. Data server lama tetap memakai Slot 1. Preferensi perlengkapan, JP, job, dan jurnal lama di browser tetap terbaca di Slot 1.
+- [x] Inventori koin dan tonik. Menang memberi koin. Pedagang Titik menjual tonik, dan tonik memulihkan anggota regu yang paling terluka.
+- [x] Peta jalur wilayah yang sudah ditemukan dan bestiary yang mencatat kelemahan terungkap. Keduanya tersedia di Jurnal.
+- [x] Empat skill penguasaan terbuka masing-masing pada 12 JP job utama.
+- [x] Pohon skill job: dua skill tambahan per job (5 JP lalu 7 JP dengan prasyarat), ditampilkan di menu Job dengan tombol yang bisa diakses papan ketik. JP terpakai diturunkan dari skill yang dipelajari sehingga tidak bisa dipakai ganda; simpanan job v1 lama tetap terbaca sebagai "tanpa skill pohon".
+- [x] Misi Arus di Dermaga. Pemain menyelesaikan hasil kali titik di dekat Kapten Perahu, menghadapi Arus Penjaga, lalu kembali melapor. Progres puzzle, bos, hadiah, dan inventori ikut disimpan ke slot aktif.
+
+Fase 6 (audio)
+- [x] Pengaturan volume utama, musik, dan efek. Musik eksplorasi memakai ambience sintetis per wilayah dan crossfade saat masuk atau keluar pertarungan.
+- [ ] Verifikasi lengkap lisensi aset lama. Sprite, tile, dan ikon punya sumber atau generator lokal di `assets/aseprite/`. Musik dan ambience baru disintesis di `public/audio.mjs`. Kredit di layar judul mengatribusikan karya ke tim. Metadata atau dokumen sumber yang mengonfirmasi lisensi starter, model pembuat raster sebelumnya, serta hak distribusi aset lama tidak ditemukan di folder proyek.
+
+Fase 7 (QA)
+- [x] Paket WASM dibangun ulang. 121 tes Rust dan 77 tes JavaScript lulus.
+- [x] Alur browser dengan sesi simulasi: judul → login → Kampung Vektor → dialog Kakek Vektor → pertarungan di Hutan Titik → kemenangan → permintaan simpan slot aktif. Metadata slot tampil di layar judul setelah simpan.
+- [x] Uji API simpan/muat pada instance server dan database terpisah: Slot 2 menyimpan pos, peta, dan stage_state lalu termuat identik; Slot 1 dan 3 tidak tertimpa; simpan tanpa sesi atau dengan slot salah ditolak 401.
+- [x] Emulasi ponsel 360x800 dengan sentuhan: tidak ada luapan, kontrol arah tampil dan merespons tanpa error. Tangkapan layar QA tersimpan di E:/AI/qa-vector-valley.
+- [x] Uji API di SQLite terpisah dengan akun uji. Slot default tetap membaca data Slot 1. Slot 2 dan 3 tidak saling menimpa. Login salah, slot di luar rentang, simpan tanpa sesi, dan simpan dengan slot yang salah ditolak.
+- [x] Uji Edge di 1280 × 800 dan emulasi sentuh 360 × 800. Lulus untuk login, WASM, simpan, Jurnal, inventori, pembelian, puzzle, pertarungan, damage, kemenangan, bestiary, tabrakan dinding, dan pengaturan volume. Konsol build baru bersih. Tangkapan sebelum dan sesudah tersedia.
+- [ ] Validasi pada perangkat ponsel fisik dan akun pengguna yang sudah ada. Pengujian memakai profil Edge terisolasi dan akun uji.
+
+## Fase 2: Perombakan UI
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Pisahkan layar judul (menu utama) dari form login/masuk | P0 | M | - | Tinggi |
+| Tambah HUD in-game: minimap, quest tracker, prompt interaksi | P0 | L | Mode satu layar | Tinggi |
+| Ubah pertarungan menjadi arena: turn order atas, command bawah, party HUD samping | P0 | L | - | Tinggi |
+| Perbaiki petunjuk tombol (A vs Spasi) dan pesan duplikat | P0 | S | - | Sedang |
+| Default skill yang terjangkau + indikator batas Boost | P0 | S | - | Sedang |
+| Rancang menu karakter, inventori, jurnal, setelan yang konsisten | P1 | M | Design system | Sedang |
+| Responsif: validasi 360, 740, 1280, 1920, 2560 | P1 | M | Semua UI | Sedang |
+| Tombol lihat sandi dan petunjuk akun baru di login | P1 | S | - | Rendah |
+
+## Fase 3: Perombakan Visual
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Tulis style guide pixel art orisinal | P1 | S | - | Sedang |
+| Perbaiki sprite karakter dan animasi jalan/serang/idle | P1 | L | Style guide | Tinggi |
+| Tingkatkan tileset kampung dan hutan, tambah properti lingkungan | P1 | L | Style guide | Tinggi |
+| Tambah pencahayaan, bayangan, kabut, cuaca, partikel | P2 | M | Tileset | Sedang |
+| Latar pertarungan dan sprite musuh lebih kaya | P2 | M | - | Sedang |
+| Jaga rendering pixel-perfect | P0 | S | - | Tinggi |
+
+## Fase 4: Pemolesan Pertarungan
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Angka damage melayang | P0 | M | - | Tinggi |
+| Transisi masuk/keluar pertarungan dan layar kemenangan | P0 | M | - | Tinggi |
+| Animasi serang, casting, idle, reaksi kena | P1 | L | Sprite baru | Tinggi |
+| Efek visual skill | P1 | M | - | Sedang |
+| Indikator aksi musuh yang lebih jelas | P1 | S | - | Sedang |
+| Jeda aman pasca-pertarungan | P0 | S | - | Sedang |
+| Seimbangkan Break/Boost/AP dari data pemain | P2 | M | Uji main | Sedang |
+
+## Fase 5: Sistem RPG
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Inventori dan pedagang | P1 | L | UI Fase 2 | Tinggi |
+| Peta dunia dan bestiary | P1 | M | UI Fase 2 | Sedang |
+| Slot simpan (pertahankan data lama) | P0 | M | Server | Tinggi |
+| Pohon skill / perluasan job | P2 | L | Progresi JP | Tinggi |
+| Misi sampingan dan bos tambahan | P1 | L | Dunia yang ada | Tinggi |
+| Teka-teki lingkungan berbasis vektor | P2 | M | Mesin peta | Sedang |
+
+## Fase 6: Audio
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Pengaturan volume terpisah (musik/SFX) | P1 | S | - | Sedang |
+| Ambience wilayah dan crossfade musik | P2 | M | audio.mjs | Sedang |
+| Verifikasi lisensi semua aset | P0 | S | - | Tinggi |
+
+## Fase 7: QA
+
+| Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |
+|---|---|---|---|---|
+| Uji semua sistem di peramban desktop dan ponsel | P0 | L | Fase 2-6 | Tinggi |
+| Tangkapan sebelum/sesudah dan cek konsol | P0 | M | - | Tinggi |
+| Uji tabrakan yang bisa diamati (posisi debug/tes) | P0 | S | - | Sedang |
+| Uji autentikasi dan simpan/muat dengan akun asli | P0 | M | Kredensial pengguna | Tinggi |
+
+## Definisi Selesai per Fase
+
+1. Fitur berjalan di build WASM terbaru dan teruji di peramban.
+2. Tes Rust dan JavaScript hijau.
+3. Tidak menghapus fitur yang sudah bekerja.
+4. Tangkapan layar atau log menjadi bukti, bukan klaim.
+5. DEVELOPMENT_ROADMAP.md diperbarui statusnya.
+
+## Urutan Eksekusi yang Disarankan
+
+1. Perbaikan kecil P0: petunjuk tombol, pesan duplikat, default skill, jeda pasca-pertarungan.
+2. HUD in-game dan arena pertarungan (dampak visual terbesar).
+3. Pemisahan layar judul dari autentikasi.
+4. Slot simpan (menyentuh server; perlu persetujuan arsitektur).
+5. Perluasan konten dan seni.
+
+## Rencana HD-2D (rekonstruksi referensi Octopath Traveler II)
+
+Status: riset dan spesifikasi selesai. Belum ada perubahan pada renderer atau gameplay untuk jalur ini.
+
+Dokumen hasil:
+- docs/hd2d/REFERENCE_ANALYSIS.md
+- docs/hd2d/HD2D_RENDERING_SPEC.md
+- docs/hd2d/COMBAT_SYSTEM_SPEC.md
+- docs/hd2d/UI_UX_SPEC.md
+- docs/hd2d/ART_DIRECTION.md
+- docs/hd2d/AUDIO_DIRECTION.md
+
+| Tahap | Status | Catatan |
+|---|---|---|
+| 1. Riset referensi | Selesai | Fakta tersitasi; dugaan internal ditandai hipotesis |
+| 2. Dekonstruksi teknis | Selesai | 6 dokumen spesifikasi |
+| 3. Audit proyek | Sebagian | Kondisi renderer/pertarungan/UI tercatat di spesifikasi |
+| 4. Prototipe HD-2D terisolasi | Sebagian | public/hd2d-demo.html: post-processing 2.5D di atas frame WASM. public/hd2d-three.html: scene 3D Three.js interaktif (rumah, pohon, sprite, kamera miring, bayangan, gerak WASD dengan tabrakan, kamera mengikuti dengan zona mati, siang-malam, hujan, air bergerak, pohon transparan, dialog NPC, bloom/DOF/grading). Efek 2D-nya kini bisa diaktifkan di Setelan game utama (opsional, ~0,1 ms/frame); renderer 3D belum diintegrasikan |
+| 5. Pipeline aset orisinal | Belum | ComfyUI lokal tersedia; Aseprite pipeline sudah ada |
+| 6. Rekonstruksi gameplay | Sebagian | Break/Boost/kelemahan/urutan giliran sudah ada; celah di COMBAT_SYSTEM_SPEC |
+| 7. QA iteratif | Sebagian | QA browser dan tes otomatis sudah berjalan |
+
+Batasan yang disepakati: jangan migrasi engine renderer tanpa persetujuan; tiga iterasi penyempurnaan per fitur; aset orisinal saja.

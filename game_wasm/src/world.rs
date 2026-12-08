@@ -1,7 +1,7 @@
 //! Definisi dunia: peta, karakter, objek, portal, dan alur cerita.
 //!
 //! Tile: 0 rumput, 1 pohon/dinding, 2 lantai es, 3 wind zone,
-//! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga.
+//! 4 tall grass, 5 jalan tanah, 6 air, 7 bunga, 8 lantai reruntuhan.
 
 pub const MAP_W: usize = 15;
 pub const MAP_H: usize = 10;
@@ -9,6 +9,74 @@ pub const MAP_H: usize = 10;
 pub const FLAG_QUEST: u8 = 1;
 pub const FLAG_ENDING: u8 = 2;
 pub const FLAG_KEY: u8 = 4;
+/// Relik dari peti di Reruntuhan Resonansi.
+pub const FLAG_RELIC: u8 = 8;
+/// Kenang-kenangan dari peti di Pasar Titik.
+pub const FLAG_TOKEN: u8 = 16;
+/// Restu Juru Catat Pelabuhan: membuka gerbang teluk tersegel.
+pub const FLAG_BLESSING: u8 = 32;
+/// Kerang dari peti di teluk tersegel.
+pub const FLAG_SHELL: u8 = 64;
+
+// Misi sampingan "Gema yang Hilang".
+//
+// Progresnya TIDAK memakai bit flag cerita. Satu-satunya bit yang masih bebas
+// adalah 128, dan flag u8 juga disinkronkan ke localStorage oleh UI (lihat
+// restoreStoryProgress di public/expedition.mjs), sehingga memakai bit itu
+// berisiko tertimpa saat simpanan lama dimuat. Sebagai gantinya progres
+// disimpan sebagai kunci tambahan `sq` di stage_state v1:
+//   v1|f=..|e=..|t=..|c=..|coins=..|tonics=..|chart=..|report=..|sq=..
+// Simpanan lama tanpa `sq` dibaca sebagai 0 (belum dimulai), dan kode lama
+// mengabaikan kunci yang tidak dikenal. Bit 128 tetap dicadangkan.
+pub const SIDE_QUEST_NONE: u8 = 0;
+/// Misi diterima; Gema Karang muncul di teluk tersegel.
+pub const SIDE_QUEST_ACTIVE: u8 = 1;
+/// Gema Karang dikalahkan; pemain kembali ke pemberi misi.
+pub const SIDE_QUEST_BOSS_DOWN: u8 = 2;
+/// Hadiah sudah diambil.
+pub const SIDE_QUEST_DONE: u8 = 3;
+/// Peta tempat misi berlangsung (Pelabuhan Titik).
+pub const SIDE_QUEST_MAP: usize = 7;
+/// Gerbang teluk tersegel yang membuka jalan ke Gema Karang.
+pub const SIDE_QUEST_GATE: u8 = 1;
+/// Jenis visual/statistik Gema Karang.
+pub const SIDE_QUEST_BOSS_KIND: u8 = 6;
+/// Hadiah saat menyerahkan gema: koin dan tonik.
+pub const SIDE_QUEST_COINS: u16 = 25;
+pub const SIDE_QUEST_TONICS: u8 = 1;
+
+// Teka-teki lingkungan "Gerbang Vektor" di Menara Prisma.
+//
+// Seperti misi sampingan di atas, progresnya TIDAK memakai bit flag cerita 128
+// (bit itu disinkronkan ke localStorage oleh UI dan bisa tertimpa simpanan
+// lama). Progres disimpan sebagai kunci tambahan `vg` di stage_state v1:
+//   v1|f=..|e=..|t=..|c=..|coins=..|tonics=..|chart=..|report=..|sq=..|vg=..
+// Simpanan lama tanpa `vg` dibaca 0 (gerbang tertutup), dan kode lama
+// mengabaikan kunci yang tidak dikenal.
+/// Id gerbang vektor di peta Menara Prisma.
+pub const VECTOR_GATE: u8 = 3;
+/// Peta tempat teka-teki berada (Menara Prisma).
+pub const VECTOR_GATE_MAP: usize = 5;
+/// Papan juru ukur yang harus didekati sebelum mengisi jawaban.
+pub const VECTOR_GATE_SIGN_X: i32 = 12;
+pub const VECTOR_GATE_SIGN_Y: i32 = 3;
+/// Tiga arus yang dijumlahkan; resultannya (4, 5).
+pub const VECTOR_TERMS: [(i32, i32); 3] = [(2, -1), (3, 2), (-1, 4)];
+
+/// Aksi jalur saat berbicara dengan NPC (0 = tidak ada).
+pub const PATH_NONE: u8 = 0;
+/// Lina menyelidik: membuka petunjuk tersembunyi.
+pub const PATH_INQUIRE: u8 = 1;
+/// Bram mengutil: mengambil barang NPC.
+pub const PATH_STEAL: u8 = 2;
+/// Sari memulihkan: menyembuhkan regu.
+pub const PATH_HEAL: u8 = 3;
+/// Istirahat gratis di penginapan.
+pub const PATH_REST: u8 = 4;
+/// Juru catat: memeriksa catatan ekspedisi dan membuka gerbang teluk.
+pub const PATH_REPORT: u8 = 5;
+/// Penjaga mercusuar: menerima, memeriksa, dan menutup misi sampingan.
+pub const PATH_SIDEQUEST: u8 = 6;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -23,6 +91,10 @@ pub struct NpcDef {
     pub repeat_lines: &'static [&'static str],
     /// Bit flag yang dipasang setelah dialog pertama selesai (0 = tidak ada).
     pub set_flag: u8,
+    /// Aksi jalur yang bisa dipakai dengan tombol P (lihat PATH_*).
+    pub path_action: u8,
+    /// Teks hasil aksi jalur.
+    pub path_text: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -121,9 +193,9 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         dir_y: 1.0,
         variant: 1,
         lines: &[
-            "Selamat datang di Kampung Vektor, pengembara.",
-            "Kristal Proyeksi di gua timur sudah mulai redup.",
-            "Hutan di selatan menyimpan peti tua berisi Kunci Danau.",
+            "Dulu aku bisa menjahit di tepi kolam dengan cahaya kristal dari timur.",
+            "Tadi malam, lubang jarumnya saja tak kelihatan.",
+            "Kunci Danau kusimpan di peti tua, di hutan sebelah selatan.",
             "Bawa kunci itu, buka gerbang timur, lalu temui penjaga kristal.",
         ],
         repeat_lines: &[
@@ -131,6 +203,8 @@ static VILLAGE_NPCS: &[NpcDef] = &[
             "Danau Titik punya gerbang batu. Dorong peti ke lempengnya.",
         ],
         set_flag: FLAG_QUEST,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik peta jahitan Kakek. Lina: Benangnya belum putus. Dari gua ke reruntuhan, lalu ke Menara Prisma.",
     },
     NpcDef {
         name: "Anak Vektor",
@@ -142,12 +216,27 @@ static VILLAGE_NPCS: &[NpcDef] = &[
         lines: &[
             "Trainer di hutan berpatroli bolak-balik, lho.",
             "Arah pandang mereka vektor satuan. Kalau kena, muncul tanda seru!",
-            "Tekan A atau Spasi untuk bicara, membaca papan, atau membuka peti.",
+            "Tekan Spasi atau Enter untuk bicara, membaca papan, atau membuka peti.",
         ],
         repeat_lines: &[
             "Lantai es membuatmu meluncur. Tekan arah untuk mengubah momentum.",
         ],
         set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari: Duduk dulu. Bram, bukan cuma tasmu yang perlu ditambal. HP dan stamina regu pulih.",
+    },
+    NpcDef {
+        name: "Penginapan Vektor",
+        x: 112.0,
+        y: 64.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 4,
+        lines: &["Empat mangkuk, empat tikar. Tekan P kalau mau menginap. Gratis."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Regumu beristirahat. HP dan stamina kembali penuh!",
     },
 ];
 
@@ -184,12 +273,14 @@ static CAVE_NPCS: &[NpcDef] = &[NpcDef {
     dir_y: 0.0,
     variant: 3,
     lines: &[
-        "Kau sampai juga, pengembara.",
-        "Kristal Proyeksi menyala untuk mereka yang paham arah.",
-        "Terimalah cahayanya.",
+        "Sejak cerminnya miring, cahaya kristal jatuh ke kakiku, bukan ke kampung.",
+        "Bram menahan bingkainya. Lina membidik tepi kolam. Sari mengganjal kaki cermin dengan kain.",
+        "Vektor: Sudah. Dari sini aku bisa melihat atap rumah Kakek.",
     ],
     repeat_lines: &["Cahaya kristal kini menyertaimu."],
     set_flag: FLAG_ENDING,
+    path_action: PATH_STEAL,
+    path_text: "Bram: Jahitan sakumu lepas, Pak. Kunci Danau ini nyaris jatuh. Biar kubawa dulu.",
 }];
 
 static VILLAGE_PORTALS: &[Portal] = &[Portal {
@@ -237,39 +328,302 @@ static LAKE_PORTALS: &[Portal] = &[
         target: 3,
         spawn: (24.0, 48.0),
     },
+    Portal {
+        x: 96,
+        y: 144,
+        w: 32,
+        h: 16,
+        target: 6,
+        spawn: (112.0, 24.0),
+    },
 ];
 
-static CAVE_PORTALS: &[Portal] = &[Portal {
+static CAVE_PORTALS: &[Portal] = &[
+    Portal {
+        x: 0,
+        y: 32,
+        w: 16,
+        h: 32,
+        target: 2,
+        spawn: (184.0, 48.0),
+    },
+    Portal {
+        x: 208,
+        y: 64,
+        w: 16,
+        h: 16,
+        target: 4,
+        spawn: (32.0, 80.0),
+    },
+];
+
+static RUINS_PORTALS: &[Portal] = &[
+    Portal {
+        x: 0,
+        y: 80,
+        w: 16,
+        h: 16,
+        target: 3,
+        spawn: (176.0, 64.0),
+    },
+    Portal {
+        x: 224,
+        y: 80,
+        w: 16,
+        h: 16,
+        target: 5,
+        spawn: (32.0, 80.0),
+    },
+];
+
+static TOWER_PORTALS: &[Portal] = &[Portal {
     x: 0,
-    y: 32,
+    y: 80,
     w: 16,
-    h: 32,
-    target: 2,
-    spawn: (184.0, 48.0),
+    h: 16,
+    target: 4,
+    spawn: (192.0, 80.0),
+}];
+
+static MARKET_PORTALS: &[Portal] = &[
+    Portal {
+        x: 96,
+        y: 0,
+        w: 32,
+        h: 16,
+        target: 2,
+        spawn: (112.0, 128.0),
+    },
+    Portal {
+        x: 160,
+        y: 144,
+        w: 32,
+        h: 16,
+        target: 7,
+        spawn: (112.0, 24.0),
+    },
+];
+
+static MARKET_NPCS: &[NpcDef] = &[
+    NpcDef {
+        name: "Penginapan Pasar",
+        x: 32.0,
+        y: 64.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 4,
+        lines: &["Kamar belakang kosong. Istirahat dulu sebelum jalan jauh."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Tidur di penginapan pasar: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Pedagang Titik",
+        x: 192.0,
+        y: 112.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 2,
+        lines: &[
+            "Barang dari menara itu aneh: kristal yang dingin tak pernah basah.",
+            "Aku mencatat semuanya. Kalau mau, tanyakan apa saja.",
+        ],
+        repeat_lines: &["Catatanku masih rapi. Tanyakan lagi kalau perlu."],
+        set_flag: 0,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik: peti tua di sudut selatan pasar menyimpan surat dagang bertanda laut.",
+    },
+    NpcDef {
+        name: "Anak Pasar",
+        x: 144.0,
+        y: 112.0,
+        dir_x: 0.0,
+        dir_y: -1.0,
+        variant: 2,
+        lines: &["Ada air mancur di tengah pasar. Dulu bapakku bilang airnya menyembuhkan."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari memulihkan tenagamu di tepi air mancur: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Musafir",
+        x: 64.0,
+        y: 128.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 0,
+        lines: &[
+            "Jalan dari sini bercabang ke hutan, danau, gua, sampai menara.",
+            "Tidak ada urutan yang salah. Ikuti saja jalan yang paling ingin kau lihat.",
+        ],
+        repeat_lines: &["Peta lama di tasmu masih benar arahnya."],
+        set_flag: 0,
+        path_action: PATH_NONE,
+        path_text: "",
+    },
+];
+
+static MARKET_SIGNS: &[SignDef] = &[SignDef {
+    x: 4,
+    y: 5,
+    text: "Pasar Titik. Vektor: Kota ini berdiri di persimpangan: hutan di barat, danau di utara, dan jalur gua di timur.",
+}];
+
+static MARKET_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 13,
+    y: 8,
+    flag: FLAG_TOKEN,
+    text: "Surat dagang tua: 'Bagi pengembara yang membaca ini, ambil koin perak di sudut peti.'",
+}];
+
+static HARBOR_PORTALS: &[Portal] = &[Portal {
+    x: 96,
+    y: 0,
+    w: 32,
+    h: 16,
+    target: 6,
+    spawn: (160.0, 128.0),
+}];
+
+static HARBOR_NPCS: &[NpcDef] = &[
+    NpcDef {
+        name: "Penginapan Pelabuhan",
+        x: 32.0,
+        y: 64.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 4,
+        lines: &["Kapal berangkat subuh. Istirahat dulu, nanti kuketuk pintumu."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_REST,
+        path_text: "Tidur di penginapan pelabuhan: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Nelayan Tua",
+        x: 64.0,
+        y: 128.0,
+        dir_x: 1.0,
+        dir_y: 0.0,
+        variant: 1,
+        lines: &[
+            "Relik di reruntuhan itu berat seperti jangkar, tapi dingin seperti air dalam.",
+            "Kalau kau menemukannya, bawa ke juru catat. Dia suka mencatat hal-hal begitu.",
+        ],
+        repeat_lines: &["Jangan lupa tarik jangkar sebelum berlayar."],
+        set_flag: 0,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik: relik reruntuhan membuka catatan di papan pelabuhan.",
+    },
+    NpcDef {
+        name: "Juru Catat Pelabuhan",
+        x: 144.0,
+        y: 96.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 0,
+        lines: &[
+            "Aku mencatat cerita pengembara, bukan barang dagangan.",
+            "Bawa bukti dari empat penjuru, dan gerbang teluk tersegel akan terbuka.",
+        ],
+        repeat_lines: &["Catatan lama tetap kubaca ulang. Tekan P kalau ingin kulaporkan."],
+        set_flag: 0,
+        path_action: PATH_REPORT,
+        path_text: "Juru Catat: catatan belum lengkap. Cari cerita kampung, kunci danau, relik reruntuhan, dan kenang-kenangan pasar.",
+    },
+    NpcDef {
+        name: "Anak Dermaga",
+        x: 208.0,
+        y: 112.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 2,
+        lines: &["Aku bisa menambal luka dengan kain layar. Tapi air mancur pasar lebih jago."],
+        repeat_lines: &[],
+        set_flag: 0,
+        path_action: PATH_HEAL,
+        path_text: "Sari memulihkan tenagamu dengan ramuan dermaga: HP dan stamina kembali penuh.",
+    },
+    NpcDef {
+        name: "Kapten Perahu",
+        x: 96.0,
+        y: 32.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 3,
+        lines: &[
+            "Dari pelabuhan ini kau bisa kembali ke pasar, lalu ke danau dan menara.",
+            "Laut di timur tak bisa diseberangi. Tapi gerbang teluk di utara menyimpan sesuatu.",
+        ],
+        repeat_lines: &["Ombak tenang hari ini. Jalan darat tetap lebih aman."],
+        set_flag: 0,
+        path_action: PATH_NONE,
+        path_text: "",
+    },
+    NpcDef {
+        name: "Penjaga Mercusuar",
+        x: 64.0,
+        y: 96.0,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 1,
+        lines: &[
+            "Gema di teluk tersegel terdengar seperti lonceng yang salah nada.",
+            "Kalau kau berani masuk, tenangkan Gema Karang di sana. Aku menunggu kabarmu.",
+        ],
+        repeat_lines: &["Gema Karang menunggu di teluk tersegel."],
+        set_flag: 0,
+        path_action: PATH_SIDEQUEST,
+        path_text: "Misi diterima: Gema yang Hilang. Cari Gema Karang di teluk tersegel.",
+    },
+];
+
+static HARBOR_SIGNS: &[SignDef] = &[SignDef {
+    x: 5,
+    y: 5,
+    text: "Pelabuhan Titik. Bram: Kalau gerbang ini tertutup, cari juru catat di dekat papan. Dia yang memegang segelnya.",
+}];
+
+static HARBOR_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 12,
+    y: 3,
+    flag: FLAG_SHELL,
+    text: "Kerang raksasa dari teluk tersegel. Di dalamnya: gema samar seperti denyut kristal.",
+}];
+
+static HARBOR_GATES: &[GateDef] = &[GateDef {
+    x: 12,
+    y: 5,
+    w: 1,
+    h: 1,
+    id: 1,
+    requires_flag: FLAG_BLESSING,
 }];
 
 static VILLAGE_SIGNS: &[SignDef] = &[SignDef {
     x: 5,
     y: 7,
-    text: "Kolam Vektor. Air adalah dinding: vektor gerak tidak bisa menembusnya.",
+    text: "Patok kolam. Vektor: Dulu Kakek mengajariku mencari jalan pulang dari pantulan atap di sini.",
 }];
 
 static FOREST_SIGNS: &[SignDef] = &[SignDef {
     x: 11,
     y: 4,
-    text: "Gerbang timur terkunci. Kunci Danau tersimpan di peti tua sebelah barat.",
+    text: "Lina: Dua takik di batang. Yang satu menunjuk peti di barat, yang satu lagi ke gerbang timur.",
 }];
 
 static LAKE_SIGNS: &[SignDef] = &[SignDef {
     x: 2,
     y: 6,
-    text: "Danau Titik. Dorong peti kayu ke lempeng batu agar gerbang timur terbuka.",
+    text: "Bram: Bekas seretannya masih ada. Dorong peti ke lempeng batu. Biar kayunya yang jaga gerbang timur.",
 }];
 
 static CAVE_SIGNS: &[SignDef] = &[SignDef {
     x: 2,
     y: 4,
-    text: "Gua Proyeksi. Lantai es menyimpan momentum; angin menambah vektor kecepatan.",
+    text: "Sari: Kalau es membawamu terlalu jauh, cari batu kasar. Tunggu aku sebelum masuk lorong angin.",
 }];
 
 static FOREST_CHESTS: &[ChestDef] = &[ChestDef {
@@ -329,6 +683,106 @@ static CAVE_ENEMIES: &[EnemyDef] = &[EnemyDef {
     kind: 2,
 }];
 
+static RUINS_NPCS: &[NpcDef] = &[NpcDef {
+    name: "Juru Gema",
+    x: 32.0,
+    y: 48.0,
+    dir_x: 0.0,
+    dir_y: 1.0,
+    variant: 3,
+    lines: &[
+        "Batu di sini memantulkan setiap langkah, pengembara.",
+        "Angin di lorong tengah mendorong ke timur, lalu es membuatmu meluncur.",
+        "Berhenti di batu kasar sebelum tepi, atau arus melemparmu ke Menara Prisma.",
+        "Peti tua di utara menyimpan relik. Jejak musuh menunggu di ruang selatan.",
+    ],
+    repeat_lines: &["Gema dari Menara Prisma terdengar sampai ke sini."],
+    set_flag: 0,
+    path_action: PATH_INQUIRE,
+    path_text: "Lina menyelidik: Penjaga Prisma lemah terhadap serangan berat.",
+}];
+
+static RUINS_CHESTS: &[ChestDef] = &[ChestDef {
+    x: 12,
+    y: 2,
+    flag: FLAG_RELIC,
+    text: "Relik Gema bergetar di dalam peti. Lina mengetuknya dua kali. Dari menara terdengar dua ketukan balasan.",
+}];
+
+static RUINS_ENEMIES: &[EnemyDef] = &[
+    // Penjaga diam: menghadang lorong selatan kiri dan kanan.
+    EnemyDef {
+        x: 24.0,
+        y: 128.0,
+        hp: 45,
+        speed: 0.0,
+        kind: 1,
+    },
+    EnemyDef {
+        x: 208.0,
+        y: 128.0,
+        hp: 45,
+        speed: 0.0,
+        kind: 2,
+    },
+];
+
+static HARBOR_ENEMIES: &[EnemyDef] = &[
+    EnemyDef {
+        x: 184.0,
+        y: 128.0,
+        hp: 145,
+        speed: 0.35,
+        kind: 5,
+    },
+    // Gema Karang: penjaga mini-bos di teluk tersegel. Ditambahkan di AKHIR daftar
+    // agar bit `e=` simpanan lama untuk peta ini tetap di indeks yang sama.
+    EnemyDef {
+        x: 192.0,
+        y: 64.0,
+        hp: 160,
+        speed: 0.0,
+        kind: SIDE_QUEST_BOSS_KIND,
+    },
+];
+
+static TOWER_ENEMIES: &[EnemyDef] = &[EnemyDef {
+    x: 208.0,
+    y: 80.0,
+    hp: 120,
+    speed: 0.4,
+    kind: 4,
+}];
+
+static TOWER_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 2,
+        y: 4,
+        text: "Buku tamu menara. Vektor: Biasanya cuma kutulis namaku. Kali ini: Vektor, Lina, Bram, Sari. Bram menggambar mangkuk di atas i terakhir.",
+    },
+    // Papan teka-teki gerbang vektor: harus didekati untuk mengisi Jurnal.
+    SignDef {
+        x: VECTOR_GATE_SIGN_X,
+        y: VECTOR_GATE_SIGN_Y,
+        text: "Juru ukur menara mencatat tiga arus dari celah prisma: (2, -1), (3, 2), dan (-1, 4). Jumlahkan ketiganya, lalu tulis resultan itu di Jurnal. Gerbang di timur hanya mengenal satu jawaban.",
+    },
+    // Hadiah di balik gerbang.
+    SignDef {
+        x: 13,
+        y: 1,
+        text: "Di balik gerbang: lantai prisma memantulkan tiga arus yang kini searah. Resultan (4, 5) berdenyut pelan, seperti napas yang akhirnya tenang.",
+    },
+];
+
+static TOWER_GATES: &[GateDef] = &[GateDef {
+    x: 13,
+    y: 3,
+    w: 1,
+    h: 1,
+    id: VECTOR_GATE,
+    requires_flag: 0,
+}];
+
 pub static MAPS: &[MapDef] = &[
     MapDef {
         name: "Kampung Vektor",
@@ -336,15 +790,15 @@ pub static MAPS: &[MapDef] = &[
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
             [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
             [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1],
-            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 7, 7, 5, 1],
-            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 7, 7, 5, 1],
+            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 1, 1, 5, 1],
+            [1, 5, 0, 7, 7, 0, 0, 0, 0, 0, 0, 1, 1, 5, 1],
             [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1],
             [1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1],
             [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-            [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 6, 6, 6, 6, 6, 6, 0, 0, 0, 1, 1, 1],
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
         ],
-        spawn: (112.0, 120.0),
+        spawn: (112.0, 96.0),
         npcs: VILLAGE_NPCS,
         trainers: &[],
         portals: VILLAGE_PORTALS,
@@ -392,7 +846,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 1],
             [1, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0, 0, 2, 2, 1],
             [1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1],
-            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
         ],
         spawn: (24.0, 48.0),
         npcs: &[],
@@ -412,7 +866,7 @@ pub static MAPS: &[MapDef] = &[
             [1, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 1],
             [1, 2, 2, 2, 0, 0, 2, 2, 2, 2, 0, 3, 3, 0, 1],
             [5, 2, 2, 0, 0, 0, 0, 2, 2, 0, 0, 3, 3, 0, 1],
-            [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 5, 1],
             [1, 0, 2, 2, 1, 1, 0, 2, 2, 2, 0, 0, 0, 0, 1],
             [1, 0, 2, 2, 0, 0, 0, 2, 2, 2, 0, 2, 2, 2, 1],
             [1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 1],
@@ -430,4 +884,312 @@ pub static MAPS: &[MapDef] = &[
         gates: &[],
         enemies: CAVE_ENEMIES,
     },
+    MapDef {
+        name: "Reruntuhan Resonansi",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 7, 0, 1, 1, 1, 1, 1, 0, 7, 0, 0, 1],
+            [1, 0, 5, 5, 0, 1, 6, 6, 6, 1, 0, 5, 5, 0, 1],
+            [1, 0, 5, 5, 0, 1, 6, 6, 6, 1, 0, 5, 5, 0, 1],
+            [1, 0, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 0, 1],
+            // Lorong utama: angin ke timur, es, lalu batu untuk berhenti.
+            [5, 5, 5, 5, 3, 3, 3, 2, 2, 2, 2, 5, 5, 5, 5],
+            [1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1],
+            [1, 5, 0, 0, 0, 1, 6, 6, 6, 1, 0, 0, 0, 5, 1],
+            [1, 0, 0, 0, 7, 1, 1, 1, 1, 1, 7, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (32.0, 80.0),
+        npcs: RUINS_NPCS,
+        trainers: &[],
+        portals: RUINS_PORTALS,
+        signs: &[],
+        chests: RUINS_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: &[],
+        enemies: RUINS_ENEMIES,
+    },
+    MapDef {
+        name: "Menara Prisma",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
+            [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1],
+            [1, 0, 0, 1, 1, 0, 5, 0, 0, 5, 0, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 5, 5, 5, 5, 0, 1, 1, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (32.0, 80.0),
+        npcs: &[],
+        trainers: &[],
+        portals: TOWER_PORTALS,
+        signs: TOWER_SIGNS,
+        chests: &[],
+        crates: &[],
+        plates: &[],
+        gates: TOWER_GATES,
+        enemies: TOWER_ENEMIES,
+    },
+    MapDef {
+        name: "Pasar Titik",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 7, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 6, 6, 6, 6, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 6, 6, 6, 6, 0, 0, 0, 0, 0, 1],
+            [1, 9, 9, 9, 9, 0, 0, 0, 0, 9, 9, 9, 9, 9, 1],
+            [1, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1],
+        ],
+        spawn: (112.0, 24.0),
+        npcs: MARKET_NPCS,
+        trainers: &[],
+        portals: MARKET_PORTALS,
+        signs: MARKET_SIGNS,
+        chests: MARKET_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: &[],
+        enemies: &[],
+    },
+    MapDef {
+        name: "Pelabuhan Titik",
+        grid: [
+            [1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+            [1, 0, 1, 1, 0, 6, 6, 6, 6, 0, 1, 0, 0, 1, 1],
+            [1, 0, 0, 0, 0, 6, 6, 6, 6, 0, 1, 0, 0, 1, 1],
+            [1, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0, 1, 0, 1, 1],
+            [1, 0, 1, 1, 0, 0, 7, 7, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        ],
+        spawn: (112.0, 24.0),
+        npcs: HARBOR_NPCS,
+        trainers: &[],
+        portals: HARBOR_PORTALS,
+        signs: HARBOR_SIGNS,
+        chests: HARBOR_CHESTS,
+        crates: &[],
+        plates: &[],
+        gates: HARBOR_GATES,
+        enemies: HARBOR_ENEMIES,
+    },
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{GameEngine, BTN_A, BTN_DOWN, BTN_LEFT, BTN_P, BTN_RIGHT, BTN_UP};
+
+    fn tick(game: &mut GameEngine, input: u8, frames: usize) {
+        game.set_input(input);
+        for _ in 0..frames {
+            game.update();
+        }
+    }
+
+    fn walk_to_map(game: &mut GameEngine, direction: u8, target: usize) {
+        game.set_input(direction);
+        for _ in 0..500 {
+            game.update();
+            assert!(
+                game.battle.is_none(),
+                "battle interrupted the main connector"
+            );
+            if game.get_map_index() == target {
+                assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+                return;
+            }
+        }
+        panic!(
+            "map {target} unreachable at ({}, {})",
+            game.get_pos_x(),
+            game.get_pos_y()
+        );
+    }
+
+    #[test]
+    fn village_arrival_can_walk_and_reach_the_forest() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+        game.set_input(BTN_RIGHT);
+        for _ in 0..100 {
+            if game.get_pos_x() >= 164.0 {
+                break;
+            }
+            game.update();
+        }
+        assert!(game.get_pos_x() >= 164.0);
+        walk_to_map(&mut game, BTN_DOWN, 1);
+        tick(&mut game, 0, 26);
+        walk_to_map(&mut game, BTN_UP, 0);
+    }
+
+    #[test]
+    fn cave_ruins_and_tower_connect_in_both_directions() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.flags = FLAG_ENDING;
+        game.load_map(3, (176.0, 64.0));
+        walk_to_map(&mut game, BTN_RIGHT, 4);
+        walk_to_map(&mut game, BTN_RIGHT, 5);
+        walk_to_map(&mut game, BTN_LEFT, 4);
+        walk_to_map(&mut game, BTN_LEFT, 3);
+    }
+
+    #[test]
+    fn ruins_wind_carries_a_coasting_player_to_the_stone_brake() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(4, (64.0, 80.0));
+        tick(&mut game, 0, 200);
+        assert!((168.0..169.0).contains(&game.get_pos_x()));
+        assert_eq!(game.get_pos_y(), 80.0);
+        assert!(game.battle.is_none());
+    }
+
+    #[test]
+    fn ruins_has_a_reachable_guide_and_optional_relic() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(4, (32.0, 80.0));
+        tick(&mut game, BTN_UP, 34);
+        tick(&mut game, BTN_A, 1);
+        assert_eq!(game.dialogue.as_ref().map(|d| d.speaker), Some("Juru Gema"));
+
+        game.load_map(4, (192.0, 80.0));
+        tick(&mut game, BTN_UP, 52);
+        tick(&mut game, BTN_A, 1);
+        assert_eq!(game.flags, 8);
+    }
+
+    #[test]
+    fn ruins_southern_detours_lead_to_encounters() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        for (x, direction, kind) in [(32.0, BTN_LEFT, 1), (192.0, BTN_RIGHT, 2)] {
+            game.load_map(4, (x, 80.0));
+            tick(&mut game, direction, 18);
+            tick(&mut game, BTN_DOWN, 100);
+            assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(kind));
+        }
+    }
+
+    #[test]
+    fn tower_waybook_is_optional_and_readable_before_the_boss() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(5, MAPS[5].spawn);
+        tick(&mut game, BTN_UP, 12);
+        tick(&mut game, BTN_A, 1);
+        let note = game.dialogue.as_ref().expect("tower waybook near entrance");
+        assert!(note.lines[0].contains("Vektor:"));
+        assert_eq!(game.flags, 0);
+        assert!(game.battle.is_none());
+    }
+
+    #[test]
+    fn tower_approach_reaches_the_prism_boss() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(5, MAPS.get(5).map_or((32.0, 80.0), |m| m.spawn));
+        tick(&mut game, BTN_RIGHT, 300);
+        assert_eq!(game.battle.as_ref().map(|b| b.kind), Some(4));
+    }
+
+    #[test]
+    fn market_town_connects_to_the_lake_both_ways() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(2, (112.0, 112.0));
+        game.enemies.clear();
+        walk_to_map(&mut game, BTN_DOWN, 6);
+        walk_to_map(&mut game, BTN_UP, 2);
+    }
+
+    #[test]
+    fn market_town_inn_and_path_actions_work() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (32.0, 72.0));
+        game.hp = 5;
+        game.stamina = 10.0;
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.hp, game.max_hp, "penginapan pasar memulihkan HP");
+        assert_eq!(game.stamina, 100.0);
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (176.0, 112.0));
+        tick(&mut game, BTN_P, 1);
+        let hint = game.dialogue.as_ref().expect("pedagang membuka petunjuk");
+        assert!(hint.lines[0].contains("peti"), "petunjuk menunjuk peti pasar");
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (144.0, 112.0));
+        game.hp = 1;
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.hp, game.max_hp, "anak pasar memulihkan HP");
+    }
+
+    #[test]
+    fn market_town_chest_and_sign_are_readable() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (208.0, 128.0));
+        tick(&mut game, BTN_A, 1);
+        assert_ne!(game.flags & FLAG_TOKEN, 0, "peti pasar memberi kenang-kenangan");
+        let gift = game.dialogue.as_ref().expect("peti memberi pesan");
+        assert!(!gift.lines[0].is_empty());
+        tick(&mut game, 0, 1);
+
+        game.load_map(6, (64.0, 80.0));
+        tick(&mut game, BTN_A, 1);
+        let sign = game.dialogue.as_ref().expect("papan pasar terbaca");
+        assert!(sign.lines[0].contains("Pasar"));
+    }
+
+    #[test]
+    fn harbor_town_connects_to_the_market_both_ways() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(6, (160.0, 128.0));
+        walk_to_map(&mut game, BTN_DOWN, 7);
+        walk_to_map(&mut game, BTN_UP, 6);
+    }
+
+    #[test]
+    fn harbor_board_opens_the_cove_gate_once_records_are_complete() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(7, (144.0, 104.0));
+        tick(&mut game, BTN_P, 1);
+        assert_eq!(game.flags & FLAG_BLESSING, 0);
+        assert!(!game.is_gate_open(1));
+        assert!(game.dialogue.as_ref().expect("juru catat berbicara").lines[0].contains("belum"));
+        tick(&mut game, 0, 1);
+
+        game.flags = FLAG_QUEST | FLAG_KEY | FLAG_RELIC | FLAG_TOKEN;
+        game.load_map(7, (144.0, 104.0));
+        tick(&mut game, BTN_P, 1);
+        assert_ne!(game.flags & FLAG_BLESSING, 0);
+        assert!(game.is_gate_open(1));
+        assert!(game.dialogue.as_ref().expect("juru catat berbicara").lines[0].contains("lengkap"));
+    }
+
+    #[test]
+    fn village_buildings_sit_inside_the_map_not_only_at_the_border() {
+        let grid = &MAPS[0].grid;
+        let mut interior_walls = 0;
+        for ty in 1..MAP_H - 1 {
+            for tx in 1..MAP_W - 1 {
+                if grid[ty][tx] == 1 {
+                    interior_walls += 1;
+                }
+            }
+        }
+        assert!(
+            interior_walls >= 4,
+            "Kampung Vektor hanya punya bangunan di tepi peta"
+        );
+    }
+}

@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+
+test('slot metadata is honest: only remembered saves show a region and time', async () => {
+  const { readSlotMeta, rememberSlot, slotLabel } = await import('../public/title-flow.mjs');
+  assert.deepEqual(readSlotMeta(null), [
+    { slot: 1, region: '', savedAt: 0 },
+    { slot: 2, region: '', savedAt: 0 },
+    { slot: 3, region: '', savedAt: 0 },
+  ]);
+  const values = new Map();
+  const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  rememberSlot(storage, 2, 'Pasar Titik', Date.UTC(2026, 11, 7, 10, 30));
+  const slots = readSlotMeta(storage);
+  assert.equal(slots[1].region, 'Pasar Titik');
+  assert.match(slotLabel(slots[1]), /Slot 2 · Pasar Titik/);
+  assert.match(slotLabel(slots[0]), /belum ada catatan/);
+  rememberSlot(storage, 9, 'x');
+  assert.equal(readSlotMeta(storage)[1].region, 'Pasar Titik');
+  values.set('vector-valley:slots:v1', 'rusak');
+  assert.deepEqual(readSlotMeta(storage), readSlotMeta(null));
+});
+
+test('arrow keys cycle focus inside a menu and Home/End jump to the edges', async () => {
+  const { nextFocusIndex } = await import('../public/title-flow.mjs');
+  assert.equal(nextFocusIndex(0, 4, 'ArrowDown'), 1);
+  assert.equal(nextFocusIndex(3, 4, 'ArrowDown'), 0);
+  assert.equal(nextFocusIndex(0, 4, 'ArrowUp'), 3);
+  assert.equal(nextFocusIndex(2, 4, 'Home'), 0);
+  assert.equal(nextFocusIndex(1, 4, 'End'), 3);
+  assert.equal(nextFocusIndex(2, 4, 'Tab'), 2);
+  assert.equal(nextFocusIndex(0, 0, 'ArrowDown'), 0);
+});
+
+test('the title flow exposes continue, new game, slot picker, settings, and confirmation', () => {
+  for (const mode of ['lanjut', 'baru']) {
+    assert.match(html, new RegExp(`data-mode="${mode}"`), mode);
+  }
+  for (const target of ['slots', 'settings']) {
+    assert.match(html, new RegExp(`data-title-target="${target}"`), target);
+    assert.match(html, new RegExp(`data-title-page="${target}"`), target);
+  }
+  assert.match(html, /id="slot-list"/);
+  assert.match(html, /id="slot-confirm"/);
+  assert.match(html, /id="title-volume"/);
+  assert.match(html, /id="title-music"/);
+});

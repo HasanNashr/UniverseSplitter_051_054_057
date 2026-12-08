@@ -12,6 +12,52 @@ export class GameEngine {
         wasm.__wbg_gameengine_free(ptr, 0);
     }
     /**
+     * @param {number} delta
+     * @returns {boolean}
+     */
+    adjust_battle_boost(delta) {
+        const ret = wasm.gameengine_adjust_battle_boost(this.__wbg_ptr, delta);
+        return ret !== 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    buy_tonic() {
+        const ret = wasm.gameengine_buy_tonic(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {number} ally
+     * @returns {boolean}
+     */
+    clear_secondary_job(ally) {
+        const ret = wasm.gameengine_clear_secondary_job(this.__wbg_ptr, ally);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get_active_ally() {
+        const ret = wasm.gameengine_get_active_ally(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @param {number} index
+     * @returns {number}
+     */
+    get_ally_hp(index) {
+        const ret = wasm.gameengine_get_ally_hp(this.__wbg_ptr, index);
+        return ret;
+    }
+    /**
+     * @param {number} index
+     * @returns {number}
+     */
+    get_ally_max_hp(index) {
+        const ret = wasm.gameengine_get_ally_max_hp(this.__wbg_ptr, index);
+        return ret;
+    }
+    /**
      * @returns {string}
      */
     get_battle_text() {
@@ -19,6 +65,21 @@ export class GameEngine {
         let deferred1_1;
         try {
             const ret = wasm.gameengine_get_battle_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get_battle_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_battle_ui(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -71,6 +132,21 @@ export class GameEngine {
         return ret >>> 0;
     }
     /**
+     * @returns {string}
+     */
+    get_equipment_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_equipment_ui(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_hp() {
@@ -85,6 +161,37 @@ export class GameEngine {
         let deferred1_1;
         try {
             const ret = wasm.gameengine_get_item_text(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get_job_progress() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_job_progress(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Status job seluruh regu untuk menu peramban (JSON).
+     * @returns {string}
+     */
+    get_job_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_job_ui(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -115,6 +222,22 @@ export class GameEngine {
         }
     }
     /**
+     * Data peta mini untuk HUD: ubin, penanda, dan posisi pemain dalam satuan petak.
+     * @returns {string}
+     */
+    get_minimap() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_minimap(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {string}
      */
     get_near_name() {
@@ -122,6 +245,38 @@ export class GameEngine {
         let deferred1_1;
         try {
             const ret = wasm.gameengine_get_near_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Statistik efektif tiap anggota (sudah termasuk perlengkapan) untuk halaman Status.
+     * @returns {string}
+     */
+    get_party_status() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_party_status(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Petunjuk aksi jalur untuk HUD (kosong bila tidak relevan).
+     * @returns {string}
+     */
+    get_path_hint() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_path_hint(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -159,11 +314,99 @@ export class GameEngine {
         }
     }
     /**
+     * Status misi sampingan terstruktur untuk UI jurnal.
+     * @returns {string}
+     */
+    get_side_quest_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_side_quest_ui(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Pohon skill terstruktur untuk menu: hanya job yang terpasang, lengkap
+     * dengan biaya, prasyarat, dan alasan ketersediaan (aturan dari Rust).
+     * @returns {string}
+     */
+    get_skill_tree_ui() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_skill_tree_ui(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Serialisasi progres panggung: flag cerita, musuh/pengawas yang sudah
+     * dikalahkan, dan posisi peti yang didorong. Disimpan bersama progres lain.
+     * @returns {string}
+     */
+    get_stage_state() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_stage_state(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_stamina() {
         const ret = wasm.gameengine_get_stamina(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get_story_flags() {
+        const ret = wasm.gameengine_get_story_flags(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {string}
+     */
+    get_supplies() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_supplies(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Keadaan teka-teki gerbang vektor untuk Jurnal (JSON terstruktur).
+     * @returns {string}
+     */
+    get_vector_gate() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_vector_gate(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
     }
     /**
      * @returns {boolean}
@@ -195,6 +438,20 @@ export class GameEngine {
         return ret !== 0;
     }
     /**
+     * Pelajari satu skill pohon job. JP tidak dikurangi; JP terpakai
+     * diturunkan dari bitmask yang sudah dipelajari sehingga tidak ada
+     * pembayaran ganda. Ditolak saat bertarung, untuk job yang tidak
+     * terpasang, tanpa prasyarat, atau bila sisa JP kurang.
+     * @param {number} ally
+     * @param {number} job
+     * @param {number} index
+     * @returns {boolean}
+     */
+    learn_job_skill(ally, job, index) {
+        const ret = wasm.gameengine_learn_job_skill(this.__wbg_ptr, ally, job, index);
+        return ret !== 0;
+    }
+    /**
      * @param {number} pos_x
      * @param {number} pos_y
      */
@@ -203,6 +460,62 @@ export class GameEngine {
         this.__wbg_ptr = ret;
         GameEngineFinalization.register(this, this.__wbg_ptr, this);
         return this;
+    }
+    /**
+     * @returns {boolean}
+     */
+    report_harbor_quest() {
+        const ret = wasm.gameengine_report_harbor_quest(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @param {string} raw
+     * @returns {boolean}
+     */
+    restore_job_progress(raw) {
+        const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.gameengine_restore_job_progress(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
+    }
+    /**
+     * Pulihkan progres panggung dari string tersimpan. Panggil setelah set_map.
+     * @param {string} state
+     */
+    restore_stage_state(state) {
+        const ptr0 = passStringToWasm0(state, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.gameengine_restore_stage_state(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {number} index
+     * @returns {boolean}
+     */
+    select_battle_skill(index) {
+        const ret = wasm.gameengine_select_battle_skill(this.__wbg_ptr, index);
+        return ret !== 0;
+    }
+    /**
+     * Ganti satu slot perlengkapan per anggota, hanya di luar pertarungan.
+     * @param {number} ally
+     * @param {number} item
+     * @returns {boolean}
+     */
+    set_equipment(ally, item) {
+        const ret = wasm.gameengine_set_equipment(this.__wbg_ptr, ally, item);
+        return ret !== 0;
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_external_battle_hud(enabled) {
+        wasm.gameengine_set_external_battle_hud(this.__wbg_ptr, enabled);
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_external_field_hud(enabled) {
+        wasm.gameengine_set_external_field_hud(this.__wbg_ptr, enabled);
     }
     /**
      * @param {number} mask
@@ -220,6 +533,62 @@ export class GameEngine {
         wasm.gameengine_set_map(this.__wbg_ptr, map_idx, x, y);
     }
     /**
+     * @param {boolean} enabled
+     */
+    set_reduced_battle_motion(enabled) {
+        wasm.gameengine_set_reduced_battle_motion(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Pasang job sekunder. Ditolak saat bertarung atau bila sama dengan job utama.
+     * @param {number} ally
+     * @param {number} job
+     * @returns {boolean}
+     */
+    set_secondary_job(ally, job) {
+        const ret = wasm.gameengine_set_secondary_job(this.__wbg_ptr, ally, job);
+        return ret !== 0;
+    }
+    /**
+     * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
+     * simpanan lama (sebelum bab ada) tetap bisa dibuka.
+     * @param {number} flags
+     */
+    set_story_flags(flags) {
+        wasm.gameengine_set_story_flags(this.__wbg_ptr, flags);
+    }
+    /**
+     * @param {number} index
+     * @returns {boolean}
+     */
+    set_talisman(index) {
+        const ret = wasm.gameengine_set_talisman(this.__wbg_ptr, index);
+        return ret !== 0;
+    }
+    /**
+     * @param {boolean} enabled
+     */
+    set_timing_assist(enabled) {
+        wasm.gameengine_set_timing_assist(this.__wbg_ptr, enabled);
+    }
+    /**
+     * @param {number} answer
+     * @returns {boolean}
+     */
+    solve_harbor_chart(answer) {
+        const ret = wasm.gameengine_solve_harbor_chart(this.__wbg_ptr, answer);
+        return ret !== 0;
+    }
+    /**
+     * Cocokkan resultan arus. Hanya dari dekat papan dan hanya sekali.
+     * @param {number} x
+     * @param {number} y
+     * @returns {boolean}
+     */
+    solve_vector_gate(x, y) {
+        const ret = wasm.gameengine_solve_vector_gate(this.__wbg_ptr, x, y);
+        return ret !== 0;
+    }
+    /**
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      * @returns {number}
      */
@@ -229,6 +598,13 @@ export class GameEngine {
     }
     update() {
         wasm.gameengine_update(this.__wbg_ptr);
+    }
+    /**
+     * @returns {boolean}
+     */
+    use_tonic() {
+        const ret = wasm.gameengine_use_tonic(this.__wbg_ptr);
+        return ret !== 0;
     }
 }
 if (Symbol.dispose) GameEngine.prototype[Symbol.dispose] = GameEngine.prototype.free;
@@ -270,6 +646,43 @@ function getUint8ArrayMemory0() {
     return cachedUint8ArrayMemory0;
 }
 
+function passStringToWasm0(arg, malloc, realloc) {
+    if (realloc === undefined) {
+        const buf = cachedTextEncoder.encode(arg);
+        const ptr = malloc(buf.length, 1) >>> 0;
+        getUint8ArrayMemory0().subarray(ptr, ptr + buf.length).set(buf);
+        WASM_VECTOR_LEN = buf.length;
+        return ptr;
+    }
+
+    let len = arg.length;
+    let ptr = malloc(len, 1) >>> 0;
+
+    const mem = getUint8ArrayMemory0();
+
+    let offset = 0;
+
+    for (; offset < len; offset++) {
+        const code = arg.charCodeAt(offset);
+        if (code > 0x7F) break;
+        mem[ptr + offset] = code;
+    }
+    if (offset !== len) {
+        if (offset !== 0) {
+            arg = arg.slice(offset);
+        }
+        ptr = realloc(ptr, len, len = offset + arg.length * 3, 1) >>> 0;
+        const view = getUint8ArrayMemory0().subarray(ptr + offset, ptr + len);
+        const ret = cachedTextEncoder.encodeInto(arg, view);
+
+        offset += ret.written;
+        ptr = realloc(ptr, len, offset, 1) >>> 0;
+    }
+
+    WASM_VECTOR_LEN = offset;
+    return ptr;
+}
+
 let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
 cachedTextDecoder.decode();
 const MAX_SAFARI_DECODE_BYTES = 2146435072;
@@ -283,6 +696,21 @@ function decodeText(bytes) {
     }
     return cachedTextDecoder.decode(bytes);
 }
+
+const cachedTextEncoder = new TextEncoder();
+
+if (!('encodeInto' in cachedTextEncoder)) {
+    cachedTextEncoder.encodeInto = function (arg, view) {
+        const buf = cachedTextEncoder.encode(arg);
+        view.set(buf);
+        return {
+            read: arg.length,
+            written: buf.length
+        };
+    };
+}
+
+let WASM_VECTOR_LEN = 0;
 
 let wasmModule, wasmInstance, wasm;
 function __wbg_finalize_init(instance, module) {

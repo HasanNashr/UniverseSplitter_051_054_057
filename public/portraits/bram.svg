@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 120">
+  <title>Bram, penjaga berzirah perunggu</title>
+  <path fill="#5a4331" d="M0 0h128v120H0z"/>
+  <path fill="#9a794d" d="m64 4 49 19-6 57-43 37L20 80l-6-57z"/>
+  <path fill="none" stroke="#dfaf70" opacity=".7" d="m64 11 42 17-6 48-36 32-37-32-5-48zM6 44h18m79 0h18M9 76h23m63 0h24"/>
+  <g stroke="#251e20" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#6f604a" d="m6 120 1-17 8-11 27-8 18 7 27-10 29 10 9 15 2 14z"/>
+    <path fill="#b1a178" d="m4 111 9-20 16-7 18 5-7 16-18 5-11 10H4zm83-28 24 4 12 11 4 17-13-1-7-9-17-4z"/>
+    <path fill="#e8c78d" stroke="none" d="m7 108 8-15 14-7 11 3-17 5-9 13zm84-23 19 4 11 10 4 9-10-8-11-6-13-4z"/>
+    <path fill="#303e3d" d="m31 120 10-22 23 8 24-10 12 24z"/>
+    <path fill="#bd815c" d="m52 74-3 17 12 16 14-1 12-18-8-17z"/>
+    <path fill="#995a4a" stroke="none" d="m53 78 27-4 5 14-11 9-14-2-8-5z"/>
+    <path fill="#d0b473" d="m42 86 22 12 22-12 8 9-6 9-24 9-23-9-6-9z"/>
+    <path fill="#87663d" stroke="none" d="m40 96 24 10 26-12-3 8-23 9-22-9z"/>
+    <path fill="#bc805f" d="M39 48c-10-5-14 2-11 10 2 6 7 11 13 10l7 14 15 9 20-3 14-15 4-25-9-19-21-11-24 9z"/>
+    <path fill="#965a4a" stroke="none" d="m35 51 2 10 7 1 10 14 13 10 13 1-17 2-13-8-10-15-6-4zm12-8 23-18 17 9 5 13-8-7-19 3-12 12-9 1z"/>
+    <path fill="#f2e6ca" d="M51 53q10-3 17 4l-1 6q-10 1-15-3m25-3q7-7 16-7l-3 8q-6 5-13 4"/>
+    <path fill="#8e9b80" stroke-width="1.3" d="m58 53 6 3 1 5-5 1-3-3zm23 0 6-3-1 8-6 2z"/>
+    <path fill="#40302b" stroke-width="1.3" d="m46 46 9-3 13 7-7-1-8-2zm30 4 10-8 9 1-2 3-6 1z"/>
+    <path fill="none" stroke-width="1.25" d="m72 58-3 10 7 1m-11 9 6-2 8 1 3-2m6-16-4 11 3 2m-35-6 2 2m2 0 2 2"/>
+    <path fill="#392e2d" d="m36 49-3-12 7-18 9-8 15-5 14 3 5 5 9-1 9 11 1 13-7 15-2-12-9-12-14 7-10-2-12 10-5 16z"/>
+    <path fill="#695145" stroke="none" d="m38 39 5-17 8-8 14-5 14 3-14 4-14 8 18-5-14 9-11 10-3 10zm50-21 6 4 4 8-2 11-3-11-9-5z"/>
+    <path fill="#b3936b" stroke="none" d="m44 27 7-11 9-2-11 10zm13-2 12-6-5 5z"/>
+    <path fill="#e7c77e" d="m19 100 6-4 4 4-6 5zm90-3 5 2 3 6-6-1z"/>
+  </g>
+  <path fill="#fff1d8" d="m58 55 3 1v2l-3-1zm25-3 2-1v2l-2 1z"/>
+</svg>
