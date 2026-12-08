@@ -278,6 +278,37 @@ pub struct SaveState {
 }
 
 impl Battle {
+    fn enemy_pose(&self, reduced: bool) -> battle_art::MonsterPose {
+        use battle_art::MonsterPose::*;
+        if self.phase == BattlePhase::Broken || self.break_recovery { return Broken; }
+        match self.phase {
+            BattlePhase::EnemyWindup => Windup,
+            BattlePhase::EnemyAnim if reduced || self.timer > 13 =>
+                if self.reaction == Reaction::Parry { Hit } else { Strike },
+            BattlePhase::PlayerAnim if (reduced || self.timer > 18)
+                && matches!(self.effect, SkillKind::Attack | SkillKind::Heavy) => Hit,
+            _ => Idle,
+        }
+    }
+
+    /// Presentation only: action timers remain authoritative in update_battle.
+    fn visual_pose(&self, ally: usize, reduced: bool) -> party_art::Pose {
+        use party_art::Pose;
+        let acting = self.order.get(self.turn) == Some(&BattleActor::Ally(ally));
+        let attacking = matches!(self.effect, SkillKind::Attack | SkillKind::Heavy);
+        match self.phase {
+            BattlePhase::PlayerPrep if acting && attacking => Pose::Windup,
+            BattlePhase::PlayerAnim if acting && (reduced || self.timer > 8) => match self.effect {
+                SkillKind::Attack | SkillKind::Heavy => if reduced || self.timer > 18 { Pose::Strike } else { Pose::Windup },
+                SkillKind::Heal => Pose::Recover,
+                _ => Pose::Idle,
+            },
+            BattlePhase::EnemyAnim if ally == self.target && (reduced || self.timer > 17)
+                && !matches!(self.reaction, Reaction::Dodge | Reaction::Parry) => Pose::Hit,
+            _ => Pose::Idle,
+        }
+    }
+
     fn adjust_boost(&mut self, delta: i32) -> bool {
         let cap = i32::from(MAX_BOOST).min(self.bp);
         let next = i32::from(self.boost).saturating_add(delta).clamp(0, cap) as u8;
@@ -2915,7 +2946,7 @@ impl GameEngine {
             _ => 0,
         }};
         let mut stage = battle_art::Stage(&mut self.buffer);
-        stage.backdrop(self.map_idx, camera, anim_frame);
+        stage.backdrop(self.map_idx, camera, anim_frame, reduced);
         let spots = [(30, 44), (63, 55), (16, 75), (49, 87)];
         let mut actor_pos = (82, 70);
         let mut heal_pos = actor_pos;
@@ -2941,9 +2972,9 @@ impl GameEngine {
                 let tier = if phase == BattlePhase::Menu { b.boost } else { b.boost_fx };
                 stage.boost_aura((x + 16, y + 16), tier, anim_frame);
             }
-            party_art::draw(
-                &mut stage, x + 4, y + 7 - bob, ally.variant,
-                acting && attacking && matches!(phase, BattlePhase::PlayerPrep | BattlePhase::PlayerAnim),
+            let pose = b.visual_pose(i, reduced);
+            party_art::draw_pose(
+                &mut stage, x + 4, y + 7 - bob, ally.variant, pose,
             );
             if acting {
                 actor_pos = (x + 16, y + 16);
@@ -2968,13 +2999,23 @@ impl GameEngine {
         } + if matches!(phase, BattlePhase::PlayerAnim | BattlePhase::EnemyAnim) && timer > 25 {
             i32::from(timer % 4) - 2
         } else { 0 }};
-        let ey = 57 - Self::breath(anim_frame, 46);
+        let enemy_pose = b.enemy_pose(reduced);
+        let ey = 57 - if enemy_pose == battle_art::MonsterPose::Broken { 0 } else { Self::breath(anim_frame, 46) };
         let foe_pos = (ex + 20, ey + 17);
         stage.floor_shadow(ex + 2, ey + 37, 37);
         if b.kind == 3 {
-            gfx::trainer_scaled(stage.0, WIDTH, HEIGHT, ex - 5, ey - 9, gfx::Facing::Left, 3);
+            stage.trainer_pose(ex - 5, ey - 9, enemy_pose);
         } else {
-            stage.monster(ex, ey, b.kind, anim_frame, !reduced && phase == BattlePhase::PlayerAnim && timer >= 28 && matches!(b.effect, SkillKind::Attack | SkillKind::Heavy));
+            stage.monster_pose(ex, ey, b.kind, anim_frame, !reduced && phase == BattlePhase::PlayerAnim && timer >= 28 && matches!(b.effect, SkillKind::Attack | SkillKind::Heavy), enemy_pose);
+        }
+        if enemy_pose == battle_art::MonsterPose::Broken {
+            // A still stun crown stays outside the sprite, including its recovery turn.
+            // The previous central spark burst hid the folded wings at native resolution.
+            for i in 0..3 {
+                let (x, y) = (ex + 9 + i * 10, ey - 8 - if i == 1 { 3 } else { 0 });
+                stage.block(x - 2, y, 5, 1, gold);
+                stage.block(x, y - 2, 1, 5, gold);
+            }
         }
         match phase {
             BattlePhase::Intro => {
@@ -3002,17 +3043,18 @@ impl GameEngine {
                     stage.boost_impact(impact, b.boost_fx, age);
                 }
                 match b.effect {
-                    SkillKind::Attack => stage.slash(foe_pos, age, if active == Some(BattleActor::Ally(3)) { ice } else { gold }, false),
+                    SkillKind::Attack => {
+                        let color = if active == Some(BattleActor::Ally(3)) { ice } else { gold };
+                        stage.slash(foe_pos, age, color, false);
+                        stage.impact(foe_pos, age, color, false, reduced);
+                    }
                     SkillKind::Heavy => {
                         let color = if active == Some(BattleActor::Ally(1)) { [255, 125, 71, 255] } else { [230, 185, 245, 255] };
                         stage.slash(foe_pos, age, color, true);
                         stage.halo(foe_pos, 10 + age, color, (230 - age * 8).max(0) as u8, false);
+                        stage.impact(foe_pos, age, color, true, reduced);
                     }
-                    SkillKind::Heal => {
-                        let color = [126, 255, 177, 255];
-                        stage.halo((heal_pos.0, heal_pos.1 + 12 - age / 2), 12 + age / 3, color, (245 - age * 6) as u8, false);
-                        stage.sparks((heal_pos.0, heal_pos.1 - age / 3), age, color);
-                    }
+                    SkillKind::Heal => stage.heal_bloom(heal_pos, age, reduced),
                     SkillKind::Guard => stage.halo(actor_pos, 16 + age / 4, ice, (255 - age * 5) as u8, true),
                 }
             }
@@ -3033,7 +3075,14 @@ impl GameEngine {
                     _ => stage.slash(target_pos, age, [255, 116, 105, 255], true),
                 }
             }
-            BattlePhase::Broken => stage.sparks(foe_pos, 35 - i32::from(timer), gold),
+            BattlePhase::Broken => {
+                let age = 35 - i32::from(timer);
+                stage.break_burst((ex + 20, ey + 17), age, reduced);
+            }
+            BattlePhase::Won => {
+                let age = 40 - i32::from(timer);
+                stage.victory((120, 92), age, reduced);
+            }
             _ => {}
         }
 
@@ -3460,11 +3509,8 @@ impl GameEngine {
         self.draw_ambient();
         self.draw_objects();
         self.draw_enemies();
-        let bob = if self.moving {
-            ((self.frame / if self.sprinting { 3 } else { 6 }) % 2) as i32
-        } else {
-            0
-        };
+        // Langkah dianimasikan pada kaki, bukan dengan mengangkat badan.
+        let bob = 0;
 
         let trainers_snapshot = self.trainers.clone();
         let (vision, _, _) = self.vision();
@@ -3557,15 +3603,7 @@ impl GameEngine {
         let blink = self.invuln > 0 && (self.frame / 3) % 2 == 0;
         if !blink {
             let breathe = if self.moving { 0 } else { Self::breath(self.frame, 48) };
-            let lean = if self.moving {
-                match (self.frame / 6) % 4 {
-                    0 => -1,
-                    2 => 1,
-                    _ => 0,
-                }
-            } else {
-                0
-            };
+            let lean = 0;
             let lunge = if self.attack_timer > 0 {
                 let d = self.player_dir.normalize();
                 ((d.x * 2.0) as i32, (d.y * 2.0) as i32)
@@ -3579,13 +3617,23 @@ impl GameEngine {
                 self.player_pos.x as i32 + 3,
                 self.player_pos.y as i32 + 14,
             );
-            gfx::player(
+            let step = if self.moving && !self.reduced_battle_motion {
+                match (self.frame / if self.sprinting { 3 } else { 6 }) % 4 {
+                    0 => -1,
+                    2 => 1,
+                    _ => 0,
+                }
+            } else {
+                0
+            };
+            gfx::player_walk(
                 &mut self.buffer,
                 WIDTH,
                 HEIGHT,
                 self.player_pos.x as i32 + lean + lunge.0,
                 self.player_pos.y as i32 - bob - breathe + lunge.1,
                 Self::facing(self.player_dir),
+                step,
             );
             self.draw_hero_details(
                 self.player_pos.x as i32 + lean + lunge.0,
@@ -3650,6 +3698,105 @@ mod battle_tests {
     fn battle_tick(engine: &mut GameEngine, input: u8) {
         engine.set_input(input);
         engine.update();
+    }
+
+    #[test]
+    fn battle_action_pose_transitions_respect_reactions_and_reduced_motion() {
+        use party_art::Pose;
+        let mut engine = enemy_windup();
+        let b = engine.battle.as_mut().unwrap();
+        b.order = vec![BattleActor::Ally(0)];
+        b.turn = 0;
+        b.effect = SkillKind::Attack;
+        b.phase = BattlePhase::PlayerPrep;
+        assert_eq!(b.visual_pose(0, false), Pose::Windup);
+        assert_eq!(b.visual_pose(1, false), Pose::Idle);
+        b.phase = BattlePhase::PlayerAnim;
+        for (timer, expected) in [(30, Pose::Strike), (18, Pose::Windup), (8, Pose::Idle)] {
+            b.timer = timer;
+            assert_eq!(b.visual_pose(0, false), expected);
+            assert_eq!(b.visual_pose(0, true), Pose::Strike);
+        }
+        b.effect = SkillKind::Heal;
+        b.timer = 30;
+        assert_eq!(b.visual_pose(0, false), Pose::Recover);
+        b.phase = BattlePhase::EnemyAnim;
+        b.target = 1;
+        for reaction in [Reaction::Dodge, Reaction::Parry, Reaction::Miss] {
+            b.reaction = reaction;
+            assert_eq!(b.visual_pose(1, false), if reaction == Reaction::Miss { Pose::Hit } else { Pose::Idle });
+        }
+        b.timer = 1;
+        assert_eq!(b.visual_pose(1, false), Pose::Idle);
+        assert_eq!(b.visual_pose(1, true), Pose::Hit);
+    }
+
+    #[test]
+    fn enemy_pose_tracks_damage_parry_break_and_static_accessible_cues() {
+        use battle_art::MonsterPose::*;
+        let mut engine = enemy_windup();
+        let b = engine.battle.as_mut().unwrap();
+        assert_eq!(b.enemy_pose(false), Windup);
+        b.phase = BattlePhase::EnemyAnim;
+        b.timer = 30;
+        b.reaction = Reaction::Miss;
+        assert_eq!(b.enemy_pose(false), Strike);
+        b.reaction = Reaction::Parry;
+        assert_eq!(b.enemy_pose(false), Hit);
+        b.timer = 1;
+        assert_eq!(b.enemy_pose(false), Idle);
+        assert_eq!(b.enemy_pose(true), Hit);
+        b.phase = BattlePhase::PlayerAnim;
+        b.timer = 30;
+        b.effect = SkillKind::Heal;
+        assert_eq!(b.enemy_pose(false), Idle);
+        b.effect = SkillKind::Heavy;
+        assert_eq!(b.enemy_pose(false), Hit);
+        b.break_recovery = true;
+        assert_eq!(b.enemy_pose(true), Broken);
+        b.phase = BattlePhase::Broken;
+        b.break_recovery = false;
+        assert_eq!(b.enemy_pose(false), Broken);
+    }
+
+    #[test]
+    fn break_indicator_leaves_the_enemy_silhouette_readable() {
+        let mut engine = enemy_windup();
+        let b = engine.battle.as_mut().unwrap();
+        b.kind = 2;
+        b.phase = BattlePhase::Broken;
+        b.break_recovery = true;
+        b.timer = 35;
+        engine.reduced_battle_motion = true;
+        engine.render();
+        let mut sprite = vec![0; WIDTH * HEIGHT * 4];
+        battle_art::Stage(&mut sprite).monster_pose(166, 57, 2, 0, false, battle_art::MonsterPose::Broken);
+        for (expected, actual) in sprite.chunks_exact(4).zip(engine.buffer.chunks_exact(4)) {
+            if expected[3] != 0 {
+                assert_eq!(actual, expected, "Break cue must not paint over the slumped sprite");
+            }
+        }
+    }
+
+    #[test]
+    fn battle_effects_do_not_paint_the_external_status_strip() {
+        let mut engine = enemy_windup();
+        engine.set_external_battle_hud(true);
+        let top = |engine: &GameEngine| engine.buffer[..WIDTH * 35 * 4].to_vec();
+        engine.battle.as_mut().unwrap().phase = BattlePhase::Lost;
+        engine.battle.as_mut().unwrap().timer = 50;
+        engine.render();
+        let reference = top(&engine);
+        for (label, phase, timer) in [
+            ("kemenangan", BattlePhase::Won, 20u16),
+            ("break", BattlePhase::Broken, 20),
+        ] {
+            let b = engine.battle.as_mut().unwrap();
+            b.phase = phase;
+            b.timer = timer;
+            engine.render();
+            assert_eq!(top(&engine), reference, "efek {label} menutup strip status");
+        }
     }
 
     #[test]
@@ -4323,6 +4470,75 @@ mod battle_tests {
         engine.buffer.fill(0);
         engine.draw_field_overlay();
         assert_eq!(bluish(&engine), 0, "kampung tidak boleh punya hujan");
+    }
+
+    #[test]
+    fn walk_cycle_articulates_legs_in_every_direction() {
+        for facing in [gfx::Facing::Down, gfx::Facing::Up, gfx::Facing::Left, gfx::Facing::Right] {
+            let render = |step| {
+                let mut buf = vec![0; 16 * 16 * 4];
+                gfx::player_walk(&mut buf, 16, 16, 0, 0, facing, step);
+                buf
+            };
+            let (a, rest, b) = (render(-1), render(0), render(1));
+            let mut plain = vec![0; 16 * 16 * 4];
+            gfx::player(&mut plain, 16, 16, 0, 0, facing);
+            assert_eq!(rest, plain);
+            assert_eq!(&a[..13 * 16 * 4], &rest[..13 * 16 * 4], "hips and upper body stay anchored");
+            assert_eq!(&b[..13 * 16 * 4], &rest[..13 * 16 * 4]);
+            assert_ne!(a, b, "alternate feet, including side views");
+            for frame in [&a, &b] {
+                for pixel in frame.chunks_exact(4).filter(|p| p[3] != 0) {
+                    assert!(rest.chunks_exact(4).any(|p| p == pixel), "preserve sprite palette");
+                }
+                let occupied = |y: usize| frame[y * 64..(y + 1) * 64].chunks_exact(4).filter(|p| p[3] != 0).count();
+                assert!(occupied(15) < occupied(14), "one planted boot and one lifted boot, not a translated strip");
+            }
+        }
+    }
+
+    #[test]
+    fn walk_cycle_clips_to_the_viewport_without_erasing_background() {
+        for facing in [gfx::Facing::Down, gfx::Facing::Up, gfx::Facing::Left, gfx::Facing::Right] {
+            for step in [-1, 0, 1] {
+                let mut full = vec![0; 16 * 16 * 4];
+                gfx::player_walk(&mut full, 16, 16, 0, 0, facing, step);
+                for (x, y) in [(-9, -13), (5, -12), (-8, 4), (7, 6), (-20, 0), (0, 20)] {
+                    let mut actual = vec![37; 9 * 9 * 4];
+                    gfx::player_walk(&mut actual, 9, 9, x, y, facing, step);
+                    for dy in 0..9_i32 {
+                        for dx in 0..9_i32 {
+                            let (sx, sy) = (dx - x, dy - y);
+                            let expected = if (0..16).contains(&sx) && (0..16).contains(&sy) {
+                                let i = (sy as usize * 16 + sx as usize) * 4;
+                                if full[i + 3] != 0 { &full[i..i + 4] } else { &[37; 4] }
+                            } else { &[37; 4] };
+                            let i = (dy as usize * 9 + dx as usize) * 4;
+                            assert_eq!(&actual[i..i + 4], expected);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn walk_cycle_shifts_only_the_legs() {
+        let render = |step| {
+            let mut buf = vec![0u8; 16 * 16 * 4];
+            gfx::player_walk(&mut buf, 16, 16, 0, 0, gfx::Facing::Down, step);
+            buf
+        };
+        let (left, mid, right) = (render(-1), render(0), render(1));
+        let mut plain = vec![0u8; 16 * 16 * 4];
+        gfx::player(&mut plain, 16, 16, 0, 0, gfx::Facing::Down);
+        assert_eq!(mid, plain, "langkah 0 sama dengan sprite biasa");
+        assert_ne!(left, right);
+        let row = |buf: &[u8], y: usize| buf[y * 16 * 4..(y + 1) * 16 * 4].to_vec();
+        for y in 0..11 {
+            assert_eq!(row(&left, y), row(&right, y), "baris atas tidak boleh bergeser di baris {y}");
+        }
+        assert!((11..16).any(|y| row(&left, y) != row(&right, y)), "kaki harus bergerak");
     }
 
     #[test]

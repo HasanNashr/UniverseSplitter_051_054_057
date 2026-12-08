@@ -315,6 +315,50 @@ pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, faci
     blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 4);
 }
 
+/// Dua pose kaki asli: pinggul tetap, satu sepatu menapak dan satu terangkat.
+/// Step nol memakai sprite diam persis; tidak ada pergeseran badan atau strip kaki.
+pub fn player_walk(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing, step: i32) {
+    let pixels = &assets::PLAYER[facing_index(facing)];
+    // . transparan, o outline/sepatu, p celana, s bayangan celana.
+    // Tiga baris di bawah pinggul; pose samping memperlihatkan tekukan lutut.
+    let legs: [&[u8; 16]; 3] = match facing {
+        Facing::Down | Facing::Up if step < 0 => [b"...opppoopppo...", b"....osso.ooo....", b"....oooo........"],
+        Facing::Down | Facing::Up => [b"...opppoopppo...", b"....ooo.osso....", b"........oooo...."],
+        Facing::Left | Facing::Right if step < 0 => [b"...opppoppo.....", b"...osso.ooo.....", b"..oooo.........."],
+        Facing::Left | Facing::Right => [b"....oppopppo....", b"...ooo..osso....", b"........oooo...."],
+    };
+    for py in 0..16 {
+        for px in 0..16 {
+            let raw = if step != 0 && py >= 13 {
+                let sx = if facing == Facing::Right { 15 - px } else { px };
+                match legs[py - 13][sx] {
+                    b'o' => 0xff1a1a2e,
+                    b'p' => 0xff3860c8,
+                    b's' => 0xff283078,
+                    _ => 0,
+                }
+            } else {
+                pixels[py * 16 + px]
+            };
+            let p = remap(raw, 4);
+            let a = (p >> 24) & 0xff;
+            if a == 0 {
+                continue;
+            }
+            let dx = x + px as i32;
+            let dy = y + py as i32;
+            if dx < 0 || dy < 0 || dx as usize >= stride || dy as usize >= height {
+                continue;
+            }
+            let i = (dy as usize * stride + dx as usize) * 4;
+            buf[i] = ((p >> 16) & 0xff) as u8;
+            buf[i + 1] = ((p >> 8) & 0xff) as u8;
+            buf[i + 2] = (p & 0xff) as u8;
+            buf[i + 3] = a as u8;
+        }
+    }
+}
+
 /// Pengawas dengan palet berbeda per wilayah.
 pub fn trainer_variant(
     buf: &mut [u8],
