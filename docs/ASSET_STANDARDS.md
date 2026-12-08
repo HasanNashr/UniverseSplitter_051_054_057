@@ -33,9 +33,11 @@ python tools/import_asset_pack.py          # lembar asset_pack -> assets_pack.rs
 cd game_wasm && cargo test
 ```
 
-Paket aset baru (`asset_pack/`) dipakai bertahap: karakter pemain dan empat NPC
-sudah aktif lewat `assets_pack.rs` (dibangkitkan `tools/import_asset_pack.py`),
-sedangkan tileset, properti, dan efek paket belum diintegrasikan.
+Paket aset baru (`asset_pack/`) sudah dipakai penuh: karakter pemain dan empat
+NPC, tileset per wilayah, properti lingkungan, dan lima efek animasi lewat
+`assets_pack.rs` (dibangkitkan `tools/import_asset_pack.py`) serta modul
+`tiles_gfx.rs`, `props_gfx.rs`, dan `effects_gfx.rs`. Sprite pertarungan masih
+memakai art lama.
 
 Sumber editable: `assets/aseprite/*.aseprite` (32px, satu layer datar saat
 ini). PNG adalah hasil generate dan ikut di-commit.
