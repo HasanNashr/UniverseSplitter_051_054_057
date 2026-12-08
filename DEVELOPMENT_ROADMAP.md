@@ -33,7 +33,10 @@ Batasan sesi: `qa_menu.zip` tidak ditemukan di proyek maupun folder pengguna, ja
 
 Fase 2 (UI): selesai.
 - [x] Menu judul terpisah dari autentikasi (Masuk, Panduan, Kredit).
+- [x] Alur judul Lanjutkan / Game Baru / Pilih Slot / Pengaturan, konfirmasi sebelum menimpa slot, metadata slot dari simpanan lokal, suara pilih/konfirmasi/kembali, dan navigasi panah/Enter/Esc dengan fokus terlihat.
 - [x] HUD in-game: minimap, catatan misi, prompt interaksi, status regu.
+- [x] NPC menoleh ke pemain saat didekati; teks dialog muncul bertahap dan Konfirmasi mempercepatnya; fokus berpindah ke aksi pertarungan yang relevan per fase.
+- [x] Pratinjau perubahan stat perlengkapan pada label pilihan (mis. ATK 12 → 16) dari data mesin.
 - [x] Arena pertarungan: urutan giliran di atas, perintah di bawah.
 - [x] Menu halaman Jurnal, Bekal, Job, Status, Setelan.
 - [x] Petunjuk tombol diperbaiki, pesan duplikat dihapus, skill terjangkau dipilih otomatis, batas Boost jelas.
@@ -45,6 +48,7 @@ Fase 3 (visual): sebagian.
 
 Fase 4 (pertarungan)
 - [x] Angka damage dan pemulihan muncul dari perubahan HP. Kemenangan tampil di arena dan transisi kembali ke eksplorasi memakai fade.
+- [x] Ringkasan hadiah kemenangan (koin dan JP) berasal dari data mesin; hadiah diberikan sekali dan tidak bisa terpicu ganda.
 - [x] Animasi idle, serang, casting/pemulihan, reaksi kena, efek skill, target ancang-ancang, dan jeda aman tersedia di build.
 - [ ] Penyetelan Break, Boost, dan AP berdasarkan data dari beberapa pemain. Nilai mekanik yang ada tetap dipakai setelah uji regresi.
 
@@ -60,7 +64,10 @@ Fase 6 (audio)
 - [ ] Verifikasi lengkap lisensi aset lama. Sprite, tile, dan ikon punya sumber atau generator lokal di `assets/aseprite/`. Musik dan ambience baru disintesis di `public/audio.mjs`. Kredit di layar judul mengatribusikan karya ke tim. Metadata atau dokumen sumber yang mengonfirmasi lisensi starter, model pembuat raster sebelumnya, serta hak distribusi aset lama tidak ditemukan di folder proyek.
 
 Fase 7 (QA)
-- [x] Paket WASM dibangun ulang. 86 tes Rust dan 51 tes JavaScript lulus.
+- [x] Paket WASM dibangun ulang. 87 tes Rust dan 56 tes JavaScript lulus.
+- [x] Alur browser dengan sesi simulasi: judul → login → Kampung Vektor → dialog Kakek Vektor → pertarungan di Hutan Titik → kemenangan → permintaan simpan slot aktif. Metadata slot tampil di layar judul setelah simpan.
+- [x] Uji API simpan/muat pada instance server dan database terpisah: Slot 2 menyimpan pos, peta, dan stage_state lalu termuat identik; Slot 1 dan 3 tidak tertimpa; simpan tanpa sesi atau dengan slot salah ditolak 401.
+- [x] Emulasi ponsel 360x800 dengan sentuhan: tidak ada luapan, kontrol arah tampil dan merespons tanpa error. Tangkapan layar QA tersimpan di E:/AI/qa-vector-valley.
 - [x] Uji API di SQLite terpisah dengan akun uji. Slot default tetap membaca data Slot 1. Slot 2 dan 3 tidak saling menimpa. Login salah, slot di luar rentang, simpan tanpa sesi, dan simpan dengan slot yang salah ditolak.
 - [x] Uji Edge di 1280 × 800 dan emulasi sentuh 360 × 800. Lulus untuk login, WASM, simpan, Jurnal, inventori, pembelian, puzzle, pertarungan, damage, kemenangan, bestiary, tabrakan dinding, dan pengaturan volume. Konsol build baru bersih. Tangkapan sebelum dan sesudah tersedia.
 - [ ] Validasi pada perangkat ponsel fisik dan akun pengguna yang sudah ada. Pengujian memakai profil Edge terisolasi dan akun uji.
@@ -144,3 +151,27 @@ Fase 7 (QA)
 3. Pemisahan layar judul dari autentikasi.
 4. Slot simpan (menyentuh server; perlu persetujuan arsitektur).
 5. Perluasan konten dan seni.
+
+## Rencana HD-2D (rekonstruksi referensi Octopath Traveler II)
+
+Status: riset dan spesifikasi selesai. Belum ada perubahan pada renderer atau gameplay untuk jalur ini.
+
+Dokumen hasil:
+- docs/hd2d/REFERENCE_ANALYSIS.md
+- docs/hd2d/HD2D_RENDERING_SPEC.md
+- docs/hd2d/COMBAT_SYSTEM_SPEC.md
+- docs/hd2d/UI_UX_SPEC.md
+- docs/hd2d/ART_DIRECTION.md
+- docs/hd2d/AUDIO_DIRECTION.md
+
+| Tahap | Status | Catatan |
+|---|---|---|
+| 1. Riset referensi | Selesai | Fakta tersitasi; dugaan internal ditandai hipotesis |
+| 2. Dekonstruksi teknis | Selesai | 6 dokumen spesifikasi |
+| 3. Audit proyek | Sebagian | Kondisi renderer/pertarungan/UI tercatat di spesifikasi |
+| 4. Prototipe HD-2D terisolasi | Sebagian | public/hd2d-demo.html: post-processing 2.5D di atas frame WASM. public/hd2d-three.html: scene 3D Three.js interaktif (rumah, pohon, sprite, kamera miring, bayangan, gerak WASD dengan tabrakan, kamera mengikuti dengan zona mati, siang-malam, hujan, air bergerak, pohon transparan, dialog NPC, bloom/DOF/grading). Efek 2D-nya kini bisa diaktifkan di Setelan game utama (opsional, ~0,1 ms/frame); renderer 3D belum diintegrasikan |
+| 5. Pipeline aset orisinal | Belum | ComfyUI lokal tersedia; Aseprite pipeline sudah ada |
+| 6. Rekonstruksi gameplay | Sebagian | Break/Boost/kelemahan/urutan giliran sudah ada; celah di COMBAT_SYSTEM_SPEC |
+| 7. QA iteratif | Sebagian | QA browser dan tes otomatis sudah berjalan |
+
+Batasan yang disepakati: jangan migrasi engine renderer tanpa persetujuan; tiga iterasi penyempurnaan per fitur; aset orisinal saja.
