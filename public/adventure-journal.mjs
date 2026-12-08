@@ -12,6 +12,7 @@ export function renderWorldRoutes(list, entries, current) {
     if (!known.has(id)) {
       row.dataset.unknown = '';
       row.setAttribute('aria-label', 'Wilayah belum dijelajahi');
+      row.title = 'Wilayah belum dijelajahi';
     } else {
       const destinations = neighbors.map(next => known.get(next) ?? 'wilayah belum dijelajahi');
       links.className = 'sr-only';

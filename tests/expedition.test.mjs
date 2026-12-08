@@ -194,6 +194,7 @@ test('equipment is restored per account and a rejected change leaves the saved c
       equipped[ally] = item;
       return true;
     },
+    get_party_status: () => JSON.stringify({ allies: Array.from({ length: 4 }, () => ({ atk: 12, def: 4 })) }),
   };
   const attach = bindEquipment(selects, status, storage);
   const change = (ally, item) => {
@@ -201,7 +202,7 @@ test('equipment is restored per account and a rejected change leaves the saved c
     selects[ally].dispatchEvent(new Event('change'));
   };
   attach(engine, 51);
-  assert.match(selects[1].options[1].textContent, /Lencana Daya.*\+4 ATK/);
+  assert.match(selects[1].options[1].textContent, /Lencana Daya.*\+4 ATK.*ATK 12 → 16/);
   change(1, 1);
   change(2, 2);
   battle = true;

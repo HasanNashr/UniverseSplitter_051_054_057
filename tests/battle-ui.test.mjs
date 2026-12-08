@@ -49,6 +49,13 @@ test('Boost shows the current cap against the hard limit', () => {
   assert.equal(ui.boostLabel({ boost: 2, bp: 5 }), 'Boost 2/3 · maks 3');
 });
 
+test('the victory reward is labelled from actual engine data and empty when there is none', () => {
+  assert.equal(ui.rewardLabel({ coins: 5, jp: 2 }), 'Hadiah: 5 koin · 2 JP');
+  assert.equal(ui.rewardLabel({ coins: 15, jp: 0 }), 'Hadiah: 15 koin');
+  assert.equal(ui.rewardLabel(null), '');
+  assert.equal(ui.rewardLabel({ coins: 0, jp: 0 }), '');
+});
+
 test('mouse skill selection previews a skill without spending a turn, then confirm taps A', () => {
   assert.equal(typeof ui.runBattleCommand, 'function', 'missing the mouse-to-engine command bridge');
   const { act, calls, gameInput, engine } = battleFixture();

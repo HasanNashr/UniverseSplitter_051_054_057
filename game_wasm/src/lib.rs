@@ -1019,7 +1019,12 @@ impl GameEngine {
             BattleActor::Enemy => Some(-1),
             _ => None,
         }).collect();
-        serde_json::json!({"phase": phase, "actor": actor, "foe": foe,
+        let reward = if b.phase == BattlePhase::Won && b.remove_enemy {
+            serde_json::json!({"coins": if b.kind == 5 { 15 } else { 5 }, "jp": 2})
+        } else {
+            serde_json::Value::Null
+        };
+        serde_json::json!({"phase": phase, "actor": actor, "foe": foe, "reward": reward,
             "hp": b.enemy_hp.max(0), "max_hp": b.enemy_max, "ap": b.ap, "bp": b.bp,
             "boost": b.boost, "boost_fx": b.boost_fx, "break_gauge": b.break_gauge,
             "weak": b.weak, "revealed": b.revealed, "broken": b.break_recovery,
@@ -2399,6 +2404,17 @@ impl GameEngine {
             || self.is_solid(max_x, max_y)
     }
 
+    /// Arah pandang NPC: menoleh ke pemain bila dekat, selain itu arah semula.
+    fn npc_look_dir(npc: &world::NpcDef, player: Vec2) -> Vec2 {
+        let to_player = player.sub(Vec2::new(npc.x, npc.y));
+        let distance = to_player.norm();
+        if distance > 0.5 && distance < 40.0 {
+            to_player.normalize()
+        } else {
+            Vec2::new(npc.dir_x, npc.dir_y)
+        }
+    }
+
     fn facing(dir: Vec2) -> gfx::Facing {
         if dir.x.abs() > dir.y.abs() {
             if dir.x < 0.0 {
@@ -3516,6 +3532,7 @@ impl GameEngine {
         for npc in MAPS[self.map_idx].npcs {
             let nbob = Self::breath(self.frame, 44);
             let nsway = if Self::breath(self.frame + 22, 88) == 1 { 1 } else { 0 };
+            let facing = Self::facing(Self::npc_look_dir(npc, self.player_pos));
             gfx::shadow(&mut self.buffer, WIDTH, HEIGHT, npc.x as i32 + 3, npc.y as i32 + 14);
             gfx::npc(
                 &mut self.buffer,
@@ -3523,21 +3540,14 @@ impl GameEngine {
                 HEIGHT,
                 npc.x as i32 + nsway,
                 npc.y as i32 - nbob,
-                Self::facing(Vec2::new(npc.dir_x, npc.dir_y)),
+                facing,
                 npc.variant,
             );
-            if Self::facing(Vec2::new(npc.dir_x, npc.dir_y)) == gfx::Facing::Down
-                && Self::blinking(self.frame)
-            {
+            if facing == gfx::Facing::Down && Self::blinking(self.frame) {
                 self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
             }
             // Aksesori NPC sesuai karakternya.
-            self.draw_npc_details(
-                npc.x as i32 + nsway,
-                npc.y as i32 - nbob,
-                Self::facing(Vec2::new(npc.dir_x, npc.dir_y)),
-                npc.variant,
-            );
+            self.draw_npc_details(npc.x as i32 + nsway, npc.y as i32 - nbob, facing, npc.variant);
         }
 
         self.draw_field_overlay();
@@ -3735,6 +3745,27 @@ mod battle_tests {
         let cheapest = skills.iter().position(|skill| skill.cost <= 1).unwrap();
         assert!(skills[0].cost > 1, "uji ini butuh skill pertama yang tak terjangkau");
         assert_eq!(battle.menu as usize, cheapest);
+    }
+
+    #[test]
+    fn victory_reports_its_reward_once_before_leaving_the_arena() {
+        let mut engine = enemy_windup();
+        let coins = engine.coins;
+        {
+            let b = engine.battle.as_mut().unwrap();
+            b.enemy_hp = 0;
+            b.phase = BattlePhase::Won;
+            b.remove_enemy = true;
+            b.timer = 40;
+        }
+        let ui: serde_json::Value = serde_json::from_str(&engine.get_battle_ui()).unwrap();
+        let reward = ui["reward"].clone();
+        assert_eq!(reward, serde_json::json!({"coins": 5, "jp": 2}));
+        engine.battle.as_mut().unwrap().timer = 1;
+        battle_tick(&mut engine, 0);
+        assert!(!engine.is_battle());
+        assert_eq!(engine.coins, coins + 5, "hadiah koin hanya sekali");
+        assert!(serde_json::from_str::<serde_json::Value>(&engine.get_battle_ui()).unwrap()["reward"].is_null());
     }
 
     #[test]
@@ -4435,7 +4466,17 @@ mod world_tests {
     }
 
     #[test]
-    fn gate_tiles_are_not_solid() {
+    fn nearby_npcs_turn_toward_the_player() {
+        let kakek = &super::world::MAPS[0].npcs[0];
+        let far = super::GameEngine::npc_look_dir(kakek, super::Vec2::new(220.0, 150.0));
+        assert_eq!((far.x, far.y), (kakek.dir_x, kakek.dir_y), "di luar jangkauan, NPC kembali ke arah semula");
+        let below = super::GameEngine::npc_look_dir(kakek, super::Vec2::new(64.0, 120.0));
+        assert_eq!((below.x, below.y), (0.0, 1.0), "pemain di bawah, NPC menoleh ke bawah");
+        let left = super::GameEngine::npc_look_dir(kakek, super::Vec2::new(30.0, 64.0));
+        assert_eq!((left.x, left.y), (-1.0, 0.0), "pemain di kiri, NPC menoleh ke kiri");
+    }
+
+fn gate_tiles_are_not_solid() {
         for map in super::world::MAPS {
             for gate in map.gates {
                 for gy in 0..gate.h {

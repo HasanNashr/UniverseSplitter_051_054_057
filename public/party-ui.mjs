@@ -113,6 +113,16 @@ function affordableSkill(state) {
   return Boolean(skill && skill.cost <= state.ap);
 }
 
+export function rewardLabel(reward) {
+  const coins = Number(reward?.coins) || 0;
+  const jp = Number(reward?.jp) || 0;
+  if (coins <= 0 && jp <= 0) return '';
+  const parts = [];
+  if (coins > 0) parts.push(`${coins} koin`);
+  if (jp > 0) parts.push(`${jp} JP`);
+  return `Hadiah: ${parts.join(' · ')}`;
+}
+
 export function boostLabel(state) {
   return `Boost ${state.boost}/${Math.min(state.bp, BOOST_LIMIT)} · maks ${BOOST_LIMIT}`;
 }
@@ -191,12 +201,14 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   const effects = get('battle-effects');
   const boost = get('battle-boost');
   const captions = get('battle-skill-caption');
+  const rewardText = get('battle-reward');
   const buttons = Object.fromEntries([...panel.querySelectorAll('[data-command]')].map(btn => [btn.dataset.command, btn]));
   let previousRaw;
   let previousText;
   let previousEngine;
   let previousSkills;
   let previousOrder;
+  let lastPhase = '';
   let skillButtons = [];
 
   panel.addEventListener('click', event => {
@@ -230,6 +242,9 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     }
 
     phaseLabel.textContent = PHASE_LABEL[state.phase];
+    const reward = rewardLabel(state.reward);
+    rewardText.hidden = !reward;
+    if (reward) rewardText.textContent = reward;
     foe.textContent = `${state.foe} · ${state.hp}/${state.max_hp} HP`;
     foeHp.max = state.max_hp;
     foeHp.value = state.hp;
@@ -292,6 +307,23 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     buttons.elak.disabled = buttons.parry.disabled = enemy && /^(Elak siap|Parry siap|Terlalu cepat)/.test(cue);
     if (hadFocus && (doc.activeElement === doc.body || doc.activeElement.closest('[hidden]') || doc.activeElement.disabled)) {
       focusGame();
+    }
+
+    // Saat fase berganti, pindahkan fokus ke aksi yang relevan tanpa merebut fokus dari luar panel.
+    if (state && state.phase !== lastPhase) {
+      lastPhase = state.phase;
+      const active = doc.activeElement;
+      const canTakeFocus = !active || active === doc.body || active.tagName === 'CANVAS' || panel.contains(active);
+      if (canTakeFocus && ['menu', 'strike', 'enemy'].includes(state.phase)) {
+        const preferred = state.phase === 'menu'
+          ? (buttons.confirm ?? skillButtons[state.selected])
+          : state.phase === 'strike'
+            ? buttons.timing
+            : (buttons.parry?.disabled ? buttons.elak : buttons.parry);
+        const fallback = [...panel.querySelectorAll('button:not(:disabled)')].find(button => button.offsetParent);
+        const target = preferred && !preferred.disabled && preferred.offsetParent ? preferred : fallback;
+        target?.focus();
+      }
     }
   };
 }

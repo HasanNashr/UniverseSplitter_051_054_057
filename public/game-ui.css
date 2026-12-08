@@ -483,6 +483,24 @@ h1, h2, h3, .panel h2, #field-menu h3 { font-family: var(--serif); letter-spacin
 /* Judul serif dengan huruf kapital kecil pada nama wilayah. */
 #region-name { font-variant: small-caps; letter-spacing: .03em; }
 
+/* Layar judul: mode, slot, dan konfirmasi. */
+.menu-mode { margin: 0 0 .4rem; color: var(--gold); font: 700 .74rem/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.slot-list { display: grid; gap: 6px; margin-bottom: .6rem; }
+.slot-button { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--well); color: var(--ink); }
+.slot-button strong { font-family: var(--serif); }
+.slot-button small { color: var(--muted); }
+.slot-button:hover { border-color: var(--highlight); }
+.slot-button[aria-pressed='true'] { border-color: var(--highlight); box-shadow: inset 2px 0 var(--highlight); background: #c5a46d1a; }
+.title-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.title-links button { min-height: 40px; padding: 0 10px; border: 1px solid var(--bronze); border-radius: 2px; background: transparent; color: var(--ink); }
+#slot-confirm { max-width: min(420px, 90vw); padding: 16px; border: 1px solid var(--gold); color: var(--ink); background: linear-gradient(#202126, #141518); }
+#slot-confirm::backdrop { background: #02031bcc; }
+#slot-confirm form { display: flex; gap: 8px; justify-content: flex-end; }
+#slot-confirm button { min-height: 40px; padding: 0 12px; border: 1px solid var(--bronze); background: var(--surface); color: var(--ink); }
+#slot-confirm button#slot-confirm-ok { border-color: var(--highlight); color: #1b1a17; background: linear-gradient(180deg, var(--highlight), var(--gold)); }
+@keyframes title-out { to { opacity: 0; } }
+#login-box.title-leaving { animation: title-out 160ms var(--ease) both; pointer-events: none; }
+
 /* Ornamen AI khusus untuk panel judul; panel kecil tetap memakai SVG tajam. */
 .login-panel { padding-top: clamp(74px, 13vw, 88px); }
 .login-panel.jrpg-frame::before, .login-panel.jrpg-frame::after {

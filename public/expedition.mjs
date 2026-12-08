@@ -112,11 +112,21 @@ export function bindEquipment(selects, status, storage) {
         if (engine.set_equipment(ally, item)) equipped[ally] = item;
       }
       const options = items.length ? items : [{ name: 'Tanpa perlengkapan' }];
+      let stats = { atk: 0, def: 0 };
+      try {
+        stats = JSON.parse(engine.get_party_status()).allies[ally] ?? stats;
+      } catch {
+        // Tanpa data statistik, label tetap menampilkan bonus dasar.
+      }
+      const worn = items[equipped[ally]] ?? { atk: 0, def: 0 };
       select.replaceChildren(...options.map((item, index) => {
         const option = select.ownerDocument.createElement('option');
         option.value = String(index);
         const bonus = item.atk ? ` · +${item.atk} ATK` : item.def ? ` · +${item.def} DEF` : '';
-        option.textContent = `${item.name}${bonus}`;
+        const preview = item.atk
+          ? ` (ATK ${stats.atk} → ${stats.atk - (worn.atk ?? 0) + item.atk})`
+          : item.def ? ` (DEF ${stats.def} → ${stats.def - (worn.def ?? 0) + item.def})` : '';
+        option.textContent = `${item.name}${bonus}${preview}`;
         return option;
       }));
       select.value = String(equipped[ally] ?? 0);

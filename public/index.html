@@ -24,11 +24,13 @@
       <div class="login-divider" aria-hidden="true"></div>
       <p class="login-intro">Kristal di timur mulai redup. Empat pengembara berangkat dari Kampung Vektor untuk mencari tahu sebabnya.</p>
       <nav id="title-menu" aria-label="Menu utama">
-        <button type="button" data-title-target="login">Masuk</button>
-        <button type="button" data-title-target="guide">Panduan</button>
-        <button type="button" data-title-target="credits">Kredit</button>
+        <button type="button" data-title-target="login" data-mode="lanjut">Lanjutkan</button>
+        <button type="button" data-title-target="login" data-mode="baru">Game Baru</button>
+        <button type="button" data-title-target="slots">Pilih Slot</button>
+        <button type="button" data-title-target="settings">Pengaturan</button>
       </nav>
       <form id="login-form" data-title-page="login" hidden>
+        <p id="login-mode" class="menu-mode" aria-live="polite"></p>
         <label>Nama pengguna atau NIM<input id="uname" autocomplete="username" placeholder="Contoh: 051" required /></label>
         <label>Kata sandi<span class="password-field">
           <input id="upass" type="password" autocomplete="current-password" placeholder="Kata sandi akunmu" required />
@@ -43,6 +45,20 @@
         </label>
         <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
+      <section class="title-page" data-title-page="slots" hidden>
+        <h2>Pilih Slot</h2>
+        <div id="slot-list" class="slot-list" role="group" aria-label="Slot simpan"></div>
+        <p>Catatan wilayah dan waktu hanya muncul dari simpanan terakhir di peramban ini.</p>
+      </section>
+      <section class="title-page" data-title-page="settings" hidden>
+        <h2>Pengaturan</h2>
+        <label class="timing-option">Volume <input id="title-volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
+        <label class="timing-option"><input id="title-music" type="checkbox" /> Musik ekspedisi dan pertarungan</label>
+        <p class="title-links">
+          <button type="button" data-title-target="guide">Panduan kontrol</button>
+          <button type="button" data-title-target="credits">Kredit</button>
+        </p>
+      </section>
       <section class="title-page" data-title-page="guide" hidden>
         <h2>Panduan</h2>
         <ul>
@@ -60,6 +76,14 @@
       <p id="login-error" role="alert"></p>
     </section>
   </div>
+
+  <dialog id="slot-confirm" aria-labelledby="slot-confirm-text" aria-modal="true">
+    <p id="slot-confirm-text"></p>
+    <form method="dialog">
+      <button value="cancel">Batal</button>
+      <button value="ok" id="slot-confirm-ok">Timpa slot</button>
+    </form>
+  </dialog>
 
   <div id="game-shell" inert>
     <header class="topbar">
@@ -124,6 +148,7 @@
           </div>
         </div>
         <div id="battle-text" aria-live="polite" aria-atomic="true"></div>
+        <p id="battle-reward" class="eyebrow" role="status" hidden></p>
         <div id="battle-commands" hidden>
           <div class="battle-shortcuts">
             <button type="button" data-command="attack">Serang <kbd>Z</kbd></button>
@@ -252,6 +277,18 @@
         <h3 id="menu-chapter-heading" class="eyebrow">Catatan Bab</h3>
         <p id="menu-chapter-text"></p>
         <p>Progres bab disimpan per akun hanya di peramban ini.</p>
+        <section aria-labelledby="harbor-heading">
+          <h3 id="harbor-heading" class="eyebrow">Misi sampingan · Arus di Dermaga</h3>
+          <p id="harbor-progress">Dekati Kapten Perahu di Pelabuhan Titik, lalu buka Jurnal lagi untuk mengisi puzzle.</p>
+          <form id="harbor-chart" hidden>
+            <label>Hasil kali titik arus (3, −1) dan arah (2, 4)
+              <input id="harbor-answer" type="number" step="1" required />
+            </label>
+            <button type="submit">Cocokkan peta arus</button>
+          </form>
+          <button id="harbor-report" type="button" hidden>Lapor ke Kapten</button>
+          <p id="harbor-message" role="status"></p>
+        </section>
       </section>
       <section data-menu-page="jobs" aria-labelledby="job-heading">
         <h3 id="job-heading" class="eyebrow">Job sekunder</h3>
@@ -299,6 +336,7 @@
           <label class="timing-option"><input type="checkbox" id="timing-assist" aria-describedby="timing-description" disabled />Bantuan timing</label>
           <button id="btn-mute" type="button" aria-pressed="false">Bisukan suara</button>
           <label class="timing-option"><input type="checkbox" id="music-enabled" />Musik ekspedisi dan pertarungan</label>
+          <label class="timing-option"><input type="checkbox" id="hd2d-effects" />Efek HD-2D (eksperimental)</label>
           <label class="timing-option">Volume musik <input id="music-volume" type="range" min="0" max="100" step="5" value="100" /><output for="music-volume" aria-hidden="true"></output></label>
           <label class="timing-option">Volume efek <input id="sfx-volume" type="range" min="0" max="100" step="5" value="100" /><output for="sfx-volume" aria-hidden="true"></output></label>
           <label class="timing-option">Volume utama <input id="volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /><output for="volume" aria-hidden="true"></output></label>
@@ -310,18 +348,6 @@
         <ul id="journal-list"></ul>
         <h3 class="eyebrow">Peta jalur dunia</h3>
         <ul id="world-routes" aria-label="Wilayah dan koneksi antarjalur"></ul>
-        <section aria-labelledby="harbor-heading">
-          <h3 id="harbor-heading" class="eyebrow">Misi sampingan · Arus di Dermaga</h3>
-          <p id="harbor-progress"></p>
-          <form id="harbor-chart" hidden>
-            <label>Hasil kali titik arus (3, −1) dan arah (2, 4)
-              <input id="harbor-answer" type="number" step="1" required />
-            </label>
-            <button type="submit">Cocokkan peta arus</button>
-          </form>
-          <button id="harbor-report" type="button" hidden>Lapor ke Kapten</button>
-          <p id="harbor-message" role="status"></p>
-        </section>
         <h3 class="eyebrow">Bestiary</h3>
         <ul id="bestiary-list"></ul>
         <p>Jurnal disimpan di peramban ini.</p>
@@ -367,13 +393,16 @@
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
     import { WIDTH, HEIGHT, createFieldRenderer, createJournal, bindMinimap } from './exploration.mjs?v=field-hud';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
+    import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
+    import { typingStep } from './dialogue.mjs';
+    import { applyHd2d } from './hd2d-field.mjs';
     import { bindChapterNote, bindEquipment, bindJobs, bindTalisman, renderJobProgress, renderMenuParty, renderPartyStatus, restoreJobProgress, restoreStoryProgress } from './expedition.mjs';
     bindFieldPages(
       document.querySelectorAll('#expedition-nav button'),
       document.querySelectorAll('[data-menu-page]'),
       document.querySelector('.ff-pages'),
     );
-    bindTitleMenu(document.querySelectorAll('#title-menu button'), document.querySelectorAll('[data-title-page]'));
+    const showTitlePage = bindTitleMenu(document.querySelectorAll('[data-title-target]'), document.querySelectorAll('[data-title-page]'));
     const toggleFullscreen = bindFullscreen(document.getElementById('btn-fullscreen'));
     import { bindSupplies } from './supplies.mjs';
     import { createBestiary, renderWorldRoutes } from './adventure-journal.mjs';
@@ -406,6 +435,7 @@
     const muteBtn = document.getElementById('btn-mute');
     const unameInput = document.getElementById('uname');
     const upassInput = document.getElementById('upass');
+    const saveSlotSelect = document.getElementById('save-slot');
     const controlsEl = document.querySelector('.controls');
     const regionRow = document.getElementById('region-row');
     const regionKicker = document.getElementById('region-kicker');
@@ -454,6 +484,7 @@
     let spottedCount = 0;
     let wasSpotted = false;
     let lastDialogue = '';
+    const typing = { full: '', shown: 0 };
 
     const keys = {
       ArrowUp: 1, KeyW: 1,
@@ -650,6 +681,127 @@
       });
     }
 
+    // ---- Alur layar judul: mode, slot, konfirmasi, dan navigasi fokus ----
+    const LAST_SLOT_KEY = 'vector-valley:last-slot:v1';
+    const slotList = document.getElementById('slot-list');
+    const slotConfirm = document.getElementById('slot-confirm');
+    const slotConfirmText = document.getElementById('slot-confirm-text');
+    const loginMode = document.getElementById('login-mode');
+    let titleMode = 'lanjut';
+    let lastTitleTrigger = null;
+
+    const lastSlot = () => {
+      try {
+        const value = Number(storage?.getItem(LAST_SLOT_KEY));
+        return value >= 1 && value <= 3 ? value : 1;
+      } catch { return 1; }
+    };
+    const uiSound = (kind) => {
+      ensureAudio();
+      if (kind === 'confirm') { tone(660, .07, 'triangle', .035); tone(880, .09, 'triangle', .03, .06); }
+      else if (kind === 'back') tone(330, .08, 'triangle', .03);
+      else tone(520, .05, 'triangle', .025);
+    };
+    function openLogin(mode) {
+      titleMode = mode;
+      if (mode === 'lanjut') saveSlotSelect.value = String(lastSlot());
+      loginMode.textContent = mode === 'baru'
+        ? `Game baru di Slot ${saveSlotSelect.value}: masuk dulu, lalu mulai dari awal.`
+        : `Lanjutkan Slot ${saveSlotSelect.value}.`;
+      showTitlePage('login');
+      unameInput.focus();
+    }
+    function renderSlots() {
+      const current = Number(saveSlotSelect.value);
+      slotList.replaceChildren(...readSlotMeta(storage).map(entry => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'slot-button';
+        button.setAttribute('aria-pressed', String(entry.slot === current));
+        const name = document.createElement('strong');
+        name.textContent = `Slot ${entry.slot}`;
+        const detail = document.createElement('small');
+        detail.textContent = entry.savedAt ? slotLabel(entry).split(' · ').slice(1).join(' · ') : 'belum ada catatan';
+        button.append(name, detail);
+        button.addEventListener('click', () => {
+          saveSlotSelect.value = String(entry.slot);
+          uiSound('select');
+          openLogin('lanjut');
+        });
+        return button;
+      }));
+    }
+    document.querySelector('#login-box').addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-title-target]');
+      if (!trigger) return;
+      lastTitleTrigger = trigger;
+      uiSound('select');
+      if (trigger.dataset.titleTarget === 'login') {
+        const mode = trigger.dataset.mode ?? titleMode;
+        const slot = mode === 'lanjut' ? lastSlot() : Number(saveSlotSelect.value);
+        const entry = readSlotMeta(storage)[slot - 1];
+        if (mode === 'baru' && entry.savedAt) {
+          slotConfirmText.textContent = `Slot ${slot} sudah berisi progres (${entry.region || 'tanpa nama wilayah'}). Game baru akan menimpa datanya.`;
+          slotConfirm.returnValue = '';
+          slotConfirm.addEventListener('close', () => {
+            if (slotConfirm.returnValue === 'ok') { uiSound('confirm'); openLogin('baru'); }
+            else { uiSound('back'); showTitlePage(''); }
+          }, { once: true });
+          slotConfirm.showModal();
+          return;
+        }
+        openLogin(mode);
+      } else if (trigger.dataset.titleTarget === 'slots') {
+        renderSlots();
+      } else if (trigger.dataset.titleTarget === 'settings') {
+        document.getElementById('title-volume').value = String(Math.round(volume.get() * 100));
+        document.getElementById('title-music').checked = music.get();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (slotConfirm.open) return;
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      if (document.querySelector('#login-box').hidden) return;
+      // Slider dan kolom teks memakai tombol arah sendiri.
+      if (event.target.closest?.('input, select, textarea')) return;
+      const slotsOpen = !document.querySelector('[data-title-page="slots"]').hidden;
+      const container = slotsOpen ? slotList : document.getElementById('title-menu');
+      const items = [...container.querySelectorAll('button:not(:disabled)')];
+      if (!items.length) return;
+      event.preventDefault();
+      const index = items.indexOf(document.activeElement);
+      if (index < 0) {
+        // Belum ada fokus di menu: panah bawah/kanan mulai dari awal, atas/kiri dari akhir.
+        (['ArrowUp', 'ArrowLeft'].includes(event.key) ? items.at(-1) : items[0]).focus();
+      } else {
+        items[nextFocusIndex(index, items.length, event.key)].focus();
+      }
+      uiSound('select');
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || slotConfirm.open || document.querySelector('#login-box').hidden) return;
+      const openPage = [...document.querySelectorAll('[data-title-page]')].find(page => !page.hidden);
+      if (!openPage) return;
+      event.preventDefault();
+      showTitlePage('');
+      uiSound('back');
+      (lastTitleTrigger ?? document.querySelector('#title-menu button')).focus();
+    });
+    const titleVolume = document.getElementById('title-volume');
+    titleVolume.addEventListener('input', () => {
+      volume.set(Number(titleVolume.value) / 100);
+      if (masterGain) masterGain.gain.value = volume.get();
+      document.getElementById('volume').value = titleVolume.value;
+      document.querySelector('output[for="volume"]').textContent = `${titleVolume.value}%`;
+    });
+    const titleMusic = document.getElementById('title-music');
+    titleMusic.addEventListener('change', () => {
+      music.set(titleMusic.checked);
+      score.enable(titleMusic.checked);
+      document.getElementById('music-enabled').checked = titleMusic.checked;
+      if (titleMusic.checked) ensureAudio();
+    });
+
     motionPreference.addEventListener('change', ({ matches }) => engine?.set_reduced_battle_motion?.(matches));
 
     function openFieldMenu() {
@@ -670,6 +822,17 @@
       if (engine) focusGame();
       tone(380, 0.06, 'triangle', 0.025);
     });
+
+    // Saat teks masih mengetik, Konfirmasi menampilkan sisanya tanpa memicu aksi game.
+    window.addEventListener('keydown', (event) => {
+      if (event.code !== 'Space' && event.code !== 'Enter') return;
+      if (!typing.full || typing.shown >= typing.full.length) return;
+      if (dlgEl.hidden) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      typing.shown = typing.full.length;
+      dlgTextEl.textContent = typing.full;
+    }, true);
 
     window.addEventListener('keydown', (e) => {
       if (!engine) return;
@@ -784,6 +947,7 @@
         engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
         activeSlot = data.slot ?? 1;
+        try { storage?.setItem(LAST_SLOT_KEY, String(activeSlot)); } catch { /* sesi ini tetap jalan */ }
         const profile = activeSlot === 1 ? userId : `${userId}.slot${activeSlot}`;
         attachTalisman(engine, profile);
         attachJobs(engine, profile);
@@ -796,7 +960,8 @@
         upassInput.value = '';
         saveMsgEl.textContent = '';
 
-        loginBox.hidden = true;
+        loginBox.classList.add('title-leaving');
+        setTimeout(() => { loginBox.hidden = true; loginBox.classList.remove('title-leaving'); }, 160);
         gameShell.inert = false;
         saveBtn.disabled = false;
         statusEl.textContent = `ID pengguna: ${userId}`;
@@ -851,6 +1016,9 @@
               map, x: engine.get_pos_x(), y: engine.get_pos_y(), battle: inBattle, spotted,
               reduced: motionPreference.matches, dt, ts, embeddedHud: !externalHud,
             });
+            if (document.getElementById('hd2d-effects')?.checked) {
+              applyHd2d(ctx, WIDTH, HEIGHT, { reduced: motionPreference.matches });
+            }
             if (map !== lastMap) {
               lastMap = map;
               mapName = engine.get_map_name();
@@ -901,8 +1069,14 @@
             if (dlgKey !== lastDialogue) {
               lastDialogue = dlgKey;
               dlgSpeakerEl.textContent = speaker;
-              dlgTextEl.textContent = dlgText;
               dlgEl.hidden = !dlgText;
+              typing.full = dlgText;
+              typing.shown = 0;
+            }
+            if (typing.full) {
+              const typed = typingStep(typing.full, typing.shown);
+              typing.shown = typed.shown;
+              dlgTextEl.textContent = typed.visible;
             }
 
             const nearNpc = engine.get_near_name();
@@ -928,6 +1102,8 @@
               hint = 'Terdeteksi oleh pengawas!';
             } else if (dlgText) {
               hint = `Tekan ${actionKey} untuk melanjutkan dialog.`;
+            } else if (!inBattle && nearNpc === 'Kapten Perahu') {
+              hint = `Menu → Jurnal: Arus di Dermaga. Tekan ${actionKey} untuk bicara dengan Kapten.`;
             } else if (!inBattle && nearNpc) {
               const pathHint = engine.get_path_hint();
               hint = `Tekan ${actionKey} untuk berinteraksi dengan ${nearNpc}.${pathHint ? ` \u00b7 ${pathHint}` : ''}`;
@@ -1002,6 +1178,7 @@
         }
         saveMsgEl.style.color = '#9ece6a';
         saveMsgEl.textContent = 'Progres tersimpan di game.db.';
+        rememberSlot(storage, activeSlot, engine.get_map_name());
         setTimeout(() => {
           if (saveMsgEl.textContent === 'Progres tersimpan di game.db.') {
             saveMsgEl.textContent = '';
