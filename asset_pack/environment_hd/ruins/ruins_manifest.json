@@ -1,0 +1,102 @@
+{
+  "theme": "ruins",
+  "region": "Reruntuhan Resonansi",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/ruins/ruins_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/ruins/ruins_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/ruins.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "pilar_rusak",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Pilar batu patah dengan ukiran rune samar dan lumut di kaki.",
+      "colors": ["#14151F", "#C8C0B2", "#948A7C", "#686058", "#45403A", "#248078", "#40C0B8", "#8AE8DC", "#719B79", "#4E6E56", "#23253A"]
+    },
+    {
+      "name": "lengkungan_batu",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "structure",
+      "solid_hint": true,
+      "note": "Lengkungan pintu batu dengan batu kunci berukir rune.",
+      "colors": ["#14151F", "#C8C0B2", "#686058", "#948A7C", "#45403A", "#248078", "#719B79", "#8AE8DC", "#4E6E56", "#23253A"]
+    },
+    {
+      "name": "dinding_terukir",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "structure",
+      "solid_hint": true,
+      "note": "Potongan dinding batu berukir spiral rune, puncak runtuh.",
+      "colors": ["#14151F", "#C8C0B2", "#686058", "#948A7C", "#45403A", "#248078", "#8AE8DC", "#719B79", "#4E6E56", "#23253A"]
+    },
+    {
+      "name": "tumpukan_reruntuhan",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Tumpukan pecahan batu dan bongkah pilar tumbang, berlumut.",
+      "colors": ["#14151F", "#686058", "#C8C0B2", "#948A7C", "#45403A", "#719B79", "#4E6E56", "#23253A"]
+    },
+    {
+      "name": "patung_kepala",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Kepala patung batu tua dengan mata rune dan lumut.",
+      "colors": ["#14151F", "#C8C0B2", "#948A7C", "#45403A", "#686058", "#719B79", "#4E6E56", "#8AE8DC", "#248078", "#23253A"]
+    },
+    {
+      "name": "altar_berlumut",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Altar batu berlumut dengan lingkaran rune di permukaan.",
+      "colors": ["#14151F", "#C8C0B2", "#248078", "#686058", "#719B79", "#948A7C", "#8AE8DC", "#4E6E56", "#45403A", "#23253A"]
+    },
+    {
+      "name": "akar_menjalar",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "Akar kayu menjalar menembus pecahan batu, berlumut.",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#719B79", "#4E6E56", "#C8C0B2", "#948A7C", "#686058", "#23253A"]
+    },
+    {
+      "name": "kristal_pecah",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Kristal rune pecah: serpihan besar retak, serpihan kecil di kaki.",
+      "colors": ["#14151F", "#8AE8DC", "#248078", "#40C0B8", "#E8FBFF", "#948A7C", "#686058", "#23253A"]
+    }
+  ]
+}

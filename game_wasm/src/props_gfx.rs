@@ -29,49 +29,75 @@ fn prop_hash(tx: i32, ty: i32) -> u32 {
 
 /// Pilih properti untuk satu petak: `None` bila petak tidak diberi properti.
 ///
-/// Kepadatan sekitar 1 dari 5 petak. Lembar dipilih menurut wilayah:
-/// kampung/pasar/pelabuhan memakai properti kampung, hutan memakai properti
-/// hutan, danau hanya memakai properti danau, sedangkan gua/reruntuhan/menara
-/// memakai properti gua.
+/// Kepadatan sekitar 1 dari 5 petak. Lembar dipilih menurut wilayah: tiap peta
+/// memakai set properti HD-nya sendiri (environment_hd) dicampur properti umum
+/// yang sesuai temanya; gua tetap memakai set gua lama karena belum punya set HD.
 pub(crate) fn prop_frame(theme: usize, tx: i32, ty: i32) -> Option<Prop> {
     let h = prop_hash(tx, ty);
     if h % 5 != 0 {
         return None;
     }
     let sheet: &'static [[u32; 1024]] = match theme {
-        // Kampung Vektor, Pasar Titik, Pelabuhan Titik.
-        0 | 6 | 7 => match (h >> 4) % 4 {
-            0 => &pack::ENV_VILLAGE,
-            1 => &pack::PROPS_BUILDINGS,
-            2 => &pack::PROPS_VEGETATION,
+        // Kampung Vektor.
+        0 => match (h >> 4) % 5 {
+            0 => &pack::ENV_VILLAGE_PROPS,
+            1 => &pack::ENV_VILLAGE,
+            2 => &pack::PROPS_BUILDINGS,
+            3 => &pack::PROPS_VEGETATION,
             _ => &pack::PROPS_DECORATIONS,
         },
         // Hutan Titik.
-        1 => match (h >> 4) % 2 {
-            0 => &pack::ENV_FOREST,
+        1 => match (h >> 4) % 3 {
+            0 => &pack::ENV_FOREST_PROPS,
+            1 => &pack::ENV_FOREST,
             _ => &pack::PROPS_VEGETATION,
         },
         // Danau Titik.
-        2 => &pack::ENV_LAKE,
-        // Gua Proyeksi, Reruntuhan Resonansi, Menara Prisma.
-        3 | 4 | 5 => match (h >> 4) % 2 {
+        2 => match (h >> 4) % 2 {
+            0 => &pack::ENV_LAKE_PROPS,
+            _ => &pack::ENV_LAKE,
+        },
+        // Gua Proyeksi: belum ada set HD, pakai set gua lama.
+        3 => match (h >> 4) % 2 {
             0 => &pack::ENV_CAVE,
+            _ => &pack::PROPS_DECORATIONS,
+        },
+        // Reruntuhan Resonansi.
+        4 => match (h >> 4) % 2 {
+            0 => &pack::ENV_RUINS,
+            _ => &pack::PROPS_DECORATIONS,
+        },
+        // Menara Prisma.
+        5 => match (h >> 4) % 2 {
+            0 => &pack::ENV_TOWER,
+            _ => &pack::PROPS_FURNITURE,
+        },
+        // Pasar Titik.
+        6 => match (h >> 4) % 3 {
+            0 => &pack::ENV_MARKET,
+            1 => &pack::PROPS_BUILDINGS,
+            _ => &pack::PROPS_DECORATIONS,
+        },
+        // Pelabuhan Titik.
+        7 => match (h >> 4) % 3 {
+            0 => &pack::ENV_HARBOR,
+            1 => &pack::PROPS_BUILDINGS,
             _ => &pack::PROPS_DECORATIONS,
         },
         _ => return None,
     };
     let frame = &sheet[((h >> 8) as usize) % sheet.len()];
-    // Geseran kecil agar properti tidak selalu pas di garis petak.
-    let ox = ((h >> 12) % 3) as i32 - 1;
-    let oy = ((h >> 14) % 3) as i32 - 1;
-    Some((frame, ox, oy))
+    // Properti selalu sejajar petak; tidak ada geseran acak.
+    Some((frame, 0, 0))
 }
 
-/// Petak yang boleh ditimpa properti: dinding/pohon (1) atau tepi air.
+/// Petak yang boleh ditimpa properti: kaki dinding yang menghadap jalan, atau
+/// tepi air. Dinding hanya dihias bila petak di selatannya bisa dilewati, jadi
+/// properti berdiri di depan dinding dan tidak muncul di tengah atap/rumah.
 /// Air di tengah danau tidak dihias supaya properti tetap di garis tepi.
 fn prop_ground(def: &MapDef, tx: i32, ty: i32) -> bool {
     match def.tile(tx, ty) {
-        1 => true,
+        1 => !def.solid_at(tx, ty + 1),
         6 => is_water_edge(def, tx, ty),
         _ => false,
     }
@@ -202,7 +228,14 @@ mod tests {
 
     /// Nama lembar asal sebuah frame (untuk menguji pemilihan per wilayah).
     fn sheet_of(frame: &'static [u32; 1024]) -> &'static str {
-        let sheets: [(&str, &[[u32; 1024]]); 8] = [
+        let sheets: [(&str, &[[u32; 1024]]); 15] = [
+            ("ENV_VILLAGE_PROPS", &pack::ENV_VILLAGE_PROPS[..]),
+            ("ENV_FOREST_PROPS", &pack::ENV_FOREST_PROPS[..]),
+            ("ENV_LAKE_PROPS", &pack::ENV_LAKE_PROPS[..]),
+            ("ENV_RUINS", &pack::ENV_RUINS[..]),
+            ("ENV_TOWER", &pack::ENV_TOWER[..]),
+            ("ENV_MARKET", &pack::ENV_MARKET[..]),
+            ("ENV_HARBOR", &pack::ENV_HARBOR[..]),
             ("ENV_VILLAGE", &pack::ENV_VILLAGE[..]),
             ("ENV_FOREST", &pack::ENV_FOREST[..]),
             ("ENV_LAKE", &pack::ENV_LAKE[..]),
@@ -232,7 +265,7 @@ mod tests {
                         (Some((fa, ax, ay)), Some((fb, bx, by))) => {
                             assert_eq!(fa, fb, "frame beda di tema {theme}");
                             assert_eq!((ax, ay), (bx, by), "offset beda di tema {theme}");
-                            assert!(ax.abs() <= 1 && ay.abs() <= 1, "offset terlalu besar");
+                            assert!(ax == 0 && ay == 0, "properti harus sejajar petak");
                             count += 1;
                         }
                         (None, None) => {}
@@ -254,37 +287,24 @@ mod tests {
 
     #[test]
     fn prop_frame_picks_sheets_per_region() {
-        let cases: [(usize, &[&str]); 6] = [
+        let cases: [(usize, &[&str]); 8] = [
             (
                 0,
                 &[
+                    "ENV_VILLAGE_PROPS",
                     "ENV_VILLAGE",
                     "PROPS_BUILDINGS",
                     "PROPS_VEGETATION",
                     "PROPS_DECORATIONS",
                 ],
             ),
-            (1, &["ENV_FOREST", "PROPS_VEGETATION"]),
-            (2, &["ENV_LAKE"]),
+            (1, &["ENV_FOREST_PROPS", "ENV_FOREST", "PROPS_VEGETATION"]),
+            (2, &["ENV_LAKE_PROPS", "ENV_LAKE"]),
             (3, &["ENV_CAVE", "PROPS_DECORATIONS"]),
-            (
-                6,
-                &[
-                    "ENV_VILLAGE",
-                    "PROPS_BUILDINGS",
-                    "PROPS_VEGETATION",
-                    "PROPS_DECORATIONS",
-                ],
-            ),
-            (
-                7,
-                &[
-                    "ENV_VILLAGE",
-                    "PROPS_BUILDINGS",
-                    "PROPS_VEGETATION",
-                    "PROPS_DECORATIONS",
-                ],
-            ),
+            (4, &["ENV_RUINS", "PROPS_DECORATIONS"]),
+            (5, &["ENV_TOWER", "PROPS_FURNITURE"]),
+            (6, &["ENV_MARKET", "PROPS_BUILDINGS", "PROPS_DECORATIONS"]),
+            (7, &["ENV_HARBOR", "PROPS_BUILDINGS", "PROPS_DECORATIONS"]),
         ];
         for (theme, want) in cases {
             let mut seen: Vec<&str> = Vec::new();
@@ -306,20 +326,6 @@ mod tests {
                     seen.contains(name),
                     "tema {theme} tidak pernah memakai {name}"
                 );
-            }
-        }
-        // Reruntuhan dan menara memakai lembar gua + dekorasi seperti gua.
-        for theme in [4, 5] {
-            for ty in 0..80 {
-                for tx in 0..80 {
-                    if let Some((frame, _, _)) = prop_frame(theme, tx, ty) {
-                        let name = sheet_of(frame);
-                        assert!(
-                            name == "ENV_CAVE" || name == "PROPS_DECORATIONS",
-                            "tema {theme} memakai {name}"
-                        );
-                    }
-                }
             }
         }
     }
@@ -454,3 +460,5 @@ mod tests {
         );
     }
 }
+
+

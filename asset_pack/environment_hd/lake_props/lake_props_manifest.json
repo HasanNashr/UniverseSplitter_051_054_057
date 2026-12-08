@@ -1,0 +1,102 @@
+{
+  "theme": "lake_props",
+  "region": "Danau Titik",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/lake_props/lake_props_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/lake_props/lake_props_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/lake_props.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "dermaga_kecil",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "dermaga papan kayu kecil menjorok ke danau",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#FFFFFF", "#CDBFA4", "#3E2814", "#8ED0FF", "#4A90D8", "#2E62A8", "#1D4278"]
+    },
+    {
+      "name": "sampan_tambat",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "sampan kecil tertambat di tiang danau",
+      "colors": ["#14151F", "#8A5A32", "#C08A50", "#5E3C20", "#CDBFA4", "#3E2814", "#1D4278", "#2E62A8", "#4A90D8", "#8ED0FF"]
+    },
+    {
+      "name": "jaring_terpasang",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "jaring ikan terpasang di antara dua tiang",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#9A8C72", "#CDBFA4", "#27408C", "#6E9AFF", "#3A64D0", "#1D4278", "#2E62A8", "#686058", "#4A90D8", "#8ED0FF"]
+    },
+    {
+      "name": "teratai_koloni",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "koloni teratai dengan bunga merah muda",
+      "colors": ["#14151F", "#F8A8C8", "#E870A0", "#F0C850", "#1D4278", "#2E62A8", "#B44870", "#4A90D8", "#78C858", "#3E7C32", "#58A840", "#8ED0FF"]
+    },
+    {
+      "name": "gelagah_tepi",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "rumpun gelagah di tepi danau",
+      "colors": ["#14151F", "#5E3C20", "#8A5A32", "#C08A50", "#3E7C32", "#58A840", "#78C858", "#C8C0B2", "#1D4278", "#2E62A8", "#686058", "#4A90D8", "#8ED0FF"]
+    },
+    {
+      "name": "batu_tepian_besar",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "batu besar di tepi air dengan lumut dan ganggang",
+      "colors": ["#14151F", "#719B79", "#686058", "#4E6E56", "#948A7C", "#C8C0B2", "#45403A", "#248078", "#1D4278", "#8ED0FF", "#2B2724", "#2E62A8", "#4A90D8"]
+    },
+    {
+      "name": "kerang_air",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "kerang air besar dengan mutiara di tepi danau",
+      "colors": ["#14151F", "#FFFFFF", "#CDBFA4", "#F1E7D2", "#E8FBFF", "#F8A8C8", "#A8E0F8", "#6CB4D8", "#9A8C72", "#1D4278", "#2E62A8", "#4A90D8", "#8ED0FF"]
+    },
+    {
+      "name": "riak_air",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "decor",
+      "solid_hint": false,
+      "note": "riak melingkar di permukaan air danau",
+      "colors": ["#8ED0FF", "#1D4278", "#78C858", "#58A840", "#2E62A8", "#3E7C32", "#4A90D8", "#E8FBFF", "#8AE8DC"]
+    }
+  ]
+}

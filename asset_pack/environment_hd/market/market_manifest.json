@@ -1,0 +1,102 @@
+{
+  "theme": "market",
+  "region": "Pasar Titik",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/market/market_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/market/market_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/market.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "lapak_buah",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Lapak buah kayu, kanopi kain merah-ivory, meja penuh keranjang buah",
+      "colors": ["#14151F", "#FF7A6E", "#F1E7D2", "#D83840", "#A02030", "#CDBFA4", "#8A5A32", "#5E3C20", "#C08A50", "#C07030", "#FFA860", "#FFE9A0", "#F0C850", "#C09028", "#3E2814", "#23253A"]
+    },
+    {
+      "name": "lapak_kain",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Lapak kain: kanopi kuning-ivory, gulungan kain merah/kuning/ivory bergantung",
+      "colors": ["#14151F", "#FFE9A0", "#FFFFFF", "#F0C850", "#F1E7D2", "#C09028", "#CDBFA4", "#8A5A32", "#5E3C20", "#C08A50", "#FF7A6E", "#D83840", "#A02030", "#8F7045", "#23253A"]
+    },
+    {
+      "name": "gerobak",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Gerobak kayu beroda, bertangkai, bermuatan karung dan buah",
+      "colors": ["#14151F", "#F1E7D2", "#CDBFA4", "#D83840", "#C09028", "#F0C850", "#A02030", "#FFE9A0", "#FFA860", "#C08A50", "#C07030", "#8A5A32", "#5E3C20", "#3E2814", "#C5A46D", "#23253A"]
+    },
+    {
+      "name": "tong_rempah",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Tong kayu berisi rempah, gelang emas, celemek dan sendok",
+      "colors": ["#14151F", "#5E3C20", "#C08A50", "#C07030", "#FFA860", "#FF7A6E", "#D83840", "#FFC89A", "#FFE9A0", "#A02030", "#C09028", "#F0C850", "#8A5A32", "#8F7045", "#C5A46D", "#23253A"]
+    },
+    {
+      "name": "lampu_gantung",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "Rangkaian lentera emas bergantung pada balok kayu",
+      "colors": ["#14151F", "#C08A50", "#5E3C20", "#8A5A32", "#8F7045", "#F0D494", "#C5A46D", "#A02030", "#D83840", "#C09028", "#FFE9A0", "#F0C850"]
+    },
+    {
+      "name": "papan_harga",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Papan harga model A dengan bingkai kayu dan tulisan kapur",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#5A5E72", "#3A3E50", "#F1E7D2", "#CDBFA4", "#A02030", "#D83840", "#FFE9A0", "#F0C850", "#24263A", "#23253A"]
+    },
+    {
+      "name": "kotak_kayu",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Dua peti kayu bertumpuk dengan paku emas dan tali",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#D83840", "#FF7A6E", "#A02030", "#C5A46D", "#5E3C20", "#8F7045", "#BC9858", "#3E2814", "#C09028", "#23253A"]
+    },
+    {
+      "name": "sumur_kecil",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Sumur batu kecil beratap sirap kayu, ember bergantung",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#3E2814", "#8F7045", "#F0D494", "#C5A46D", "#948A7C", "#4A90D8", "#8ED0FF", "#686058", "#1D4278", "#C8C0B2", "#45403A", "#23253A"]
+    }
+  ]
+}

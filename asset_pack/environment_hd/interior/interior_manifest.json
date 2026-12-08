@@ -1,0 +1,102 @@
+{
+  "theme": "interior",
+  "region": "Interior rumah/kedai",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/interior/interior_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/interior/interior_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/interior.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "lantai_papan",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "tile",
+      "solid_hint": true,
+      "note": "Lantai papan kayu opak penuh 32x32, sambungan papan berselang-seling.",
+      "colors": ["#C08A50", "#8A5A32", "#5E3C20", "#3E2814", "#23253A", "#F0D494", "#8F7045", "#4A3428"]
+    },
+    {
+      "name": "karpet_tenun",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "tile",
+      "solid_hint": false,
+      "note": "Karpet tenun burgundy opak penuh dengan medali berlian emas.",
+      "colors": ["#6E1420", "#A02030", "#8F7045", "#D83840", "#F0D494", "#C5A46D", "#FF7A6E", "#5E4A2E"]
+    },
+    {
+      "name": "meja_kursi",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Meja kayu dengan kursi, mug, dan lilin kecil.",
+      "colors": ["#14151F", "#C08A50", "#5E3C20", "#FFC840", "#8A5A32", "#8F7045", "#CDBFA4", "#F1E7D2", "#3E2814", "#23253A"]
+    },
+    {
+      "name": "rak_buku",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Rak buku tinggi berisi buku warna-warni dan tumpukan mendatar.",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#3E2814", "#6E9AFF", "#FF7A6E", "#3A64D0", "#F0D494", "#A02030", "#AEE86E", "#27408C", "#D83840", "#8F7045", "#58A840"]
+    },
+    {
+      "name": "tempat_tidur",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Tempat tidur kayu dengan bantal dan selimut burgundy bermotif.",
+      "colors": ["#14151F", "#C08A50", "#5E3C20", "#8A5A32", "#FFFFFF", "#F1E7D2", "#CDBFA4", "#FF7A6E", "#A02030", "#D83840", "#8F7045", "#3E2814", "#23253A"]
+    },
+    {
+      "name": "perapian",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Perapian bata merah dengan mantel batu dan api kayu.",
+      "colors": ["#14151F", "#C8C0B2", "#948A7C", "#686058", "#6E1420", "#D83840", "#A02030", "#2A2333", "#FFE9A0", "#FFC840", "#FF6A38", "#FFA860", "#F0C850", "#4A3428", "#2E1F18", "#45403A"]
+    },
+    {
+      "name": "peti_penyimpanan",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Peti kayu dengan pita emas, kunci, dan tutup melengkung.",
+      "colors": ["#14151F", "#8A5A32", "#C08A50", "#F0D494", "#C5A46D", "#8F7045", "#3E2814", "#5E3C20", "#23253A"]
+    },
+    {
+      "name": "pot_tanaman",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Pot terakota dengan tanaman hijau berbunga.",
+      "colors": ["#14151F", "#78C858", "#F8A8C8", "#E870A0", "#58A840", "#FFE9A0", "#AEE86E", "#3E7C32", "#FFC89A", "#FFA860", "#C07030", "#6E1420", "#23253A"]
+    }
+  ]
+}

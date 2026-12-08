@@ -1,0 +1,95 @@
+{
+  "root": "asset_pack/environment_hd",
+  "deep": true,
+  "themes": [
+    {
+      "theme": "forest_props",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 37
+      }
+    },
+    {
+      "theme": "harbor",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 37
+      }
+    },
+    {
+      "theme": "interior",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 40
+      }
+    },
+    {
+      "theme": "lake_props",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 35
+      }
+    },
+    {
+      "theme": "market",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 32
+      }
+    },
+    {
+      "theme": "ruins",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 15
+      }
+    },
+    {
+      "theme": "tower",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 27
+      }
+    },
+    {
+      "theme": "village_props",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "items": 8,
+        "frames": 8,
+        "unique_colors": 43
+      }
+    }
+  ],
+  "ok": true
+}

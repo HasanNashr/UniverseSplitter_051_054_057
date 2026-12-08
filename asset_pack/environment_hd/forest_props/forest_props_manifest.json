@@ -1,0 +1,102 @@
+{
+  "theme": "forest_props",
+  "region": "Hutan Titik",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/forest_props/forest_props_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/forest_props/forest_props_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/forest_props.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "kanopi_rapat",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "kanopi pohon rapat bergugusan daun dengan sulur menggantung",
+      "colors": ["#14151F", "#3E7C32", "#AEE86E", "#78C858", "#2E5B34", "#58A840", "#8A5A32", "#C08A50", "#5E3C20", "#3E2814", "#23253A"]
+    },
+    {
+      "name": "pohon_tumbang",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "batang pohon tumbang berlumut dengan ujung terpotong",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#5E3C20", "#FF7A6E", "#D83840", "#CDBFA4", "#4E6E56", "#F0DCA0", "#E0C080", "#BC9858", "#8A6838", "#3E2814", "#58A840", "#78C858", "#23253A"]
+    },
+    {
+      "name": "jamur_koloni",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "koloni jamur merah dan biru di atas lumut",
+      "colors": ["#14151F", "#FF7A6E", "#D83840", "#FFFFFF", "#A02030", "#F1E7D2", "#6E1420", "#6E9AFF", "#3A64D0", "#27408C", "#CDBFA4", "#4E6E56", "#719B79", "#23253A"]
+    },
+    {
+      "name": "semak_beri",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "semak rimbun berbuah merah",
+      "colors": ["#14151F", "#3E7C32", "#AEE86E", "#78C858", "#2E5B34", "#FF7A6E", "#D83840", "#58A840", "#A02030", "#23253A"]
+    },
+    {
+      "name": "batu_besar",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "batu besar berlumut dengan retakan",
+      "colors": ["#14151F", "#719B79", "#686058", "#4E6E56", "#948A7C", "#C8C0B2", "#45403A", "#58A840", "#78C858", "#2B2724", "#23253A"]
+    },
+    {
+      "name": "sarang_burung",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "sarang burung anyaman ranting berisi telur",
+      "colors": ["#14151F", "#3E2814", "#F1E7D2", "#8A5A32", "#5E3C20", "#C08A50", "#2E1F18", "#CDBFA4", "#FFFFFF", "#23253A"]
+    },
+    {
+      "name": "kolam_hutan",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "kolam kecil hutan dengan teratai dan gelagah",
+      "colors": ["#14151F", "#3E7C32", "#58A840", "#78C858", "#C8C0B2", "#948A7C", "#4E6E56", "#1D4278", "#2E62A8", "#4A90D8", "#8ED0FF", "#686058"]
+    },
+    {
+      "name": "papan_jalan_hutan",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "papan penunjuk jalan kayu di tengah hutan",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#3E2814", "#5E3C20", "#4E6E56", "#719B79", "#FF7A6E", "#D83840", "#CDBFA4", "#23253A"]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "theme": "village_props",
+  "region": "Kampung Vektor",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/village_props/village_props_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/village_props/village_props_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/village_props.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "sumur_batu",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Sumur batu beratap sirap dengan ember dan tiang kayu.",
+      "colors": ["#14151F", "#D83840", "#FF7A6E", "#6E1420", "#A02030", "#8A5A32", "#C08A50", "#5E3C20", "#C8C0B2", "#2A2333", "#8ED0FF", "#2E62A8", "#948A7C", "#686058", "#719B79", "#23253A"]
+    },
+    {
+      "name": "lampu_jalan",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Lampu jalan besi dengan puncak dan cahaya hangat.",
+      "colors": ["#14151F", "#C5A46D", "#5A5E72", "#3A3E50", "#24263A", "#2A2333", "#FFC840", "#F0C850", "#FFE9A0", "#23253A"]
+    },
+    {
+      "name": "pagar_kayu",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Pagar kayu tiga papan dengan tiang runcing.",
+      "colors": ["#14151F", "#5E3C20", "#8A5A32", "#3E2814", "#C08A50", "#23253A"]
+    },
+    {
+      "name": "taman_bunga",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": false,
+      "note": "Petak bunga dengan bunga merah muda dan kuning.",
+      "colors": ["#14151F", "#F0C850", "#E870A0", "#C07030", "#FFE9A0", "#C09028", "#B44870", "#3E7C32", "#78C858", "#58A840", "#F0DCA0", "#E0C080", "#BC9858", "#23253A"]
+    },
+    {
+      "name": "papan_penunjuk",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Papan penunjuk arah dua panah dengan tiang kayu.",
+      "colors": ["#14151F", "#C08A50", "#8A5A32", "#3E2814", "#8F7045", "#5E3C20", "#4A3428", "#23253A"]
+    },
+    {
+      "name": "bangku",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Bangku duduk papan kayu dengan rangka ringkas.",
+      "colors": ["#14151F", "#5E3C20", "#C08A50", "#8A5A32", "#8F7045", "#23253A"]
+    },
+    {
+      "name": "keranjang",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Keranjang anyaman berisi apel, wortel, dan kain.",
+      "colors": ["#14151F", "#C5A46D", "#8F7045", "#D83840", "#CDBFA4", "#58A840", "#FF7A6E", "#FFA860", "#F0D494", "#23253A"]
+    },
+    {
+      "name": "tiang_bendera",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Tiang bendera tinggi dengan bendera biru berkibar.",
+      "colors": ["#14151F", "#F0D494", "#C08A50", "#8A5A32", "#5E3C20", "#6E9AFF", "#3A64D0", "#27408C", "#C5A46D", "#1B2B5E", "#C8C0B2", "#948A7C", "#686058"]
+    }
+  ]
+}

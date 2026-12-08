@@ -1,0 +1,102 @@
+{
+  "theme": "tower",
+  "region": "Menara Prisma",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frame_count": 8,
+  "aseprite": "asset_pack/environment_hd/tower/tower_environment.aseprite",
+  "sheet": "asset_pack/environment_hd/tower/tower_environment_sheet.png",
+  "generator": "asset_pack/tools/design_hd/tower.lua",
+  "palette": "asset_pack/art_direction/vector_valley.gpl",
+  "layers": ["base", "shade", "highlight", "detail", "outline"],
+  "items": [
+    {
+      "name": "lantai_prisma",
+      "tag_from": 1,
+      "tag_to": 1,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "floor",
+      "solid_hint": false,
+      "note": "Ubin lantai medali prisma: bidang malam dengan garis emas dan inti kristal.",
+      "colors": ["#3A3E50", "#1B2B5E", "#8F7045", "#F0D494", "#6A44A0", "#A070D8", "#E0B8FF", "#E8FBFF"]
+    },
+    {
+      "name": "tangga_spiral",
+      "tag_from": 2,
+      "tag_to": 2,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "structure",
+      "solid_hint": true,
+      "note": "Tangga spiral batu dari atas, tepi emas, tiang inti kristal.",
+      "colors": ["#14151F", "#24263A", "#8F7045", "#3A3E50", "#5A5E72", "#27408C", "#A070D8", "#6A44A0", "#1B2B5E", "#E0B8FF", "#23253A"]
+    },
+    {
+      "name": "rak_gulungan",
+      "tag_from": 3,
+      "tag_to": 3,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Rak kayu berisi gulungan peta dan kitab, finial kristal di puncak.",
+      "colors": ["#14151F", "#E0B8FF", "#6A44A0", "#A070D8", "#C08A50", "#8A5A32", "#5E3C20", "#3E2814", "#FFFFFF", "#F0D494", "#8F7045", "#CDBFA4", "#F1E7D2", "#23253A"]
+    },
+    {
+      "name": "pilar_kristal",
+      "tag_from": 4,
+      "tag_to": 4,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Pilar kristal ungu berfaset dengan cincin emas dan landasan emas.",
+      "colors": ["#14151F", "#E0B8FF", "#A070D8", "#E8FBFF", "#6A44A0", "#402466", "#F0D494", "#C5A46D", "#8F7045", "#5E4A2E", "#23253A"]
+    },
+    {
+      "name": "jendela_bulat",
+      "tag_from": 5,
+      "tag_to": 5,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "structure",
+      "solid_hint": true,
+      "note": "Jendela bundar berbingkai emas dengan kaca malam dan bulan.",
+      "colors": ["#14151F", "#E0B8FF", "#A070D8", "#3A3E50", "#6A44A0", "#F0D494", "#8F7045", "#FFFFFF", "#1B2B5E", "#F1E7D2", "#CDBFA4", "#5E4A2E", "#5A5E72", "#24263A"]
+    },
+    {
+      "name": "meja_astral",
+      "tag_from": 6,
+      "tag_to": 6,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Meja bintang: peta gulung, bola kristal, dan kaki berlapis emas.",
+      "colors": ["#14151F", "#A070D8", "#6A44A0", "#E0B8FF", "#8F7045", "#FFFFFF", "#F1E7D2", "#248078", "#CDBFA4", "#5A5E72", "#24263A", "#3A3E50", "#8A5A32", "#5E3C20", "#23253A"]
+    },
+    {
+      "name": "lilin_gantung",
+      "tag_from": 7,
+      "tag_to": 7,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "decor",
+      "solid_hint": false,
+      "note": "Lentera gantung: rantai emas, kaca malam, lilin menyala, liontin kristal.",
+      "colors": ["#14151F", "#F0D494", "#8F7045", "#1B2B5E", "#FFC840", "#E8FBFF", "#27408C", "#FFA860", "#FFC89A", "#FFFFFF", "#F1E7D2", "#CDBFA4", "#C5A46D", "#E0B8FF", "#A070D8", "#6A44A0"]
+    },
+    {
+      "name": "piringan_energi",
+      "tag_from": 8,
+      "tag_to": 8,
+      "frame_count": 1,
+      "duration_ms": 1000,
+      "kind": "prop",
+      "solid_hint": true,
+      "note": "Piringan energi kristal di atas tiang batu, cincin emas bercahaya.",
+      "colors": ["#14151F", "#E0B8FF", "#E8FBFF", "#8F7045", "#F0D494", "#6A44A0", "#A070D8", "#5A5E72", "#3A3E50", "#24263A", "#23253A"]
+    }
+  ]
+}
