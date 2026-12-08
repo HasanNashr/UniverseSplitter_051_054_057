@@ -1,0 +1,32 @@
+{
+  "name": "crystal_glow",
+  "sprite_path": "asset_pack/effects/lighting/crystal_glow.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 4,
+  "tags": [
+    {
+      "tag": "lighting",
+      "from": 0,
+      "to": 3,
+      "fps": 6,
+      "loop": true
+    }
+  ],
+  "durations_ms": [
+    167,
+    167,
+    167,
+    167
+  ],
+  "strip_pattern": "crystal_glow_{layer}.png"
+}

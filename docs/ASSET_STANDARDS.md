@@ -29,8 +29,13 @@ Nilai emas disimpan sebagai `0xAARRGGBB` di `game_wasm/src/assets.rs`.
 ```bash
 python assets/aseprite/redraw_assets.py   # PNG 32px dari master 16px + refine
 python assets/aseprite/gen_assets_rs.py    # PNG -> assets.rs
+python tools/import_asset_pack.py          # lembar asset_pack -> assets_pack.rs
 cd game_wasm && cargo test
 ```
+
+Paket aset baru (`asset_pack/`) dipakai bertahap: karakter pemain dan empat NPC
+sudah aktif lewat `assets_pack.rs` (dibangkitkan `tools/import_asset_pack.py`),
+sedangkan tileset, properti, dan efek paket belum diintegrasikan.
 
 Sumber editable: `assets/aseprite/*.aseprite` (32px, satu layer datar saat
 ini). PNG adalah hasil generate dan ikut di-commit.

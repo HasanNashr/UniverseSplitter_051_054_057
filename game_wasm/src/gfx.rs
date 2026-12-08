@@ -8,6 +8,7 @@
 //! 32px bisa tampil penuh.
 
 use crate::assets;
+use crate::assets_pack as pack;
 use crate::SCALE;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -389,52 +390,54 @@ pub fn tile_themed(
 }
 
 pub fn player(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing) {
-    blit(buf, stride, height, x, y, &assets::PLAYER[facing_index(facing)], 4);
+    blit(buf, stride, height, x, y, &pack::PLAYER[pack_base(facing)], 0);
 }
 
-/// Dua pose kaki asli: pinggul tetap, satu sepatu menapak dan satu terangkat.
-/// Step nol memakai sprite diam persis; tidak ada pergeseran badan atau strip kaki.
+/// Indeks frame pertama tiap arah di `assets_pack::PLAYER`
+/// (24 frame: 2 idle + 4 walk per arah, urut bawah, atas, kiri, kanan).
+fn pack_base(facing: Facing) -> usize {
+    match facing {
+        Facing::Down => 0,
+        Facing::Up => 6,
+        Facing::Left => 12,
+        Facing::Right => 18,
+    }
+}
+
+/// Frame karakter paket aset: idle (`step < 0`) atau fase jalan 0..3.
+fn pack_frame(facing: Facing, step: i32) -> usize {
+    let base = pack_base(facing);
+    if step < 0 {
+        base
+    } else {
+        base + 2 + (step as usize % 4)
+    }
+}
+
+/// Animasi jalan memakai empat frame jalan dari paket aset.
+/// `step` = fase 0..3, atau negatif untuk pose diam.
 pub fn player_walk(buf: &mut [u8], stride: usize, height: usize, x: i32, y: i32, facing: Facing, step: i32) {
-    let pixels = &assets::PLAYER[facing_index(facing)];
-    if step == 0 {
-        blit(buf, stride, height, x, y, pixels, 4);
-        return;
-    }
-    // Strip kaki diganti pose berjalan: badan digambar sampai pinggul saja.
-    blit_rows(buf, stride, height, x, y, pixels, 4, 13);
-    // . transparan, o outline/sepatu, p celana, s bayangan celana.
-    // Tiga baris di bawah pinggul; pose samping memperlihatkan tekukan lutut.
-    let legs: [&[u8; 16]; 3] = match facing {
-        Facing::Down | Facing::Up if step < 0 => [b"...opppoopppo...", b"....osso.ooo....", b"....oooo........"],
-        Facing::Down | Facing::Up => [b"...opppoopppo...", b"....ooo.osso....", b"........oooo...."],
-        Facing::Left | Facing::Right if step < 0 => [b"...opppoppo.....", b"...osso.ooo.....", b"..oooo.........."],
-        Facing::Left | Facing::Right => [b"....oppopppo....", b"...ooo..osso....", b"........oooo...."],
+    blit(buf, stride, height, x, y, &pack::PLAYER[pack_frame(facing, step)], 0);
+}
+
+/// NPC memakai salah satu karakter paket aset:
+/// 0 kepala desa, 1 pedagang, 2 penjaga, 3 anak.
+pub fn npc_pack(
+    buf: &mut [u8],
+    stride: usize,
+    height: usize,
+    x: i32,
+    y: i32,
+    facing: Facing,
+    sprite: u8,
+) {
+    let sheet = match sprite {
+        1 => &pack::NPC_MERCHANT,
+        2 => &pack::NPC_GUARD,
+        3 => &pack::NPC_KID,
+        _ => &pack::NPC_ELDER,
     };
-    let (stride, height) = (stride * SCALE, height * SCALE);
-    for (row, pattern) in legs.iter().enumerate() {
-        for col in 0..16 {
-            let sx = if facing == Facing::Right { 15 - col } else { col };
-            let raw = match pattern[sx] {
-                b'o' => 0xff1a1a2e,
-                b'p' => 0xff3860c8,
-                b's' => 0xff283078,
-                _ => continue,
-            };
-            let p = remap(raw, 4);
-            for oy in 0..SCALE {
-                for ox in 0..SCALE {
-                    put(
-                        buf,
-                        stride,
-                        height,
-                        scaled(x + col as i32) + ox as i32,
-                        scaled(y + 13 + row as i32) + oy as i32,
-                        p,
-                    );
-                }
-            }
-        }
-    }
+    blit(buf, stride, height, x, y, &sheet[pack_base(facing)], 0);
 }
 
 /// Pengawas dengan palet berbeda per wilayah.

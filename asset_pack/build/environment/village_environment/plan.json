@@ -1,0 +1,34 @@
+{
+  "name": "village_environment",
+  "sprite_path": "asset_pack/environment/village/village_environment.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 6,
+  "tags": [
+    {
+      "tag": "environment",
+      "from": 0,
+      "to": 5,
+      "fps": 1,
+      "loop": false
+    }
+  ],
+  "durations_ms": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "strip_pattern": "village_environment_{layer}.png"
+}

@@ -1,4 +1,5 @@
 mod assets;
+mod assets_pack;
 mod battle_art;
 mod clock;
 mod gfx;
@@ -3009,6 +3010,17 @@ impl GameEngine {
             || self.is_solid(max_x, max_y)
     }
 
+    /// Karakter paket aset untuk NPC tertentu (0 desa, 1 pedagang, 2 penjaga, 3 anak).
+    fn npc_pack_sprite(name: &str) -> Option<u8> {
+        match name {
+            "Kakek Vektor" => Some(0),
+            "Penginapan Vektor" | "Ibu Pasar" | "Pedagang Titik" | "Pedagang Kain" | "Penjual Rempah" => Some(1),
+            "Penjaga Gerbang" | "Penjaga Kristal" | "Penjaga Mercusuar" => Some(2),
+            "Anak Vektor" | "Anak Pasar" | "Anak Alun" | "Anak Dermaga" => Some(3),
+            _ => None,
+        }
+    }
+
     /// Arah pandang NPC: menoleh ke pemain bila dekat, selain itu arah semula.
     fn npc_look_dir(npc: &world::NpcDef, player: Vec2) -> Vec2 {
         let to_player = player.sub(Vec2::new(npc.x, npc.y));
@@ -4325,20 +4337,32 @@ impl GameEngine {
             let nsway = if Self::breath(nf + 22, 88) == 1 { 1 } else { 0 };
             let facing = Self::facing(Self::npc_look_dir(&npc, self.player_pos));
             gfx::shadow(&mut self.world_buf, self.world_stride, self.world_height, npc.x as i32 + 3, npc.y as i32 + 14);
-            gfx::npc(
-                &mut self.world_buf,
-                self.world_stride,
-                self.world_height,
-                npc.x as i32 + nsway,
-                npc.y as i32 - nbob,
-                facing,
-                npc.variant,
-            );
-            if facing == gfx::Facing::Down && Self::blinking(self.frame) {
-                self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
+            if let Some(sprite) = Self::npc_pack_sprite(npc.name) {
+                gfx::npc_pack(
+                    &mut self.world_buf,
+                    self.world_stride,
+                    self.world_height,
+                    npc.x as i32 + nsway,
+                    npc.y as i32 - nbob,
+                    facing,
+                    sprite,
+                );
+            } else {
+                gfx::npc(
+                    &mut self.world_buf,
+                    self.world_stride,
+                    self.world_height,
+                    npc.x as i32 + nsway,
+                    npc.y as i32 - nbob,
+                    facing,
+                    npc.variant,
+                );
+                if facing == gfx::Facing::Down && Self::blinking(self.frame) {
+                    self.draw_blink(npc.x as i32 + nsway, npc.y as i32 - nbob);
+                }
+                // Aksesori NPC sesuai karakternya.
+                self.draw_npc_details(npc.x as i32 + nsway, npc.y as i32 - nbob, facing, npc.variant);
             }
-            // Aksesori NPC sesuai karakternya.
-            self.draw_npc_details(npc.x as i32 + nsway, npc.y as i32 - nbob, facing, npc.variant);
         }
 
         self.draw_portals();
@@ -4362,13 +4386,9 @@ impl GameEngine {
                 self.player_pos.y as i32 + 14,
             );
             let step = if self.moving && !self.reduced_battle_motion {
-                match (self.frame / if self.sprinting { 3 } else { 6 }) % 4 {
-                    0 => -1,
-                    2 => 1,
-                    _ => 0,
-                }
+                ((self.frame / if self.sprinting { 3 } else { 6 }) % 4) as i32
             } else {
-                0
+                -1
             };
             gfx::player_walk(
                 &mut self.world_buf,
@@ -4379,17 +4399,6 @@ impl GameEngine {
                 Self::facing(self.player_dir),
                 step,
             );
-            self.draw_hero_details(
-                self.player_pos.x as i32 + lean + lunge.0,
-                self.player_pos.y as i32 - bob - breathe + lunge.1,
-                Self::facing(self.player_dir),
-            );
-            if Self::facing(self.player_dir) == gfx::Facing::Down && Self::blinking(self.frame) {
-                self.draw_blink(
-                    self.player_pos.x as i32 + lean + lunge.0,
-                    self.player_pos.y as i32 - bob - breathe + lunge.1,
-                );
-            }
         }
 
         self.draw_combat_fx();
@@ -5335,26 +5344,31 @@ mod battle_tests {
     }
 
     #[test]
-    fn walk_cycle_articulates_legs_in_every_direction() {
+    fn walk_cycle_uses_pack_frames_in_every_direction() {
+        let row = |buf: &[u8], y: usize| buf[y * 16 * 4..(y + 1) * 16 * 4].to_vec();
         for facing in [gfx::Facing::Down, gfx::Facing::Up, gfx::Facing::Left, gfx::Facing::Right] {
             let render = |step| {
                 let mut buf = vec![0; 16 * 16 * 4];
                 gfx::player_walk(&mut buf, 16, 16, 0, 0, facing, step);
                 buf
             };
-            let (a, rest, b) = (render(-1), render(0), render(1));
             let mut plain = vec![0; 16 * 16 * 4];
             gfx::player(&mut plain, 16, 16, 0, 0, facing);
-            assert_eq!(rest, plain);
-            assert_eq!(&a[..13 * 16 * 4], &rest[..13 * 16 * 4], "hips and upper body stay anchored");
-            assert_eq!(&b[..13 * 16 * 4], &rest[..13 * 16 * 4]);
-            assert_ne!(a, b, "alternate feet, including side views");
-            for frame in [&a, &b] {
-                for pixel in frame.chunks_exact(4).filter(|p| p[3] != 0) {
-                    assert!(rest.chunks_exact(4).any(|p| p == pixel), "preserve sprite palette");
+            assert_eq!(render(-1), plain, "fase negatif sama dengan pose diam");
+            // Fase kontak (1 dan 3) hanya mengubah baris kaki.
+            for step in [1, 3] {
+                let frame = render(step);
+                for y in 0..13 {
+                    assert_eq!(row(&frame, y), row(&plain, y), "baris atas bergeser di baris {y}");
                 }
-                let occupied = |y: usize| frame[y * 64..(y + 1) * 64].chunks_exact(4).filter(|p| p[3] != 0).count();
-                assert!(occupied(15) < occupied(14), "one planted boot and one lifted boot, not a translated strip");
+                assert!((13..16).any(|y| row(&frame, y) != row(&plain, y)), "kaki harus bergerak");
+            }
+            // Fase 2 mengayun badan, bukan hanya kaki.
+            let swing = render(2);
+            assert!((0..13).any(|y| row(&swing, y) != row(&plain, y)), "fase 2 mengayun badan");
+            // Tampilan belakang simetris; arah lain berganti kaki.
+            if facing != gfx::Facing::Up {
+                assert_ne!(render(1), render(3), "kaki berganti antar fase kontak");
             }
         }
     }
@@ -5362,7 +5376,7 @@ mod battle_tests {
     #[test]
     fn walk_cycle_clips_to_the_viewport_without_erasing_background() {
         for facing in [gfx::Facing::Down, gfx::Facing::Up, gfx::Facing::Left, gfx::Facing::Right] {
-            for step in [-1, 0, 1] {
+            for step in [-1, 0, 1, 2, 3] {
                 let mut full = vec![0; 16 * 16 * 4];
                 gfx::player_walk(&mut full, 16, 16, 0, 0, facing, step);
                 for (x, y) in [(-9, -13), (5, -12), (-8, 4), (7, 6), (-20, 0), (0, 20)] {
@@ -5385,22 +5399,23 @@ mod battle_tests {
     }
 
     #[test]
-    fn walk_cycle_shifts_only_the_legs() {
+    fn walk_cycle_shifts_only_the_legs_on_contact_frames() {
         let render = |step| {
             let mut buf = vec![0u8; 16 * 16 * 4];
             gfx::player_walk(&mut buf, 16, 16, 0, 0, gfx::Facing::Down, step);
             buf
         };
-        let (left, mid, right) = (render(-1), render(0), render(1));
         let mut plain = vec![0u8; 16 * 16 * 4];
         gfx::player(&mut plain, 16, 16, 0, 0, gfx::Facing::Down);
-        assert_eq!(mid, plain, "langkah 0 sama dengan sprite biasa");
-        assert_ne!(left, right);
         let row = |buf: &[u8], y: usize| buf[y * 16 * 4..(y + 1) * 16 * 4].to_vec();
-        for y in 0..11 {
-            assert_eq!(row(&left, y), row(&right, y), "baris atas tidak boleh bergeser di baris {y}");
+        for step in [1, 3] {
+            let frame = render(step);
+            for y in 0..13 {
+                assert_eq!(row(&frame, y), row(&plain, y), "baris atas tidak boleh bergeser di baris {y}");
+            }
+            assert!((13..16).any(|y| row(&frame, y) != row(&plain, y)), "kaki harus bergerak");
         }
-        assert!((11..16).any(|y| row(&left, y) != row(&right, y)), "kaki harus bergerak");
+        assert_ne!(render(1), render(3));
     }
 
     #[test]

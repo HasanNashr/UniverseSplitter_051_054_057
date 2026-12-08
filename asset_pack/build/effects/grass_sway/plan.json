@@ -1,0 +1,32 @@
+{
+  "name": "grass_sway",
+  "sprite_path": "asset_pack/effects/vegetation/grass_sway.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 4,
+  "tags": [
+    {
+      "tag": "vegetation",
+      "from": 0,
+      "to": 3,
+      "fps": 6,
+      "loop": true
+    }
+  ],
+  "durations_ms": [
+    167,
+    167,
+    167,
+    167
+  ],
+  "strip_pattern": "grass_sway_{layer}.png"
+}

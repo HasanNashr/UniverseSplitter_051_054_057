@@ -1,0 +1,32 @@
+{
+  "name": "buildings",
+  "sprite_path": "asset_pack/props/buildings/buildings.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 4,
+  "tags": [
+    {
+      "tag": "buildings",
+      "from": 0,
+      "to": 3,
+      "fps": 1,
+      "loop": false
+    }
+  ],
+  "durations_ms": [
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "strip_pattern": "buildings_{layer}.png"
+}

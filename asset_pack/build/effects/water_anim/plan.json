@@ -1,0 +1,34 @@
+{
+  "name": "water_anim",
+  "sprite_path": "asset_pack/effects/water/water_anim.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 6,
+  "tags": [
+    {
+      "tag": "water",
+      "from": 0,
+      "to": 5,
+      "fps": 8,
+      "loop": true
+    }
+  ],
+  "durations_ms": [
+    125,
+    125,
+    125,
+    125,
+    125,
+    125
+  ],
+  "strip_pattern": "water_anim_{layer}.png"
+}

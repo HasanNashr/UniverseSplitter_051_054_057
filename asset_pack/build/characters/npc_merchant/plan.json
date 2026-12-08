@@ -1,0 +1,101 @@
+{
+  "name": "npc_merchant",
+  "sprite_path": "asset_pack/characters/npcs/merchant/npc_merchant.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 24,
+  "tags": [
+    {
+      "tag": "idle_down",
+      "from": 0,
+      "to": 1,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "tag": "walk_down",
+      "from": 2,
+      "to": 5,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "tag": "idle_up",
+      "from": 6,
+      "to": 7,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "tag": "walk_up",
+      "from": 8,
+      "to": 11,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "tag": "idle_left",
+      "from": 12,
+      "to": 13,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "tag": "walk_left",
+      "from": 14,
+      "to": 17,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "tag": "idle_right",
+      "from": 18,
+      "to": 19,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "tag": "walk_right",
+      "from": 20,
+      "to": 23,
+      "fps": 8,
+      "loop": true
+    }
+  ],
+  "durations_ms": [
+    250,
+    250,
+    125,
+    125,
+    125,
+    125,
+    250,
+    250,
+    125,
+    125,
+    125,
+    125,
+    250,
+    250,
+    125,
+    125,
+    125,
+    125,
+    250,
+    250,
+    125,
+    125,
+    125,
+    125
+  ],
+  "strip_pattern": "npc_merchant_{layer}.png"
+}

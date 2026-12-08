@@ -1,0 +1,32 @@
+{
+  "name": "falling_leaf",
+  "sprite_path": "asset_pack/effects/particles/falling_leaf.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 4,
+  "tags": [
+    {
+      "tag": "particles",
+      "from": 0,
+      "to": 3,
+      "fps": 8,
+      "loop": true
+    }
+  ],
+  "durations_ms": [
+    125,
+    125,
+    125,
+    125
+  ],
+  "strip_pattern": "falling_leaf_{layer}.png"
+}

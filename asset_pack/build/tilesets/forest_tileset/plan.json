@@ -1,0 +1,47 @@
+{
+  "name": "forest_tileset",
+  "sprite_path": "asset_pack/tilesets/forest/forest_tileset.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 12,
+  "tags": [
+    {
+      "tag": "terrain",
+      "from": 0,
+      "to": 4,
+      "fps": 1,
+      "loop": false
+    },
+    {
+      "tag": "objects",
+      "from": 5,
+      "to": 11,
+      "fps": 1,
+      "loop": false
+    }
+  ],
+  "durations_ms": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "strip_pattern": "forest_tileset_{layer}.png"
+}

@@ -1,0 +1,47 @@
+{
+  "name": "cave_tileset",
+  "sprite_path": "asset_pack/tilesets/cave/cave_tileset.aseprite",
+  "cell": [
+    32,
+    32
+  ],
+  "layers": [
+    "base",
+    "shade",
+    "highlight",
+    "detail",
+    "outline"
+  ],
+  "frame_count": 12,
+  "tags": [
+    {
+      "tag": "terrain",
+      "from": 0,
+      "to": 5,
+      "fps": 1,
+      "loop": false
+    },
+    {
+      "tag": "objects",
+      "from": 6,
+      "to": 11,
+      "fps": 1,
+      "loop": false
+    }
+  ],
+  "durations_ms": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+  ],
+  "strip_pattern": "cave_tileset_{layer}.png"
+}
