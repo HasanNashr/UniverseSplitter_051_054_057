@@ -429,6 +429,12 @@ static FOREST_TRAINERS: &[TrainerDef] = &[
         p2: (176.0, 96.0),
         speed: 0.45,
     },
+    // Patroli di wilayah hutan yang diperluas.
+    TrainerDef {
+        p1: (1752.0, 1176.0),
+        p2: (1832.0, 1176.0),
+        speed: 0.4,
+    },
 ];
 
 static LAKE_NPCS: &[NpcDef] = &[NpcDef {
@@ -449,17 +455,33 @@ static LAKE_NPCS: &[NpcDef] = &[NpcDef {
     path_text: "",
 }];
 
-static LAKE_TRAINERS: &[TrainerDef] = &[TrainerDef {
-    p1: (96.0, 32.0),
-    p2: (160.0, 32.0),
-    speed: 0.3,
-}];
+static LAKE_TRAINERS: &[TrainerDef] = &[
+    TrainerDef {
+        p1: (96.0, 32.0),
+        p2: (160.0, 32.0),
+        speed: 0.3,
+    },
+    // Patroli di padang es yang diperluas.
+    TrainerDef {
+        p1: (1000.0, 1000.0),
+        p2: (1096.0, 1000.0),
+        speed: 0.35,
+    },
+];
 
-static CAVE_TRAINERS: &[TrainerDef] = &[TrainerDef {
-    p1: (96.0, 80.0),
-    p2: (96.0, 128.0),
-    speed: 0.35,
-}];
+static CAVE_TRAINERS: &[TrainerDef] = &[
+    TrainerDef {
+        p1: (96.0, 80.0),
+        p2: (96.0, 128.0),
+        speed: 0.35,
+    },
+    // Patroli di gua yang diperluas.
+    TrainerDef {
+        p1: (792.0, 1016.0),
+        p2: (888.0, 1016.0),
+        speed: 0.35,
+    },
+];
 
 static CAVE_NPCS: &[NpcDef] = &[NpcDef {
     name: "Penjaga Kristal",
@@ -694,13 +716,36 @@ static MARKET_NPCS: &[NpcDef] = &[
         path_action: PATH_NONE,
         path_text: "",
     },
+    NpcDef {
+        name: "Penjual Rempah",
+        x: 1016.0,
+        y: 936.0,
+        dir_x: -1.0,
+        dir_y: 0.0,
+        variant: 2,
+        lines: &[
+            "Rempah dari selatan kering lebih cepat. Laut di timur membuat semuanya lembap.",
+            "Cium ini: kayu manis dari hutan. Hidungmu tahu jalan pulang sebelum kakimu.",
+        ],
+        repeat_lines: &["Karung yang lembap cepat berjamur. Jangan disimpan dekat air."],
+        set_flag: 0,
+        path_action: PATH_STEAL,
+        path_text: "Bram: Cengkeh di karung ini sudah lembap. Biar kuganti dengan yang kering... dan kubawa yang lama.",
+    },
 ];
 
-static MARKET_SIGNS: &[SignDef] = &[SignDef {
-    x: 4,
-    y: 5,
-    text: "Pasar Titik. Vektor: Kota ini berdiri di persimpangan: hutan di barat, danau di utara, dan jalur gua di timur.",
-}];
+static MARKET_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 4,
+        y: 5,
+        text: "Pasar Titik. Vektor: Kota ini berdiri di persimpangan: hutan di barat, danau di utara, dan jalur gua di timur.",
+    },
+    SignDef {
+        x: 49,
+        y: 15,
+        text: "Papan lelang pasar: kain dari dermaga, rempah dari selatan, tonik dari apotek pojok.",
+    },
+];
 
 static MARKET_CHESTS: &[ChestDef] = &[ChestDef {
     x: 13,
@@ -826,13 +871,36 @@ static HARBOR_NPCS: &[NpcDef] = &[
         path_action: PATH_NONE,
         path_text: "",
     },
+    NpcDef {
+        name: "Syabandar",
+        x: 888.0,
+        y: 680.0,
+        dir_x: 0.0,
+        dir_y: -1.0,
+        variant: 0,
+        lines: &[
+            "Manifes kapal kucatat dua kali: sekali untuk raja, sekali untuk laut.",
+            "Peti kerang dari teluk tersegel tidak pernah kubuka. Isinya bukan barang dagangan.",
+        ],
+        repeat_lines: &["Kapal yang datang tanpa muatan biasanya membawa cerita."],
+        set_flag: 0,
+        path_action: PATH_INQUIRE,
+        path_text: "Lina menyelidik: manifes kapal mencatat peti kerang dari teluk tersegel.",
+    },
 ];
 
-static HARBOR_SIGNS: &[SignDef] = &[SignDef {
-    x: 5,
-    y: 5,
-    text: "Pelabuhan Titik. Bram: Kalau gerbang ini tertutup, cari juru catat di dekat papan. Dia yang memegang segelnya.",
-}];
+static HARBOR_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 5,
+        y: 5,
+        text: "Pelabuhan Titik. Bram: Kalau gerbang ini tertutup, cari juru catat di dekat papan. Dia yang memegang segelnya.",
+    },
+    SignDef {
+        x: 37,
+        y: 67,
+        text: "Daftar kapal: pagi ke pasar, siang ke teluk, malam kembali kosong.",
+    },
+];
 
 static HARBOR_CHESTS: &[ChestDef] = &[ChestDef {
     x: 12,
@@ -868,23 +936,44 @@ static VILLAGE_SIGNS: &[SignDef] = &[
     },
 ];
 
-static FOREST_SIGNS: &[SignDef] = &[SignDef {
-    x: 11,
-    y: 4,
-    text: "Lina: Dua takik di batang. Yang satu menunjuk peti di barat, yang satu lagi ke gerbang timur.",
-}];
+static FOREST_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 11,
+        y: 4,
+        text: "Lina: Dua takik di batang. Yang satu menunjuk peti di barat, yang satu lagi ke gerbang timur.",
+    },
+    SignDef {
+        x: 77,
+        y: 24,
+        text: "Patok rimba: jalan tanah di utara kembali ke kampung. Rumpun di timur menyimpan kolam tua.",
+    },
+];
 
-static LAKE_SIGNS: &[SignDef] = &[SignDef {
-    x: 2,
-    y: 6,
-    text: "Bram: Bekas seretannya masih ada. Dorong peti ke lempeng batu. Biar kayunya yang jaga gerbang timur.",
-}];
+static LAKE_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 2,
+        y: 6,
+        text: "Bram: Bekas seretannya masih ada. Dorong peti ke lempeng batu. Biar kayunya yang jaga gerbang timur.",
+    },
+    SignDef {
+        x: 48,
+        y: 54,
+        text: "Patok es: retakan tipis di barat daya. Jangan berlari di atasnya; es mengingat arahmu.",
+    },
+];
 
-static CAVE_SIGNS: &[SignDef] = &[SignDef {
-    x: 2,
-    y: 4,
-    text: "Sari: Kalau es membawamu terlalu jauh, cari batu kasar. Tunggu aku sebelum masuk lorong angin.",
-}];
+static CAVE_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 2,
+        y: 4,
+        text: "Sari: Kalau es membawamu terlalu jauh, cari batu kasar. Tunggu aku sebelum masuk lorong angin.",
+    },
+    SignDef {
+        x: 66,
+        y: 25,
+        text: "Catatan penambang: lorong timur menuju ruang kristal. Bawa obor, atau percaya pada kilau dinding.",
+    },
+];
 
 static FOREST_CHESTS: &[ChestDef] = &[ChestDef {
     x: 2,
@@ -1037,6 +1126,26 @@ static CAVE_ENEMIES: &[EnemyDef] = &[
     },
 ];
 
+static RUINS_SIGNS: &[SignDef] = &[
+    SignDef {
+        x: 65,
+        y: 47,
+        text: "Prasasti berlumut: gema di sini menjawab dua kali bagi yang berjalan pelan.",
+    },
+    SignDef {
+        x: 7,
+        y: 79,
+        text: "Ukiran di lantai: air di selatan menyimpan arah pulang.",
+    },
+];
+
+static RUINS_TRAINERS: &[TrainerDef] = &[TrainerDef {
+    // Patroli lorong selatan yang diperluas.
+    p1: (552.0, 920.0),
+    p2: (632.0, 920.0),
+    speed: 0.35,
+}];
+
 static RUINS_NPCS: &[NpcDef] = &[NpcDef {
     name: "Juru Gema",
     x: 32.0,
@@ -1133,6 +1242,13 @@ static HARBOR_ENEMIES: &[EnemyDef] = &[
     },
 ];
 
+static TOWER_TRAINERS: &[TrainerDef] = &[TrainerDef {
+    // Patroli taman prisma yang diperluas.
+    p1: (648.0, 1080.0),
+    p2: (728.0, 1080.0),
+    speed: 0.4,
+}];
+
 static TOWER_NPCS: &[NpcDef] = &[NpcDef {
     name: "Murid Prisma",
     x: 856.0,
@@ -1193,6 +1309,11 @@ static TOWER_SIGNS: &[SignDef] = &[
         x: 13,
         y: 1,
         text: "Di balik gerbang: lantai prisma memantulkan tiga arus yang kini searah. Resultan (4, 5) berdenyut pelan, seperti napas yang akhirnya tenang.",
+    },
+    SignDef {
+        x: 57,
+        y: 75,
+        text: "Ukiran prisma: jumlahkan arah, jangan panahnya. Resultan yang salah memantul.",
     },
 ];
 
@@ -1778,9 +1899,9 @@ pub static MAPS: &[MapDef] = &[
         h: 96,
         spawn: (32.0, 80.0),
         npcs: RUINS_NPCS,
-        trainers: &[],
+        trainers: RUINS_TRAINERS,
         portals: RUINS_PORTALS,
-        signs: &[],
+        signs: RUINS_SIGNS,
         chests: RUINS_CHESTS,
         crates: &[],
         plates: &[],
@@ -1891,7 +2012,7 @@ pub static MAPS: &[MapDef] = &[
         h: 96,
         spawn: (32.0, 80.0),
         npcs: TOWER_NPCS,
-        trainers: &[],
+        trainers: TOWER_TRAINERS,
         portals: TOWER_PORTALS,
         signs: TOWER_SIGNS,
         chests: &[],

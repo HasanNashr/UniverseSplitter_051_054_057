@@ -5011,7 +5011,7 @@ mod battle_tests {
         b.restore_stage_state(&saved);
         assert_eq!(b.flags, 5);
         assert_eq!(b.enemies.len(), world::MAPS[1].enemies.len() - 1);
-        assert_eq!(b.trainers.len(), 1);
+        assert_eq!(b.trainers.len(), world::MAPS[1].trainers.len() - 1);
         assert_eq!(b.crates, vec![(7, 8)]);
         assert_eq!(b.get_stage_state(), saved);
     }
@@ -5040,13 +5040,13 @@ mod battle_tests {
         let mut engine = GameEngine::new(112.0, 120.0);
         engine.set_map(1, 40.0, 40.0);
         assert_eq!(engine.enemies.len(), world::MAPS[1].enemies.len());
-        assert_eq!(engine.trainers.len(), 2);
+        assert_eq!(engine.trainers.len(), world::MAPS[1].trainers.len());
         engine.cleared_enemies[1][0] = true;
         engine.cleared_trainers[1][0] = true;
         engine.set_map(0, 112.0, 120.0);
         engine.set_map(1, 40.0, 40.0);
         assert_eq!(engine.enemies.len(), world::MAPS[1].enemies.len() - 1, "musuh yang sudah dikalahkan muncul lagi");
-        assert_eq!(engine.trainers.len(), 1, "pengawas yang sudah dikalahkan muncul lagi");
+        assert_eq!(engine.trainers.len(), world::MAPS[1].trainers.len() - 1, "pengawas yang sudah dikalahkan muncul lagi");
     }
 
     #[test]
