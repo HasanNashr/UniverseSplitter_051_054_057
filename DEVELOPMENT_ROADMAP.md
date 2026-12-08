@@ -74,6 +74,23 @@ Fase 7 (QA)
 - [x] Uji Edge di 1280 × 800 dan emulasi sentuh 360 × 800. Lulus untuk login, WASM, simpan, Jurnal, inventori, pembelian, puzzle, pertarungan, damage, kemenangan, bestiary, tabrakan dinding, dan pengaturan volume. Konsol build baru bersih. Tangkapan sebelum dan sesudah tersedia.
 - [ ] Validasi pada perangkat ponsel fisik dan akun pengguna yang sudah ada. Pengujian memakai profil Edge terisolasi dan akun uji.
 
+## Fase 8: Fondasi Dunia (kamera dan kampung besar)
+
+Selesai (branch hd2d, 2026-12-08):
+- Dimensi peta per lokasi: `MapDef.w`/`MapDef.h` dengan grid baris-slice. Delapan peta lama tetap 15x10 petak.
+- Kamera overworld: lapisan dunia berukuran peta (`world_buf`), jendela kamera disalin ke buffer layar 240x160 tiap frame, kamera mengikuti pemain dengan lerp dan batas tepi peta, culling hanya petak terlihat, dan lapisan layar (atmosfer wilayah, kilat damage, bingkai deteksi, bar HUD) terpisah dari lapisan dunia. Peta 15x10 menghasilkan kamera nol sehingga tampilan lama tidak berubah.
+- Kampung Vektor diperluas menjadi 64x48 petak (1024x768 px): inti lama dipertahankan apa adanya, distrik pasar di timur laut, alun-alun selatan, blok perumahan dengan fase blok berbeda, kolam tenggara, kebun bunga barat daya, rumpun pohon deterministik, dan gerbang Hutan Titik di tepi selatan.
+- Tujuh NPC baru (Penjaga Gerbang, Petani Kebun, Ibu Pasar, Anak Alun, Tukang Kayu, Musafir, Pengelola Kolam) dan dua papan distrik. Portal kampung-hutan berpindah ke (160, 752, 32, 16); kedatangan dari hutan ke (168, 736).
+- Toolkit di `tools/`: `validate_maps.py` memeriksa dimensi, rentang tile 0..=11, spawn, batas portal, keterjangkauan BFS dari spawn, dan duplikat entitas; `genmap.py` menghasilkan literal Rust deterministik per seed (template grassland, forest, lake). Validator lulus untuk kedelapan peta.
+- Minimap menyesuaikan peta besar: baris dan rasio mengikuti w x h, jarak sel nol untuk peta lebar agar sel tidak menyusut ke nol piksel.
+- Verifikasi: 132 tes Rust (lima di antaranya tes kamera) dan 82 tes JavaScript lulus; WASM dibangun ulang; QA browser pada localhost:3000 mencakup login, kampung tampil dengan rumah/jalan/bunga/NPC, kamera bergerak saat pemain berjalan barat-timur, simpan-muat mengembalikan posisi (13,6), tampilan 360x800 tanpa luapan, dan tidak ada galat konsol.
+
+Belum dikerjakan pada fase ini:
+- Interior gedung, pedagang, dan jadwal harian NPC di kampung.
+- Perluasan peta lain (hutan, danau, gua) masih 15x10; pola kamera siap dipakai.
+- Resolusi internal masih 240x160. Kenaikan ke 480x320 menunggu aset digambar ulang pada resolusi baru (bagian 5 master prompt), bukan sekadar mengubah angka.
+- Spritesheet karakter dan musuh beresolusi lebih tinggi; pipeline Aseprite sudah ada di `assets/aseprite/`.
+
 ## Fase 2: Perombakan UI
 
 | Tugas | Prioritas | Kompleksitas | Dependensi | Dampak |

@@ -5,7 +5,7 @@ Mem-parse literal `static MAPS: &[MapDef]` lalu memeriksa:
 
   1. E_DIM    : jumlah baris grid == h, dan tiap baris panjang == w
                 (format lama tanpa field w/h memakai MAP_W/MAP_H, default 15x10)
-  2. E_TILE   : semua entri grid integer dan berada di 0..=7
+  2. E_TILE   : semua entri grid integer dan berada di 0..=11
   3. E_SPAWN  : spawn tiap peta di dalam peta (piksel) dan jatuh di tile non-solid
   4. E_PORTAL : target < jumlah peta; spawn tujuan di dalam peta & non-solid;
                 rect portal (x, y, w, h) di dalam batas peta piksel
@@ -23,9 +23,12 @@ Koordinat:
   - tile                             : sign, chest, crate, plate, rect gate
 
 Pemakaian:
-    python tools/validate_maps.py [path/ke/world.rs] [--json]
+    python tools/validate_maps.py [path/ke/world.rs] [--json] [--allow-legacy-tiles]
 
 Default file: game_wasm/src/world.rs di relatif terhadap root repo (induk tools/).
+`--allow-legacy-tiles`: tile di luar 0..=11 (di luar sprite assets::TILES)
+dilaporkan sebagai WARNING agar gerbang konektivitas tetap bisa dipakai selama
+refactor; mode default tetap ketat (ERROR).
 
 Exit code: 0 = lulus, 1 = ada error, 2 = gagal parse / argumen salah.
 """
@@ -42,7 +45,9 @@ from collections import deque
 
 TILE = 16
 SOLID = frozenset({1, 6})
-MIN_TILE, MAX_TILE = 0, 7
+# Rentang mengikuti assets::TILES (12 sprite:0..=11);8=lantai reruntuhan,
+# 9=lapak pasar, 10=dermaga dipakai peta yang ada.
+MIN_TILE, MAX_TILE = 0, 11
 
 # field MapDef -> (nama entitas, tipe struct)
 ENTITY_FIELDS = [
@@ -484,11 +489,15 @@ def rect_tile_tiles(x: int, y: int, w: int, h: int):
 # --------------------------------------------------------------------------- #
 # Pemeriksaan
 # --------------------------------------------------------------------------- #
-def run_checks(maps: list[dict]) -> list[dict]:
+def run_checks(maps: list[dict], strict_tiles: bool = True) -> tuple[list, list]:
     errors: list[dict] = []
+    warnings: list[dict] = []
 
     def err(code: str, where: str, msg: str) -> None:
         errors.append({"code": code, "where": where, "msg": msg})
+
+    def warn(code: str, where: str, msg: str) -> None:
+        warnings.append({"code": code, "where": where, "msg": msg})
 
     # 8. nama unik
     seen_names: dict = {}
@@ -521,19 +530,27 @@ def run_checks(maps: list[dict]) -> list[dict]:
 
         # 2. rentang tile
         for r, row in enumerate(grid):
-            bad = [
+            bad_nonint = [
+                (c, v) for c, v in enumerate(row) if not isinstance(v, int)
+            ]
+            bad_range = [
                 (c, v)
                 for c, v in enumerate(row)
-                if not (isinstance(v, int) and MIN_TILE <= v <= MAX_TILE)
+                if isinstance(v, int) and not (MIN_TILE <= v <= MAX_TILE)
             ]
-            if bad:
+            for kind, bad, code in (
+                ("entri bukan integer", bad_nonint, "E_TILE"),
+                ("entri di luar 0..=11", bad_range, "E_TILE"),
+            ):
+                if not bad:
+                    continue
                 cols = ", ".join(str(c) for c, _ in bad)
                 vals = ", ".join(repr(v) for _, v in bad)
-                err(
-                    "E_TILE",
-                    where,
-                    f"baris {r}: entri di luar 0..=7 pada kolom [{cols}] = [{vals}]",
-                )
+                msg = f"baris {r}: {kind} pada kolom [{cols}] = [{vals}]"
+                if code == "E_TILE" and bad_range and not strict_tiles and not bad_nonint:
+                    warn(code, where, msg + " (diizinkan oleh --allow-legacy-tiles)")
+                else:
+                    err(code, where, msg)
 
         # 3. spawn
         sx, sy = m["spawn"]
@@ -754,7 +771,7 @@ def run_checks(maps: list[dict]) -> list[dict]:
                     + ", ".join(labels),
                 )
 
-    return errors
+    return errors, warnings
 
 
 def loc(m: dict) -> str:
@@ -775,13 +792,23 @@ def main(argv=None) -> int:
         help="path world.rs (default: game_wasm/src/world.rs relatif repo)",
     )
     ap.add_argument("--json", action="store_true", help="keluaran JSON untuk mesin")
+    ap.add_argument(
+        "--allow-legacy-tiles",
+        action="store_true",
+        help=(
+            "tile di luar 0..=11 (di luar sprite assets::TILES) "
+            "dilaporkan sebagai WARNING, bukan ERROR"
+        ),
+    )
     args = ap.parse_args(argv)
 
     try:
         with open(args.path, "r", encoding="utf-8") as fh:
             text = fh.read()
         maps, _ = parse_source(text)
-        errors = run_checks(maps)
+        errors, warnings = run_checks(
+            maps, strict_tiles=not args.allow_legacy_tiles
+        )
     except ParseError as exc:
         if args.json:
             print(
@@ -813,7 +840,9 @@ def main(argv=None) -> int:
                     "map_names": [m["name"] for m in maps],
                     "ok": not errors,
                     "error_count": len(errors),
+                    "warning_count": len(warnings),
                     "errors": errors,
+                    "warnings": warnings,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -822,10 +851,19 @@ def main(argv=None) -> int:
     else:
         for e in errors:
             print(f"ERROR [{e['code']}] {e['where']}: {e['msg']}")
+        for wmsg in warnings:
+            print(f"WARNING [{wmsg['code']}] {wmsg['where']}: {wmsg['msg']}")
         if errors:
             print(
                 f"GAGAL: {len(errors)} error di {len(bad_maps)} peta "
-                f"(total {len(maps)} peta)."
+                f"(total {len(maps)} peta"
+                + (f", {len(warnings)} warning" if warnings else "")
+                + ")."
+            )
+        elif warnings:
+            print(
+                f"OK: {len(maps)} peta lulus validasi "
+                f"({len(warnings)} warning legacy tile)."
             )
         else:
             print(f"OK: {len(maps)} peta lulus validasi.")

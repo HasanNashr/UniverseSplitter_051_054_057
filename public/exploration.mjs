@@ -247,6 +247,11 @@ export function renderMinimap(container, state) {
     return;
   }
   container.style.gridTemplateColumns = `repeat(${state.w}, 1fr)`;
+  // Peta besar (mis. kampung 64x48) memakai sel seragam tanpa jarak dan
+  // rasio kotak mengikuti peta, supaya sel tidak menyusut jadi nol piksel.
+  container.style.gridTemplateRows = `repeat(${state.h}, 1fr)`;
+  container.style.aspectRatio = `${state.w} / ${state.h}`;
+  container.style.gap = state.w > 24 ? '0px' : '1px';
   const doc = container.ownerDocument;
   container.replaceChildren(...cells.map(kind => {
     const cell = doc.createElement('span');
