@@ -3,3 +3,4 @@
 /server/game.db
 /server/game.db-*
 /public/pkg/
+__pycache__/
