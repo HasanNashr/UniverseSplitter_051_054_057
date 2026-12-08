@@ -5059,6 +5059,8 @@ mod battle_tests {
     #[test]
     fn regions_draw_their_own_structures() {
         let mut engine = GameEngine::new(112.0, 120.0);
+        engine.cam_x = 0.0;
+        engine.cam_y = 0.0;
         engine.world_buf.fill(0);
         engine.draw_structures();
         // Atap rumah di pojok kiri atas Kampung Vektor.
@@ -5118,12 +5120,12 @@ mod battle_tests {
     fn portals_have_a_frame_and_energy() {
         let mut engine = GameEngine::new(112.0, 120.0);
         engine.render();
-        // Bingkai batu portal kampung di (160..192, 144..160).
-        assert_eq!(pixel(&engine, 160, 144), (92, 88, 112));
+        // Bingkai batu portal kampung kini di tepi selatan (160..192, 752..768).
+        assert_eq!(wpixel(&engine, 160, 752), (92, 88, 112));
         let mut core = 0;
-        for y in 144..160 {
+        for y in 752..768 {
             for x in 160..192 {
-                if pixel(&engine, x, y) == (150, 245, 170) {
+                if wpixel(&engine, x, y) == (150, 245, 170) {
                     core += 1;
                 }
             }
@@ -6138,5 +6140,80 @@ mod vector_gate_tests {
         restored.restore_stage_state(&saved);
         assert!(restored.vector_gate_solved);
         assert!(restored.is_gate_open(world::VECTOR_GATE));
+    }
+}
+
+#[cfg(test)]
+mod camera_tests {
+    use super::*;
+
+    #[test]
+    fn camera_snaps_to_the_player_on_the_big_village() {
+        // Kampung kini 64x48 petak (1024x768 px): kamera langsung mengikuti pemain.
+        let engine = GameEngine::new(0.0, 0.0);
+        let (tx, ty) = GameEngine::camera_target(&MAPS[0], &Vec2::new(112.0, 96.0));
+        assert_eq!((tx, ty), (0.0, 24.0), "target spawn kampung");
+        assert_eq!((engine.cam_x, engine.cam_y), (0.0, 24.0), "load_map men-snap kamera");
+    }
+
+    #[test]
+    fn camera_stays_at_zero_on_screen_sized_maps() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(1, 112.0, 80.0);
+        for _ in 0..30 {
+            engine.update();
+        }
+        assert_eq!((engine.cam_x, engine.cam_y), (0.0, 0.0), "peta 15x10 tidak boleh bergeser");
+    }
+
+    #[test]
+    fn camera_clamps_at_the_village_border() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.set_map(0, 900.0, 700.0);
+        engine.update();
+        let max_x = (MAPS[0].px_w() - WIDTH) as f32;
+        let max_y = (MAPS[0].px_h() - HEIGHT) as f32;
+        assert_eq!(engine.cam_x, max_x, "kamera berhenti di tepi timur");
+        assert_eq!(engine.cam_y, max_y, "kamera berhenti di tepi selatan");
+        // Pemain di tengah peta: kamera mengikuti dengan lebar layar terpusat.
+        engine.set_map(0, 500.0, 380.0);
+        engine.update();
+        assert_eq!(engine.cam_x, 500.0 + 8.0 - WIDTH as f32 / 2.0);
+        assert_eq!(engine.cam_y, 380.0 + 8.0 - HEIGHT as f32 / 2.0);
+    }
+
+    #[test]
+    fn blit_copies_the_world_window_to_the_screen() {
+        let mut engine = GameEngine::new(0.0, 0.0);
+        engine.world_buf.fill(0);
+        gfx::rect(
+            &mut engine.world_buf,
+            engine.world_stride,
+            engine.world_height,
+            400,
+            300,
+            4,
+            4,
+            [255, 0, 0, 255],
+        );
+        engine.cam_x = 300.0;
+        engine.cam_y = 250.0;
+        engine.blit_camera_view();
+        let hit = (50 * WIDTH + 100) * 4;
+        assert_eq!(&engine.buffer[hit..hit + 4], &[255, 0, 0, 255], "penanda dunia (400,300) harus muncul di layar (100,50)");
+        let outside = (10 * WIDTH + 10) * 4;
+        assert_ne!(&engine.buffer[outside..outside + 4], &[255, 0, 0, 255], "di luar jendela tidak boleh ada penanda");
+        // Buffer layar selalu 240x160 penuh (tidak ada sisa baris dunia).
+        assert_eq!(engine.buffer.len(), WIDTH * HEIGHT * 4);
+    }
+
+    #[test]
+    fn village_has_room_to_explore_beyond_one_screen() {
+        // Persyaratan fondasi: kampung jauh lebih besar dari satu layar.
+        assert!(MAPS[0].w >= 48 && MAPS[0].h >= 32, "kampung {}x{} belum memadai", MAPS[0].w, MAPS[0].h);
+        assert!(MAPS[0].px_w() > WIDTH && MAPS[0].px_h() > HEIGHT);
+        // Jarak spawn ke gerbang selatan lebih dari dua layar vertikal.
+        let (sx, sy) = MAPS[0].spawn;
+        assert!(752.0 - sy > 2.0 * HEIGHT as f32, "gerbang terlalu dekat spawn");
     }
 }
