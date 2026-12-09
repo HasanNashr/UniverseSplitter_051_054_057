@@ -47,6 +47,11 @@ func _spawn() -> CinematicPlayer:
 	return player
 
 
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
 func _click(control: Control) -> void:
 	var at := control.get_global_rect().get_center()
 	var motion := InputEventMouseMotion.new()
@@ -129,8 +134,30 @@ func _test_natural_finish_and_replay() -> void:
 		finished_calls.append([did_skip, first])
 	)
 	player.play(script, ledger)
-	player.animation_player.advance(script.duration() + 0.2)
-	await get_tree().process_frame
+	# Walk the timeline with real AnimationPlayer advancement and check that
+	# method cues (subtitle, phase, flag) actually fire.
+	player.animation_player.advance(1.0)
+	await _frames(2)
+	check(player.subtitle.text != "", "timeline: subtitle pan tampil")
+	check(player.fade.modulate.a < 1.0, "timeline: fade berjalan")
+	eq(player.phase, CinematicPlayer.Phase.PAN, "timeline: masih fase PAN di 1 s")
+	player.animation_player.advance(2.0)
+	await _frames(2)
+	eq(player.phase, CinematicPlayer.Phase.INSERT, "timeline: fase INSERT")
+	eq(player.shot_index, 0, "timeline: shot kampung aktif di awal insert")
+	player.animation_player.advance(3.5)
+	await _frames(2)
+	eq(player.shot_index, 1, "timeline: shot Vektor aktif")
+	check(player.camera.position.x > 1000.0, "timeline: kamera pindah ke panel Vektor")
+	player.animation_player.advance(5.0)
+	await _frames(2)
+	eq(player.shot_index, 2, "timeline: shot Kristal aktif")
+	player.animation_player.advance(4.0)
+	await _frames(2)
+	eq(player.phase, CinematicPlayer.Phase.RETURN, "timeline: fase RETURN")
+	check(ledger.has_flag("FLAG_CUTSCENE_EAST"), "timeline: flag ditandai saat insert selesai")
+	player.animation_player.advance(2.0)
+	await _frames(2)
 	check(not player.is_playing(), "finish: animasi selesai")
 	eq(finished_calls.size(), 1, "finish: finished sekali")
 	if finished_calls.size() == 1:
