@@ -14,11 +14,15 @@ const COL_PORTAL := Color("#4acaba")
 const COL_NPC := Color("#d8b478")
 const COL_CHEST := Color("#e09a4a")
 const COL_GATE := Color("#d05050")
+const COL_ENEMY := Color("#c05080")
+const COL_TRAINER := Color("#d07040")
+const COL_CRATE := Color("#c8a050")
 const COL_PLAYER := Color("#f1e9d8")
 const COL_FRAME := Color("#d8b478")
 
 var defs: RefCounted
 var state: RefCounted
+var controller: Object
 var map_index := -1
 var _texture: ImageTexture
 var _cell_scale := 2
@@ -56,8 +60,9 @@ func _rebuild() -> void:
 	queue_redraw()
 
 
-func refresh(p_state: RefCounted) -> void:
+func refresh(p_state: RefCounted, p_controller: Object = null) -> void:
 	state = p_state
+	controller = p_controller
 	if state.map_index != map_index:
 		set_map(state.map_index)
 	queue_redraw()
@@ -82,10 +87,24 @@ func _draw() -> void:
 		var c := _center_of(ch)
 		_marker(c / TILE - Vector2(0.5, 0.5), COL_CHEST, s)
 	for g in defs.gates_on(map_index):
-		if state != null and defs.gate_open(g, state.flags):
+		var open: bool = defs.gate_open(g, state.flags) if controller == null else controller.gate_open(g)
+		if open:
 			continue
 		var r: Array = g["rect_px"]
 		_marker(Vector2(float(r[0]) / TILE, float(r[1]) / TILE), COL_GATE, s)
+	for en in defs.enemies_on(map_index):
+		if controller != null and not controller.director.enemy_spawn_allowed(en):
+			continue
+		var c := _center_of(en)
+		_marker(c / TILE - Vector2(0.5, 0.5), COL_ENEMY, s)
+	for tr in defs.trainers_on(map_index):
+		if controller != null and not controller.director.trainer_spawn_allowed(tr):
+			continue
+		var p: Array = tr["patrol"]["a"]
+		_marker(Vector2(float(p[0]) / TILE, float(p[1]) / TILE), COL_TRAINER, s)
+	if not defs.crates_on(map_index).is_empty():
+		var ct: Vector2i = state.crate_tile(map_index)
+		_marker(Vector2(float(ct.x), float(ct.y)), COL_CRATE, s)
 	if state != null:
 		var pt: Vector2 = (state.player_pos + Vector2(8, 8)) / TILE
 		var dot := Rect2((pt - Vector2(1, 1)) * s, s * 2.0)

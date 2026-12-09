@@ -37,8 +37,11 @@ var minimap_encoding: Dictionary = {}
 
 var _dialogues: Dictionary = {}
 var _main_quest: Dictionary = {}
+var _quests: Dictionary = {}
+var _flags: Dictionary = {}
 var _flag_bits: Dictionary = {}
 var _by_map: Dictionary = {}
+var _map_by_stable: Dictionary = {}
 
 
 func _init() -> void:
@@ -50,9 +53,10 @@ func _init() -> void:
 	for d in dlg_doc.get("dialogues", []):
 		if d is Dictionary:
 			_dialogues[str(d.get("id", ""))] = d
-	_main_quest = _load_doc(QUESTS_PATH).get("main_quest", {})
-	var flags_doc := _load_doc(FLAGS_PATH)
-	for f in flags_doc.get("story_flags", []):
+	_quests = _load_doc(QUESTS_PATH)
+	_main_quest = _quests.get("main_quest", {})
+	_flags = _load_doc(FLAGS_PATH)
+	for f in _flags.get("story_flags", []):
 		if f is Dictionary:
 			_flag_bits[str(f.get("name", ""))] = int(f.get("bit", 0))
 	_index_entities()
@@ -174,13 +178,13 @@ func trainers_on(index: int) -> Array:
 
 func gate_open(gate: Dictionary, flags: int) -> bool:
 	var req: Variant = gate.get("requires_flag")
-	if req == null:
-		return true
-	var flag_name := str((req as Dictionary).get("name", ""))
-	if flag_name == "":
-		return true
-	var bit := flag_bit(flag_name)
-	return bit != 0 and (flags & bit) != 0
+	if req is Dictionary:
+		var raw_name: Variant = (req as Dictionary).get("name")
+		if raw_name == null or str(raw_name) == "":
+			return true
+		var bit := flag_bit(str(raw_name))
+		return bit != 0 and (flags & bit) != 0
+	return true
 
 
 func flag_bit(name: String) -> int:
@@ -230,3 +234,120 @@ func main_quest_text(flags: int) -> String:
 
 func main_quest_title() -> String:
 	return str(_main_quest.get("title", "Kristal di Timur"))
+
+
+# --- Phase 9: whole-contract access -------------------------------------
+
+func map_index_by_stable_id(stable_id: String) -> int:
+	if _map_by_stable.is_empty():
+		for m in maps:
+			if m is Dictionary:
+				_map_by_stable[str(m.get("stable_id", ""))] = int(m.get("id", -1))
+	return int(_map_by_stable.get(stable_id, -1))
+
+
+func all_entities(kind: String) -> Array:
+	var out: Array = []
+	for rec in entities.get(kind, []):
+		if rec is Dictionary:
+			out.append(rec)
+	return out
+
+
+func entity_by_stable_id(kind: String, stable_id: String) -> Dictionary:
+	for rec in all_entities(kind):
+		if str(rec.get("stable_id", "")) == stable_id:
+			return rec
+	return {}
+
+
+func plates_on(index: int) -> Array:
+	return entities_on("plates", index)
+
+
+func crates_on(index: int) -> Array:
+	return entities_on("crates", index)
+
+
+func graph_edges() -> Array:
+	return (entities.get("world_graph", {}) as Dictionary).get("edges", [])
+
+
+func graph_nodes() -> Array:
+	return (entities.get("world_graph", {}) as Dictionary).get("nodes", [])
+
+
+func neighbors(index: int) -> Array:
+	var out: Array = []
+	for edge in graph_edges():
+		var a := int(edge[0])
+		var b := int(edge[1])
+		if a == index:
+			out.append(b)
+		elif b == index:
+			out.append(a)
+	return out
+
+
+func portal_between(from_map: int, to_map: int) -> Dictionary:
+	for p in portals_on(from_map):
+		if int(p.get("target_map", -1)) == to_map:
+			return p
+	return {}
+
+
+func gate_by_id(index: int, gate_id: int) -> Dictionary:
+	for g in gates_on(index):
+		if int(g.get("id", -1)) == gate_id:
+			return g
+	return {}
+
+
+func quests_doc() -> Dictionary:
+	return _quests
+
+
+func main_quest_def() -> Dictionary:
+	return _main_quest
+
+
+func side_quest_def() -> Dictionary:
+	return _quests.get("side_quest", {})
+
+
+func forest_current_def() -> Dictionary:
+	return _quests.get("forest_current", {})
+
+
+func harbor_chart_def() -> Dictionary:
+	return _quests.get("harbor_chart", {})
+
+
+func vector_gate_def() -> Dictionary:
+	return _quests.get("vector_gate", {})
+
+
+func cutscene_east_def() -> Dictionary:
+	return _quests.get("cutscene_east", {})
+
+
+func flags_doc() -> Dictionary:
+	return _flags
+
+
+func progress_key_def(key: String) -> Dictionary:
+	for entry in _flags.get("progress_keys", []):
+		if str(entry.get("key", "")) == key:
+			return entry
+	return {}
+
+
+func dialogue_doc(id: String) -> Dictionary:
+	return _dialogues.get(id, {})
+
+
+func dialogue_repeat_pages(id: String) -> Array:
+	var pages: Array = []
+	for p in dialogue_doc(id).get("repeat_pages", []):
+		pages.append(str(p))
+	return pages

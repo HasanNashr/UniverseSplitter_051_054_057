@@ -38,6 +38,9 @@ var _portal_nodes: Array[Node2D] = []
 var _canopy: Array[Sprite2D] = []
 var _chest_nodes: Dictionary = {}
 var _gate_nodes: Dictionary = {}
+var _enemy_nodes: Dictionary = {}
+var _trainer_nodes: Dictionary = {}
+var _crate_node: Node2D = null
 var _time := 0.0
 
 
@@ -121,6 +124,9 @@ func _rebuild_map() -> void:
 	_canopy.clear()
 	_chest_nodes.clear()
 	_gate_nodes.clear()
+	_enemy_nodes.clear()
+	_trainer_nodes.clear()
+	_crate_node = null
 
 	var d: Dictionary = defs.map_def(state.map_index)
 	var w := int(d.get("w", 0))
@@ -198,6 +204,30 @@ func _build_props() -> void:
 		props.add_child(node)
 		_gate_nodes[str(g["stable_id"])] = node
 
+	for pl in defs.plates_on(state.map_index):
+		var t: Array = pl["tile"]
+		var node := Node2D.new()
+		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.plate_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -8)
+		node.add_child(spr)
+		props.add_child(node)
+
+	if not defs.crates_on(state.map_index).is_empty():
+		_crate_node = Node2D.new()
+		var crate_tile: Vector2i = state.crate_tile(state.map_index)
+		_crate_node.position = Vector2(float(crate_tile.x) * TILE + 8.0, float(crate_tile.y) * TILE + 16.0)
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.crate_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -8)
+		_crate_node.add_child(spr)
+		props.add_child(_crate_node)
+
 
 func _build_actors() -> void:
 	_clear_children(actors, player_node)
@@ -208,14 +238,17 @@ func _build_actors() -> void:
 		node.name = str(npc["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 	for enemy in defs.enemies_on(state.map_index):
-		var node := _actor_node(_center_of(enemy), WorldArt.enemy_texture())
+		var boss: bool = controller.director.is_boss(enemy) if controller != null and controller.director != null else false
+		var node := _actor_node(_center_of(enemy), WorldArt.crystal_texture() if boss else WorldArt.enemy_texture())
 		node.name = str(enemy["stable_id"]).replace(":", "_")
 		actors.add_child(node)
+		_enemy_nodes[str(enemy["stable_id"])] = {"node": node, "data": enemy}
 	for tr in defs.trainers_on(state.map_index):
 		var patrol: Array = tr["patrol"]["a"]
 		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), WorldArt.trainer_texture())
 		node.name = str(tr["stable_id"]).replace(":", "_")
 		actors.add_child(node)
+		_trainer_nodes[str(tr["stable_id"])] = {"node": node, "data": tr}
 
 
 func _center_of(rec: Dictionary) -> Vector2:
@@ -320,4 +353,13 @@ func sync(delta: float) -> void:
 	for g in defs.gates_on(state.map_index):
 		var gn: Node2D = _gate_nodes.get(str(g["stable_id"]))
 		if gn != null:
-			gn.visible = not defs.gate_open(g, state.flags)
+			gn.visible = not controller.gate_open(g)
+	for sid in _enemy_nodes.keys():
+		var entry: Dictionary = _enemy_nodes[sid]
+		(entry["node"] as Node2D).visible = controller.director.enemy_spawn_allowed(entry["data"])
+	for sid in _trainer_nodes.keys():
+		var entry: Dictionary = _trainer_nodes[sid]
+		(entry["node"] as Node2D).visible = controller.director.trainer_spawn_allowed(entry["data"])
+	if _crate_node != null:
+		var crate_tile: Vector2i = state.crate_tile(state.map_index)
+		_crate_node.position = Vector2(float(crate_tile.x) * TILE + 8.0, float(crate_tile.y) * TILE + 16.0)

@@ -35,6 +35,14 @@ func _init() -> void:
 	_test_state_roundtrip()
 	_test_resize_math()
 	_test_normal_route()
+	_test_region_contract()
+	_test_region_reachability()
+	_test_region_routes()
+	_test_gates()
+	_test_phase9_puzzles()
+	_test_side_quest_and_boss()
+	_test_save_reload_no_drift()
+	_test_full_story_checkpoints()
 	print("")
 	print("WORLD TESTS: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -377,4 +385,512 @@ func _test_normal_route() -> void:
 	_check(state.visited.has(0) and state.visited.has(1), "both regions visited")
 	# The route must have crossed the village: more than one screen.
 	_check(ticks > 120, "route took real movement (%d ticks)" % ticks)
+	ctl.free()
+
+
+# =========================================================================
+# Phase 9 - all eight regions, story content, gates, boss, no drift
+# =========================================================================
+
+func _fresh_world() -> Array:
+	var defs := WorldDefs.new()
+	var state := WorldState.new()
+	var ctl := WorldController.new()
+	ctl.setup(defs, state)
+	ctl.reset_world()
+	ctl.encounters_enabled = false
+	return [defs, state, ctl]
+
+
+func _drain_dialogue(ctl: Node) -> void:
+	var guard := 0
+	while ctl.dialogue_active and guard < 200:
+		ctl.advance_dialogue()
+		guard += 1
+
+
+func _stand_near_npc(ctl: Node, defs: RefCounted, stable_id: String) -> void:
+	var npc: Dictionary = defs.entity_by_stable_id("npcs", stable_id)
+	var map_index := int(npc.get("map", 0))
+	var tile: Array = npc["tile"]
+	# Stand exactly on the NPC tile so proximity ties always pick this NPC.
+	ctl.enter_map(map_index, Vector2(float(tile[0]) * 16.0, float(tile[1]) * 16.0))
+	ctl.fixed_tick()
+
+
+func _stand_near_tile(ctl: Node, defs: RefCounted, map_index: int, tile: Vector2i) -> void:
+	# Tests teleport: standing on the exact tile guarantees < 24 px to the target
+	# even when the tile itself is a prop/solid cell.
+	ctl.enter_map(map_index, Vector2(float(tile.x) * 16.0, float(tile.y) * 16.0))
+	ctl.fixed_tick()
+
+
+func _walk_to(ctl: Node, goal: Vector2i, max_ticks: int, expect_portal := false) -> int:
+	var start_map := int(ctl.state.map_index)
+	ctl.route_to(goal)
+	var ticks := 0
+	while ticks < max_ticks:
+		if expect_portal and int(ctl.state.map_index) != start_map:
+			return ticks
+		if ctl.route_remaining() == 0:
+			break
+		ctl.route_follow()
+		ctl.fixed_tick()
+		ticks += 1
+	var target_center := Vector2(float(goal.x) * 16.0 + 8.0, float(goal.y) * 16.0 + 8.0)
+	if ctl.player_center().distance_to(target_center) < 20.0:
+		return ticks
+	return -1
+
+
+func _entity_tile(rec: Dictionary) -> Vector2i:
+	if rec.has("tile"):
+		var t: Array = rec["tile"]
+		return Vector2i(int(t[0]), int(t[1]))
+	if rec.has("center"):
+		var c: Array = rec["center"]
+		return Vector2i(int(floor(float(c[0]) / 16.0)), int(floor(float(c[1]) / 16.0)))
+	if rec.has("position"):
+		var p: Array = rec["position"]
+		return Vector2i(int(floor(float(p[0]) / 16.0)), int(floor(float(p[1]) / 16.0)))
+	if rec.has("center_tile"):
+		var ct: Array = rec["center_tile"]
+		return Vector2i(int(ct[0]), int(ct[1]))
+	if rec.has("patrol"):
+		var a: Array = (rec["patrol"] as Dictionary).get("a", [0, 0])
+		return Vector2i(int(floor(float(a[0]) / 16.0)), int(floor(float(a[1]) / 16.0)))
+	return Vector2i(-1, -1)
+
+
+func _entity_reachable(rec: Dictionary, reach: Dictionary) -> bool:
+	var t := _entity_tile(rec)
+	if t.x < 0:
+		return false
+	if reach.has(t):
+		return true
+	for off in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if reach.has(t + off):
+			return true
+	return false
+
+
+func _plate_tile(defs: RefCounted, map_index: int) -> Vector2i:
+	var plates: Array = defs.plates_on(map_index)
+	if plates.is_empty():
+		return Vector2i(-1, -1)
+	var t: Array = plates[0]["tile"]
+	return Vector2i(int(t[0]), int(t[1]))
+
+
+func _gate_blocks(defs: RefCounted, map_index: int, tile: Vector2i, flags: int, vg: bool, plate: bool) -> bool:
+	var center := Vector2(float(tile.x) * 16.0 + 8.0, float(tile.y) * 16.0 + 8.0)
+	for g in defs.gates_on(map_index):
+		var open := true
+		var req: Variant = g.get("requires_flag")
+		if req is Dictionary and (req as Dictionary).get("name") != null and str((req as Dictionary).get("name")) != "":
+			open = (flags & int((req as Dictionary).get("bit", 0))) != 0
+		elif map_index == 2:
+			open = plate
+		elif map_index == 5:
+			open = vg
+		if open:
+			continue
+		var r: Array = g["rect_px"]
+		if center.x >= float(r[0]) and center.x < float(r[0] + r[2]) and center.y >= float(r[1]) and center.y < float(r[1] + r[3]):
+			return true
+	return false
+
+
+func _reachable_tiles(defs: RefCounted, map_index: int, flags: int, vg: bool, plate: bool) -> Dictionary:
+	var size: Vector2i = defs.map_size_tiles(map_index)
+	var spawn_px: Vector2 = defs.spawn(map_index)
+	var start := Vector2i(int(spawn_px.x / 16.0), int(spawn_px.y / 16.0))
+	var visited: Dictionary = {start: true}
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		for off in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nxt: Vector2i = cur + off
+			if nxt.x < 0 or nxt.y < 0 or nxt.x >= size.x or nxt.y >= size.y:
+				continue
+			if visited.has(nxt):
+				continue
+			if defs.is_solid_tile(map_index, nxt.x, nxt.y):
+				continue
+			if _gate_blocks(defs, map_index, nxt, flags, vg, plate):
+				continue
+			visited[nxt] = true
+			queue.append(nxt)
+	return visited
+
+
+# --- 13. Whole contract ---------------------------------------------------
+
+func _test_region_contract() -> void:
+	_begin("region-contract")
+	var defs := WorldDefs.new()
+	_check(defs.map_count() == 8, "8 regions in the contract")
+	var names := ["Kampung Vektor", "Hutan Titik", "Danau Titik", "Gua Proyeksi",
+		"Reruntuhan Resonansi", "Menara Prisma", "Pasar Titik", "Pelabuhan Titik"]
+	for i in range(8):
+		_check(defs.map_name(i) == names[i], "region %d is %s" % [i, names[i]])
+	var flat: Array = []
+	for e in defs.graph_edges():
+		flat.append([int(e[0]), int(e[1])])
+	_check(flat == [[0, 1], [1, 2], [2, 3], [2, 6], [3, 4], [4, 5], [6, 7]], "world graph edges match legacy")
+	_check(defs.all_entities("npcs").size() == 33, "33 NPCs")
+	_check(defs.all_entities("signs").size() == 20, "20 signs")
+	_check(defs.all_entities("chests").size() == 4, "4 chests")
+	_check(defs.all_entities("portals").size() == 14, "14 portals")
+	_check(defs.all_entities("gates").size() == 4, "4 gates")
+	_check(defs.all_entities("enemies").size() == 24, "24 enemies")
+	_check(defs.all_entities("trainers").size() == 9, "9 trainers")
+	_check(defs.all_entities("plates").size() == 1, "1 plate")
+	_check(defs.all_entities("crates").size() == 1, "1 crate")
+	var missing := 0
+	for kind in ["npcs", "signs", "chests"]:
+		for rec in defs.all_entities(kind):
+			var id := str(rec.get("dialogue_id", "")) if kind == "npcs" else str(rec.get("text_id", ""))
+			if defs.dialogue_pages(id).is_empty():
+				missing += 1
+	_check(missing == 0, "every NPC/sign/chest has dialogue pages")
+	_check(defs.dialogue_repeat_pages("dlg:npc:00-kampung-vektor:00").size() == 2, "Kakek has repeat pages")
+	_check(not defs.side_quest_def().is_empty(), "side quest contract")
+	_check(not defs.vector_gate_def().is_empty(), "vector gate contract")
+	_check(not defs.forest_current_def().is_empty(), "forest current contract")
+	_check(not defs.harbor_chart_def().is_empty(), "harbor chart contract")
+	_check(str(defs.cutscene_east_def().get("completion_flag", "")) == "FLAG_CUTSCENE_EAST", "cutscene completion flag")
+	for flag_name in ["FLAG_QUEST", "FLAG_ENDING", "FLAG_KEY", "FLAG_RELIC", "FLAG_TOKEN",
+			"FLAG_BLESSING", "FLAG_SHELL", "FLAG_CUTSCENE_EAST"]:
+		_check(defs.flag_bit(flag_name) != 0, "flag bit %s" % flag_name)
+
+
+# --- 14. Reachability per region ------------------------------------------
+
+func _test_region_reachability() -> void:
+	_begin("region-reachability")
+	var defs := WorldDefs.new()
+	for m in range(8):
+		var reach := _reachable_tiles(defs, m, 0, false, false)
+		var reach_open := _reachable_tiles(defs, m, 0xFF, true, true)
+		_check(reach.size() > 10, "region %d has walkable area (%d tiles)" % [m, reach.size()])
+		for rec in defs.npcs_on(m):
+			_check(_entity_reachable(rec, reach), "NPC %s reachable in region %d" % [rec.get("name", "?"), m])
+		for rec in defs.signs_on(m):
+			_check(_entity_reachable(rec, reach) or _entity_reachable(rec, reach_open),
+				"sign %s reachable in region %d" % [rec.get("stable_id", "?"), m])
+		for kind in ["portals", "chests", "enemies", "trainers", "plates", "crates"]:
+			for rec in defs.entities_on(kind, m):
+				_check(_entity_reachable(rec, reach_open),
+					"%s %s reachable with gates open in region %d" % [kind, rec.get("stable_id", "?"), m])
+
+
+# --- 15. Real movement route per region -----------------------------------
+
+func _test_region_routes() -> void:
+	_begin("region-routes")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	state.flags = 0xFF
+	state.stage.vg = true
+	state.set_crate_tile(2, _plate_tile(defs, 2))
+	for m in range(8):
+		for portal in defs.portals_on(m):
+			ctl.enter_map(m, defs.spawn(m))
+			ctl.portal_lock = 0
+			var ct: Array = portal["center_tile"]
+			var goal := Vector2i(int(ct[0]), int(ct[1]))
+			var ticks := _walk_to(ctl, goal, 80000, true)
+			_check(ticks >= 0, "portal route %d -> %d arrives (%s ticks)" % [m, int(portal["target_map"]), str(ticks)])
+	for m in range(8):
+		for npc in defs.npcs_on(m):
+			ctl.enter_map(m, defs.spawn(m))
+			ctl.portal_lock = 1000000
+			var goal: Vector2i = ctl._goal_near_npc(npc)
+			var ticks := _walk_to(ctl, goal, 80000, false)
+			_check(ticks >= 0, "NPC route %s in region %d (%s ticks)" % [npc.get("name", "?"), m, str(ticks)])
+	ctl.free()
+
+
+# --- 16. Gates ------------------------------------------------------------
+
+func _test_gates() -> void:
+	_begin("gates")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	ctl.enter_map(1, defs.spawn(1))
+	var g1: Dictionary = defs.gate_by_id(1, 1)
+	_check(not ctl.gate_open(g1), "forest gate closed without the key")
+	var r: Array = g1["rect_px"]
+	_check(ctl.closed_gate_at(float(r[0]) + 4.0, float(r[1]) + 4.0), "forest gate blocks movement")
+	state.set_flag_name("FLAG_KEY")
+	_check(ctl.gate_open(g1), "forest gate opens with FLAG_KEY")
+	_check(not ctl.closed_gate_at(float(r[0]) + 4.0, float(r[1]) + 4.0), "forest gate no longer blocks")
+	ctl.enter_map(2, defs.spawn(2))
+	var g2: Dictionary = defs.gate_by_id(2, 2)
+	_check(not ctl.gate_open(g2), "lake gate closed without the crate")
+	state.set_crate_tile(2, _plate_tile(defs, 2))
+	_check(ctl.gate_open(g2), "lake gate opens with the crate on the plate")
+	state.set_crate_tile(2, Vector2i(5, 8))
+	_check(not ctl.gate_open(g2), "lake gate closes when the crate leaves")
+	ctl.enter_map(5, defs.spawn(5))
+	var g3: Dictionary = defs.gate_by_id(5, 3)
+	_check(not ctl.gate_open(g3), "tower gate closed without vg")
+	state.stage.vg = true
+	_check(ctl.gate_open(g3), "tower gate opens with vg")
+	ctl.enter_map(7, defs.spawn(7))
+	var g7: Dictionary = defs.gate_by_id(7, 1)
+	_check(not ctl.gate_open(g7), "cove gate closed without the blessing")
+	state.set_flag_name("FLAG_BLESSING")
+	_check(ctl.gate_open(g7), "cove gate opens with FLAG_BLESSING")
+	ctl.free()
+
+
+# --- 17. Educational puzzles ---------------------------------------------
+
+func _test_phase9_puzzles() -> void:
+	_begin("puzzles-9")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+
+	# Vector gate: far away rejected, near + wrong rejected, near + exact once.
+	ctl.enter_map(0, defs.spawn(0))
+	ctl.run_command("vg:4,5")
+	_check(not state.stage.vg, "vector gate rejects far from the sign")
+	ctl.enter_map(5, Vector2(12 * 16, 4 * 16))
+	ctl.run_command("vg:1,1")
+	_check(not state.stage.vg, "vector gate rejects a wrong resultant")
+	ctl.run_command("vg:4,5")
+	_check(state.stage.vg, "vector gate accepts the exact resultant near the sign")
+	var coins_after_vg := int(state.stage.coins)
+	ctl.run_command("vg:4,5")
+	_check(int(state.stage.coins) == coins_after_vg, "vector gate cannot be solved twice")
+
+	# Forest current: locked before reading, two currents, wrong free, reward once.
+	_stand_near_tile(ctl, defs, 1, Vector2i(43, 20))
+	ctl.run_command("fc:try")
+	_check(int(state.stage.fc) == 0, "forest puzzle locked before reading the board")
+	_stand_near_tile(ctl, defs, 1, Vector2i(40, 21))
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.fc) == 1, "reading the board activates fc")
+	_stand_near_tile(ctl, defs, 1, Vector2i(43, 20))
+	var coins_before_fc := int(state.stage.coins)
+	ctl.run_command("fc:0")
+	ctl.run_command("fc:1")
+	ctl.run_command("fc:try")
+	_check(int(state.stage.fc) == 2, "correct current sum completes the puzzle")
+	_check(int(state.stage.coins) == coins_before_fc + 20, "forest puzzle pays 20 once")
+	ctl.run_command("fc:try")
+	_check(int(state.stage.coins) == coins_before_fc + 20, "forest puzzle does not pay again")
+
+	# Harbor chart: near the captain, exact dot, report only after the guard.
+	_stand_near_npc(ctl, defs, "npc:07-pelabuhan-titik:04-kapten-perahu")
+	ctl.run_command("chart:1")
+	_check(not state.stage.chart, "harbor chart rejects a wrong dot")
+	ctl.run_command("chart:2")
+	_check(state.stage.chart, "harbor chart accepts the exact dot")
+	ctl.run_command("report")
+	_check(not state.stage.report, "harbor report blocked before the guard falls")
+	ctl.free()
+
+
+# --- 18. Side quest and boss ---------------------------------------------
+
+func _test_side_quest_and_boss() -> void:
+	_begin("side-quest-boss")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	var boss: Dictionary = defs.entity_by_stable_id("enemies", "enemy:07-pelabuhan-titik:01")
+	_check(not boss.is_empty(), "boss exists in the contract")
+	_check(not ctl.director.enemy_spawn_allowed(boss), "boss hidden before the quest")
+	_stand_near_npc(ctl, defs, "npc:07-pelabuhan-titik:05-penjaga-mercusuar")
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.sq) == 1, "Bantu accepts the side quest")
+	_check(ctl.director.enemy_spawn_allowed(boss), "boss spawns while the quest is active")
+	ctl.start_battle({"kind": 6, "hp": int(boss.get("hp", 160)), "stable_id": "enemy:07-pelabuhan-titik:01",
+		"trainer": false, "trainer_index": 0, "boss": true})
+	var result: Dictionary = ctl.resolve_battle_auto()
+	_check(str(result.get("outcome", "")) == "won", "boss battle won by the deterministic policy")
+	_check(int(state.stage.sq) == 2, "boss defeat advances sq to boss_down")
+	_check(state.enemy_cleared("enemy:07-pelabuhan-titik:01"), "boss bit is stored in e=")
+	var coins := int(state.stage.coins)
+	var tonics := int(state.stage.tonics)
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.sq) == 3, "turn-in completes the side quest")
+	_check(int(state.stage.coins) == coins + 25, "turn-in pays 25 coins")
+	_check(int(state.stage.tonics) == tonics + 1, "turn-in pays one tonic")
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.coins) == coins + 25, "turn-in cannot pay twice")
+	ctl.free()
+
+
+# --- 19. Save/reload and revisit drift -----------------------------------
+
+func _test_save_reload_no_drift() -> void:
+	_begin("no-drift")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	for flag_name in ["FLAG_QUEST", "FLAG_KEY", "FLAG_RELIC", "FLAG_TOKEN", "FLAG_BLESSING", "FLAG_SHELL"]:
+		state.set_flag_name(flag_name)
+	state.mark_enemy_cleared("enemy:01-hutan-titik:00")
+	state.mark_enemy_cleared("enemy:07-pelabuhan-titik:01")
+	state.mark_trainer_cleared("trainer:01-hutan-titik:00")
+	state.set_crate_tile(2, _plate_tile(defs, 2))
+	state.stage.sq = 3
+	state.stage.vg = true
+	state.stage.fc = 2
+	state.stage.chart = true
+	state.stage.report = true
+	state.stage.coins = 123
+	state.stage.tonics = 7
+	state.chest_taken["chest:01-hutan-titik:00"] = true
+	state.add_clue("no-drift", "petunjuk")
+	state.map_index = 3
+	state.player_pos = Vector2(100, 100)
+	var text := state.stage_state_text()
+	var payload: Dictionary = ctl.save_payload()
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(payload))
+
+	var made2 := _fresh_world()
+	var defs2: WorldDefs = made2[0]
+	var state2: WorldState = made2[1]
+	var ctl2: WorldController = made2[2]
+	_check(ctl2.load_payload(parsed), "saved payload loads")
+	_check(state2.stage_state_text() == text, "stage_state is identical after reload")
+	_check(state2.stage.cleared_enemy_ids() == state.stage.cleared_enemy_ids(), "cleared enemies identical")
+	_check(state2.stage.cleared_trainer_ids() == state.stage.cleared_trainer_ids(), "cleared trainers identical")
+	_check(state2.crate_tile(2) == _plate_tile(defs2, 2), "crate position identical")
+	_check(ctl2.gate_open(defs2.gate_by_id(2, 2)), "plate gate still open after reload")
+	_check(ctl2.gate_open(defs2.gate_by_id(5, 3)), "vector gate still open after reload")
+	for m in range(8):
+		ctl2.enter_map(m, defs2.spawn(m))
+		_check(state2.stage_state_text() == text, "revisit region %d does not drift" % m)
+
+	# Phase 4 payloads (top-level flags/progress_fc) still migrate.
+	var old := WorldState.new()
+	_check(old.from_dict({"flags": 5, "progress_fc": 2, "map_index": 1}), "Phase 4 payload accepted")
+	_check(old.flags == 5 and old.progress_fc == 2, "Phase 4 fields migrate into the stage")
+	ctl.free()
+	ctl2.free()
+
+
+# --- 20. Full story from documented checkpoints --------------------------
+
+func _test_full_story_checkpoints() -> void:
+	_begin("full-story")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+
+	# 1. Kakek gives the main quest.
+	_stand_near_npc(ctl, defs, "npc:00-kampung-vektor:00-kakek-vektor")
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_QUEST"), "story: Kakek sets FLAG_QUEST")
+	_check(ctl.objective_text().contains("Kunci Danau"), "story: objective moves to the key")
+
+	# 2. Key chest in the forest.
+	_stand_near_tile(ctl, defs, 1, Vector2i(2, 7))
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_KEY"), "story: forest chest grants FLAG_KEY")
+
+	# 3. Forest current puzzle.
+	_stand_near_tile(ctl, defs, 1, Vector2i(40, 21))
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_stand_near_tile(ctl, defs, 1, Vector2i(43, 20))
+	ctl.run_command("fc:0")
+	ctl.run_command("fc:1")
+	ctl.run_command("fc:try")
+	_check(int(state.stage.fc) == 2, "story: forest puzzle solved")
+	_check(ctl.gate_open(defs.gate_by_id(1, 1)), "story: east forest gate opens")
+
+	# 4. Lake crate onto the plate.
+	ctl.enter_map(2, defs.spawn(2))
+	var pushes := 0
+	for i in range(8):
+		var push: Dictionary = ctl.director.crate_push(Vector2i(1, 0), ctl._solid_callable)
+		if not bool(push.get("moved", false)):
+			break
+		pushes += 1
+		if state.crate_tile(2) == _plate_tile(defs, 2):
+			break
+	_check(pushes > 0, "story: crate is pushable (%d pushes)" % pushes)
+	_check(state.crate_tile(2) == _plate_tile(defs, 2), "story: crate reaches the plate")
+	_check(ctl.gate_open(defs.gate_by_id(2, 2)), "story: lake gate opens")
+
+	# 5. Relic and market token chests.
+	_stand_near_tile(ctl, defs, 4, Vector2i(12, 2))
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_RELIC"), "story: ruins chest grants FLAG_RELIC")
+	_stand_near_tile(ctl, defs, 6, Vector2i(13, 8))
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_TOKEN"), "story: market chest grants FLAG_TOKEN")
+
+	# 6. Juru Catat opens the cove after all four stories.
+	_stand_near_npc(ctl, defs, "npc:07-pelabuhan-titik:02-juru-catat-pelabuhan")
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_BLESSING"), "story: Juru Catat grants the blessing")
+	_check(ctl.gate_open(defs.gate_by_id(7, 1)), "story: cove gate opens")
+
+	# 7. Harbor chart, guard, report.
+	_stand_near_npc(ctl, defs, "npc:07-pelabuhan-titik:04-kapten-perahu")
+	ctl.run_command("chart:2")
+	_check(state.stage.chart, "story: harbor chart solved")
+	var guard: Dictionary = defs.entity_by_stable_id("enemies", "enemy:07-pelabuhan-titik:00")
+	ctl.start_battle({"kind": int(guard.get("visual_kind", 0)), "hp": int(guard.get("hp", 145)),
+		"stable_id": "enemy:07-pelabuhan-titik:00", "trainer": false, "trainer_index": 0, "boss": false})
+	var guard_result: Dictionary = ctl.resolve_battle_auto()
+	_check(str(guard_result.get("outcome", "")) == "won", "story: harbor guard defeated")
+	var coins_before_report := int(state.stage.coins)
+	ctl.run_command("report")
+	_check(state.stage.report, "story: harbor report accepted")
+	_check(int(state.stage.coins) == coins_before_report + 30, "story: report pays 30")
+
+	# 8. Side quest: accept, boss, turn in.
+	_stand_near_npc(ctl, defs, "npc:07-pelabuhan-titik:05-penjaga-mercusuar")
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.sq) == 1, "story: side quest accepted")
+	ctl.start_battle({"kind": 6, "hp": 160, "stable_id": "enemy:07-pelabuhan-titik:01",
+		"trainer": false, "trainer_index": 0, "boss": true})
+	var boss_result: Dictionary = ctl.resolve_battle_auto()
+	_check(str(boss_result.get("outcome", "")) == "won", "story: boss defeated")
+	_check(int(state.stage.sq) == 2, "story: boss advances the side quest")
+	ctl.path_interact()
+	_drain_dialogue(ctl)
+	_check(int(state.stage.sq) == 3, "story: side quest turned in")
+
+	# 9. Vector gate and crystal ending.
+	_stand_near_tile(ctl, defs, 5, Vector2i(12, 4))
+	ctl.run_command("vg:4,5")
+	_check(state.stage.vg, "story: vector gate solved")
+	_check(ctl.gate_open(defs.gate_by_id(5, 3)), "story: tower gate opens")
+	_stand_near_npc(ctl, defs, "npc:03-gua-proyeksi:00-penjaga-kristal")
+	ctl.interact()
+	_drain_dialogue(ctl)
+	_check(state.has_flag_name("FLAG_ENDING"), "story: crystal ending reached")
+	_check(ctl.objective_text().begins_with("Selesai"), "story: objective shows the ending")
+	_check(ctl.director.ending_reached(), "story: ending flag readable")
 	ctl.free()

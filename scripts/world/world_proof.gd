@@ -169,7 +169,7 @@ func save_world() -> void:
 	if ss == null:
 		hud.show_toast("SaveService tidak tersedia.")
 		return
-	var err: int = ss.save_game({"world": state.to_dict()})
+	var err: int = ss.save_game({"world": controller.save_payload()})
 	if err == OK:
 		hud.show_toast("Dunia tersimpan (K).")
 	else:
@@ -185,7 +185,7 @@ func load_world() -> void:
 	if data.is_empty() or not data.has("world"):
 		hud.show_toast("Belum ada simpanan dunia.")
 		return
-	if controller.apply_state(data["world"]):
+	if controller.load_payload(data["world"]):
 		hud.show_toast("Dunia dimuat (L).")
 	else:
 		hud.show_toast("Simpanan dunia tidak valid.")
@@ -293,3 +293,5 @@ func _parse_cmdline() -> void:
 			_native_shot_dir = arg.substr(11)
 		elif arg == "--shots":
 			_auto_shots = true
+		elif arg == "--no-encounters":
+			controller.encounters_enabled = false
