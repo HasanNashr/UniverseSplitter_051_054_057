@@ -429,9 +429,9 @@ body:has(#game-shell.one-screen:not([inert])) { overflow: hidden; }
   min-height: 44px; margin-bottom: 8px;
   align-items: flex-end;
 }
-#region-kicker { font-size: .6rem; letter-spacing: .22em; }
+#region-kicker { font-size: .66rem; letter-spacing: .18em; }
 #region-name { font-size: clamp(1.1rem, 2.2vw, 1.5rem); text-shadow: 0 2px 10px #000; }
-#clock { color: var(--vv-ivory-dim); font-size: .72rem; letter-spacing: .08em; }
+#clock { color: var(--vv-ivory); font-size: .78rem; letter-spacing: .08em; text-shadow: 0 1px 2px #000; }
 .region-card { padding-left: 12px; border-left: 2px solid var(--vv-gold); }
 #field-vitals { display: grid; gap: 2px; font: 700 .68rem/1.2 var(--vv-num); }
 #field-vitals > div { display: flex; align-items: center; gap: 6px; }
@@ -444,7 +444,7 @@ body:has(#game-shell.one-screen:not([inert])) { overflow: hidden; }
   box-shadow: inset 0 0 0 2px #070a10, 0 6px 18px #0008;
   image-rendering: pixelated;
 }
-.route-hint { margin: 3px 0 0; color: var(--vv-gold); font: 600 .68rem/1.3 var(--vv-body); letter-spacing: .04em; }
+.route-hint { margin: 3px 0 0; color: var(--vv-gold); font: 600 .74rem/1.3 var(--vv-body); letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
 
 .screen-inner {
   padding: 0;
@@ -477,7 +477,7 @@ canvas#gba { background: #000; }
   background: linear-gradient(90deg, #121923e8, #0b1017e8);
 }
 .chapter-note h2 { font: 700 .6rem/1.4 var(--vv-body); letter-spacing: .2em; color: var(--vv-gold); }
-.chapter-note p { font: 500 .84rem/1.5 var(--vv-body); color: var(--vv-ivory-dim); }
+.chapter-note p { font: 500 .88rem/1.5 var(--vv-body); color: var(--vv-ivory); }
 
 /* ============================ PARTY PANEL ============================ */
 
@@ -509,7 +509,7 @@ canvas#gba { background: #000; }
 .party-info { display: grid; gap: 1px; min-width: 0; }
 .party-info strong { font: 600 .82rem/1.2 var(--vv-display); letter-spacing: .02em; }
 .party-info small { color: var(--vv-gold-dim); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
-.party-hp { color: #d9a09a; font: 700 .66rem/1.3 var(--vv-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.party-hp { color: #d9a09a; font: 700 .72rem/1.3 var(--vv-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .party-card meter { width: 100%; height: 4px; }
 .party-number { color: var(--vv-gold-dim); font: 700 .72rem/1 var(--vv-num); }
 
@@ -894,15 +894,15 @@ canvas#gba { background: #000; }
   }
   .region-card { grid-area: card; padding-left: 8px; }
   #region-name { font-size: 1rem; line-height: 1.2; overflow-wrap: normal; word-break: normal; }
-  #region-kicker { font-size: .52rem; letter-spacing: .14em; }
-  #clock { font-size: .6rem; }
+  #region-kicker { font-size: .6rem; letter-spacing: .14em; }
+  #clock { font-size: .68rem; }
   #field-vitals { grid-area: vitals; font-size: .58rem; align-self: center; }
   #field-hp, #field-stamina { width: 68px; }
   .minimap-wrap { display: contents; }
   #minimap { grid-area: map; width: 84px; height: 63px; justify-self: end; }
   .route-hint {
     grid-area: route; max-inline-size: none; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: .6rem;
+    overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: .68rem;
   }
   .chapter-note { display: none; }
   .party-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -912,7 +912,7 @@ canvas#gba { background: #000; }
   .party-info small { display: none; }
   .party-hp { font-size: .56rem; }
   #field-vitals { font-size: .66rem; color: var(--vv-ivory); }
-  .party-hp { font-size: .62rem; color: #e8b4ac; }
+  .party-hp { font-size: .64rem; color: #e8b4ac; }
   #status { display: none; }
   .controls .btn, .controls button[data-bit] { padding-inline: 9px; }
   .ce-bar { height: 8%; }
@@ -930,7 +930,7 @@ canvas#gba { background: #000; }
   .screen { padding: 4px 8px 0; gap: 6px; }
   .region-row { min-height: 0; margin-bottom: 2px; }
   #region-name { font-size: .92rem; }
-  #region-kicker, #clock { font-size: .52rem; }
+  #region-kicker, #clock { font-size: .6rem; }
   .minimap-wrap { display: none; }
   #hud { display: none; }
   .chapter-note, .game-footer { display: none; }
@@ -941,7 +941,7 @@ canvas#gba { background: #000; }
   .party-card .party-art { display: none; }
   .party-info small { display: none; }
   .party-info strong { font-size: .66rem; }
-  .party-hp { font-size: .58rem; }
+  .party-hp { font-size: .64rem; }
   .controls { padding-block: 3px; }
   .dpad { grid-template-columns: repeat(3, 38px); }
   .controls button[data-bit] { min-width: 38px; min-height: 38px; }
@@ -1075,5 +1075,89 @@ input[type='range'] { accent-color: var(--vv-gold); }
   border-color: var(--vv-gold);
   background: linear-gradient(180deg, #d8bd85, #a9844c);
   color: #17120a;
+}
+
+/* ===================== layar judul: kembali + layar pendek ===================== */
+
+#login-box .title-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  position: sticky; top: 0; z-index: 3;
+  justify-self: start;
+  min-height: 32px; margin: 0 0 6px; padding: 4px 10px 4px 6px;
+  border: 1px solid #4a4030; border-radius: 2px;
+  background: #121317; color: #cfc4b0;
+  font: 600 .74rem/1 var(--vv-body); letter-spacing: .06em;
+  clip-path: none;
+}
+#login-box .title-back:hover, #login-box .title-back:focus-visible {
+  border-color: var(--vv-gold); color: var(--vv-gold-bright); outline: none;
+}
+#login-box .title-back:focus-visible { box-shadow: 0 0 0 2px #c6a76a66; }
+
+/* Panel aktif sedikit lebih terang agar jelas mana yang sedang dipakai. */
+#login-form:focus-within, .title-page:focus-within { border-color: #8a6f43; }
+
+/*
+ * Layar sempit tapi tinggi (ponsel portrait): isi panel bisa melebihi
+ * viewport. Gulir di dalam panel, bukan memotong form di bawah.
+ */
+@media (max-width: 980px) and (min-height: 561px) {
+  .login-panel {
+    align-content: start;
+    max-height: 100dvh;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(42px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * Layar pendek (mis. ponsel landscape 844x390 atau saat keyboard virtual
+ * muncul): panel aktif mengisi layar dan bisa digulir sendiri. Tanpa aturan
+ * ini #login-box memotong form karena overflow-nya hidden.
+ */
+@media (max-height: 560px) {
+  .login-panel {
+    height: 100dvh; min-height: 0;
+    align-content: start;
+    overflow-y: auto; overscroll-behavior: contain;
+    row-gap: 6px;
+    padding: 10px clamp(12px, 3vw, 32px) calc(14px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(0deg, #070a10f5 0%, #070a10e0 55%, #070a10d0 100%);
+  }
+  .login-panel > .eyebrow { display: none; }
+  .login-panel h1#login-title { font-size: clamp(1.5rem, 4.2vw, 2.4rem); line-height: 1; }
+  .login-panel h1#login-title span {
+    display: inline; margin: 0 0 0 .3em; font-size: .72em; letter-spacing: .12em;
+  }
+  .login-divider { display: none; }
+  .login-intro { display: none; }
+  #title-menu {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px; width: 100%; margin-bottom: 6px;
+  }
+  #title-menu button {
+    justify-self: stretch; min-height: 34px;
+    padding: 6px 8px; border-bottom: 0; text-align: center;
+    font-size: .9rem;
+  }
+  #title-menu button::before, #title-menu button::after { display: none; }
+  /* Saat satu panel terbuka, panel itulah fokus layar. */
+  .login-panel:has([data-title-page]:not([hidden])) > .eyebrow,
+  .login-panel:has([data-title-page]:not([hidden])) > h1,
+  .login-panel:has([data-title-page]:not([hidden])) > .login-divider,
+  .login-panel:has([data-title-page]:not([hidden])) > .login-intro,
+  .login-panel:has([data-title-page]:not([hidden])) > #title-menu { display: none; }
+  #login-form, .title-page {
+    align-self: start; justify-self: stretch;
+    width: 100%; padding: 10px 14px 14px;
+  }
+  #login-form { gap: .5rem; }
+  #login-form label { font-size: .72rem; }
+  #login-form :is(input, select) { min-height: 38px; padding: 6px 10px; }
+  #login-mode { font-size: .64rem; letter-spacing: .1em; }
+  #btn-go { min-height: 40px; margin-top: 2px; }
+  #login-error { min-height: 0; margin-top: 4px; }
+  .title-page h2 { margin-bottom: 6px; font-size: .95rem; }
+  .title-page ul { font-size: .8rem; }
 }
 

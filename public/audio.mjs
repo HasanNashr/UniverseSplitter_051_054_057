@@ -31,7 +31,7 @@ export function volumePreference(storage, key = 'vv.volume.v1', fallback = 0.8) 
 
 // Driven by the game's frame loop and AudioContext clock; no idle timers or catch-up bursts.
 export function createScore(tone) {
-  let enabled = false, scene = '', step = 0, next = 0, fadeStarted = -1;
+  let enabled = false, scene = '', step = 0, next = 0, fadeStarted = -1, victoryLatch = false;
   let voices = [];
   function stop() {
     for (const voice of voices) voice.cancel?.();
@@ -39,12 +39,16 @@ export function createScore(tone) {
   }
   function tick(now, mode, victory = false, region = 0) {
     if (!enabled) return;
-    if (victory) {
+    // Flag kemenangan bisa menyala beberapa frame; jawab sekali per tepi naik.
+    const startVictory = victory && !victoryLatch;
+    victoryLatch = victory;
+    if (startVictory) {
       stop();
       scene = mode;
     } else if (mode !== scene) {
       if (scene) {
         for (const voice of voices) voice.cancel?.(.25);
+        voices = []; // sudah dibatalkan; jangan dibatalkan lagi saat transisi berikutnya
         fadeStarted = now;
       }
       scene = mode;
@@ -60,7 +64,7 @@ export function createScore(tone) {
       const cancel = tone(hz(note), length, wave, gain * level, start - now + offset);
       voices.push({ until: start + offset + length + .02, cancel });
     }
-    if (victory) {
+    if (startVictory) {
       // The existing win SFX ends first; this quieter answer belongs to the score.
       play(62, .68, 'triangle', .026, .40); play(69, .24, 'sine', .034, .40);
       play(76, .15, 'sine', .032, .67); play(74, .62, 'sine', .035, .86);

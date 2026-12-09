@@ -33,6 +33,7 @@
         <button type="button" data-title-target="settings">Pengaturan</button>
       </nav>
       <form id="login-form" data-title-page="login" hidden>
+        <button type="button" class="title-back" data-title-target="back">‹ Kembali</button>
         <p id="login-mode" class="menu-mode" aria-live="polite"></p>
         <label>Nama pengguna atau NIM<input id="uname" autocomplete="username" placeholder="Contoh: 051" required /></label>
         <label>Kata sandi<span class="password-field">
@@ -49,11 +50,13 @@
         <button id="btn-go" type="submit">Masuk dan Muat Progres</button>
       </form>
       <section class="title-page" data-title-page="slots" hidden>
+        <button type="button" class="title-back" data-title-target="back">‹ Kembali</button>
         <h2>Pilih Slot</h2>
         <div id="slot-list" class="slot-list" role="group" aria-label="Slot simpan"></div>
-        <p>Catatan wilayah dan waktu hanya muncul dari simpanan terakhir di peramban ini.</p>
+        <p>Riwayat di perangkat ini saja. Status isi slot akun diperiksa saat masuk.</p>
       </section>
       <section class="title-page" data-title-page="settings" hidden>
+        <button type="button" class="title-back" data-title-target="back">‹ Kembali</button>
         <h2>Pengaturan</h2>
         <label class="timing-option">Volume <input id="title-volume" type="range" min="0" max="100" step="5" value="80" aria-label="Volume utama" /></label>
         <label class="timing-option"><input id="title-music" type="checkbox" /> Musik ekspedisi dan pertarungan</label>
@@ -63,6 +66,7 @@
         </p>
       </section>
       <section class="title-page" data-title-page="guide" hidden>
+        <button type="button" class="title-back" data-title-target="back">‹ Kembali</button>
         <h2>Panduan</h2>
         <ul>
           <li>Gerak: WASD atau tombol arah · Shift untuk lari</li>
@@ -72,6 +76,7 @@
         </ul>
       </section>
       <section class="title-page" data-title-page="credits" hidden>
+        <button type="button" class="title-back" data-title-target="back">‹ Kembali</button>
         <h2>Kredit</h2>
         <p>Vector Valley dibuat oleh tim UniverseSplitter 051/054/057: mesin Rust + WebAssembly, antarmuka HTML/CSS, pixel art dari pipeline Aseprite, dan musik WebAudio orisinal.</p>
         <p>Terinspirasi JRPG klasik seperti Octopath Traveler, Final Fantasy, dan Expedition 33 tanpa memakai aset berhak cipta mereka.</p>
@@ -447,7 +452,7 @@
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
     import { createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
-    import { readSlotMeta, nextFocusIndex, rememberSlot, slotLabel } from './title-flow.mjs';
+    import { readSlotMeta, nextFocusIndex, rememberSlot, normalizeSlot, resolveSlotChoice, loginModeText, slotHistoryDetail } from './title-flow.mjs';
     import { bindMenuNav } from './ui/menu-nav.mjs';
     import { createGamepadInput } from './ui/gamepad.mjs';
     import { playCue } from './ui/ui-sounds.mjs';
@@ -841,6 +846,9 @@
         return value >= 1 && value <= 3 ? value : 1;
       } catch { return 1; }
     };
+    // Satu sumber slot: nilai dropdown. Label dan request login selalu
+    // membacanya, jadi pilihan Slot 2 tidak bisa kembali menjadi Slot 1.
+    const selectedSlot = () => normalizeSlot(saveSlotSelect.value);
     const uiSound = (kind) => {
       ensureAudio();
       if (playCue(kind, tone)) return;
@@ -850,18 +858,22 @@
     };
     fieldMenu.addEventListener('close', () => uiSound('close'));
     document.getElementById('expedition-nav').addEventListener('click', () => uiSound('select'));
-    function openLogin(mode) {
+    function syncLoginCopy() {
+      const slot = selectedSlot();
+      loginMode.textContent = loginModeText(titleMode, slot);
+      document.getElementById('btn-go').textContent = titleMode === 'baru' ? 'Masuk dan Mulai' : 'Masuk dan Muat Progres';
+    }
+    function openLogin(mode, explicitSlot = null) {
       titleMode = mode;
-      if (mode === 'lanjut') saveSlotSelect.value = String(lastSlot());
-      loginMode.textContent = mode === 'baru'
-        ? `Game baru di Slot ${saveSlotSelect.value}: masuk dulu, lalu mulai dari awal.`
-        : `Lanjutkan Slot ${saveSlotSelect.value}.`;
-      document.getElementById('btn-go').textContent = mode === 'baru' ? 'Masuk dan Mulai' : 'Masuk dan Muat Progres';
+      saveSlotSelect.value = String(resolveSlotChoice({
+        mode, explicit: explicitSlot, current: selectedSlot(), last: lastSlot(),
+      }));
+      syncLoginCopy();
       showTitlePage('login');
       unameInput.focus();
     }
     function renderSlots() {
-      const current = Number(saveSlotSelect.value);
+      const current = selectedSlot();
       slotList.replaceChildren(...readSlotMeta(storage).map(entry => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -870,36 +882,41 @@
         const name = document.createElement('strong');
         name.textContent = `Slot ${entry.slot}`;
         const detail = document.createElement('small');
-        detail.textContent = entry.savedAt ? slotLabel(entry).split(' · ').slice(1).join(' · ') : 'belum ada catatan';
+        detail.textContent = slotHistoryDetail(entry);
         button.append(name, detail);
         button.addEventListener('click', () => {
-          saveSlotSelect.value = String(entry.slot);
           uiSound('select');
-          openLogin('lanjut');
+          openLogin('lanjut', entry.slot);
         });
         return button;
       }));
     }
+    saveSlotSelect.addEventListener('change', () => {
+      renderSlots();
+      if (!document.querySelector('[data-title-page="login"]').hidden) syncLoginCopy();
+    });
+    // Konfirmasi terakhir sebelum data slot tertimpa. Pesan selalu menyebut
+    // akun dan slot final supaya pemain tahu persis apa yang ditimpa.
+    function confirmSlotOverwrite(slot, username, { atSave = false } = {}) {
+      return new Promise((resolve) => {
+        slotConfirmText.textContent = atSave
+          ? `Akun ${username} · Slot ${slot} berisi progres lama. Menyimpan game baru akan menimpanya. Lanjut menyimpan?`
+          : `Akun ${username} · Slot ${slot} sudah berisi progres. Game baru akan menimpa progres lama saat kamu menyimpan. Lanjut masuk?`;
+        document.getElementById('slot-confirm-ok').textContent = atSave ? 'Timpa dan simpan' : 'Lanjut masuk';
+        slotConfirm.returnValue = '';
+        slotConfirm.addEventListener('close', () => resolve(slotConfirm.returnValue === 'ok'), { once: true });
+        slotConfirm.showModal();
+      });
+    }
     document.querySelector('#login-box').addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-title-target]');
       if (!trigger) return;
-      lastTitleTrigger = trigger;
+      if (trigger.dataset.titleTarget !== 'back') lastTitleTrigger = trigger;
       uiSound('select');
       if (trigger.dataset.titleTarget === 'login') {
-        const mode = trigger.dataset.mode ?? titleMode;
-        const slot = mode === 'lanjut' ? lastSlot() : Number(saveSlotSelect.value);
-        const entry = readSlotMeta(storage)[slot - 1];
-        if (mode === 'baru' && entry.savedAt) {
-          slotConfirmText.textContent = `Slot ${slot} sudah berisi progres (${entry.region || 'tanpa nama wilayah'}). Game baru akan menimpa datanya.`;
-          slotConfirm.returnValue = '';
-          slotConfirm.addEventListener('close', () => {
-            if (slotConfirm.returnValue === 'ok') { uiSound('confirm'); openLogin('baru'); }
-            else { uiSound('back'); showTitlePage(''); }
-          }, { once: true });
-          slotConfirm.showModal();
-          return;
-        }
-        openLogin(mode);
+        openLogin(trigger.dataset.mode ?? titleMode);
+      } else if (trigger.dataset.titleTarget === 'back') {
+        (lastTitleTrigger ?? document.querySelector('#title-menu button')).focus();
       } else if (trigger.dataset.titleTarget === 'slots') {
         renderSlots();
       } else if (trigger.dataset.titleTarget === 'settings') {
@@ -998,6 +1015,15 @@
       dlgTextEl.textContent = typing.full;
     }, true);
 
+    // Di layar sentuh kotak dialog menutupi tombol aksi, jadi ketukan pada
+    // dialog sendiri diteruskan sebagai tombol A ke jalur input yang sama.
+    dlgEl.addEventListener('pointerdown', (event) => {
+      if (dlgEl.hidden || fieldMenu.open || !engine || event.button !== 0) return;
+      event.preventDefault();
+      gameInput.press('pointer:dialogue', 16);
+      gameInput.release('pointer:dialogue');
+    });
+
     window.addEventListener('keydown', (e) => {
       if (!engine) return;
       if (e.code === 'Escape') {
@@ -1058,11 +1084,19 @@
     });
 
     let activeSlot = 1;
+    // Slot berisi progres menurut akun (dari server) dan sesi Game Baru yang
+    // belum pernah menyimpan. Dipakai untuk konfirmasi sebelum menimpa.
+    let freshSlot = false;
+    let slotHadProgress = false;
+    let activeUser = '';
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (loginBtn.disabled) return;
       loginBtn.disabled = true;
-      const requestedSlot = Number(document.getElementById('save-slot').value);
+      loginBtn.setAttribute('aria-busy', 'true');
+      loginBtn.textContent = 'Menghubungkan…';
+      const requestedSlot = selectedSlot();
+      const requestedMode = titleMode;
       loginErr.textContent = '';
 
       try {
@@ -1087,6 +1121,30 @@
           return;
         }
 
+        activeUser = unameInput.value.trim();
+        slotHadProgress = data.slot_existed === true;
+        freshSlot = false;
+        if (requestedMode === 'baru' && slotHadProgress) {
+          // Slot bisa berubah selagi request berjalan: validasi ulang sebelum
+          // menanyakan konfirmasi dan tepat sebelum memakai slot final.
+          if (selectedSlot() !== requestedSlot) {
+            loginErr.textContent = `Slot berubah menjadi Slot ${selectedSlot()}. Ulangi masuk untuk slot itu.`;
+            return;
+          }
+          const proceed = await confirmSlotOverwrite(requestedSlot, activeUser);
+          if (!proceed) {
+            loginErr.textContent = `Dibatalkan. Progres Slot ${requestedSlot} tidak diubah.`;
+            uiSound('back');
+            return;
+          }
+          if (selectedSlot() !== requestedSlot) {
+            loginErr.textContent = `Slot berubah menjadi Slot ${selectedSlot()}. Ulangi masuk untuk slot itu.`;
+            return;
+          }
+          uiSound('confirm');
+          freshSlot = true;
+        }
+
         let wasmMod;
         try {
           wasmMod = await import('./pkg/game_wasm.js');
@@ -1097,18 +1155,24 @@
         }
 
         const wasm = await wasmMod.default();
-        engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
+        // Game baru yang dikonfirmasi mulai dari titik awal, bukan memuat
+        // progres slot lama. Progres lama baru tertimpa saat menyimpan.
+        engine = freshSlot
+          ? new wasmMod.GameEngine(32, 112)
+          : new wasmMod.GameEngine(data.pos_x, data.pos_y);
         attachTimingAssist(engine);
         engine.set_external_battle_hud?.(true);
         const externalHud = typeof engine.set_external_field_hud === 'function';
         engine.set_external_field_hud?.(true);
         fieldVitals.hidden = !externalHud;
         engine.set_reduced_battle_motion?.(motionPreference.matches);
-        const savedMap = Number(data.map_id);
-        if (Number.isInteger(savedMap) && savedMap > 0) {
-          engine.set_map(savedMap, data.pos_x, data.pos_y);
+        if (!freshSlot) {
+          const savedMap = Number(data.map_id);
+          if (Number.isInteger(savedMap) && savedMap > 0) {
+            engine.set_map(savedMap, data.pos_x, data.pos_y);
+          }
+          engine.restore_stage_state(data.stage_state || '');
         }
-        engine.restore_stage_state(data.stage_state || '');
         const userId = data.user_id;
         activeSlot = data.slot ?? 1;
         try { storage?.setItem(LAST_SLOT_KEY, String(activeSlot)); } catch { /* sesi ini tetap jalan */ }
@@ -1333,6 +1397,8 @@
         console.error(err);
       } finally {
         loginBtn.disabled = false;
+        loginBtn.removeAttribute('aria-busy');
+        syncLoginCopy();
       }
     });
 
@@ -1340,6 +1406,17 @@
       if (!engine || saveBtn.disabled) return;
       saveBtn.disabled = true;
       saveMsgEl.textContent = 'Menyimpan...';
+      // Konfirmasi terakhir tepat sebelum penimpaan slot yang sudah berisi
+      // progres saat sesi ini dimulai sebagai Game Baru.
+      if (freshSlot && slotHadProgress) {
+        const ok = await confirmSlotOverwrite(activeSlot, activeUser, { atSave: true });
+        if (!ok) {
+          saveMsgEl.textContent = 'Dibatalkan. Progres lama di slot tidak diubah.';
+          saveBtn.disabled = false;
+          uiSound('back');
+          return;
+        }
+      }
       try {
         const resp = await fetch('/api/save', {
           method: 'POST',
@@ -1363,6 +1440,7 @@
           attachEquipment(null);
           gameInput.clear();
           regionRow.hidden = true;
+          freshSlot = false;
           if (fieldMenu.open) fieldMenu.close();
           gameShell.inert = true;
           loginBox.hidden = false;
@@ -1380,6 +1458,8 @@
         }
         saveMsgEl.style.color = '#9ece6a';
         saveMsgEl.textContent = 'Progres tersimpan.';
+        freshSlot = false;
+        slotHadProgress = true;
         rememberSlot(storage, activeSlot, engine.get_map_name());
         setTimeout(() => {
           if (saveMsgEl.textContent === 'Progres tersimpan.') {

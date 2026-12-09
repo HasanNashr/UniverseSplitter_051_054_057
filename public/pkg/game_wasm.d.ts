@@ -139,8 +139,10 @@ export class GameEngine {
      */
     set_secondary_job(ally: number, job: number): boolean;
     /**
-     * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
-     * simpanan lama (sebelum bab ada) tetap bisa dibuka.
+     * Muat progres bab dari peramban. Flag cerita hanya pernah bertambah
+     * (misi, kunci, relik, akhir), jadi nilai dari penyimpanan peramban
+     * digabung, bukan menimpa: stage_state yang lebih baru tidak boleh
+     * kehilangan progres hanya karena localStorage masih kosong atau lama.
      */
     set_story_flags(flags: number): void;
     set_talisman(index: number): boolean;

@@ -108,7 +108,7 @@ test('the title menu reveals one page at a time and starts closed', async () => 
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="title-menu"/);
   assert.match(html, /id="login-form" data-title-page="login" hidden/);
-  const names = [...new Set([...html.matchAll(/data-title-target="([a-z]+)"/g)].map(m => m[1]))];
+  const names = [...new Set([...html.matchAll(/data-title-target="([a-z]+)"/g)].map(m => m[1]))].filter(name => name !== 'back');
   const pageNames = [...new Set([...html.matchAll(/data-title-page="([a-z]+)"/g)].map(m => m[1]))];
   assert.deepEqual(names.sort(), pageNames.sort());
   const buttons = names.map(name => Object.assign(new EventTarget(), { dataset: { titleTarget: name }, setAttribute(k, v) { this[k] = v; } }));
@@ -119,6 +119,19 @@ test('the title menu reveals one page at a time and starts closed', async () => 
     button.dispatchEvent(new Event('click'));
     assert.deepEqual(pages.map(p => !p.hidden), names.map(n => n === button.dataset.titleTarget));
   }
+  // Tombol Kembali menutup panel aktif tanpa membuka halaman baru.
+  assert.match(html, /data-title-target="back"/);
+  const back = Object.assign(new EventTarget(), { dataset: { titleTarget: 'back' }, setAttribute(k, v) { this[k] = v; } });
+  bindTitleMenu([back], pages);
+  back.dispatchEvent(new Event('click'));
+  assert.ok(pages.every(page => page.hidden));
+});
+
+test('the dialogue box itself advances on touch where it covers the action buttons', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /dlgEl\.addEventListener\('pointerdown'/);
+  assert.match(html, /gameInput\.press\('pointer:dialogue', 16\)/);
+  assert.match(html, /gameInput\.release\('pointer:dialogue'\)/);
 });
 
 test('the status page lists effective party stats from the engine', async () => {

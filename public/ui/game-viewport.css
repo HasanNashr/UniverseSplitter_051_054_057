@@ -50,7 +50,7 @@ body #game-shell #game-screen {
 }
 #game-shell #region-name { font: 600 clamp(16px, 1.6vw, 22px)/1.25 var(--vv-display); letter-spacing: .03em; }
 #game-shell #region-kicker { display: none; }
-#game-shell #clock { font-size: 11px; opacity: .7; }
+#game-shell #clock { font-size: 12px; opacity: .9; }
 #game-shell .chapter-note {
   display: block;
   position: absolute; inset: auto; left: var(--edge); top: calc(var(--edge) + 57px);
@@ -58,15 +58,15 @@ body #game-shell #game-screen {
   border-radius: 0; background: linear-gradient(90deg, #101722dc, #10172220);
   box-shadow: none; animation: none;
 }
-#game-shell .chapter-note h2 { font: 600 10px/1.4 var(--vv-body); text-transform: uppercase; letter-spacing: .14em; margin: 0 0 3px; color: #ceb486; }
-#game-shell #chapter-text { margin: 0; font-size: 12px; line-height: 1.5; }
+#game-shell .chapter-note h2 { font: 600 11px/1.4 var(--vv-body); text-transform: uppercase; letter-spacing: .14em; margin: 0 0 3px; color: #ceb486; }
+#game-shell #chapter-text { margin: 0; font-size: 13px; line-height: 1.5; }
 #game-shell .minimap-wrap {
   display: block;
   position: absolute; top: var(--edge); right: var(--edge);
   width: clamp(105px, 12vw, 165px); margin: 0; padding: 0; text-align: right;
 }
 #game-shell #minimap { width: 100%; height: auto; aspect-ratio: 1; max-height: 145px; opacity: .85; border: 1px solid #b2985b65; box-shadow: 0 3px 18px #0006; }
-#game-shell #route-hint { margin: 4px 0 0; font-size: 10px; line-height: 1.4; text-shadow: 0 1px 3px #000; }
+#game-shell #route-hint { margin: 4px 0 0; font-size: 11px; line-height: 1.4; text-shadow: 0 1px 3px #000; }
 #game-shell #btn-menu { position: absolute; right: var(--edge); bottom: var(--edge); min-height: 38px; padding: 7px 14px; background: #101722c9; border: 1px solid #c8a76b70; font-size: 12px; }
 #game-shell #field-vitals { display: none; }
 #game-shell .party-panel {
@@ -83,10 +83,10 @@ body #game-shell #game-screen {
 }
 #game-shell .party-card .party-art { display: block; position: relative; width: 30px; height: 38px; min-height: 0; padding: 0; overflow: hidden; background: transparent; border: 0; }
 #game-shell .party-card .party-portrait { width: 40px; height: 40px; max-height: none; object-fit: cover; margin-left: -5px; }
-#game-shell .party-info { display: flex; flex-direction: column; gap: 3px; padding: 0; font-size: 11px; }
-#game-shell .party-info > strong { font: 600 12px/1.2 var(--vv-display); }
+#game-shell .party-info { display: flex; flex-direction: column; gap: 3px; padding: 0; font-size: 12px; }
+#game-shell .party-info > strong { font: 600 13px/1.2 var(--vv-display); }
 #game-shell .party-info > small, #game-shell .turn-flag { display: none; }
-#game-shell .party-hp { font: 10px/1.2 var(--vv-num); white-space: nowrap; }
+#game-shell .party-hp { font: 11px/1.2 var(--vv-num); white-space: nowrap; }
 #game-shell .party-card meter { display: block; width: 100%; height: 4px; margin: 0; }
 #game-shell .party-card.is-active { border-left-color: #edd095; background: #26302dea; }
 #game-shell #hud {
@@ -198,9 +198,9 @@ body #game-shell #game-screen {
   #game-shell { --edge: 12px; }
   #game-shell .region-card { max-width: 60vw; padding: 7px; }
   #game-shell #region-name { font-size: 16px; }
-  #game-shell #clock { font-size: 9px; }
+  #game-shell #clock { font-size: 10px; }
   #game-shell .chapter-note { top: 72px; width: 55vw; padding: 6px 8px; }
-  #game-shell #chapter-text { font-size: 11px; }
+  #game-shell #chapter-text { font-size: 12px; }
   #game-shell .minimap-wrap { width: 85px; }
   #game-shell #route-hint { display: none; }
   #game-shell #discovery-toast { top: 145px; }

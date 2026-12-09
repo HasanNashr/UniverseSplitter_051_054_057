@@ -19,6 +19,7 @@ export function bindOneScreen(button, shell) {
 // Menu judul: hanya satu halaman (login, panduan, kredit) terlihat pada satu waktu.
 export function bindTitleMenu(buttons, pages) {
   function show(name) {
+    if (name === 'back') name = '';
     for (const page of pages) page.hidden = page.dataset.titlePage !== name;
     for (const button of buttons) {
       // Dua tombol berbagi target "login" (Lanjutkan / Game Baru); jangan

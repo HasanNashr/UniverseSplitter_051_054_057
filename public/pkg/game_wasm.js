@@ -651,8 +651,10 @@ export class GameEngine {
         return ret !== 0;
     }
     /**
-     * Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
-     * simpanan lama (sebelum bab ada) tetap bisa dibuka.
+     * Muat progres bab dari peramban. Flag cerita hanya pernah bertambah
+     * (misi, kunci, relik, akhir), jadi nilai dari penyimpanan peramban
+     * digabung, bukan menimpa: stage_state yang lebih baru tidak boleh
+     * kehilangan progres hanya karena localStorage masih kosong atau lama.
      * @param {number} flags
      */
     set_story_flags(flags) {

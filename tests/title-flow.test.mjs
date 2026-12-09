@@ -48,3 +48,38 @@ test('the title flow exposes continue, new game, slot picker, settings, and conf
   assert.match(html, /id="title-volume"/);
   assert.match(html, /id="title-music"/);
 });
+
+test('an explicit slot choice always wins over the last used slot', async () => {
+  const { resolveSlotChoice, normalizeSlot, loginModeText, slotHistoryDetail } = await import('../public/title-flow.mjs');
+  assert.equal(resolveSlotChoice({ mode: 'lanjut', explicit: 2, current: 3, last: 1 }), 2);
+  assert.equal(resolveSlotChoice({ mode: 'lanjut', explicit: null, current: 3, last: 2 }), 2);
+  assert.equal(resolveSlotChoice({ mode: 'baru', explicit: null, current: 3, last: 1 }), 3);
+  assert.equal(resolveSlotChoice({ mode: 'baru', explicit: '3', current: 1, last: 1 }), 3);
+  assert.equal(normalizeSlot('2'), 2);
+  assert.equal(normalizeSlot('9'), 1);
+  assert.match(loginModeText('lanjut', 2), /Lanjutkan Slot 2/);
+  assert.match(loginModeText('baru', 3), /Slot 3/);
+  assert.match(slotHistoryDetail({ slot: 1, savedAt: 0 }), /riwayat perangkat: belum ada catatan/);
+});
+
+test('slot selection is the single source for labels and the login request', () => {
+  // Tombol slot tidak boleh membuka login tanpa membawa slot yang diklik.
+  assert.match(html, /openLogin\('lanjut', entry\.slot\)/);
+  assert.doesNotMatch(html, /if \(mode === 'lanjut'\) saveSlotSelect\.value = String\(lastSlot\(\)\)/);
+  assert.match(html, /saveSlotSelect\.addEventListener\('change'/);
+  assert.match(html, /const requestedSlot = selectedSlot\(\)/);
+  assert.match(html, /const requestedMode = titleMode/);
+  assert.match(html, /slot_existed/);
+});
+
+test('the title screen stays usable on short and narrow viewports', () => {
+  const css = readFileSync(new URL('../public/ui/design-system.css', import.meta.url), 'utf8');
+  // Layar pendek: panel aktif mengisi layar dan bisa digulir.
+  assert.match(css, /@media \(max-height: 560px\)/);
+  // Ponsel portrait: panel boleh melebihi viewport tetapi tetap bisa digulir.
+  assert.match(css, /@media \(max-width: 980px\) and \(min-height: 561px\)/);
+  // Tombol kembali harus menempel dan selalu terlihat saat panel digulir.
+  assert.match(css, /#login-box \.title-back \{[^}]*position: sticky/);
+  // Panel aktif menggantikan sampul besar agar form tidak terdorong ke bawah.
+  assert.match(css, /\.login-panel:has\(\[data-title-page\]:not\(\[hidden\]\)\)/);
+});

@@ -866,14 +866,15 @@ impl GameEngine {
         .to_string()
     }
 
-    /// Muat progres bab dari peramban. Peta bab butuh FLAG_QUEST agar
-    /// simpanan lama (sebelum bab ada) tetap bisa dibuka.
+    /// Muat progres bab dari peramban. Flag cerita hanya pernah bertambah
+    /// (misi, kunci, relik, akhir), jadi nilai dari penyimpanan peramban
+    /// digabung, bukan menimpa: stage_state yang lebih baru tidak boleh
+    /// kehilangan progres hanya karena localStorage masih kosong atau lama.
     pub fn set_story_flags(&mut self, flags: u8) {
-        self.flags = if self.map_idx >= 4 && flags & world::FLAG_QUEST == 0 {
-            flags | world::FLAG_QUEST
-        } else {
-            flags
-        };
+        self.flags |= flags;
+        if self.map_idx >= 4 && self.flags & world::FLAG_QUEST == 0 {
+            self.flags |= world::FLAG_QUEST;
+        }
     }
 
     pub fn get_story_flags(&self) -> u8 {
@@ -4875,6 +4876,120 @@ mod battle_tests {
     }
 
     #[test]
+    fn a_battle_that_wipes_the_party_always_terminates() {
+        let mut engine = enemy_windup();
+        let spawn = MAPS[engine.map_idx].spawn;
+        for ally in engine.allies.iter_mut() {
+            ally.hp = 1;
+            ally.downed = false;
+        }
+        {
+            let b = engine.battle.as_mut().unwrap();
+            b.enemy_hp = 9999;
+            b.enemy_max = 9999;
+            b.enemy_atk = 999;
+            b.enemy_speed = 99.0;
+            b.phase = BattlePhase::Intro;
+            b.timer = 1;
+        }
+        let mut saw_lost = false;
+        let mut ticks = 0;
+        while ticks < 5000 {
+            let phase = engine.battle.as_ref().map(|b| b.phase);
+            if phase == Some(BattlePhase::Lost) {
+                saw_lost = true;
+            }
+            if saw_lost && !engine.is_battle() {
+                break;
+            }
+            let input = if phase == Some(BattlePhase::Menu) && ticks % 2 == 0 { BTN_B } else { 0 };
+            battle_tick(&mut engine, input);
+            ticks += 1;
+        }
+        assert!(saw_lost, "party tidak pernah kalah dalam {ticks} tick");
+        assert!(!engine.is_battle(), "pertarungan tidak berakhir setelah Lost ({ticks} tick)");
+        assert!(engine.allies.iter().all(|ally| !ally.downed && ally.hp > 0));
+        assert_eq!(engine.hp, engine.max_hp);
+        assert_eq!((engine.player_pos.x, engine.player_pos.y), (spawn.0, spawn.1));
+    }
+
+    #[test]
+    fn a_party_already_wiped_when_its_turn_starts_also_leaves_the_arena() {
+        let mut engine = enemy_windup();
+        for ally in engine.allies.iter_mut() {
+            ally.hp = 0;
+            ally.downed = true;
+        }
+        {
+            let b = engine.battle.as_mut().unwrap();
+            b.order = vec![BattleActor::Enemy];
+            b.turn = 0;
+            b.phase = BattlePhase::Broken;
+            b.timer = 1;
+        }
+        // Giliran musuh dimulai dengan party yang sudah pingsan semua.
+        battle_tick(&mut engine, 0);
+        assert!(
+            matches!(engine.battle.as_ref().map(|b| b.phase), Some(BattlePhase::Lost)),
+            "begin_turn harus mendeteksi party yang pingsan dan masuk Lost"
+        );
+        let lost_timer = engine.battle.as_ref().unwrap().timer;
+        for _ in 0..lost_timer {
+            battle_tick(&mut engine, 0);
+        }
+        assert!(!engine.is_battle(), "fase Lost harus berakhir dan menutup pertarungan");
+        assert!(engine.allies.iter().all(|ally| !ally.downed && ally.hp > 0));
+    }
+
+    #[test]
+    fn losing_a_battle_ends_it_and_restores_the_party_at_spawn() {
+        let mut engine = enemy_windup();
+        let spawn = MAPS[engine.map_idx].spawn;
+        let party_len = engine.allies.len();
+        engine.invuln = 0;
+        engine.encounter_cd = 0;
+        // Hanya ally 1 yang tersisa; serangan musuh berikutnya menjatuhkannya.
+        for i in 0..party_len {
+            let downed = i != 1;
+            engine.allies[i].hp = if downed { 0 } else { 1 };
+            engine.allies[i].downed = downed;
+        }
+        {
+            let b = engine.battle.as_mut().unwrap();
+            b.phase = BattlePhase::EnemyWindup;
+            b.timer = 1;
+            b.target = 1;
+            b.enemy_atk = 999;
+            b.reaction = Reaction::Pending;
+        }
+        battle_tick(&mut engine, 0);
+        assert!(engine.allies[1].downed, "serangan terakhir harus menjatuhkan ally terakhir");
+        let mut guard = 0;
+        while !matches!(engine.battle.as_ref().map(|b| b.phase), Some(BattlePhase::Lost)) {
+            battle_tick(&mut engine, 0);
+            guard += 1;
+            assert!(guard < 200, "party yang pingsan harus masuk fase Lost");
+        }
+        let lost_timer = engine.battle.as_ref().unwrap().timer;
+        assert!(lost_timer > 0);
+        let ui: serde_json::Value = serde_json::from_str(&engine.get_battle_ui()).unwrap();
+        assert_eq!(ui["phase"], "lost", "UI pertarungan harus melaporkan kekalahan");
+        for _ in 0..lost_timer - 1 {
+            battle_tick(&mut engine, 0);
+        }
+        assert!(engine.is_battle(), "fase Lost harus bertahan sampai timernya habis");
+        battle_tick(&mut engine, 0);
+        assert!(!engine.is_battle(), "fase Lost harus berakhir dan menutup pertarungan");
+        assert!(
+            engine.allies.iter().all(|ally| !ally.downed && ally.hp > 0),
+            "seluruh party dipulihkan setelah kalah"
+        );
+        assert_eq!(engine.hp, engine.max_hp);
+        assert_eq!((engine.player_pos.x, engine.player_pos.y), (spawn.0, spawn.1));
+        assert!(engine.invuln > 0, "pemulihan harus memberi masa aman");
+    }
+
+    #[test]
     fn victory_levels_equipped_jobs_and_preserves_jp_when_switching() {
         let mut engine = enemy_windup();
         engine.battle = None;
@@ -6629,6 +6744,284 @@ mod vector_gate_tests {
         restored.restore_stage_state(&saved);
         assert!(restored.vector_gate_solved);
         assert!(restored.is_gate_open(world::VECTOR_GATE));
+    }
+}
+
+#[cfg(test)]
+mod story_tests {
+    use super::*;
+
+    fn press(game: &mut GameEngine, mask: u8) {
+        game.set_input(mask);
+        game.update();
+        game.set_input(0);
+        game.update();
+    }
+
+    fn tick(game: &mut GameEngine, mask: u8, frames: usize) {
+        game.set_input(mask);
+        for _ in 0..frames {
+            game.update();
+        }
+        game.set_input(0);
+    }
+
+    /// Tekan A sampai dialog yang sedang terbuka habis.
+    fn finish_dialogue(game: &mut GameEngine) {
+        let mut guard = 0;
+        while game.dialogue.is_some() {
+            press(game, BTN_A);
+            guard += 1;
+            assert!(guard < 64, "dialog tidak pernah selesai");
+        }
+    }
+
+    /// Jalan lurus ke titik target (koordinat kiri-atas pemain).
+    fn walk_to(game: &mut GameEngine, tx: f32, ty: f32, max_frames: usize) -> bool {
+        for _ in 0..max_frames {
+            let dx = tx - game.player_pos.x;
+            let dy = ty - game.player_pos.y;
+            if dx.abs() <= 0.5 && dy.abs() <= 0.5 {
+                game.set_input(0);
+                return true;
+            }
+            let mut mask = 0;
+            if dx > 0.5 {
+                mask |= BTN_RIGHT;
+            } else if dx < -0.5 {
+                mask |= BTN_LEFT;
+            }
+            if dy > 0.5 {
+                mask |= BTN_DOWN;
+            } else if dy < -0.5 {
+                mask |= BTN_UP;
+            }
+            game.set_input(mask);
+            game.update();
+        }
+        game.set_input(0);
+        false
+    }
+
+    #[test]
+    fn stale_story_flags_from_the_browser_do_not_erase_saved_progress() {
+        // Urutan muat di peramban: set_map → restore_stage_state →
+        // restoreStoryProgress (set_story_flags dari localStorage).
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.set_map(1, MAPS[1].spawn.0, MAPS[1].spawn.1);
+        game.restore_stage_state("v1|f=4|e=|t=|c=|coins=10|tonics=1|chart=0|report=0|sq=0|vg=0");
+        assert_eq!(game.flags, world::FLAG_KEY);
+
+        // localStorage masih kosong/stale: dulu nilai ini menimpa f=4 jadi 0.
+        game.set_story_flags(0);
+        assert_eq!(
+            game.flags & world::FLAG_KEY,
+            world::FLAG_KEY,
+            "set_story_flags tidak boleh menghapus progres yang sudah dipulihkan dari stage_state"
+        );
+
+        // Berpindah peta tetap membawa kunci itu.
+        game.load_map(2, MAPS[2].spawn);
+        assert_eq!(game.flags & world::FLAG_KEY, world::FLAG_KEY, "flag hilang saat berpindah peta");
+        assert!(game.get_stage_state().starts_with("v1|f=4|"), "stage_state: {}", game.get_stage_state());
+    }
+
+    #[test]
+    fn story_flags_survive_portal_changes_and_stage_state_round_trips() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.flags = world::FLAG_QUEST | world::FLAG_KEY;
+        let saved = game.get_stage_state();
+
+        // Kampung → Hutan lewat portal selatan.
+        game.load_map(0, (168.0, 736.0));
+        game.set_input(BTN_DOWN);
+        for _ in 0..120 {
+            game.update();
+            if game.get_map_index() == 1 {
+                break;
+            }
+        }
+        game.set_input(0);
+        assert_eq!(game.get_map_index(), 1, "portal kampung menuju hutan");
+        assert_eq!(
+            game.flags,
+            world::FLAG_QUEST | world::FLAG_KEY,
+            "load_map lewat portal tidak mereset flag"
+        );
+
+        // Hutan → Danau → Gua langsung; flag tetap utuh di tiap peta.
+        for map in [2usize, 3] {
+            game.load_map(map, MAPS[map].spawn);
+            assert_eq!(game.flags, world::FLAG_QUEST | world::FLAG_KEY);
+        }
+
+        // Simpanan panggung memulihkan flag yang sama di sesi baru.
+        let mut restored = GameEngine::new(0.0, 0.0);
+        restored.set_map(3, MAPS[3].spawn.0, MAPS[3].spawn.1);
+        restored.restore_stage_state(&saved);
+        assert_eq!(restored.flags, world::FLAG_QUEST | world::FLAG_KEY);
+    }
+
+    #[test]
+    fn main_story_reaches_the_crystal_ending() {
+        let mut game = GameEngine::new(0.0, 0.0);
+
+        // 1. Kakek Vektor memberi misi; adegan timur dilewati.
+        let kakek = MAPS[0].npcs.iter().find(|npc| npc.name == "Kakek Vektor").unwrap();
+        game.load_map(0, (kakek.x, kakek.y + 10.0));
+        press(&mut game, BTN_A);
+        assert_eq!(game.get_cutscene_phase(), CUTSCENE_PAN);
+        game.skip_cutscene();
+        tick(&mut game, 0, 120);
+        assert_eq!(game.get_cutscene_phase(), 0);
+        finish_dialogue(&mut game);
+        assert_eq!(game.flags & world::FLAG_QUEST, world::FLAG_QUEST, "misi utama diterima");
+        assert_eq!(game.flags & world::FLAG_ENDING, 0, "akhir cerita belum tercapai");
+
+        // 2. Peti tua hutan selatan memberi Kunci Danau.
+        let chest = &MAPS[1].chests[0];
+        assert_eq!(chest.flag, world::FLAG_KEY);
+        let before = game.flags;
+        let (cx, cy) = (chest.x as f32 * 16.0, chest.y as f32 * 16.0);
+        game.load_map(1, (cx, cy));
+        assert_eq!(game.flags, before, "load_map tidak boleh mereset flag");
+        assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()), "posisi peti harus lapang");
+        press(&mut game, BTN_A);
+        assert_eq!(game.flags & world::FLAG_KEY, world::FLAG_KEY, "Kunci Danau diperoleh");
+        finish_dialogue(&mut game);
+        assert!(game.get_item_text().contains("Kunci"));
+
+        // 3. Gerbang timur hutan terbuka; portal membawa pemain ke Danau.
+        assert!(game.is_gate_open(1), "gerbang hutan butuh FLAG_KEY");
+        game.load_map(1, (192.0, 112.0));
+        assert!(!game.hits_wall(192.0, 112.0));
+        game.set_input(BTN_RIGHT);
+        let mut reached_lake = false;
+        for _ in 0..240 {
+            game.update();
+            if game.get_map_index() == 2 {
+                reached_lake = true;
+                break;
+            }
+        }
+        game.set_input(0);
+        assert!(reached_lake, "gerbang terbuka menuju Danau Titik");
+        assert_eq!(
+            game.flags & world::FLAG_KEY,
+            world::FLAG_KEY,
+            "flag bertahan menyeberang portal"
+        );
+
+        // 4. Gua Proyeksi: Penjaga Kristal menutup cerita utama.
+        let keeper = MAPS[3].npcs.iter().find(|npc| npc.name == "Penjaga Kristal").unwrap();
+        assert_eq!((keeper.x, keeper.y), (200.0, 112.0));
+        let before = game.flags;
+        game.load_map(3, (keeper.x, keeper.y + 8.0));
+        assert_eq!(game.flags, before, "load_map gua tidak mereset flag");
+        assert!(!game.hits_wall(game.get_pos_x(), game.get_pos_y()));
+        assert_eq!(game.get_near_name(), "Penjaga Kristal");
+        press(&mut game, BTN_A);
+        assert!(game.dialogue.is_some(), "Penjaga Kristal berbicara");
+        finish_dialogue(&mut game);
+        assert_eq!(
+            game.flags & world::FLAG_ENDING,
+            world::FLAG_ENDING,
+            "FLAG_ENDING dinyalakan Penjaga Kristal"
+        );
+        assert!(game.is_ending());
+        assert!(game.get_quest_text().starts_with("Selesai"));
+
+        // Akhir cerita ikut tersimpan dan dipulihkan.
+        let saved = game.get_stage_state();
+        let mut restored = GameEngine::new(0.0, 0.0);
+        restored.set_map(3, MAPS[3].spawn.0, MAPS[3].spawn.1);
+        restored.restore_stage_state(&saved);
+        assert_eq!(restored.flags, game.flags);
+        assert!(restored.is_ending());
+    }
+
+    #[test]
+    fn vector_gate_opens_after_walking_from_the_tower_spawn_to_the_sign() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(world::VECTOR_GATE_MAP, MAPS[world::VECTOR_GATE_MAP].spawn);
+        game.enemies.clear();
+        game.trainers.clear();
+
+        // Jalan dari spawn (2,5) ke papan juru ukur di (12,3).
+        assert!(walk_to(&mut game, 96.0, 80.0, 400), "spawn → lorong tengah");
+        assert!(walk_to(&mut game, 96.0, 48.0, 400), "lorong tengah → baris papan");
+        assert!(walk_to(&mut game, 192.0, 48.0, 400), "baris papan → papan (12,3)");
+        assert_eq!(game.get_near_name(), "Papan");
+        assert!(game.get_path_hint().contains("Jurnal"));
+        assert!(!game.is_gate_open(world::VECTOR_GATE));
+        assert!(!game.get_vector_gate().contains("\"near\":false"));
+
+        // Gerbang tertutup menahan langkah ke timur.
+        game.set_input(BTN_RIGHT);
+        for _ in 0..60 {
+            game.update();
+        }
+        game.set_input(0);
+        let blocked_x = game.get_pos_x();
+        assert!(blocked_x < 195.0, "gerbang tertutup menahan pemain di {blocked_x}");
+
+        // Kembali ke papan dan jawab resultan (2,-1)+(3,2)+(-1,4) = (4,5).
+        assert!(walk_to(&mut game, 192.0, 48.0, 200));
+        assert!(game.solve_vector_gate(4, 5), "jawaban (4,5) diterima dari papan");
+        assert!(game.is_gate_open(world::VECTOR_GATE));
+
+        // Lewati gerbang, lalu baca papan hadiah di baliknya.
+        assert!(walk_to(&mut game, 208.0, 48.0, 200), "masuk ke gerbang (x={}, y={})", game.get_pos_x(), game.get_pos_y());
+        assert!(game.get_pos_x() > 200.0, "pemain melewati gerbang (x={})", game.get_pos_x());
+        assert!(walk_to(&mut game, 208.0, 16.0, 400), "naik ke ceruk hadiah");
+        press(&mut game, BTN_A);
+        let reward = game.dialogue.as_ref().expect("papan hadiah di balik gerbang");
+        assert!(reward.lines[0].contains("(4, 5)"), "papan: {}", reward.lines[0]);
+    }
+
+    #[test]
+    fn harbor_side_quest_uses_the_dot_product_and_the_bay_gate() {
+        let mut game = GameEngine::new(0.0, 0.0);
+
+        // Terima misi dari Penjaga Mercusuar.
+        let keeper = MAPS[world::SIDE_QUEST_MAP]
+            .npcs
+            .iter()
+            .find(|npc| npc.name == "Penjaga Mercusuar")
+            .unwrap();
+        game.load_map(world::SIDE_QUEST_MAP, (keeper.x, keeper.y + 8.0));
+        press(&mut game, BTN_P);
+        assert_eq!(game.side_quest, world::SIDE_QUEST_ACTIVE);
+        finish_dialogue(&mut game);
+
+        // Kapten Perahu menguji hasil kali titik: (3,-1)·(2,4) = 3*2 + (-1)*4 = 2.
+        game.load_map(world::SIDE_QUEST_MAP, (96.0, 40.0));
+        assert_eq!(game.get_near_name(), "Kapten Perahu");
+        assert!(!game.solve_harbor_chart(10), "bukan hasil kali titik");
+        assert!(game.solve_harbor_chart(2), "hasil kali titik (3,-1)·(2,4) = 2");
+        assert!(!game.solve_harbor_chart(2), "peta hanya disusun sekali");
+
+        // Gerbang teluk: tertutup sampai Juru Catat mencatat empat cerita.
+        let gate = (12.0 * 16.0 + 8.0, 5.0 * 16.0 + 8.0);
+        game.load_map(world::SIDE_QUEST_MAP, (144.0, 104.0));
+        assert!(!game.is_gate_open(world::SIDE_QUEST_GATE));
+        assert!(game.gate_closed_at(gate.0, gate.1));
+        press(&mut game, BTN_P);
+        assert_eq!(game.flags & world::FLAG_BLESSING, 0, "catatan belum lengkap");
+        finish_dialogue(&mut game);
+
+        game.flags |= world::FLAG_QUEST | world::FLAG_KEY | world::FLAG_RELIC | world::FLAG_TOKEN;
+        press(&mut game, BTN_P);
+        assert_ne!(game.flags & world::FLAG_BLESSING, 0, "restu Juru Catat");
+        assert!(game.is_gate_open(world::SIDE_QUEST_GATE));
+        assert!(!game.gate_closed_at(gate.0, gate.1));
+        finish_dialogue(&mut game);
+
+        // Teluk benar-benar bisa dilewati setelah gerbang terbuka.
+        game.load_map(world::SIDE_QUEST_MAP, (192.0, 112.0));
+        assert!(!game.hits_wall(192.0, 112.0));
+        assert!(walk_to(&mut game, 192.0, 64.0, 400), "gerbang terbuka membiarkan pemain lewat");
+        assert!(game.get_pos_y() < 80.0, "pemain melewati gerbang teluk (y={})", game.get_pos_y());
     }
 }
 

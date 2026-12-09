@@ -17,6 +17,16 @@ Mem-parse literal `static MAPS: &[MapDef]` lalu memeriksa:
   7. E_GATE   : id GateDef unik dalam satu peta; rect gate di dalam peta (koordinat tile)
   8. E_NAME   : nama peta unik
 
+  9. LAPORAN FLAG (informasi, bukan error): keterjangkauan sadar-flag. Flag
+     dipetakan dari peti (ChestDef.flag), dialog NPC (NpcDef.set_flag), dan
+     aksi cerita (PATH_STEAL memberi FLAG_KEY; PATH_REPORT memberi
+     FLAG_BLESSING bila FLAG_QUEST|FLAG_KEY|FLAG_RELIC|FLAG_TOKEN sudah
+     dipegang, meniru lib.rs). Gerbang berflag (GateDef.requires_flag)
+     ditandai tertutup/terbuka, dan entitas yang hanya terjangkau setelah
+     flag tertentu dilaporkan per peta. Gerbang tanpa flag (lempeng batu /
+     teka-teki vektor) dianggap bisa dibuka dan dilaporkan mekanismenya.
+     Pemeriksaan 1-8 tidak berubah; laporan ini tidak mengubah exit code.
+
 Koordinat:
   - piksel (tile = floor(piksel/16)) : spawn, npc.x/y, trainer p1/p2,
     enemy.x/y, rect portal
@@ -42,6 +52,7 @@ import os
 import re
 import sys
 from collections import deque
+from typing import Any
 
 TILE = 16
 SOLID = frozenset({1, 6})
@@ -319,6 +330,13 @@ def norm_entities(kind: str, type_name: str, items: list[dict], consts: dict, ct
                         "label": f'npc "{parse_string(f.get("name", ""))}"',
                         "x": float(parse_number(f["x"], consts, ctx)),
                         "y": float(parse_number(f["y"], consts, ctx)),
+                        # Dipakai laporan flag; 0 bila field tidak ada.
+                        "set_flag": parse_int(f["set_flag"], consts, ctx)
+                        if "set_flag" in f
+                        else 0,
+                        "path_action": parse_int(f["path_action"], consts, ctx)
+                        if "path_action" in f
+                        else 0,
                     }
                 )
             elif kind == "trainer":
@@ -357,9 +375,39 @@ def norm_entities(kind: str, type_name: str, items: list[dict], consts: dict, ct
                         "w": parse_int(f["w"], consts, ctx),
                         "h": parse_int(f["h"], consts, ctx),
                         "id": parse_int(f["id"], consts, ctx),
+                        # 0 = hanya lewat lempeng / teka-teki.
+                        "requires_flag": parse_int(f["requires_flag"], consts, ctx)
+                        if "requires_flag" in f
+                        else 0,
                     }
                 )
-            else:  # sign / chest / crate / plate -> koordinat tile
+            elif kind == "chest":
+                out.append(
+                    {
+                        "kind": kind,
+                        "label": f"{kind}#{i}",
+                        "x": parse_int(f["x"], consts, ctx),
+                        "y": parse_int(f["y"], consts, ctx),
+                        # Bit flag yang diberikan peti saat dibuka.
+                        "flag": parse_int(f["flag"], consts, ctx)
+                        if "flag" in f
+                        else 0,
+                    }
+                )
+            elif kind == "plate":
+                out.append(
+                    {
+                        "kind": kind,
+                        "label": f"{kind}#{i}",
+                        "x": parse_int(f["x"], consts, ctx),
+                        "y": parse_int(f["y"], consts, ctx),
+                        # Gerbang yang terbuka selama peti menimpa lempeng.
+                        "gate": parse_int(f["gate"], consts, ctx)
+                        if "gate" in f
+                        else 0,
+                    }
+                )
+            else:  # sign / crate -> koordinat tile
                 item = {
                     "kind": kind,
                     "label": f"{kind}#{i}",
@@ -779,6 +827,551 @@ def loc(m: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# Laporan keterjangkauan sadar-flag (informasi tambahan, bukan error)
+# --------------------------------------------------------------------------- #
+# Satu-satunya logika permainan yang digandakan di sini adalah efek aksi
+# cerita, karena world.rs hanya menyimpan path_action (bukan efeknya):
+#   PATH_STEAL  -> FLAG_KEY
+#   PATH_REPORT -> FLAG_BLESSING bila FLAG_QUEST|FLAG_KEY|FLAG_RELIC|FLAG_TOKEN
+#                  sudah dipegang (lihat lib.rs).
+REPORT_REQUIRED_FLAGS = ("FLAG_QUEST", "FLAG_KEY", "FLAG_RELIC", "FLAG_TOKEN")
+
+
+def jsonable(value) -> Any:
+    """Set -> list terurut agar hasil analisis bisa dicetak sebagai JSON."""
+    if isinstance(value, set):
+        return sorted(value)
+    if isinstance(value, dict):
+        return {k: jsonable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [jsonable(v) for v in value]
+    return value
+
+
+def flag_label(consts: dict, mask: int) -> str:
+    """Nama flag dari bitmask, mis. 36 -> 'FLAG_KEY|FLAG_BLESSING'."""
+    if not mask:
+        return "0"
+    bits = sorted(
+        (v, n)
+        for n, v in consts.items()
+        if n.startswith("FLAG_") and isinstance(v, int) and v > 0
+    )
+    names: list[str] = []
+    covered = 0
+    for v, n in bits:
+        if mask & v and not covered & v:
+            names.append(n)
+            covered |= v
+    rest = mask & ~covered
+    if rest:
+        names.append(f"0x{rest:02x}")
+    return "|".join(names)
+
+
+def path_label(consts: dict, value: int) -> str:
+    for n, v in sorted(consts.items()):
+        if n.startswith("PATH_") and v == value:
+            return n
+    return f"PATH_{value}"
+
+
+def portal_tiles(p: dict) -> set:
+    return set(rect_pixel_tiles(p["x"], p["y"], p["w"], p["h"]))
+
+
+def gate_mechanism(consts: dict, m: dict, g: dict) -> str:
+    """Deskripsi cara gerbang terbuka: flag, lempeng, teka-teki, atau bebas."""
+    req = g.get("requires_flag", 0)
+    if req:
+        return f"butuh {flag_label(consts, req)}"
+    plates = [p for p in m["entities"]["plate"] if p.get("gate") == g["id"]]
+    if plates:
+        pos = ", ".join(f"({p['x']}, {p['y']})" for p in plates)
+        return f"tanpa flag (lempeng batu di {pos})"
+    vg_map = consts.get("VECTOR_GATE_MAP")
+    vg_id = consts.get("VECTOR_GATE")
+    if (
+        isinstance(vg_map, int)
+        and isinstance(vg_id, int)
+        and m["index"] == vg_map
+        and g["id"] == vg_id
+    ):
+        return f"tanpa flag (teka-teki vektor, id {g['id']})"
+    return "tanpa flag (selalu terbuka)"
+
+
+def bfs_with_gates(m: dict, flags_mask: int) -> set:
+    """BFS dari spawn; gerbang berflag hanya bisa dilewati bila flag dipegang.
+
+    Gerbang tanpa flag (lempeng/teka-teki) dianggap bisa dibuka supaya
+    laporan ini fokus pada ketergantungan flag.
+    """
+    grid = m["grid"]
+    blocked = set()
+    for g in m["entities"]["gate"]:
+        req = g.get("requires_flag", 0)
+        if req and not (flags_mask & req):
+            blocked |= set(rect_tile_tiles(g["x"], g["y"], g["w"], g["h"]))
+    start = px_to_tile(*m["spawn"])
+    if not walkable(grid, *start):
+        return set()
+    seen = {start}
+    q = deque([start])
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if (nx, ny) in seen or (nx, ny) in blocked:
+                continue
+            if walkable(grid, nx, ny):
+                seen.add((nx, ny))
+                q.append((nx, ny))
+    return seen
+
+
+def compute_enterable(maps: list[dict], flags_mask: int) -> set:
+    """Peta yang bisa dimasuki dari MAPS[0] lewat portal dengan flag tertentu."""
+    enterable = {0}
+    changed = True
+    while changed:
+        changed = False
+        for idx in sorted(enterable):
+            reach = bfs_with_gates(maps[idx], flags_mask)
+            for p in maps[idx]["entities"]["portal"]:
+                tgt = p["target"]
+                if (
+                    0 <= tgt < len(maps)
+                    and tgt not in enterable
+                    and portal_tiles(p) & reach
+                ):
+                    enterable.add(tgt)
+                    changed = True
+    return enterable
+
+
+def entity_anchors(m: dict, maps: list[dict], consts: dict) -> list[dict]:
+    """Titik jangkar tiap entitas yang bisa dilaporkan keterjangkauannya."""
+    out: list[dict] = []
+    ents = m["entities"]
+    for i, p in enumerate(ents["portal"]):
+        note = ""
+        if 0 <= p["target"] < len(maps):
+            t = maps[p["target"]]
+            note = f'-> MAPS[{p["target"]}] "{t["name"]}"'
+        out.append(
+            {"kind": "portal", "label": f"portal#{i}", "tiles": portal_tiles(p), "note": note}
+        )
+    for i, c in enumerate(ents["chest"]):
+        note = f'memberi {flag_label(consts, c["flag"])}' if c.get("flag") else ""
+        out.append(
+            {"kind": "chest", "label": f"chest#{i}", "tiles": {(c["x"], c["y"])}, "note": note}
+        )
+    for n in ents["npc"]:
+        parts = []
+        if n.get("set_flag"):
+            parts.append(f'dialog memberi {flag_label(consts, n["set_flag"])}')
+        if n.get("path_action"):
+            parts.append(f'aksi {path_label(consts, n["path_action"])}')
+        out.append(
+            {
+                "kind": "npc",
+                "label": n["label"],
+                "tiles": {px_to_tile(n["x"], n["y"])},
+                "note": ", ".join(parts),
+            }
+        )
+    for i, p in enumerate(ents["plate"]):
+        out.append(
+            {
+                "kind": "plate",
+                "label": f"plate#{i}",
+                "tiles": {(p["x"], p["y"])},
+                "note": f'membuka gerbang id {p["gate"]}',
+            }
+        )
+    for kind in ("sign", "crate"):
+        for i, it in enumerate(ents[kind]):
+            out.append(
+                {"kind": kind, "label": f"{kind}#{i}", "tiles": {(it["x"], it["y"])}, "note": ""}
+            )
+    for i, e in enumerate(ents["enemy"]):
+        out.append(
+            {"kind": "enemy", "label": f"enemy#{i}", "tiles": {px_to_tile(e["x"], e["y"])}, "note": ""}
+        )
+    for tr in ents["trainer"]:
+        for pi, (px, py) in enumerate(tr["points"]):
+            out.append(
+                {
+                    "kind": "trainer",
+                    "label": f"{tr['label']} p{pi + 1}",
+                    "tiles": {px_to_tile(px, py)},
+                    "note": "",
+                }
+            )
+    return out
+
+
+def necessary_flags(m: dict, tiles: set, flags_mask: int, cache: dict):
+    """Flag yang wajib dipegang agar tiles terjangkau (nec), atau alternatif (alt)."""
+
+    def reach(mask: int) -> set:
+        key = (m["index"], mask)
+        if key not in cache:
+            cache[key] = bfs_with_gates(m, mask)
+        return cache[key]
+
+    bits = sorted(
+        {
+            g.get("requires_flag", 0)
+            for g in m["entities"]["gate"]
+            if g.get("requires_flag", 0) and flags_mask & g.get("requires_flag", 0)
+        }
+    )
+    if not bits:
+        return [], []
+    nec = [b for b in bits if not (tiles & reach(flags_mask & ~b))]
+    if nec:
+        return nec, []
+    alt = [b for b in bits if tiles & reach(b)]
+    return [], alt
+
+
+def analyze_flags(maps: list[dict], consts: dict) -> dict:
+    """Peta flag -> sumber, status gerbang, dan jalur yang butuh flag."""
+    n = len(maps)
+    path_steal = consts.get("PATH_STEAL")
+    path_report = consts.get("PATH_REPORT")
+    flag_key = consts.get("FLAG_KEY")
+    flag_blessing = consts.get("FLAG_BLESSING")
+    req_values = [consts.get(name) for name in REPORT_REQUIRED_FLAGS]
+    report_req = 0
+    for v in req_values:
+        if not isinstance(v, int):
+            report_req = 0
+            break
+        report_req |= v
+
+    # --- penutupan flag: mulai tanpa flag, ulangi sampai tidak ada flag baru ---
+    flags = 0
+    enterable = {0}
+    while True:
+        changed = False
+        for idx in sorted(enterable):
+            reach = bfs_with_gates(maps[idx], flags)
+            for p in maps[idx]["entities"]["portal"]:
+                tgt = p["target"]
+                if (
+                    0 <= tgt < n
+                    and tgt not in enterable
+                    and portal_tiles(p) & reach
+                ):
+                    enterable.add(tgt)
+                    changed = True
+        gained = 0
+        for idx in sorted(enterable):
+            m = maps[idx]
+            reach = bfs_with_gates(m, flags)
+            for c in m["entities"]["chest"]:
+                if c.get("flag") and (c["x"], c["y"]) in reach:
+                    gained |= c["flag"]
+            for npc in m["entities"]["npc"]:
+                if px_to_tile(npc["x"], npc["y"]) not in reach:
+                    continue
+                gained |= npc.get("set_flag", 0)
+                action = npc.get("path_action", 0)
+                if path_steal is not None and action == path_steal and flag_key:
+                    gained |= flag_key
+                if (
+                    path_report is not None
+                    and action == path_report
+                    and flag_blessing
+                    and report_req
+                    and (flags & report_req) == report_req
+                ):
+                    gained |= flag_blessing
+        gained &= ~flags
+        if gained:
+            flags |= gained
+            changed = True
+        if not changed:
+            break
+
+    base_enterable = compute_enterable(maps, 0)
+    reach_final = {idx: bfs_with_gates(maps[idx], flags) for idx in enterable}
+    reach_cache: dict = {(idx, flags): r for idx, r in reach_final.items()}
+    for m in maps:
+        reach_cache.setdefault((m["index"], 0), bfs_with_gates(m, 0))
+
+    # --- sumber flag (statis) + status keterjangkauannya ---
+    sources: list[dict] = []
+    for m in maps:
+        for c in m["entities"]["chest"]:
+            if c.get("flag"):
+                sources.append(
+                    {
+                        "flag": c["flag"],
+                        "kind": "peti",
+                        "where": loc(m),
+                        "map_index": m["index"],
+                        "label": f"peti ({c['x']}, {c['y']})",
+                        "detail": "",
+                        "tiles": {(c["x"], c["y"])},
+                    }
+                )
+        for npc in m["entities"]["npc"]:
+            tiles = {px_to_tile(npc["x"], npc["y"])}
+            if npc.get("set_flag"):
+                sources.append(
+                    {
+                        "flag": npc["set_flag"],
+                        "kind": "dialog",
+                        "where": loc(m),
+                        "map_index": m["index"],
+                        "label": npc["label"],
+                        "detail": "dialog",
+                        "tiles": tiles,
+                    }
+                )
+            action = npc.get("path_action", 0)
+            if path_steal is not None and action == path_steal and flag_key:
+                sources.append(
+                    {
+                        "flag": flag_key,
+                        "kind": "aksi",
+                        "where": loc(m),
+                        "map_index": m["index"],
+                        "label": npc["label"],
+                        "detail": "aksi PATH_STEAL",
+                        "tiles": tiles,
+                    }
+                )
+            if path_report is not None and action == path_report and flag_blessing:
+                detail = "aksi PATH_REPORT"
+                if report_req:
+                    detail += f" (butuh {flag_label(consts, report_req)})"
+                sources.append(
+                    {
+                        "flag": flag_blessing,
+                        "kind": "aksi",
+                        "where": loc(m),
+                        "map_index": m["index"],
+                        "label": npc["label"],
+                        "detail": detail,
+                        "tiles": tiles,
+                    }
+                )
+
+    for s in sources:
+        s["status"] = ""
+        m = maps[s["map_index"]]
+        if s["map_index"] not in enterable or not (s["tiles"] & reach_final.get(s["map_index"], set())):
+            s["status"] = "TIDAK TERJANGKAU"
+            continue
+        if s["tiles"] & reach_cache[(s["map_index"], 0)]:
+            continue
+        nec, alt = necessary_flags(m, s["tiles"], flags, reach_cache)
+        if nec:
+            s["status"] = "hanya setelah " + flag_label(consts, sum(nec))
+        elif alt:
+            s["status"] = "hanya setelah salah satu " + flag_label(consts, sum(alt))
+        else:
+            s["status"] = "hanya setelah progres flag lain"
+
+    # --- status tiap gerbang ---
+    gates: list[dict] = []
+    anchors_cache: dict = {}
+    for m in maps:
+        anchors_cache[m["index"]] = entity_anchors(m, maps, consts)
+        for g in m["entities"]["gate"]:
+            req = g.get("requires_flag", 0)
+            status = "dianggap terbuka"
+            unlocks_tiles = 0
+            unlocks_entities = 0
+            if req:
+                if flags & req:
+                    status = "TERBUKA bila flag dipegang"
+                    before = bfs_with_gates(m, flags & ~req)
+                    after = reach_final[m["index"]]
+                    unlocks_tiles = len(after - before)
+                    unlocks_entities = sum(
+                        1
+                        for a in anchors_cache[m["index"]]
+                        if not (a["tiles"] & before) and (a["tiles"] & after)
+                    )
+                elif any(s["flag"] & req for s in sources):
+                    status = "TERTUTUP (flag belum diperoleh)"
+                else:
+                    status = "TERTUTUP (tidak ada sumber flag)"
+            gates.append(
+                {
+                    "map_index": m["index"],
+                    "map": loc(m),
+                    "label": g["label"],
+                    "id": g["id"],
+                    "x": g["x"],
+                    "y": g["y"],
+                    "w": g["w"],
+                    "h": g["h"],
+                    "requires_flag": req,
+                    "requires": flag_label(consts, req) if req else "",
+                    "mechanism": gate_mechanism(consts, m, g),
+                    "status": status,
+                    "unlocks_tiles": unlocks_tiles,
+                    "unlocks_entities": unlocks_entities,
+                }
+            )
+
+    # --- jalur/entitas yang hanya terjangkau setelah flag ---
+    groups: list[dict] = []
+    for m in maps:
+        if m["index"] not in enterable:
+            continue
+        if m["index"] not in base_enterable:
+            bits = sorted(
+                {
+                    g.get("requires_flag", 0)
+                    for mm in maps
+                    for g in mm["entities"]["gate"]
+                    if g.get("requires_flag", 0) and flags & g.get("requires_flag", 0)
+                }
+            )
+            entry_nec = [
+                b for b in bits if m["index"] not in compute_enterable(maps, flags & ~b)
+            ]
+            groups.append(
+                {
+                    "map": loc(m),
+                    "map_index": m["index"],
+                    "entry": True,
+                    "mode": "nec",
+                    "flags": entry_nec,
+                    "items": [],
+                }
+            )
+            continue
+        base_reach = reach_cache[(m["index"], 0)]
+        full_reach = reach_final[m["index"]]
+        buckets: dict = {}
+        for a in entity_anchors(m, maps, consts):
+            if a["tiles"] & base_reach:
+                continue
+            if not (a["tiles"] & full_reach):
+                continue
+            nec, alt = necessary_flags(m, a["tiles"], flags, reach_cache)
+            key = ("nec", tuple(nec)) if nec else (("alt", tuple(alt)) if alt else ("lain", ()))
+            buckets.setdefault(key, []).append(a)
+        for (mode, bits), items in buckets.items():
+            groups.append(
+                {
+                    "map": loc(m),
+                    "map_index": m["index"],
+                    "entry": False,
+                    "mode": mode,
+                    "flags": list(bits),
+                    "items": items,
+                }
+            )
+
+    groups.sort(key=lambda g: (g["map_index"], g["entry"], g["flags"]))
+
+    notes: list[str] = []
+    if any(not g["requires_flag"] for g in gates):
+        notes.append(
+            "Gerbang tanpa flag (lempeng/teka-teki) dianggap bisa dibuka; "
+            "laporan ini hanya membuktikan ketergantungan flag."
+        )
+    for g in gates:
+        if g["requires_flag"] and not (flags & g["requires_flag"]):
+            notes.append(
+                f'{g["map"]} {g["label"]} tetap tertutup: '
+                f'{g["requires"]} tidak bisa diperoleh sebelum gerbang terbuka.'
+            )
+        elif g["requires_flag"] and g["unlocks_entities"] == 0:
+            notes.append(
+                f'{g["map"]} {g["label"]}: membuka {g["unlocks_tiles"]} tile saja; '
+                "tidak ada entitas yang hanya terjangkau lewat gerbang ini."
+            )
+    for m in maps:
+        if m["index"] not in enterable:
+            notes.append(f'{loc(m)} tidak bisa dimasuki dari MAPS[0] bahkan dengan semua flag.')
+
+    return jsonable(
+        {
+            "flags_mask": flags,
+            "flags_obtained": flag_label(consts, flags),
+            "enterable_maps": sorted(enterable),
+            "base_enterable_maps": sorted(base_enterable),
+            "sources": sources,
+            "gates": gates,
+            "path_groups": groups,
+            "notes": notes,
+        }
+    )
+
+
+def format_flag_report(a: dict, consts: dict) -> list[str]:
+    lines = ["Laporan flag (informasi tambahan):"]
+
+    lines.append("  Sumber flag:")
+    if not a["sources"]:
+        lines.append("    (tidak ada)")
+    for s in sorted(a["sources"], key=lambda s: (s["flag"], s["where"])):
+        suffix = f' [{s["status"]}]' if s["status"] else ""
+        detail = f' ({s["detail"]})' if s["detail"] else ""
+        lines.append(
+            f'    {flag_label(consts, s["flag"])}: {s["label"]} di {s["where"]}'
+            f"{detail}{suffix}"
+        )
+
+    lines.append("  Gerbang:")
+    if not a["gates"]:
+        lines.append("    (tidak ada)")
+    for g in a["gates"]:
+        extra = ""
+        if g["requires_flag"] and g["status"].startswith("TERBUKA"):
+            extra = (
+                f' (+{g["unlocks_tiles"]} tile, '
+                f'{g["unlocks_entities"]} entitas di baliknya)'
+            )
+        lines.append(
+            f'    {g["map"]}: {g["label"]} (id {g["id"]}) di tile '
+            f'({g["x"]}, {g["y"]}) {g["w"]}x{g["h"]}, {g["mechanism"]} -> {g["status"]}{extra}'
+        )
+
+    lines.append("  Jalur hanya setelah flag:")
+    if not a["path_groups"]:
+        lines.append("    (tidak ada; semua entitas terjangkau tanpa flag)")
+    for grp in a["path_groups"]:
+        if grp["entry"]:
+            req = flag_label(consts, sum(grp["flags"])) if grp["flags"] else "flag lain"
+            lines.append(f'    {grp["map"]}: baru bisa dimasuki setelah {req}')
+            continue
+        if grp["mode"] == "nec":
+            req = "butuh " + flag_label(consts, sum(grp["flags"]))
+        elif grp["mode"] == "alt":
+            req = "butuh salah satu " + flag_label(consts, sum(grp["flags"]))
+        else:
+            req = "setelah progres flag lain"
+        lines.append(f'    {grp["map"]} ({req}):')
+        counts: dict = {}
+        for it in grp["items"]:
+            if it["kind"] in ("portal", "chest", "npc", "plate"):
+                note = f' ({it["note"]})' if it["note"] else ""
+                lines.append(f'      {it["label"]}{note}')
+            else:
+                counts[it["kind"]] = counts.get(it["kind"], 0) + 1
+        if counts:
+            summary = ", ".join(f"{v} {k}" for k, v in sorted(counts.items()))
+            lines.append(f"      ... dan {sum(counts.values())} entitas lain: {summary}")
+
+    if a["notes"]:
+        lines.append("  Catatan:")
+        for note in a["notes"]:
+            lines.append(f"    - {note}")
+    return lines
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 def main(argv=None) -> int:
@@ -805,10 +1398,11 @@ def main(argv=None) -> int:
     try:
         with open(args.path, "r", encoding="utf-8") as fh:
             text = fh.read()
-        maps, _ = parse_source(text)
+        maps, consts = parse_source(text)
         errors, warnings = run_checks(
             maps, strict_tiles=not args.allow_legacy_tiles
         )
+        flag_analysis = analyze_flags(maps, consts)
     except ParseError as exc:
         if args.json:
             print(
@@ -843,6 +1437,7 @@ def main(argv=None) -> int:
                     "warning_count": len(warnings),
                     "errors": errors,
                     "warnings": warnings,
+                    "flag_analysis": flag_analysis,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -853,6 +1448,8 @@ def main(argv=None) -> int:
             print(f"ERROR [{e['code']}] {e['where']}: {e['msg']}")
         for wmsg in warnings:
             print(f"WARNING [{wmsg['code']}] {wmsg['where']}: {wmsg['msg']}")
+        for line in format_flag_report(flag_analysis, consts):
+            print(line)
         if errors:
             print(
                 f"GAGAL: {len(errors)} error di {len(bad_maps)} peta "

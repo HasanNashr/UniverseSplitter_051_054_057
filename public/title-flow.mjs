@@ -1,5 +1,31 @@
 // Alur layar judul: metadata slot lokal dan navigasi fokus menu.
 const SLOT_KEY = 'vector-valley:slots:v1';
+export const SLOT_COUNT = 3;
+
+export function normalizeSlot(value) {
+  const slot = Number(value);
+  return Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT ? slot : 1;
+}
+
+// Satu sumber untuk slot di form login. Pilihan eksplisit (misalnya tombol
+// Slot 2) selalu menang; slot terakhir hanya dipakai oleh mode "lanjut".
+export function resolveSlotChoice({ mode = 'lanjut', explicit = null, current = 1, last = 1 } = {}) {
+  if (explicit !== null && explicit !== undefined && explicit !== '') return normalizeSlot(explicit);
+  return normalizeSlot(mode === 'lanjut' ? last : current);
+}
+
+export function loginModeText(mode, slot) {
+  const value = normalizeSlot(slot);
+  return mode === 'baru'
+    ? `Game baru di Slot ${value}: masuk dulu, lalu mulai dari awal.`
+    : `Lanjutkan Slot ${value}.`;
+}
+
+// "belum ada catatan" adalah riwayat perangkat ini, bukan status slot akun.
+export function slotHistoryDetail(entry) {
+  if (!entry?.savedAt) return 'riwayat perangkat: belum ada catatan';
+  return `riwayat perangkat: ${slotLabel(entry).split(' · ').slice(1).join(' · ')}`;
+}
 
 function parseSaved(storage) {
   try {
