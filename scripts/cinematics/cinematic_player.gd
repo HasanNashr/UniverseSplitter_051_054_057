@@ -29,6 +29,25 @@ const ANIMATION_NAME := "east_crystal"
 @export var skip_with_escape := true
 @export var reduced_motion := false
 
+## Timeline proxies. Animation tracks target properties on this root node;
+## the setters forward into the SubViewport (AnimationPlayer cannot resolve
+## node paths that cross a SubViewport boundary).
+@export var shot_index := 0:
+	set(value):
+		shot_index = value
+		if shot_stage != null:
+			shot_stage.active_shot = value
+@export var camera_position := Vector2(640, 360):
+	set(value):
+		camera_position = value
+		if camera != null:
+			camera.position = value
+@export var camera_zoom := Vector2.ONE:
+	set(value):
+		camera_zoom = value
+		if camera != null:
+			camera.zoom = value
+
 var script_data: CinematicScript
 var ledger: CinematicLedger
 var phase := Phase.NONE
@@ -90,10 +109,10 @@ func play(p_script: CinematicScript, p_ledger: CinematicLedger = null) -> void:
 	subtitle.text = ""
 	fade.modulate = Color(0, 0, 0, 0)
 	shot_stage.motion_enabled = not reduced_motion
-	shot_stage.active_shot = 0
+	shot_index = 0
 	shot_stage.crystal_light = 1.0
-	camera.position = _base_camera
-	camera.zoom = Vector2.ONE
+	camera_position = _base_camera
+	camera_zoom = Vector2.ONE
 	if _library.has_animation(ANIMATION_NAME):
 		_library.remove_animation(ANIMATION_NAME)
 	_library.add_animation(ANIMATION_NAME, _build_animation())
@@ -162,21 +181,29 @@ func _build_animation() -> Animation:
 	anim.length = script_data.duration()
 	anim.loop_mode = Animation.LOOP_NONE
 
-	# Cue track: phases, subtitles, audio and the story flag.
-	var cue_track := anim.add_track(Animation.TYPE_METHOD)
-	anim.track_set_path(cue_track, NodePath("."))
+	# Cue tracks: one method track per cue kind so cues that share a timestamp
+	# (e.g. phase + subtitle at the insert start) never overwrite each other.
+	var cue_tracks := {}
+	for kind in [
+		CinematicScript.KIND_PHASE, CinematicScript.KIND_SUBTITLE,
+		CinematicScript.KIND_SFX, CinematicScript.KIND_MUSIC,
+		CinematicScript.KIND_AMBIENCE, CinematicScript.KIND_FLAG,
+	]:
+		var track := anim.add_track(Animation.TYPE_METHOD)
+		anim.track_set_path(track, NodePath("."))
+		cue_tracks[kind] = track
 	for cue in script_data.cues:
-		var at := maxf(0.01, float(cue["at"]))
-		if str(cue["kind"]) == CinematicScript.KIND_CRYSTAL:
+		var kind := str(cue["kind"])
+		if not cue_tracks.has(kind):
 			continue
-		anim.track_insert_key(cue_track, at, {
+		anim.track_insert_key(cue_tracks[kind], maxf(0.01, float(cue["at"])), {
 			"method": "_on_cue",
-			"args": [str(cue["kind"]), str(cue["id"])],
+			"args": [kind, str(cue["id"])],
 		})
 
-	# Shot visibility (discrete int consumed by ShotStage.active_shot).
+	# Shot visibility (discrete int forwarded to ShotStage.active_shot).
 	var shot_track := anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(shot_track, NodePath("WorldViewport/ShotLayer/ShotStage:active_shot"))
+	anim.track_set_path(shot_track, NodePath(".:shot_index"))
 	anim.track_set_interpolation_type(shot_track, Animation.INTERPOLATION_NEAREST)
 	anim.value_track_set_update_mode(shot_track, Animation.UPDATE_DISCRETE)
 	anim.track_insert_key(shot_track, 0.0, 0)
@@ -186,9 +213,9 @@ func _build_animation() -> Animation:
 
 	# Camera position and zoom.
 	var cam_track := anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(cam_track, NodePath("WorldViewport/ShotLayer/Camera2D:position"))
+	anim.track_set_path(cam_track, NodePath(".:camera_position"))
 	var zoom_track := anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(zoom_track, NodePath("WorldViewport/ShotLayer/Camera2D:zoom"))
+	anim.track_set_path(zoom_track, NodePath(".:camera_zoom"))
 	anim.track_insert_key(cam_track, 0.0, _base_camera)
 	anim.track_insert_key(zoom_track, 0.0, Vector2.ONE)
 	if reduced_motion:
@@ -312,9 +339,9 @@ func _on_animation_finished(anim_name: StringName) -> void:
 
 
 func _restore_camera_instant() -> void:
-	camera.position = _base_camera
-	camera.zoom = Vector2.ONE
-	shot_stage.active_shot = -1
+	camera_position = _base_camera
+	camera_zoom = Vector2.ONE
+	shot_index = -1
 
 
 func _finish(did_skip: bool) -> void:
