@@ -1,7 +1,9 @@
 class_name VfPagesWorld
 extends RefCounted
-## Jurnal, Peta and Regu: world-facing read pages driven by the legacy
-## contract (quests.json, maps.json, party.json).
+## Jurnal, Peta and Regu: world-facing pages driven by RpgSession. The
+## journal shows quests, puzzle progress and the bestiary; the map shows
+## discovery plus cleared enemies and the crate position; the party page
+## shows effective stats, equipment, talisman and the real skill list.
 
 
 class MapPreview:
@@ -16,7 +18,7 @@ class MapPreview:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, 200)
 
-	func set_map(info: Dictionary) -> void:
+	func set_map(info: Dictionary, crate_tile: Vector2i = Vector2i(-1, -1)) -> void:
 		var w := int(info.get("w", 0))
 		var h := int(info.get("h", 0))
 		var tiles: Array = info.get("tiles", [])
@@ -29,6 +31,12 @@ class MapPreview:
 				var index := y * w + x
 				var tile := int(tiles[index]) if index < tiles.size() else 1
 				image.set_pixel(x, y, _tile_color(tile))
+		if crate_tile.x >= 0 and crate_tile.y >= 0:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var px := clampi(crate_tile.x + dx, 0, w - 1)
+					var py := clampi(crate_tile.y + dy, 0, h - 1)
+					image.set_pixel(px, py, Color("#e0b050") if dx == 0 and dy == 0 else Color("#8a7a52"))
 		var spawn: Array = info.get("spawn", [0.0, 0.0])
 		var sx := clampi(int(float(spawn[0]) / 16.0), 0, w - 1)
 		var sy := clampi(int(float(spawn[1]) / 16.0), 0, h - 1)
@@ -61,56 +69,102 @@ class MapPreview:
 class JournalPage:
 	extends VfPage
 
+	var _main_title: Label
+	var _main_text: Label
+	var _side_title: Label
+	var _side_text: Label
+	var _puzzle_rows: VBoxContainer
+	var _bestiary_rows: VBoxContainer
+	var _discovery: Label
+
 	func page_title() -> String:
 		return "Jurnal"
 
 	func build() -> void:
-		add_head("journal", "Jurnal", "Misi, catatan, dan teka-teki.")
+		add_head("journal", "Jurnal", "Misi, teka-teki, dan bestiary.")
 		var body := add_scroll_body()
 
 		var main_card := VfWidgets.card()
 		var main_box := VBoxContainer.new()
 		main_box.add_theme_constant_override("separation", 6)
 		main_box.add_child(VfWidgets.eyebrow("Misi utama"))
-		main_box.add_child(VfWidgets.label(data.main_quest_title(), 21, VfTheme.IVORY))
-		main_box.add_child(VfWidgets.wrapped(data.main_quest_text(), 14, VfTheme.GOLD))
+		_main_title = VfWidgets.label("", 21, VfTheme.IVORY)
+		main_box.add_child(_main_title)
+		_main_text = VfWidgets.wrapped("", 14, VfTheme.GOLD)
+		main_box.add_child(_main_text)
 		main_card.add_child(main_box)
 		body.add_child(main_card)
 
-		var side := data.side_quest()
 		var side_card := VfWidgets.card(Color("#0d2537cc"))
 		var side_box := VBoxContainer.new()
 		side_box.add_theme_constant_override("separation", 6)
 		side_box.add_child(VfWidgets.eyebrow("Misi sampingan"))
-		side_box.add_child(VfWidgets.label(str(side.get("title", "Gema yang Hilang")), 18, VfTheme.IVORY))
-		var objectives: Dictionary = side.get("objective_by_stage", {})
-		side_box.add_child(VfWidgets.wrapped(str(objectives.get("none", "Cari Penjaga Mercusuar di Pelabuhan Titik.")), 13, VfTheme.MUTED))
+		_side_title = VfWidgets.label("", 18, VfTheme.IVORY)
+		side_box.add_child(_side_title)
+		_side_text = VfWidgets.wrapped("", 13, VfTheme.MUTED)
+		side_box.add_child(_side_text)
 		side_card.add_child(side_box)
 		body.add_child(side_card)
 
 		body.add_child(VfWidgets.section("Teka-teki", 13))
-		for puzzle in data.puzzles():
+		_puzzle_rows = VBoxContainer.new()
+		_puzzle_rows.add_theme_constant_override("separation", 4)
+		body.add_child(_puzzle_rows)
+
+		body.add_child(VfWidgets.section("Bestiary", 13))
+		_bestiary_rows = VBoxContainer.new()
+		_bestiary_rows.add_theme_constant_override("separation", 3)
+		body.add_child(_bestiary_rows)
+
+		_discovery = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		body.add_child(_discovery)
+
+	func refresh() -> void:
+		if _main_text == null:
+			return
+		var main: Dictionary = rpg.journal.main_quest(rpg.stage)
+		_main_title.text = str(main["title"])
+		_main_text.text = str(main["text"])
+		_main_text.add_theme_color_override("font_color", VfTheme.TEAL if bool(main["done"]) else VfTheme.GOLD)
+		var side: Dictionary = rpg.journal.side_quest(rpg.stage)
+		_side_title.text = "%s · tahap %s" % [side["title"], side["stage_label"]]
+		_side_text.text = str(side["text"])
+		for child in _puzzle_rows.get_children():
+			_puzzle_rows.remove_child(child)
+			child.queue_free()
+		for puzzle in rpg.journal.puzzles(rpg.stage):
 			var card := VfWidgets.card(Color("#0b1d2ccc"))
 			var box := VBoxContainer.new()
 			box.add_theme_constant_override("separation", 4)
 			var head := HBoxContainer.new()
 			head.add_theme_constant_override("separation", 8)
 			head.add_child(VfWidgets.label(str(puzzle["title"]), 16, VfTheme.TEAL))
-			var source: Dictionary = puzzle["data"]
-			var where := VfWidgets.label("peta %d" % int(source.get("map", 0)) if source.has("map") else "", 11, VfTheme.MUTED)
-			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			where.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			head.add_child(where)
+			var progress := VfWidgets.label(str(puzzle["progress"]), 12, VfTheme.GOLD)
+			progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			head.add_child(progress)
 			box.add_child(head)
 			box.add_child(VfWidgets.wrapped(str(puzzle["detail"]), 13, VfTheme.MUTED))
 			card.add_child(box)
-			body.add_child(card)
-
-		var note := VfWidgets.wrapped(
-			"Jurnal memakai teks kontrak legacy apa adanya; progres cerita mengikuti flag simpanan saat mesin dunia tersedia.",
-			11, VfTheme.MUTED
-		)
-		body.add_child(note)
+			_puzzle_rows.add_child(card)
+		for child in _bestiary_rows.get_children():
+			_bestiary_rows.remove_child(child)
+			child.queue_free()
+		for entry in rpg.journal.bestiary_entries():
+			var defeated := int(entry["defeated"])
+			var color := VfTheme.TEAL if defeated > 0 else VfTheme.MUTED
+			var text := "%s · dilihat %d/%d · dikalahkan %d · HP %d-%d · %s" % [
+				entry["name"], entry["seen"], entry["total"], defeated, entry["hp_min"], entry["hp_max"],
+				", ".join(PackedStringArray(entry["maps"])),
+			]
+			_bestiary_rows.add_child(VfWidgets.wrapped(text, 12, color))
+		var discovered := 0
+		for entry in rpg.journal.map_entries(rpg.stage):
+			if bool(entry["discovered"]):
+				discovered += 1
+		_discovery.text = "Peta dikunjungi %d/%d · jurnal dan bestiary tersimpan lokal di profil ini." % [
+			discovered, rpg.catalog.map_count(),
+		]
 
 
 class MapPage:
@@ -132,9 +186,8 @@ class MapPage:
 		_chips.add_theme_constant_override("h_separation", 5)
 		_chips.add_theme_constant_override("v_separation", 4)
 		body.add_child(_chips)
-		for i in data.map_count():
-			var info := data.map_info(i)
-			var chip := VfWidgets.chip(str(info["name"]))
+		for i in rpg.catalog.map_count():
+			var chip := VfWidgets.chip(rpg.catalog.map_name(i))
 			chip.toggle_mode = true
 			var index := i
 			chip.pressed.connect(func() -> void:
@@ -168,12 +221,28 @@ class MapPage:
 			if child is Button and child.has_meta("vf_map"):
 				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_map")) == _selected)
 		var info := data.map_info(_selected)
-		_name.text = "%s · peta %d" % [info.get("name", "?"), int(info.get("index", 0))]
-		_preview.set_map(info)
-		var spawn: Array = info.get("spawn", [0.0, 0.0])
-		_detail.text = "%d×%d petak · tile 16 px · spawn %.0f, %.0f · ID simpanan %d" % [
-			int(info.get("w", 0)), int(info.get("h", 0)), float(spawn[0]), float(spawn[1]), int(info.get("index", 0)),
+		var entry: Dictionary = _entry_for(_selected)
+		_name.text = "%s · peta %d · %s" % [
+			info.get("name", "?"), _selected, "dikunjungi" if bool(entry.get("discovered", false)) else "belum dikunjungi",
 		]
+		_preview.set_map(info, rpg.stage.crate_tile(_selected))
+		var spawn: Array = info.get("spawn", [0.0, 0.0])
+		_detail.text = "%d×%d petak · tile 16 px · spawn %.0f, %.0f · musuh %d/%d · pelatih %d/%d · peti %s · ID simpanan %d" % [
+			int(info.get("w", 0)), int(info.get("h", 0)), float(spawn[0]), float(spawn[1]),
+			int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)),
+			int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)),
+			_crate_text(_selected), _selected,
+		]
+
+	func _entry_for(map: int) -> Dictionary:
+		for entry in rpg.journal.map_entries(rpg.stage):
+			if int(entry["index"]) == map:
+				return entry
+		return {}
+
+	func _crate_text(map: int) -> String:
+		var tile := rpg.stage.crate_tile(map)
+		return "%d,%d" % [tile.x, tile.y] if tile.x >= 0 else "tidak ada"
 
 
 class PartyPage:
@@ -187,6 +256,7 @@ class PartyPage:
 	var _hp_text: Label
 	var _stats: VBoxContainer
 	var _skills: Label
+	var _progress: Label
 
 	func page_title() -> String:
 		return "Regu"
@@ -224,41 +294,53 @@ class PartyPage:
 		_stats.add_theme_constant_override("separation", 3)
 		body.add_child(_stats)
 
-		body.add_child(VfWidgets.section("Skill bawaan", 13))
+		body.add_child(VfWidgets.section("Skill aktif", 13))
 		_skills = VfWidgets.wrapped("", 13, VfTheme.MUTED)
 		body.add_child(_skills)
-
-		body.add_child(VfWidgets.wrapped(
-			"Sesi pratinjau memakai kontrak legacy v1: HP dari trace battle.seed7, JP dari kasus job v2-valid, persediaan awal 10 koin / 1 tonik.",
-			12, VfTheme.MUTED
-		))
+		_progress = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		body.add_child(_progress)
 
 	func refresh() -> void:
 		if _name == null:
 			return
 		_sync_member_bar(_member_bar)
 		var i := data.selected_ally
-		_name.text = data.ally_name(i)
+		_name.text = str(rpg.catalog.ally(i).get("name", "Anggota"))
 		var path := data.portrait_path(i)
 		_portrait.texture = load(path) if path != "" else null
-		var job := int(data.ally_primary_job(i))
-		_meta.text = "%s · job utama %s" % [data.ally_role(i), data.job_name(job)]
-		_hp.max_value = maxi(1, data.ally_max_hp(i))
-		_hp.value = data.hp[i]
-		_hp_text.text = "HP %d/%d" % [data.hp[i], data.ally_max_hp(i)]
+		var job := int(rpg.party.primary_job(i))
+		var secondary := int(rpg.party.secondary[i])
+		_meta.text = "%s · job utama %s%s" % [
+			data.ally_role(i), rpg.catalog.job_name(job),
+			"" if secondary == 255 else " · sekunder " + rpg.catalog.job_name(secondary),
+		]
+		_hp.max_value = maxi(1, rpg.party.max_hp(i))
+		_hp.value = rpg.party.hp[i]
+		_hp_text.text = "HP %d/%d" % [rpg.party.hp[i], rpg.party.max_hp(i)]
 		for child in _stats.get_children():
 			_stats.remove_child(child)
 			child.queue_free()
-		var stats := data.effective_stats(i)
-		var base: Dictionary = data.ally(i).get("base_stats", {})
+		var stats: Dictionary = rpg.party.effective_stats(i)
+		var base: Dictionary = rpg.catalog.ally(i).get("base_stats", {})
 		_stats.add_child(VfWidgets.stat_row("ATK", "%d (dasar %d)" % [stats["atk"], int(base.get("atk", 0))]))
 		_stats.add_child(VfWidgets.stat_row("DEF", "%d (dasar %d)" % [stats["def"], int(base.get("def", 0))]))
 		_stats.add_child(VfWidgets.stat_row("SPD", str(base.get("speed", 0.0))))
-		_stats.add_child(VfWidgets.stat_row("Perlengkapan", data.equipment_name(int(data.equipped[i]))))
-		_stats.add_child(VfWidgets.stat_row("Talisman", data.talisman_name(data.talisman)))
+		_stats.add_child(VfWidgets.stat_row("Perlengkapan", str(rpg.catalog.equipment_entry(int(rpg.party.equipped[i])).get("name", "-"))))
+		_stats.add_child(VfWidgets.stat_row("Talisman", str(rpg.catalog.talisman_entry(int(rpg.party.talisman)).get("name", "-"))))
 		var names: Array[String] = []
-		for stable_id in data.ally(i).get("skill_ids", []):
-			var skill := data.skill_by_id(str(stable_id))
+		for stable_id in rpg.party.skill_list(i):
+			var skill := rpg.catalog.skill_by_id(stable_id)
 			if not skill.is_empty():
 				names.append("%s (%s, %d AP)" % [skill.get("name", "?"), skill.get("kind", "?"), int(skill.get("ap_cost", 0))])
 		_skills.text = "\n".join(names) if not names.is_empty() else "Belum ada skill."
+		var progress: Dictionary = rpg.party.jobs.to_dict()
+		var job_jp: Array = progress.get("jp", [])
+		var jp_line: Array[String] = []
+		for j in rpg.catalog.job_count():
+			if i < job_jp.size():
+				var row_jp: Array = job_jp[i]
+				if j < row_jp.size():
+					jp_line.append("%s %d" % [rpg.catalog.job_name(j), int(row_jp[j])])
+		_progress.text = "JP per job: %s · mastery %d JP · level 1 + JP/%d" % [
+			" · ".join(jp_line), rpg.catalog.mastery_threshold(), rpg.catalog.jp_per_level(),
+		]
