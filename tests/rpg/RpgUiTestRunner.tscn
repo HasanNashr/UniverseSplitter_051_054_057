@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/ui/rpg_pages.gd" id="1_rpg"]
+
+[node name="RpgUiTestRunner" type="Node"]
+script = ExtResource("1_rpg")

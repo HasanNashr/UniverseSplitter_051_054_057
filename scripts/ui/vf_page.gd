@@ -2,10 +2,14 @@ class_name VfPage
 extends VBoxContainer
 ## Base for every Vector Flow page: a fixed head, a scrollable detail region
 ## and an action row that never leaves the screen (native layout rules).
-## Pages are built once and repainted from VfData.changed.
+## Pages are built once and repainted from VfData.changed (UI selection) and
+## RpgSession.changed (gameplay state). Previews never mutate the session.
+
+const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
 
 var data: VfData
 var menu: Node
+var rpg: RpgSession
 
 var _body_column: VBoxContainer
 var _actions: HFlowContainer
@@ -17,12 +21,21 @@ var _member_grids: Array[GridContainer] = []
 func setup(page_data: VfData, page_menu: Node) -> void:
 	data = page_data
 	menu = page_menu
+	rpg = RpgSessionScript.shared()
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
 	build()
 	data.changed.connect(refresh)
+	if not rpg.changed.is_connected(_on_rpg_changed):
+		rpg.changed.connect(_on_rpg_changed)
 	refresh()
+
+
+## A gameplay mutation can arrive while a button is emitting; repaint one
+## frame later so controls are never freed inside their own signal.
+func _on_rpg_changed() -> void:
+	refresh.call_deferred()
 
 
 func build() -> void:

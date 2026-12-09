@@ -88,26 +88,71 @@ class SettingsPage:
 class SavePage:
 	extends VfPage
 
+	const SLOT_MIN := 1
+	const SLOT_MAX := 3
+
+	var _profile: LineEdit
+	var _profile_apply: Button
+	var _slot_chips: HFlowContainer
 	var _slot: Label
+	var _local: Label
 	var _status: Label
 	var _save: Button
 	var _load: Button
 	var _clear: Button
+	var _selected_slot := 1
 
 	func page_title() -> String:
 		return "Simpan"
 
 	func build() -> void:
-		add_head("save", "Simpan", "Slot lokal SaveService.")
+		add_head("save", "Simpan", "Slot profil dan data lokal terpisah.")
 		var body := add_scroll_body()
+
+		var profile_row := HBoxContainer.new()
+		profile_row.add_theme_constant_override("separation", 8)
+		profile_row.add_child(VfWidgets.label("Profil", 14, VfTheme.MUTED))
+		_profile = LineEdit.new()
+		_profile.text = rpg.profile_ref
+		_profile.placeholder_text = "nama profil lokal"
+		_profile.custom_minimum_size = Vector2(140, 34)
+		_profile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		profile_row.add_child(_profile)
+		_profile_apply = VfWidgets.button("Terapkan", false, 34)
+		mark_focus(_profile_apply, "save.profile")
+		_profile_apply.pressed.connect(_on_profile)
+		profile_row.add_child(_profile_apply)
+		body.add_child(profile_row)
+
+		_slot_chips = HFlowContainer.new()
+		_slot_chips.add_theme_constant_override("h_separation", 6)
+		_slot_chips.add_theme_constant_override("v_separation", 4)
+		body.add_child(_slot_chips)
+		for slot in range(SLOT_MIN, SLOT_MAX + 1):
+			var chip := VfWidgets.chip("Slot %d" % slot)
+			var index := slot
+			chip.pressed.connect(func() -> void:
+				if menu != null:
+					menu.cue("select")
+				_selected_slot = index
+				refresh()
+			)
+			mark_focus(chip, "save.slot.%d" % slot)
+			chip.set_meta("vf_slot", slot)
+			_slot_chips.add_child(chip)
+
 		var card := VfWidgets.card()
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 6)
-		box.add_child(VfWidgets.eyebrow("Slot 1 · lokal"))
-		_slot = VfWidgets.label("", 16, VfTheme.IVORY)
+		box.add_child(VfWidgets.eyebrow("Slot simpan (stage_state)"))
+		_slot = VfWidgets.label("", 15, VfTheme.IVORY)
+		_slot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(_slot)
+		box.add_child(VfWidgets.eyebrow("Data lokal profil (perlengkapan, jurnal, bestiary)"))
+		_local = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		box.add_child(_local)
 		box.add_child(VfWidgets.wrapped(
-			"Format yang sama dengan SaveService fase 2 (schema v1). Simpanan web berada di IndexedDB browser.",
+			"Slot menyimpan posisi dan stage_state (koin/tonik ikut di dalamnya). Perlengkapan, talisman, job progress, jurnal, dan bestiary disimpan terpisah per profil; menimpa slot tidak menghapus data lokal.",
 			12, VfTheme.MUTED
 		))
 		card.add_child(box)
@@ -132,52 +177,95 @@ class SavePage:
 		actions.add_child(_status)
 
 	func refresh() -> void:
-		if _slot == null:
+		if _save == null:
 			return
-		var has := SaveService.has_save()
-		if has:
-			var stored := SaveService.load_game()
-			_slot.text = "Ada simpanan · %s" % str(stored.get("saved_at", "?")) if not stored.is_empty() else "Ada simpanan (tidak terbaca)"
+		if not _profile.has_focus():
+			_profile.text = rpg.profile_ref
+		for child in _slot_chips.get_children():
+			if child is Button and child.has_meta("vf_slot"):
+				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_slot")) == _selected_slot)
+		var row := _slot_row(_selected_slot)
+		if bool(row.get("exists", false)) and bool(row.get("ok", false)):
+			var summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", "")))
+			_slot.text = "Slot %d · revisi %d · %s · peta %s · koin %d · tonik %d · flag %d · sq %d · vg %d · fc %d" % [
+				_selected_slot, int(row.get("revision", 0)), str(row.get("saved_at", "?")),
+				summary.get("map_name", "?"), int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
+				int(summary.get("flags", 0)), int(summary.get("sq", 0)), int(summary.get("vg", 0)), int(summary.get("fc", 0)),
+			]
+			_slot.add_theme_color_override("font_color", VfTheme.IVORY)
+		elif bool(row.get("exists", false)):
+			_slot.text = "Slot %d rusak: %s" % [_selected_slot, str(row.get("reason", "tidak terbaca"))]
+			_slot.add_theme_color_override("font_color", VfTheme.DANGER)
 		else:
-			_slot.text = "Slot kosong"
-		_slot.add_theme_color_override("font_color", VfTheme.TEAL if has else VfTheme.MUTED)
-		var persistent := "persisten" if SaveService.is_persistent() else "tidak persisten (sesi browser)"
-		_slot.text += " · penyimpanan " + persistent
-		_load.disabled = not has
-		_clear.disabled = not has
+			_slot.text = "Slot %d kosong." % _selected_slot
+			_slot.add_theme_color_override("font_color", VfTheme.MUTED)
+		var local: Dictionary = rpg.store.read_local()
+		if bool(local.get("ok", false)):
+			var envelope: Dictionary = local["envelope"]
+			var party: Dictionary = envelope.get("party", {})
+			var journal: Dictionary = envelope.get("journal", {})
+			_local.text = "Tersimpan %s · HP %d anggota · perlengkapan %s · talisman %s · peta dikunjungi %d · bestiary %d entri." % [
+				str(envelope.get("saved_at", "?")), (party.get("hp", []) as Array).size(),
+				str(party.get("equipped", [])), str(party.get("talisman", 0)),
+				(journal.get("discovered_maps", []) as Array).count(true),
+				(journal.get("bestiary_seen", {}) as Dictionary).size(),
+			]
+		else:
+			_local.text = str(local.get("reason", "Belum ada data lokal."))
+		_load.disabled = not (bool(row.get("exists", false)) and bool(row.get("ok", false)))
+		_clear.disabled = not bool(row.get("exists", false))
+
+	func _slot_row(slot: int) -> Dictionary:
+		for row in rpg.slot_summaries():
+			if int(row.get("slot", 0)) == slot:
+				return row
+		return {}
+
+	func _on_profile() -> void:
+		if menu != null:
+			menu.cue("confirm")
+		rpg.set_profile(_profile.text)
+		_status.text = "Profil: %s" % rpg.profile_ref
+		refresh()
 
 	func _on_save() -> void:
 		if menu != null:
 			menu.cue("confirm")
-		var err := SaveService.save_game(data.snapshot())
-		if err == OK:
-			_status.text = "Tersimpan."
+		var result: Dictionary = rpg.save_slot(_selected_slot)
+		if bool(result.get("ok", false)):
+			_status.text = "Tersimpan · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
 			_status.add_theme_color_override("font_color", VfTheme.TEAL)
 			if menu != null:
-				menu.status("Simpanan lokal tersimpan.")
+				menu.status(_status.text)
 		else:
-			_status.text = "Gagal: %s" % error_string(err)
+			_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
 			_status.add_theme_color_override("font_color", VfTheme.DANGER)
 		refresh()
 
 	func _on_load() -> void:
 		if menu != null:
 			menu.cue("confirm")
-		var stored := SaveService.load_game()
-		if stored.is_empty():
-			_status.text = "Tidak ada simpanan valid."
+		var result: Dictionary = rpg.load_slot(_selected_slot)
+		if bool(result.get("ok", false)):
+			_status.text = "Dimuat · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
+			_status.add_theme_color_override("font_color", VfTheme.TEAL)
+			if str(result.get("local_note", "")) != "":
+				_status.text += " " + str(result["local_note"])
+			if menu != null:
+				menu.status(_status.text)
+		else:
+			_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
 			_status.add_theme_color_override("font_color", VfTheme.DANGER)
-			return
-		data.apply_snapshot(stored)
-		_status.text = "Dimuat · %s" % str(stored.get("saved_at", "?"))
-		_status.add_theme_color_override("font_color", VfTheme.TEAL)
-		if menu != null:
-			menu.status("Simpanan lokal dimuat.")
+		refresh()
 
 	func _on_clear() -> void:
 		if menu != null:
 			menu.cue("back")
-		var err := SaveService.clear_save()
-		_status.text = "Dihapus." if err == OK else "Gagal menghapus: %s" % error_string(err)
-		_status.add_theme_color_override("font_color", VfTheme.MUTED if err == OK else VfTheme.DANGER)
+		var result: Dictionary = rpg.clear_slot(_selected_slot)
+		if bool(result.get("ok", false)):
+			_status.text = "Slot %d dihapus." % _selected_slot
+			_status.add_theme_color_override("font_color", VfTheme.MUTED)
+		else:
+			_status.text = "Gagal menghapus: %s" % str(result.get("reason", "tidak diketahui"))
+			_status.add_theme_color_override("font_color", VfTheme.DANGER)
 		refresh()

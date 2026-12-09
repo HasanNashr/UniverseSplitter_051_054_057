@@ -1,13 +1,15 @@
 class_name VfPagesData
 extends RefCounted
-## Inventori, Perlengkapan and Skill & Job: data-driven previews of the
-## legacy contract. Every number shown comes from VfData (which reads
-## data/legacy/v1); controls only touch the UI session snapshot.
+## Inventori, Perlengkapan and Skill & Job: real gameplay pages backed by
+## RpgSession (core/rpg). The legacy contract in data/legacy/v1 is the only
+## source of definitions; every mutation goes through the session rules and
+## every disabled control explains itself. Nothing is applied on preview.
 
 
 class InventoryPage:
 	extends VfPage
 
+	var _member_bar: GridContainer
 	var _purse: Label
 	var _target: Label
 	var _target_bar: ProgressBar
@@ -15,13 +17,17 @@ class InventoryPage:
 	var _use: Button
 	var _buy: Button
 	var _count: Label
+	var _shop: Label
 	var _party_rows: VBoxContainer
+	var _note: Label
 
 	func page_title() -> String:
 		return "Inventori"
 
 	func build() -> void:
-		add_head("inventory", "Inventori", "Kelola dan gunakan item.")
+		add_head("inventory", "Inventori", "Gunakan dan beli item lewat aturan legacy.")
+		_member_bar = member_bar()
+		add_child(_member_bar)
 		var body := add_scroll_body()
 
 		var card := VfWidgets.card()
@@ -32,12 +38,14 @@ class InventoryPage:
 		item_row.add_child(VfWidgets.icon("inventory", 22, VfTheme.TEAL))
 		_count = VfWidgets.label("Tonik ×0", 20, VfTheme.IVORY)
 		item_row.add_child(_count)
-		var price := VfWidgets.label("%d koin" % data.tonic_price(), 13, VfTheme.GOLD)
+		var price := VfWidgets.label("%d koin" % rpg.catalog.tonic_price(), 13, VfTheme.GOLD)
 		price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		item_row.add_child(price)
 		card_box.add_child(item_row)
-		card_box.add_child(VfWidgets.wrapped("Memulihkan %d HP anggota yang paling terluka." % data.tonic_heal(), 14, VfTheme.MUTED))
+		card_box.add_child(VfWidgets.wrapped(
+			"Memulihkan %d HP anggota yang paling terluka." % rpg.catalog.tonic_heal(), 14, VfTheme.MUTED
+		))
 		_purse = VfWidgets.label("", 13, VfTheme.TEAL)
 		card_box.add_child(_purse)
 		card.add_child(card_box)
@@ -56,6 +64,15 @@ class InventoryPage:
 		target_card.add_child(target_box)
 		body.add_child(target_card)
 
+		var shop_card := VfWidgets.card(Color("#0d2537cc"))
+		var shop_box := VBoxContainer.new()
+		shop_box.add_theme_constant_override("separation", 6)
+		shop_box.add_child(VfWidgets.section("Toko Pedagang Titik", 13))
+		_shop = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		shop_box.add_child(_shop)
+		shop_card.add_child(shop_box)
+		body.add_child(shop_card)
+
 		body.add_child(VfWidgets.section("Kondisi regu", 13))
 		_party_rows = VBoxContainer.new()
 		_party_rows.add_theme_constant_override("separation", 3)
@@ -70,13 +87,21 @@ class InventoryPage:
 		mark_focus(_buy, "inventory.buy")
 		_buy.pressed.connect(_on_buy)
 		actions.add_child(_buy)
+		_note = VfWidgets.label("", 12, VfTheme.MUTED)
+		_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		actions.add_child(_note)
 
 	func refresh() -> void:
 		if _use == null:
 			return
-		var preview := data.tonic_preview()
-		_count.text = "Tonik ×%d" % data.tonics
-		_purse.text = "Koin %d · Tonik %d/%d" % [data.coins, data.tonics, data.tonic_max()]
+		_sync_member_bar(_member_bar)
+		var preview: Dictionary = rpg.inventory.use_preview(rpg.party)
+		_count.text = "Tonik ×%d" % rpg.inventory.tonics
+		_purse.text = "Koin %d · Tonik %d/%d · Peta %s" % [
+			rpg.inventory.coins, rpg.inventory.tonics, rpg.inventory.max_tonics(),
+			rpg.catalog.map_name(rpg.stage.map_id),
+		]
 		if int(preview["target"]) >= 0:
 			_target.text = "Penerima: %s · HP %d/%d → %d (+%d)" % [
 				preview["target_name"], preview["before"], preview["max"], preview["after"], preview["heal"],
@@ -87,47 +112,58 @@ class InventoryPage:
 			_target.text = "Penerima: tidak ada · semua anggota ber-HP penuh."
 			_target_bar.max_value = 1
 			_target_bar.value = 1
-		_rule.text = "Aturan engine: " + str(preview["rule"]) + "."
-		_use.disabled = int(preview["target"]) < 0 or data.tonics <= 0
-		_use.tooltip_text = str(preview["use_reason"])
-		_buy.disabled = str(preview["buy_reason"]) != ""
-		_buy.tooltip_text = str(preview["buy_reason"])
+		_rule.text = "Aturan engine: " + str(rpg.catalog.tonic_definition().get("target_rule", "")) + "."
+		var use_reason := str(preview["use_reason"])
+		_use.disabled = use_reason != ""
+		_use.tooltip_text = use_reason if use_reason != "" else "Pakai tonik pada anggota paling terluka."
+		var shop: Dictionary = rpg.inventory.buy_preview()
+		_buy.disabled = not bool(shop["can_buy"])
+		_buy.tooltip_text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Beli tonik seharga %d koin." % int(shop["price"])
+		_shop.text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Pedagang siap · harga %d koin · koin %d · tonik %d/%d." % [
+			int(shop["price"]), int(shop["coins"]), int(shop["tonics"]), rpg.inventory.max_tonics(),
+		]
 		for child in _party_rows.get_children():
 			_party_rows.remove_child(child)
 			child.queue_free()
-		for i in data.ally_count():
+		for i in rpg.catalog.ally_count():
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 6)
-			var name_label := VfWidgets.label(data.ally_name(i), 13, VfTheme.IVORY)
+			var name_label := VfWidgets.label(str(rpg.catalog.ally(i).get("name", "Anggota")), 13, VfTheme.IVORY)
 			name_label.custom_minimum_size = Vector2(88, 0)
 			row.add_child(name_label)
-			var bar := VfWidgets.hp_bar(data.hp[i], data.ally_max_hp(i), VfTheme.accent_for(i), 5)
+			var bar := VfWidgets.hp_bar(rpg.party.hp[i], rpg.party.max_hp(i), VfTheme.accent_for(i), 5)
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(bar)
-			row.add_child(VfWidgets.label("%d/%d" % [data.hp[i], data.ally_max_hp(i)], 12, VfTheme.MUTED))
+			row.add_child(VfWidgets.label("%d/%d" % [rpg.party.hp[i], rpg.party.max_hp(i)], 12, VfTheme.MUTED))
 			_party_rows.add_child(row)
 
 	func _on_use() -> void:
 		if menu != null:
 			menu.cue("confirm")
-		var result := data.use_tonic()
+		var result: Dictionary = rpg.use_tonic()
 		if bool(result.get("ok", false)):
+			_note.text = "Tonik dipakai: +%d HP untuk %s." % [int(result["heal"]), str(result["target_name"])]
 			if menu != null:
-				menu.status("Tonik dipakai: +%d HP untuk %s." % [int(result["heal"]), data.ally_name(int(result["target"]))])
+				menu.status(_note.text)
 		else:
+			_note.text = str(result.get("reason", "Tidak bisa memakai tonik."))
 			if menu != null:
-				menu.status(str(result.get("reason", "Tidak bisa memakai tonik.")))
+				menu.status(_note.text)
+		refresh()
 
 	func _on_buy() -> void:
 		if menu != null:
 			menu.cue("confirm")
-		var result := data.buy_tonic()
+		var result: Dictionary = rpg.buy_tonic()
 		if bool(result.get("ok", false)):
+			_note.text = "Membeli tonik · koin tersisa %d." % int(result["coins"])
 			if menu != null:
-				menu.status("Membeli tonik · koin tersisa %d." % int(result["coins"]))
+				menu.status(_note.text)
 		else:
+			_note.text = str(result.get("reason", "Tidak bisa membeli."))
 			if menu != null:
-				menu.status(str(result.get("reason", "Tidak bisa membeli.")))
+				menu.status(_note.text)
+		refresh()
 
 
 class GearPage:
@@ -141,7 +177,12 @@ class GearPage:
 	var _confirm: Button
 	var _cancel: Button
 	var _talisman: Label
+	var _talisman_options: HFlowContainer
+	var _talisman_preview: Label
+	var _talisman_confirm: Button
 	var _candidate := -1
+	var _talisman_candidate := -1
+	var _tracked_ally := -1
 
 	func page_title() -> String:
 		return "Perlengkapan"
@@ -157,7 +198,7 @@ class GearPage:
 		_options = VBoxContainer.new()
 		_options.add_theme_constant_override("separation", 4)
 		body.add_child(_options)
-		for i in data.equipment.size():
+		for i in rpg.catalog.equipment_count():
 			var option := VfWidgets.button("", false, 38)
 			option.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			option.toggle_mode = true
@@ -182,20 +223,44 @@ class GearPage:
 		_compare.add_theme_constant_override("separation", 3)
 		body.add_child(_compare)
 
-		_talisman = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		body.add_child(VfWidgets.section("Talisman", 13))
+		_talisman = VfWidgets.wrapped("", 13, VfTheme.IVORY)
 		body.add_child(_talisman)
+		_talisman_options = HFlowContainer.new()
+		_talisman_options.add_theme_constant_override("h_separation", 5)
+		_talisman_options.add_theme_constant_override("v_separation", 4)
+		body.add_child(_talisman_options)
+		for i in rpg.catalog.talisman_count():
+			var chip := VfWidgets.chip(str(rpg.catalog.talisman_entry(i).get("name", "Talisman %d" % i)))
+			var index := i
+			chip.pressed.connect(func() -> void:
+				if menu != null:
+					menu.cue("select")
+				_talisman_candidate = index
+				refresh()
+			)
+			mark_focus(chip, "gear.talisman.%d" % i)
+			chip.set_meta("vf_talisman", i)
+			_talisman_options.add_child(chip)
+		_talisman_preview = VfWidgets.wrapped("", 12, VfTheme.MUTED)
+		body.add_child(_talisman_preview)
 
 		var actions := add_actions()
 		_confirm = VfWidgets.button("Pasang", true)
 		mark_focus(_confirm, "gear.confirm")
 		_confirm.pressed.connect(_on_confirm)
 		actions.add_child(_confirm)
+		_talisman_confirm = VfWidgets.button("Pasang talisman")
+		mark_focus(_talisman_confirm, "gear.talisman_confirm")
+		_talisman_confirm.pressed.connect(_on_talisman_confirm)
+		actions.add_child(_talisman_confirm)
 		_cancel = VfWidgets.button("Batal")
 		mark_focus(_cancel, "gear.cancel")
 		_cancel.pressed.connect(func() -> void:
 			if menu != null:
 				menu.cue("back")
 			_candidate = -1
+			_talisman_candidate = -1
 			refresh()
 		)
 		actions.add_child(_cancel)
@@ -204,20 +269,27 @@ class GearPage:
 		if _confirm == null:
 			return
 		_sync_member_bar(_member_bar)
-		var current := int(data.equipped[data.selected_ally]) if data.selected_ally < data.equipped.size() else 0
+		var ally := data.selected_ally
+		if _tracked_ally != ally:
+			_tracked_ally = ally
+			_candidate = -1
+			_talisman_candidate = -1
+		var current := int(rpg.party.equipped[ally])
 		var candidate := _candidate if _candidate >= 0 else current
-		var model := data.equipment_preview(data.selected_ally, candidate)
-		_current.text = "Terpasang pada %s: %s" % [data.ally_name(data.selected_ally), data.equipment_name(current)]
+		var model: Dictionary = rpg.party.equipment_preview(ally, candidate)
+		_current.text = "Terpasang pada %s: %s" % [
+			str(rpg.catalog.ally(ally).get("name", "Anggota")), str(rpg.catalog.equipment_entry(current).get("name", "-")),
+		]
 		for child in _options.get_children():
 			if child is Button and child.has_meta("vf_item"):
 				var button := child as Button
 				var index := int(button.get_meta("vf_item"))
-				var delta := ""
-				if index > 0:
-					delta = " · +%d ATK" % data.equipment_atk(index) if data.equipment_atk(index) > 0 else ""
-					if data.equipment_def(index) > 0:
-						delta += " · +%d DEF" % data.equipment_def(index)
-				button.text = data.equipment_name(index) + delta
+				var bonus := ""
+				if rpg.catalog.equipment_entry(index).get("atk_bonus", 0) != 0:
+					bonus += " · +%d ATK" % int(rpg.catalog.equipment_entry(index).get("atk_bonus", 0))
+				if rpg.catalog.equipment_entry(index).get("def_bonus", 0) != 0:
+					bonus += " · +%d DEF" % int(rpg.catalog.equipment_entry(index).get("def_bonus", 0))
+				button.text = str(rpg.catalog.equipment_entry(index).get("name", "Perlengkapan %d" % index)) + bonus
 				button.set_pressed_no_signal(index == candidate)
 		var delta_atk := int(model["delta"]["atk"])
 		var delta_def := int(model["delta"]["def"])
@@ -230,67 +302,122 @@ class GearPage:
 		for child in _compare.get_children():
 			_compare.remove_child(child)
 			child.queue_free()
-		var base_stats: Dictionary = data.ally(data.selected_ally).get("base_stats", {})
-		_compare.add_child(VfWidgets.stat_row("HP", "%d/%d" % [data.hp[data.selected_ally], data.ally_max_hp(data.selected_ally)]))
+		var base_stats: Dictionary = rpg.catalog.ally(ally).get("base_stats", {})
+		_compare.add_child(VfWidgets.stat_row("HP", "%d/%d" % [rpg.party.hp[ally], rpg.party.max_hp(ally)]))
 		_compare.add_child(VfWidgets.stat_row("ATK", "%d → %d" % [model["now"]["atk"], model["preview"]["atk"]], VfTheme.TEAL))
 		_compare.add_child(VfWidgets.stat_row("DEF", "%d → %d" % [model["now"]["def"], model["preview"]["def"]], VfTheme.TEAL))
 		_compare.add_child(VfWidgets.stat_row("SPD", str(base_stats.get("speed", 0.0))))
+		var reason := str(model["reason"])
 		_confirm.text = "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang"
-		_confirm.disabled = not bool(model["changed"])
-		_cancel.disabled = not bool(model["changed"])
-		_talisman.text = "Talisman: %s · %s" % [data.talisman_name(data.talisman), data.talisman_effect(data.talisman)]
+		_confirm.disabled = reason != ""
+		_confirm.tooltip_text = reason if reason != "" else "Pasang perlengkapan terpilih."
+		_cancel.disabled = not bool(model["changed"]) and _talisman_candidate < 0
+
+		var talisman_current := int(rpg.party.talisman)
+		var talisman_candidate := _talisman_candidate if _talisman_candidate >= 0 else talisman_current
+		var talisman_model: Dictionary = rpg.party.talisman_preview(talisman_candidate)
+		_talisman.text = "Terpasang: %s · %s" % [talisman_model["name"], talisman_model["effect"]]
+		for child in _talisman_options.get_children():
+			if child is Button and child.has_meta("vf_talisman"):
+				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_talisman")) == talisman_candidate)
+		var talisman_reason := str(talisman_model["reason"])
+		_talisman_preview.text = "Pratinjau: %s · %s %s" % [
+			talisman_model["name"], talisman_model["effect"],
+			"· " + talisman_reason if talisman_reason != "" else "",
+		]
+		_talisman_confirm.disabled = talisman_reason != ""
+		_talisman_confirm.text = "Pasang %s" % talisman_model["name"] if bool(talisman_model["changed"]) else "Pasang talisman"
+		_talisman_confirm.tooltip_text = talisman_reason if talisman_reason != "" else "Pasang talisman terpilih."
 
 	func _on_confirm() -> void:
 		if menu != null:
 			menu.cue("confirm")
-		var current := int(data.equipped[data.selected_ally])
-		var target := _candidate if _candidate >= 0 else current
-		if target == current:
+		var ally := data.selected_ally
+		var target := _candidate if _candidate >= 0 else int(rpg.party.equipped[ally])
+		var result: Dictionary = rpg.equip(ally, target)
+		if not bool(result.get("ok", false)):
+			if menu != null:
+				menu.status(str(result.get("reason", "Tidak bisa memasang.")))
 			return
-		data.equip(data.selected_ally, target)
 		_candidate = -1
 		if menu != null:
-			menu.status("%s dipasang pada %s." % [data.equipment_name(target), data.ally_name(data.selected_ally)])
+			menu.status("%s dipasang pada %s." % [
+				str(rpg.catalog.equipment_entry(target).get("name", "-")), str(rpg.catalog.ally(ally).get("name", "Anggota")),
+			])
+		refresh()
+
+	func _on_talisman_confirm() -> void:
+		if menu != null:
+			menu.cue("confirm")
+		var target := _talisman_candidate if _talisman_candidate >= 0 else int(rpg.party.talisman)
+		var result: Dictionary = rpg.set_talisman(target)
+		if not bool(result.get("ok", false)):
+			if menu != null:
+				menu.status(str(result.get("reason", "Tidak bisa memasang talisman.")))
+			return
+		_talisman_candidate = -1
+		if menu != null:
+			menu.status("%s dipasang." % str(result.get("name", "Talisman")))
+		refresh()
 
 
 class JobsPage:
 	extends VfPage
 
+	const NO_JOB := 255
+
 	var _member_bar: GridContainer
-	var _primary: Label
-	var _secondary: Label
-	var _job_options: HFlowContainer
-	var _learn: Button
-	var _skill_detail: Label
+	var _summary: Label
+	var _secondary_label: Label
+	var _mastery: Label
+	var _job_view_chips: HFlowContainer
 	var _skills: VBoxContainer
+	var _skill_detail: Label
+	var _learn: Button
+	var _job_options: HFlowContainer
 	var _job_confirm: Button
-	var _job_candidate := -1
-	var _skill_candidate := -1
-	var _job_options_ally := -1
 	var _job_hint: Label
-	var _job_detail: Label
-	var _auto_ally := -1
+	var _skill_candidate := -1
+	var _job_candidate := -1
+	var _job_view := -1
+	var _tracked_ally := -1
 
 	func page_title() -> String:
 		return "Skill & Job"
 
 	func build() -> void:
-		add_head("jobs", "Skill & Job", "Job sekunder dan pohon skill dari kontrak legacy.")
+		add_head("jobs", "Skill & Job", "Pohon skill, JP, dan job sekunder.")
 		_member_bar = member_bar()
 		add_child(_member_bar)
 		var body := add_scroll_body()
-		_primary = VfWidgets.label("", 15, VfTheme.IVORY)
-		_primary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body.add_child(_primary)
-		_secondary = VfWidgets.label("", 14, VfTheme.MUTED)
-		_secondary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body.add_child(_secondary)
+		_summary = VfWidgets.label("", 15, VfTheme.IVORY)
+		_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(_summary)
+		_secondary_label = VfWidgets.label("", 14, VfTheme.MUTED)
+		body.add_child(_secondary_label)
+		_mastery = VfWidgets.wrapped("", 12, VfTheme.GOLD)
+		body.add_child(_mastery)
+
+		body.add_child(VfWidgets.section("Pohon skill", 13))
+		_job_view_chips = HFlowContainer.new()
+		_job_view_chips.add_theme_constant_override("h_separation", 5)
+		_job_view_chips.add_theme_constant_override("v_separation", 4)
+		body.add_child(_job_view_chips)
+		_skills = VBoxContainer.new()
+		_skills.add_theme_constant_override("separation", 4)
+		body.add_child(_skills)
+		_skill_detail = VfWidgets.wrapped("", 13, VfTheme.TEAL)
+		body.add_child(_skill_detail)
+		var actions := add_actions()
+		_learn = VfWidgets.button("Pelajari skill", true)
+		mark_focus(_learn, "jobs.learn")
+		_learn.pressed.connect(_on_learn)
+		actions.add_child(_learn)
 
 		body.add_child(VfWidgets.section("Job sekunder", 13))
 		_job_options = HFlowContainer.new()
 		_job_options.add_theme_constant_override("h_separation", 5)
+		_job_options.add_theme_constant_override("v_separation", 4)
 		body.add_child(_job_options)
 		var job_actions := HBoxContainer.new()
 		job_actions.add_theme_constant_override("separation", 8)
@@ -301,55 +428,136 @@ class JobsPage:
 		body.add_child(job_actions)
 		_job_hint = VfWidgets.label("", 12, VfTheme.MUTED)
 		body.add_child(_job_hint)
-		body.add_child(VfWidgets.section("Detail job utama", 13))
-		_job_detail = VfWidgets.wrapped("", 13, VfTheme.MUTED)
-		body.add_child(_job_detail)
 
-		body.add_child(VfWidgets.section("Pohon skill", 13))
-		_skills = VBoxContainer.new()
-		_skills.add_theme_constant_override("separation", 4)
-		body.add_child(_skills)
-		_skill_detail = VfWidgets.wrapped("", 13, VfTheme.TEAL)
-		body.add_child(_skill_detail)
+	func refresh() -> void:
+		if _learn == null:
+			return
+		_sync_member_bar(_member_bar)
+		var ally := data.selected_ally
+		if _tracked_ally != ally:
+			_tracked_ally = ally
+			_job_view = int(rpg.party.primary_job(ally))
+			_skill_candidate = -1
+			_job_candidate = -1
+			_rebuild_job_view_chips()
+			_rebuild_job_options()
+		var job := _job_view if _job_view >= 0 else int(rpg.party.primary_job(ally))
+		var progress := rpg.party.jobs
+		var mask := int(progress.learned[ally][job])
+		_summary.text = "Utama: %s · Lv %d · JP %d/%d · terpakai %d · tersisa %d" % [
+			rpg.catalog.job_name(job), progress.level(ally, job), int(progress.jp[ally][job]),
+			progress.max_jp(), progress.spent_jp(job, mask), progress.available_jp(ally, job),
+		]
+		var secondary := int(rpg.party.secondary[ally])
+		_secondary_label.text = ("Sekunder: %s" % rpg.catalog.job_name(secondary)) if secondary != NO_JOB else "Sekunder: tidak ada"
+		var mastery_id := rpg.catalog.mastery_skill_for(job)
+		var mastery_name := str(rpg.catalog.skill_by_id(mastery_id).get("name", mastery_id))
+		_mastery.text = "Mastery %s pada %d JP: %s%s" % [
+			rpg.catalog.job_name(job), progress.mastery_threshold(), mastery_name,
+			" · terbuka" if progress.is_mastered(ally, job) else " · %d JP lagi" % maxi(0, progress.mastery_threshold() - int(progress.jp[ally][job])),
+		]
+		_sync_job_view_chips()
+		_sync_skill_rows(ally, job)
+		var accessible := rpg.party.accessible_jobs(ally).has(job)
+		if _skill_candidate >= 0:
+			var state: Dictionary = progress.skill_state(ally, job, _skill_candidate)
+			var reason := str(state["reason"])
+			var reason_text := _reason_text(state)
+			_skill_detail.text = "Terpilih: %s · %s · %d AP · daya %d. %s" % [
+				state["name"], state["kind"], int(state["ap_cost"]), int(state["power"]),
+				reason_text if accessible else "Job ini bukan job utama/sekolah: hanya bisa dilihat.",
+			]
+			_learn.disabled = not (bool(state["available"]) and accessible)
+			_learn.text = "Pelajari %s" % state["name"]
+			_learn.tooltip_text = reason_text if accessible else "Job ini bukan job utama/sekolah."
+		else:
+			_skill_detail.text = "Pilih satu skill untuk melihat pratinjau biaya dan prasyarat."
+			_learn.disabled = true
+			_learn.text = "Pelajari skill"
+		_sync_job_options(ally)
+		var current_secondary := int(rpg.party.secondary[ally])
+		var target := _job_candidate if _job_candidate >= 0 else current_secondary
+		_job_confirm.disabled = target == current_secondary
+		if target != current_secondary:
+			_job_confirm.text = "Lepas job sekunder" if target == NO_JOB else "Pasang %s" % rpg.catalog.job_name(target)
+		else:
+			_job_confirm.text = "Pasang job sekunder"
+		_job_hint.text = "Pilih job lain di atas untuk memasang." if _job_confirm.disabled else ""
 
-		var actions := add_actions()
-		_learn = VfWidgets.button("Pelajari skill", true)
-		mark_focus(_learn, "jobs.learn")
-		_learn.pressed.connect(_on_learn)
-		actions.add_child(_learn)
+	func _reason_text(state: Dictionary) -> String:
+		if bool(state.get("learned", false)):
+			return "Sudah dipelajari."
+		match str(state.get("reason", "")):
+			"requires":
+				var requires := str(state.get("requires_name", ""))
+				return "Terkunci: butuh %s." % requires if requires != "" else "Terkunci: prasyarat belum dipelajari."
+			"jp":
+				return "JP kurang: butuh %d JP." % int(state.get("cost", 0))
+			"ok":
+				return "Siap dipelajari · %d JP." % int(state.get("cost", 0))
+		return "Terkunci · %d JP." % int(state.get("cost", 0))
 
-	func _rebuild_skills() -> void:
+	func _rebuild_job_view_chips() -> void:
+		for child in _job_view_chips.get_children():
+			_job_view_chips.remove_child(child)
+			child.queue_free()
+		for j in rpg.catalog.job_count():
+			var chip := VfWidgets.chip(rpg.catalog.job_name(j))
+			var index := j
+			chip.pressed.connect(func() -> void:
+				if menu != null:
+					menu.cue("select")
+				_job_view = index
+				_skill_candidate = -1
+				refresh()
+			)
+			mark_focus(chip, "jobs.view.%d" % j)
+			chip.set_meta("vf_job_view", j)
+			_job_view_chips.add_child(chip)
+
+	func _sync_job_view_chips() -> void:
+		for child in _job_view_chips.get_children():
+			if child is Button and child.has_meta("vf_job_view"):
+				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_job_view")) == _job_view)
+
+	func _rebuild_skill_rows() -> void:
 		for child in _skills.get_children():
 			_skills.remove_child(child)
 			child.queue_free()
-		var job := int(data.ally_primary_job(data.selected_ally))
-		var tree: Array = data.jobs[job].get("tree", []) if job < data.jobs.size() else []
+
+	func _sync_skill_rows(ally: int, job: int) -> void:
+		var tree: Array = rpg.catalog.job_tree(job)
+		if _skills.get_child_count() != tree.size():
+			_rebuild_skill_rows()
+			for i in tree.size():
+				var row := VfWidgets.button("", false, 34)
+				row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				row.toggle_mode = true
+				row.clip_text = true
+				var index := i
+				row.pressed.connect(func() -> void:
+					if menu != null:
+						menu.cue("select")
+					_skill_candidate = index
+					refresh()
+				)
+				mark_focus(row, "jobs.skill.%d" % i)
+				row.set_meta("vf_skill", i)
+				_skills.add_child(row)
 		for i in tree.size():
-			var state := data.skill_state(data.selected_ally, job, i)
-			var row := VfWidgets.button("", false, 34)
-			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			row.toggle_mode = true
-			row.clip_text = true
-			row.text = "%s · %s" % [state["name"], state["reason_text"]]
-			row.tooltip_text = "%s · %d AP · daya %d" % [state["kind"], state["ap_cost"], state["power"]]
-			var index := i
-			row.pressed.connect(func() -> void:
-				if menu != null:
-					menu.cue("select")
-				_skill_candidate = index
-				refresh()
-			)
-			mark_focus(row, "jobs.skill.%d" % i)
-			row.set_meta("vf_skill", i)
+			var state: Dictionary = rpg.party.jobs.skill_state(ally, job, i)
+			var row := _skills.get_child(i) as Button
+			if row == null:
+				continue
+			row.text = "%s · %s" % [state.get("name", "?"), _reason_text(state)]
+			row.tooltip_text = "%s · %d AP · daya %d" % [state.get("kind", ""), int(state.get("ap_cost", 0)), int(state.get("power", 0))]
 			row.set_pressed_no_signal(i == _skill_candidate)
-			_skills.add_child(row)
 
 	func _rebuild_job_options() -> void:
-		_job_options_ally = data.selected_ally
 		for child in _job_options.get_children():
 			_job_options.remove_child(child)
 			child.queue_free()
-		for option in data.secondary_options(data.selected_ally):
+		for option in rpg.party.secondary_options(data.selected_ally):
 			var index := int(option["index"])
 			var chip := VfWidgets.chip(str(option.get("label", option["name"])))
 			chip.disabled = bool(option["disabled"])
@@ -364,95 +572,42 @@ class JobsPage:
 			chip.set_meta("vf_job", index)
 			_job_options.add_child(chip)
 
-	func refresh() -> void:
-		if _learn == null:
-			return
-		_sync_member_bar(_member_bar)
-		var ally := data.selected_ally
-		var job := int(data.ally_primary_job(ally))
-		var state := data.jp_state(ally, job)
-		_primary.text = "Utama: %s · Lv %d · JP %d (batas %d) · terpakai %d · tersisa %d" % [
-			data.job_name(job), state["level"], state["jp"], state["max"], state["spent"], state["available"],
-		]
-		var sec := int(data.secondary[ally])
-		_secondary.text = "Sekunder: %s" % data.job_name(sec) if sec != VfData.NO_JOB else "Sekunder: tidak ada"
-		if _job_options_ally != ally:
-			_rebuild_job_options()
-		if _auto_ally != ally:
-			_auto_ally = ally
-			_skill_candidate = -1
-			var ally_tree: Array = data.jobs[job].get("tree", []) if job < data.jobs.size() else []
-			for i in ally_tree.size():
-				var candidate_state := data.skill_state(ally, job, i)
-				if str(candidate_state["reason"]) == "ok" or str(candidate_state["reason"]) == "jp":
-					_skill_candidate = i
-					break
-			if _skill_candidate < 0 and not ally_tree.is_empty():
-				_skill_candidate = 0
-		_rebuild_skill_rows()
-		var current_job := sec
-		var job_target := _job_candidate if _job_candidate >= 0 else current_job
+	func _sync_job_options(ally: int) -> void:
+		var target := _job_candidate if _job_candidate >= 0 else int(rpg.party.secondary[ally])
 		for child in _job_options.get_children():
 			if child is Button and child.has_meta("vf_job"):
-				var button := child as Button
-				button.set_pressed_no_signal(int(button.get_meta("vf_job")) == job_target)
-		_job_confirm.disabled = job_target == current_job
-		_job_confirm.text = "Pasang %s" % data.job_name(job_target) if job_target != current_job else "Pasang job sekunder"
-		_job_hint.text = "Pilih job lain di atas untuk memasang." if _job_confirm.disabled else ""
-		var job_skill_names: Array[String] = []
-		for stable_id in data.jobs[job].get("skill_ids", []):
-			var job_skill := data.skill_by_id(str(stable_id))
-			if not job_skill.is_empty():
-				job_skill_names.append("%s (%d AP)" % [job_skill.get("name", "?"), int(job_skill.get("ap_cost", 0))])
-		_job_detail.text = "Skill %s: %s" % [data.job_name(job), ", ".join(job_skill_names)]
-		if _skill_candidate >= 0:
-			var skill := data.skill_state(ally, job, _skill_candidate)
-			_skill_detail.text = "Terpilih: %s · %s · %d AP · daya %d. %s" % [
-				skill["name"], skill["kind"], skill["ap_cost"], skill["power"], skill["reason_text"],
-			]
-			_learn.disabled = not bool(skill["available"])
-			_learn.text = "Pelajari %s" % skill["name"]
-		else:
-			_skill_detail.text = "Pilih satu skill untuk melihat pratinjau biaya dan prasyarat."
-			_learn.disabled = true
-			_learn.text = "Pelajari skill"
-
-	func _rebuild_skill_rows() -> void:
-		var existing := _skills.get_child_count()
-		var job := int(data.ally_primary_job(data.selected_ally))
-		var tree: Array = data.jobs[job].get("tree", []) if job < data.jobs.size() else []
-		if existing != tree.size():
-			_rebuild_skills()
-			return
-		for i in tree.size():
-			var state := data.skill_state(data.selected_ally, job, i)
-			var row := _skills.get_child(i) as Button
-			if row == null:
-				continue
-			row.text = "%s · %s" % [state["name"], state["reason_text"]]
-			row.set_pressed_no_signal(i == _skill_candidate)
-
-	func _on_job_confirm() -> void:
-		if menu != null:
-			menu.cue("confirm")
-		var target := _job_candidate if _job_candidate >= 0 else int(data.secondary[data.selected_ally])
-		var result := data.set_secondary(data.selected_ally, target)
-		if bool(result.get("ok", false)):
-			_job_candidate = -1
-			if menu != null:
-				menu.status("%s memakai job sekunder %s." % [data.ally_name(data.selected_ally), data.job_name(target)])
-		elif menu != null:
-			menu.status(str(result.get("reason", "Tidak bisa memasang job.")))
+				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_job")) == target)
 
 	func _on_learn() -> void:
 		if _skill_candidate < 0:
 			return
 		if menu != null:
 			menu.cue("confirm")
-		var result := data.learn_skill(data.selected_ally, int(data.ally_primary_job(data.selected_ally)), _skill_candidate)
+		var result: Dictionary = rpg.learn_skill(data.selected_ally, _job_view, _skill_candidate)
 		if bool(result.get("ok", false)):
 			if menu != null:
-				menu.status("%s dipelajari · sisa %d JP." % [result["name"], int(result["remaining"])])
-			_skill_candidate = -1
+				menu.status("%s dipelajari · sisa %d JP." % [str(result["name"]), int(result["remaining"])])
+		else:
+			if menu != null:
+				menu.status(str(result.get("reason", "Tidak bisa mempelajari skill.")))
+		refresh()
+
+	func _on_job_confirm() -> void:
+		if menu != null:
+			menu.cue("confirm")
+		var target := _job_candidate if _job_candidate >= 0 else int(rpg.party.secondary[data.selected_ally])
+		var result: Dictionary = rpg.set_secondary(data.selected_ally, target)
+		if bool(result.get("ok", false)):
+			if menu != null:
+				menu.status("%s memakai job sekunder %s." % [
+					str(rpg.catalog.ally(data.selected_ally).get("name", "Anggota")), str(result["name"]),
+				])
+			_job_candidate = -1
+			_rebuild_after_secondary.call_deferred()
 		elif menu != null:
-			menu.status(str(result.get("reason", "Tidak bisa mempelajari skill.")))
+			menu.status(str(result.get("reason", "Tidak bisa memasang job.")))
+
+	func _rebuild_after_secondary() -> void:
+		_rebuild_job_options()
+		_rebuild_job_view_chips()
+		refresh()
