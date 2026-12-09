@@ -1,0 +1,255 @@
+{
+  "contract_version": "legacy-v1",
+  "equipment": {
+    "default": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "only_outside_battle": true,
+    "options": [
+      "equipment:0",
+      "equipment:1",
+      "equipment:2"
+    ],
+    "slots": 4,
+    "stat_rule": "effective atk = base atk + equipment atk; effective def = base def + equipment def"
+  },
+  "generated_by": "tools/extract_legacy.py",
+  "job_progression": {
+    "battle_jp_reward": {
+      "cap": 12,
+      "granted_on": "victory with remove_enemy",
+      "primary_job": 2,
+      "secondary_job": 1
+    },
+    "initial_progress": {
+      "jp": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "learned": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "jp_per_level": 4,
+    "level_formula": "1 + jp / 4",
+    "mastery_rule": "when a job's JP reaches 12, its mastery skill is added to that ally's skill list",
+    "mastery_skill_by_job": [
+      {
+        "job": 0,
+        "job_name": "Penebas",
+        "skill_id": "skill:sayatan-resultan"
+      },
+      {
+        "job": 1,
+        "job_name": "Penyihir",
+        "skill_id": "skill:ledakan-resonansi"
+      },
+      {
+        "job": 2,
+        "job_name": "Penjaga",
+        "skill_id": "skill:tumbukan-normal"
+      },
+      {
+        "job": 3,
+        "job_name": "Penyembuh",
+        "skill_id": "skill:pulih-harmonik"
+      }
+    ],
+    "mastery_threshold": 12,
+    "max_jp": 12,
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::{learn_job_skill,restore_job_progress}"
+    },
+    "spent_jp_rule": "spent JP is derived from the learned bitmask (sum of learned entries' costs); JP is never deducted a second time",
+    "valid_learned_rule": "only existing tree bits, and a prerequisite bit must be learned too"
+  },
+  "legacy_sources": [
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/party.rs"
+  ],
+  "notes": "JP economy, level formula, mastery unlock, equipment/talisman slots, starting supplies and progression validation rules.",
+  "puzzle_progression": {
+    "forest_current": {
+      "key": "fc",
+      "reward_coins": 20,
+      "stages": [
+        0,
+        1,
+        2
+      ]
+    },
+    "harbor": {
+      "keys": [
+        "chart",
+        "report"
+      ],
+      "reward_coins": 30
+    },
+    "side_quest": {
+      "key": "sq",
+      "reward": {
+        "coins": 25,
+        "tonics": 1
+      },
+      "stages": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "vector_gate": {
+      "key": "vg",
+      "reward": "gate opens",
+      "stages": [
+        0,
+        1
+      ]
+    }
+  },
+  "schema": "vector-valley.legacy.progression",
+  "schema_version": "1.0.0",
+  "story_progression": {
+    "blessing_rule": "Juru Catat sets FLAG_BLESSING when QUEST|KEY|RELIC|TOKEN are all present",
+    "chest_sources": {
+      "FLAG_KEY": "chest:01-hutan-titik:00",
+      "FLAG_RELIC": "chest:04-reruntuhan-resonansi:00",
+      "FLAG_SHELL": "chest:07-pelabuhan-titik:00",
+      "FLAG_TOKEN": "chest:06-pasar-titik:00"
+    },
+    "cutscene_flag": "FLAG_CUTSCENE_EAST (independent of the main flag ladder)",
+    "main_flag_order": [
+      "FLAG_QUEST",
+      "FLAG_KEY",
+      "FLAG_RELIC|FLAG_TOKEN|FLAG_BLESSING",
+      "FLAG_ENDING"
+    ]
+  },
+  "supplies": {
+    "buy_rule": "not in battle, near the merchant, coins >= 5, tonics < 9",
+    "initial": {
+      "coins": 10,
+      "tonics": 1
+    },
+    "merchant_npc": "Pedagang Titik",
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::{buy_tonic,use_tonic,injured_ally}"
+    },
+    "tonic_heal": 20,
+    "tonic_max": 9,
+    "tonic_price": 5,
+    "use_rule": "not in battle, tonics > 0, and an injured ally exists; heals the most injured ally by hp/max_hp ratio"
+  },
+  "talisman": {
+    "default": 0,
+    "effects": [
+      {
+        "effect": "Tidak ada bonus.",
+        "index": 0,
+        "mechanics_ref": "formulas.json#battle.talisman[0]",
+        "name": "Tanpa talisman",
+        "source": {
+          "file": "public/index.html",
+          "index": 0,
+          "symbol": "input[name=talisman]"
+        },
+        "stable_id": "talisman:0"
+      },
+      {
+        "effect": "+1 AP saat pertarungan dimulai.",
+        "index": 1,
+        "mechanics_ref": "formulas.json#battle.talisman[1]",
+        "name": "Pelita",
+        "source": {
+          "file": "public/index.html",
+          "index": 1,
+          "symbol": "input[name=talisman]"
+        },
+        "stable_id": "talisman:1"
+      },
+      {
+        "effect": "Mengurangi kerusakan saat elakan atau parry gagal.",
+        "index": 2,
+        "mechanics_ref": "formulas.json#battle.talisman[2]",
+        "name": "Tameng",
+        "source": {
+          "file": "public/index.html",
+          "index": 2,
+          "symbol": "input[name=talisman]"
+        },
+        "stable_id": "talisman:2"
+      },
+      {
+        "effect": "+1 BP saat pertarungan dimulai.",
+        "index": 3,
+        "mechanics_ref": "formulas.json#battle.talisman[3]",
+        "name": "Kompas",
+        "source": {
+          "file": "public/index.html",
+          "index": 3,
+          "symbol": "input[name=talisman]"
+        },
+        "stable_id": "talisman:3"
+      }
+    ],
+    "mechanics_ref": "formulas.json#battle.talisman",
+    "only_outside_battle": true,
+    "options": [
+      "talisman:0",
+      "talisman:1",
+      "talisman:2",
+      "talisman:3"
+    ],
+    "slots": 1
+  }
+}

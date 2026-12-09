@@ -1,0 +1,168 @@
+{
+  "contract_name": "vector-valley-legacy-contract",
+  "contract_version": "legacy-v1",
+  "generated_by": "tools/extract_legacy.py",
+  "generated_files": [
+    {
+      "bytes": 36639,
+      "path": "dialogues.json",
+      "sha256": "ef01f053a6785ac437c36658723d5702abc3a2d1abef19cf798b998583fef46f"
+    },
+    {
+      "bytes": 77811,
+      "path": "entities.json",
+      "sha256": "4b030665d68b176e7e33504f7c587bb9b4184d802feed240e8daac94af213f65"
+    },
+    {
+      "bytes": 6541,
+      "path": "flags.json",
+      "sha256": "b849d2d5636178858c95defe2f0ed54069dbea1935b976d9c1af75d428b89b80"
+    },
+    {
+      "bytes": 58859,
+      "path": "formulas.json",
+      "sha256": "a26876306bc8a9331db8119df38aa7fe94124677c5343c686e923635492784da"
+    },
+    {
+      "bytes": 8962,
+      "path": "items_skills.json",
+      "sha256": "d61abdd4ba1cb992c3f34f873f6eb89dc764b0eecc7903e31664885f34637474"
+    },
+    {
+      "bytes": 935569,
+      "path": "maps.json",
+      "sha256": "45b20d0818ef42d074ec171437b0f0327e6089dc17ed60a1fe851d18e578845a"
+    },
+    {
+      "bytes": 7549,
+      "path": "party.json",
+      "sha256": "f0c3353e81741737023210dc6a762244cd3b86be7b9df215e3ed245fe1a6b949"
+    },
+    {
+      "bytes": 5900,
+      "path": "progression.json",
+      "sha256": "9467d70219a50ba51ec24f3094349482326852dec65921174553ff351566f989"
+    },
+    {
+      "bytes": 8390,
+      "path": "quests.json",
+      "sha256": "48933f5028d2c3d3fa93f823806eb9e0ad3a8f8a9887b1db6409ac2c82b1b54f"
+    },
+    {
+      "bytes": 11370,
+      "path": "save_codec.json",
+      "sha256": "07d2f60d195abdea672892aa43dc47265153dc0dd2c2ec47f535a7e0e5d3646e"
+    }
+  ],
+  "legacy_sources": [
+    "game_wasm/src/clock.rs",
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/linalg.rs",
+    "game_wasm/src/party.rs",
+    "game_wasm/src/schedules.rs",
+    "game_wasm/src/tiles_gfx.rs",
+    "game_wasm/src/world.rs",
+    "public/index.html",
+    "public/pkg/game_wasm.js",
+    "public/pkg/game_wasm_bg.wasm",
+    "server/src/main.rs"
+  ],
+  "notes": "Deterministic extraction manifest. Same legacy inputs and extractor produce byte-identical output: no timestamps, absolute paths or locale-dependent formatting are recorded.",
+  "output_layout": {
+    "data/legacy/schema/v1.schema.json": "JSON schema used by the validation test",
+    "data/legacy/v1": "the contract JSON files",
+    "data/legacy/v1/traces": "seeded oracle traces (written by tools/legacy_oracle.mjs --write)"
+  },
+  "record_counts": {
+    "allies": 4,
+    "dialogues": 77,
+    "entities": {
+      "chests": 4,
+      "crates": 1,
+      "enemies": 24,
+      "gates": 4,
+      "npcs": 33,
+      "plates": 1,
+      "portals": 14,
+      "signs": 20,
+      "trainers": 9
+    },
+    "equipment": 3,
+    "formula_rules_verified": 128,
+    "job_tree_entries": 8,
+    "jobs": 4,
+    "maps": 8,
+    "quests": {
+      "cutscene": 1,
+      "main": 1,
+      "puzzles": 3,
+      "side": 1
+    },
+    "save_codec_cases": {
+      "job_progress": 7,
+      "stage_state": 6
+    },
+    "schedules": 6,
+    "skills": 23,
+    "talismans": 4
+  },
+  "schema": "vector-valley.legacy.manifest",
+  "schema_version": "1.0.0",
+  "source_files": [
+    {
+      "bytes": 320883,
+      "path": "game_wasm/src/world.rs",
+      "sha256": "677fcffead766174390ebf8e48a664ee52134352c317a50be511fa3bb56a5922"
+    },
+    {
+      "bytes": 12338,
+      "path": "game_wasm/src/party.rs",
+      "sha256": "fbd40d7775e0ad31de7a9cee69f59730541540a32c192647454d4f6b73c9cbde"
+    },
+    {
+      "bytes": 312388,
+      "path": "game_wasm/src/lib.rs",
+      "sha256": "9e92eb53b2be9bd386d13d6b1ae1c922cac20077e0662212c00525cebf67fadd"
+    },
+    {
+      "bytes": 7320,
+      "path": "game_wasm/src/clock.rs",
+      "sha256": "e28c4acdbc1efb040883aac997d3adc110ef8d1de74bb744974af26a9414301e"
+    },
+    {
+      "bytes": 11417,
+      "path": "game_wasm/src/schedules.rs",
+      "sha256": "312e3b1f71cb4e2a90b461ef28a04d72b4d04f0ebd33655041b2baf2836df264"
+    },
+    {
+      "bytes": 4329,
+      "path": "game_wasm/src/linalg.rs",
+      "sha256": "0831383ab286b4b5f4323e54a3f7c3c76fab3e37740318368eb8db0c34d8a593"
+    },
+    {
+      "bytes": 7099,
+      "path": "game_wasm/src/tiles_gfx.rs",
+      "sha256": "50147678d8959210d6d582135b5f7db95fd3e139e5f6e9d3b7cf6b6583bb48cb"
+    },
+    {
+      "bytes": 15280,
+      "path": "server/src/main.rs",
+      "sha256": "f9b2b2e03b5fbcdd36734d0652b1fa81c6bfc12010d762909491bb9c89ef327e"
+    },
+    {
+      "bytes": 79177,
+      "path": "public/index.html",
+      "sha256": "82ba4ed8db5d989d4f5e0f9fb231160636b61c3c4ae32b50a5891080d3270b0d"
+    },
+    {
+      "bytes": 28922,
+      "path": "public/pkg/game_wasm.js",
+      "sha256": "705c5aad9209375814ab8d69c5a65178386d07bdb0bd3e85efa84953958311fd"
+    },
+    {
+      "bytes": 1313688,
+      "path": "public/pkg/game_wasm_bg.wasm",
+      "sha256": "31d29c10a31f4e7f39a5759c8ff18bec4360c72bde3d65bc22e266d25af9acbc"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "chest_flag_sources": [
+    {
+      "chest": "chest:01-hutan-titik:00",
+      "flag_bit": 4,
+      "flag_name": "FLAG_KEY",
+      "map": 1
+    },
+    {
+      "chest": "chest:04-reruntuhan-resonansi:00",
+      "flag_bit": 8,
+      "flag_name": "FLAG_RELIC",
+      "map": 4
+    },
+    {
+      "chest": "chest:06-pasar-titik:00",
+      "flag_bit": 16,
+      "flag_name": "FLAG_TOKEN",
+      "map": 6
+    },
+    {
+      "chest": "chest:07-pelabuhan-titik:00",
+      "flag_bit": 64,
+      "flag_name": "FLAG_SHELL",
+      "map": 7
+    }
+  ],
+  "contract_version": "legacy-v1",
+  "flag_space": {
+    "bit_128_reserved": "bit 128 is reserved by the side-quest design; the UI also mirrors flags into localStorage",
+    "serialized_as": "stage_state field f (decimal)",
+    "type": "u8"
+  },
+  "generated_by": "tools/extract_legacy.py",
+  "item_text_by_flag": {
+    "FLAG_KEY": "Kunci Danau",
+    "other": "",
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::get_item_text"
+    }
+  },
+  "legacy_sources": [
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/world.rs"
+  ],
+  "merge_rules": {
+    "auto_quest_flag": "set_story_flags also sets FLAG_QUEST when map_idx >= 4 and it is missing",
+    "browser_restore_order": "server stage_state first, then local story flags as OR-merge",
+    "restore_stage_state": "f= assigns the parsed u8 directly",
+    "set_story_flags": "self.flags |= flags (OR only, never clears bits)",
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::set_story_flags"
+    }
+  },
+  "notes": "Story flag bits and progress keys. `doc` is the verbatim source comment (when one exists); `meaning` is an interpretation of how the code uses the bit.",
+  "progress_keys": [
+    {
+      "default_when_missing": 0,
+      "field": "side quest stage",
+      "key": "sq",
+      "range": [
+        0,
+        3
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "SIDE_QUEST_*"
+      },
+      "stages": [
+        "none",
+        "active",
+        "boss_down",
+        "done"
+      ]
+    },
+    {
+      "default_when_missing": 0,
+      "field": "vector gate solved",
+      "key": "vg",
+      "range": [
+        0,
+        1
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "VECTOR_GATE"
+      },
+      "stages": [
+        "closed",
+        "solved"
+      ]
+    },
+    {
+      "default_when_missing": 0,
+      "field": "forest current path",
+      "key": "fc",
+      "range": [
+        0,
+        2
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "FOREST_CURRENT_*"
+      },
+      "stages": [
+        "belum baca papan",
+        "aktif",
+        "hadiah diambil"
+      ]
+    }
+  ],
+  "schema": "vector-valley.legacy.flags",
+  "schema_version": "1.0.0",
+  "side_quest": {
+    "constants": {
+      "SIDE_QUEST_ACTIVE": 1,
+      "SIDE_QUEST_BOSS_DOWN": 2,
+      "SIDE_QUEST_BOSS_KIND": 6,
+      "SIDE_QUEST_COINS": 25,
+      "SIDE_QUEST_DONE": 3,
+      "SIDE_QUEST_GATE": 1,
+      "SIDE_QUEST_MAP": 7,
+      "SIDE_QUEST_NONE": 0,
+      "SIDE_QUEST_TONICS": 1
+    },
+    "reserved_bit": 128,
+    "stages": [
+      {
+        "label": "none",
+        "name": "SIDE_QUEST_NONE",
+        "value": 0
+      },
+      {
+        "label": "active",
+        "name": "SIDE_QUEST_ACTIVE",
+        "value": 1
+      },
+      {
+        "label": "boss_down",
+        "name": "SIDE_QUEST_BOSS_DOWN",
+        "value": 2
+      },
+      {
+        "label": "done",
+        "name": "SIDE_QUEST_DONE",
+        "value": 3
+      }
+    ],
+    "storage": "stage_state key sq"
+  },
+  "story_flags": [
+    {
+      "bit": 1,
+      "doc": null,
+      "mask_binary": "00000001",
+      "mask_hex": "0x01",
+      "meaning": "Kakek Vektor sudah menyampaikan misi utama (dialog pertama selesai).",
+      "name": "FLAG_QUEST",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_QUEST"
+      }
+    },
+    {
+      "bit": 2,
+      "doc": null,
+      "mask_binary": "00000010",
+      "mask_hex": "0x02",
+      "meaning": "Kristal di Gua Proyeksi sudah ditemukan; penjaga kristal memberi restu.",
+      "name": "FLAG_ENDING",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_ENDING"
+      }
+    },
+    {
+      "bit": 4,
+      "doc": null,
+      "mask_binary": "00000100",
+      "mask_hex": "0x04",
+      "meaning": "Kunci Danau sudah didapat (peti hutan selatan atau aksi Kutil).",
+      "name": "FLAG_KEY",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_KEY"
+      }
+    },
+    {
+      "bit": 8,
+      "doc": "Relik dari peti di Reruntuhan Resonansi.",
+      "mask_binary": "00001000",
+      "mask_hex": "0x08",
+      "meaning": "Relik Gema dari peti Reruntuhan Resonansi.",
+      "name": "FLAG_RELIC",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_RELIC"
+      }
+    },
+    {
+      "bit": 16,
+      "doc": "Kenang-kenangan dari peti di Pasar Titik.",
+      "mask_binary": "00010000",
+      "mask_hex": "0x10",
+      "meaning": "Kenang-kenangan dari peti Pasar Titik.",
+      "name": "FLAG_TOKEN",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_TOKEN"
+      }
+    },
+    {
+      "bit": 32,
+      "doc": "Restu Juru Catat Pelabuhan: membuka gerbang teluk tersegel.",
+      "mask_binary": "00100000",
+      "mask_hex": "0x20",
+      "meaning": "Restu Juru Catat Pelabuhan; membuka gerbang teluk tersegel.",
+      "name": "FLAG_BLESSING",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_BLESSING"
+      }
+    },
+    {
+      "bit": 64,
+      "doc": "Kerang dari peti di teluk tersegel.",
+      "mask_binary": "01000000",
+      "mask_hex": "0x40",
+      "meaning": "Kerang dari peti di teluk tersegel.",
+      "name": "FLAG_SHELL",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_SHELL"
+      }
+    },
+    {
+      "bit": 128,
+      "doc": "Adegan pembuka \"Kristal di Timur\" sudah ditonton atau dilewati. Dipisah dari FLAG_QUEST agar simpanan lama yang sudah menamatkan percakapan Kakek tidak dipaksa menonton ulang.",
+      "mask_binary": "10000000",
+      "mask_hex": "0x80",
+      "meaning": "Adegan pembuka Kristal di Timur sudah ditonton atau dilewati.",
+      "name": "FLAG_CUTSCENE_EAST",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "const FLAG_CUTSCENE_EAST"
+      }
+    }
+  ]
+}

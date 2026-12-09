@@ -1,0 +1,297 @@
+{
+  "contract_version": "legacy-v1",
+  "cutscene_east": {
+    "after": "Kakek dialogue opens (normal or repeat lines) and the player can move.",
+    "completion_flag": "FLAG_CUTSCENE_EAST",
+    "dialogue": [
+      "Ke timur, Vektor. Lihat kristal di perbukitan itu."
+    ],
+    "id": "cutscene:kristal-di-timur",
+    "insert_timeout": 900,
+    "pan_px": 170.0,
+    "pan_ticks": 160,
+    "phases": {
+      "0": "none",
+      "1": "camera pan",
+      "2": "anime insert",
+      "3": "camera return"
+    },
+    "skip": "skip_cutscene() sets the flag and jumps to phase 3; cutscene_insert_done() sets the flag and returns.",
+    "trigger": "map 0, near Kakek Vektor, and flags & (FLAG_QUEST | FLAG_CUTSCENE_EAST) == 0"
+  },
+  "forest_current": {
+    "action_texts": {
+      "before_reading": "Penjaga Arus: baca dulu patok arus di jalur utama; timur menambah X, utara menambah Y.",
+      "done": "Penjaga Arus: kolam sudah tenang. Hadiahmu sudah kau bawa.",
+      "one_selected": "Penjaga Arus: satu arus dipilih. Tekan P lagi untuk memilih arus kedua."
+    },
+    "currents": [
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "guard_npc_position": [
+      688.0,
+      304.0
+    ],
+    "hint_delta": [
+      3,
+      -2
+    ],
+    "id": "puzzle:arus-hutan",
+    "map": 1,
+    "pond_tile": [
+      43,
+      19
+    ],
+    "progress_key": "fc",
+    "reward_coins": 20,
+    "rules": [
+      "reading the sign sets fc = max(fc, 1)",
+      "toggle is allowed only while fc == 1; at most two currents selected",
+      "try requires exactly two selected; a wrong sum is free (selection resets)",
+      "a correct sum sets fc = 2 and grants 20 coins once",
+      "try text is chosen by the selected pair bitmask: 0b110 -> text 0, 0b101 -> text 1, otherwise text 2"
+    ],
+    "sign_dialogue_id": "dlg:sign:01-hutan-titik:02",
+    "sign_text": "Patok arus: timur menambah X, utara menambah Y. Kolam rahasia hanya 3 petak ke timur dan 2 petak ke utara; dua arus di tepinya menunggu dijumlahkan.",
+    "sign_tile": [
+      40,
+      21
+    ],
+    "stages": {
+      "0": "belum baca papan",
+      "1": "aktif",
+      "2": "hadiah diambil"
+    },
+    "target": [
+      2,
+      1
+    ],
+    "try_texts": [
+      "Arus utara (0,1) + pusar (1,1) = (1,2). Pratinjau petak tujuan: (44, 21). Bukan kolam; coba lagi gratis.",
+      "Arus barat (2,0) + pusar (1,1) = (3,1). Pratinjau petak tujuan: (46, 20). Bukan kolam; coba lagi gratis.",
+      "Arus barat (2,0) + utara (0,1) = (2,1). Pratinjau petak tujuan: (45, 20). Tepat di tepi kolam! Hadiah: 20 koin."
+    ]
+  },
+  "generated_by": "tools/extract_legacy.py",
+  "harbor_chart": {
+    "answer": 2,
+    "id": "puzzle:bagan-pelabuhan",
+    "npc": "Kapten Perahu",
+    "operation": "dot",
+    "progress_keys": [
+      "chart",
+      "report"
+    ],
+    "requires_for_chart": [
+      "not in battle",
+      "chart not solved",
+      "near Kapten Perahu"
+    ],
+    "requires_for_report": [
+      "not in battle",
+      "report not claimed",
+      "cleared_enemies[7][0]",
+      "near Kapten Perahu"
+    ],
+    "reward_coins": 30,
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::{solve_harbor_chart,report_harbor_quest}"
+    },
+    "terms": [
+      [
+        3,
+        -1
+      ],
+      [
+        2,
+        4
+      ]
+    ]
+  },
+  "legacy_sources": [
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/world.rs"
+  ],
+  "main_quest": {
+    "evaluation": "first matching stage in priority order (ending > key > quest > default)",
+    "id": "quest:main-kristal-timur",
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::get_quest_text"
+    },
+    "stages": [
+      {
+        "flag": "FLAG_ENDING",
+        "priority": 0,
+        "text": "Selesai: Kristal Proyeksi telah ditemukan."
+      },
+      {
+        "flag": "FLAG_KEY",
+        "priority": 1,
+        "text": "Buka gerbang timur hutan, lalu cari Kristal di Gua Proyeksi."
+      },
+      {
+        "flag": "FLAG_QUEST",
+        "priority": 2,
+        "text": "Cari Kunci Danau di peti tua hutan selatan."
+      },
+      {
+        "flag": null,
+        "priority": 3,
+        "text": "Bicaralah dengan Kakek Vektor di Kampung Vektor."
+      }
+    ],
+    "title": "Kristal di Timur"
+  },
+  "notes": "Main quest text ladder, side quest, and the three educational puzzles with their exact constants and texts.",
+  "quest_items": [
+    {
+      "granted_by_flag": "FLAG_KEY",
+      "name": "Kunci Danau",
+      "sources": [
+        "chest:01-hutan-titik:00",
+        "npc path action Kutil (PATH_STEAL sets FLAG_KEY)"
+      ],
+      "stable_id": "item:kunci-danau",
+      "ui_text": "Kunci Danau"
+    },
+    {
+      "granted_by_flag": "FLAG_RELIC",
+      "name": "Relik Gema",
+      "stable_id": "item:relik-gema",
+      "ui_text": ""
+    },
+    {
+      "granted_by_flag": "FLAG_TOKEN",
+      "name": "Kenang-kenangan Pasar",
+      "stable_id": "item:kenang-kenangan-pasar",
+      "ui_text": ""
+    },
+    {
+      "granted_by_flag": "FLAG_SHELL",
+      "name": "Kerang Teluk",
+      "stable_id": "item:kerang-teluk",
+      "ui_text": ""
+    }
+  ],
+  "schema": "vector-valley.legacy.quests",
+  "schema_version": "1.0.0",
+  "side_quest": {
+    "action_texts": {
+      "accept": "Misi diterima: Gema yang Hilang. Gema Karang kini menunggu di teluk tersegel.",
+      "active": "Gema Karang masih mengaum di teluk tersegel. Gerbangnya dibuka Juru Catat.",
+      "done": "Teluk sudah tenang. Tak ada yang perlu kau lakukan lagi.",
+      "turn_in": "Gema Karang telah tenang. Terima 25 koin dan satu tonik."
+    },
+    "boss_kind": 6,
+    "boss_name": "Gema Karang",
+    "boss_spawn_condition": "side_quest == active",
+    "gate_id": 1,
+    "gate_prerequisite": "Juru Catat opens the cove gate when FLAG_QUEST|FLAG_KEY|FLAG_RELIC|FLAG_TOKEN are all set (FLAG_BLESSING).",
+    "id": "quest:gema-yang-hilang",
+    "lines_by_stage": {
+      "active": [
+        "Gema Karang masih mengaum di teluk tersegel.",
+        "Gerbang teluk dibuka Juru Catat bila catatan ekspedisimu lengkap."
+      ],
+      "boss_down": [
+        "Gema yang tenang itu kau bawa pulang!",
+        "Tekan P untuk menyerahkannya dan menerima hadiah."
+      ],
+      "done": [
+        "Teluk sudah bernyanyi dengan nada yang benar. Terima kasih, pengembara."
+      ],
+      "none": [
+        "Gema di teluk tersegel terdengar seperti lonceng yang salah nada.",
+        "Tenangkan Gema Karang di sana. Tekan P kalau kau menerima misi ini."
+      ]
+    },
+    "map": 7,
+    "objective_by_stage": {
+      "active": "Buka gerbang teluk lewat Juru Catat, lalu kalahkan Gema Karang.",
+      "boss_down": "Kembali ke Penjaga Mercusuar dan serahkan gema.",
+      "done": "Selesai. Teluk Titik kembali tenang.",
+      "none": "Cari Penjaga Mercusuar di Pelabuhan Titik."
+    },
+    "reward": {
+      "coins": 25,
+      "tonics": 1
+    },
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::{get_side_quest_ui,try_path_action}"
+    },
+    "stages": [
+      "none",
+      "active",
+      "boss_down",
+      "done"
+    ],
+    "title": "Gema yang Hilang",
+    "ui_fields": [
+      "state",
+      "state_name",
+      "title",
+      "objective",
+      "boss_active",
+      "gate_open",
+      "reward_claimed"
+    ]
+  },
+  "vector_gate": {
+    "gate_id": 3,
+    "gate_open_requires": [
+      "map == 5",
+      "gate id == 3",
+      "vg == 1"
+    ],
+    "id": "puzzle:gerbang-vektor",
+    "map": 5,
+    "progress_key": "vg",
+    "resultant": [
+      4,
+      5
+    ],
+    "rule": "solve_vector_gate(x,y) is accepted only near the sign, only once, and only when (x,y) equals the term sum.",
+    "sign_dialogue_id": "dlg:sign:05-menara-prisma:01",
+    "sign_tile": [
+      12,
+      3
+    ],
+    "source": {
+      "file": "game_wasm/src/world.rs",
+      "symbol": "VECTOR_TERMS/VECTOR_GATE"
+    },
+    "terms": [
+      [
+        2,
+        -1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        -1,
+        4
+      ]
+    ],
+    "texts": {
+      "action_hint": "Menu → Jurnal: Gerbang Vektor",
+      "sign": "Juru ukur menara mencatat tiga arus dari celah prisma: (2, -1), (3, 2), dan (-1, 4). Jumlahkan ketiganya, lalu tulis resultan itu di Jurnal. Gerbang di timur hanya mengenal satu jawaban.",
+      "wrong_answer": "rejected silently (returns false); the form stays open"
+    }
+  }
+}

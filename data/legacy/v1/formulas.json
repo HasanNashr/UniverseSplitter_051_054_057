@@ -1,0 +1,2289 @@
+{
+  "battle": {
+    "boss_awaken": [
+      {
+        "expression": "kinds 4,5,6 awaken once when HP <= max/2",
+        "id": "battle.awaken.trigger",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::awaken_boss"
+        }
+      },
+      {
+        "expression": "awaken heals max/4 (capped at max)",
+        "id": "battle.awaken.heal",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::awaken_boss"
+        }
+      },
+      {
+        "expression": "awaken ATK += 4",
+        "id": "battle.awaken.atk",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::awaken_boss"
+        }
+      },
+      {
+        "expression": "awaken speed += 1.5",
+        "id": "battle.awaken.speed",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::awaken_boss"
+        }
+      }
+    ],
+    "coin_reward_by_kind": {
+      "0": 5,
+      "1": 5,
+      "2": 5,
+      "3": 5,
+      "4": 5,
+      "5": 15,
+      "6": 20,
+      "default": 5
+    },
+    "damage": [
+      {
+        "expression": "boosted(v, b) = v * (10 + 5b) / 10 (integer division)",
+        "id": "battle.boost_multiplier",
+        "notes": "x1.0, x1.5, x2.0, x2.5 for boost 0..3",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "boosted"
+        }
+      },
+      {
+        "expression": "preview = boosted(power + atk/2, boost)",
+        "id": "battle.preview_damage",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::get_battle_ui"
+        }
+      },
+      {
+        "expression": "precise preview = broken_bonus(dmg * 5 / 4)",
+        "id": "battle.preview_precise",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::get_battle_ui"
+        }
+      },
+      {
+        "expression": "timing hit: damage = strike * 5 / 4; else strike",
+        "id": "battle.precise_damage",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "if target is broken: damage = damage * 3 / 2",
+        "id": "battle.broken_bonus",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::broken_bonus"
+        }
+      },
+      {
+        "expression": "incoming = max(1, enemy_atk - def/2 - (talisman == Tameng ? 3 : 0))",
+        "id": "battle.incoming_damage",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::incoming_damage"
+        }
+      },
+      {
+        "expression": "guarding halves incoming damage, minimum 1",
+        "id": "battle.guard_damage",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "parry counter = 5 + atk/2",
+        "id": "battle.parry_counter",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "parry grants +1 AP (cap 5)",
+        "id": "battle.parry_ap",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "quick attack (B): broken_bonus(boosted(8 + atk/2, boost)); +1 AP",
+        "id": "battle.quick_attack",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "quick attack adds 1 break pressure",
+        "id": "battle.break_pressure_quick",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "landed skill adds 2 break for Heavy, else 1",
+        "id": "battle.break_pressure_skill",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "BREAK_MAX = 3",
+        "id": "battle.break_max",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BREAK_MAX"
+        },
+        "value": 3
+      },
+      {
+        "expression": "hitting a weakness adds 1 more break pressure and reveals the icon",
+        "id": "battle.weakness_extra_break",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::hit_weakness"
+        }
+      }
+    ],
+    "enemy_profiles": {
+      "enemy": [
+        {
+          "expression": "kind 1 Roh Danau: speed 8.0, atk 13",
+          "id": "battle.enemy.kind1",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_enemy_battle"
+          }
+        },
+        {
+          "expression": "kind 2 Kelelawar Gua: speed 8.5, atk 15",
+          "id": "battle.enemy.kind2",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_enemy_battle"
+          }
+        },
+        {
+          "expression": "kind 5 Arus Penjaga: speed 9.0, atk 16",
+          "id": "battle.enemy.kind5",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_enemy_battle"
+          }
+        },
+        {
+          "expression": "kind 6 Gema Karang: speed 9.5, atk 18",
+          "id": "battle.enemy.kind6",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_enemy_battle"
+          }
+        },
+        {
+          "expression": "other kinds: speed 7.5, atk 11",
+          "id": "battle.enemy.default",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_enemy_battle"
+          }
+        }
+      ],
+      "trainer": [
+        {
+          "expression": "trainer foe HP = 50",
+          "id": "battle.trainer.hp",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_trainer_battle"
+          }
+        },
+        {
+          "expression": "trainer foe ATK = 8",
+          "id": "battle.trainer.atk",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_trainer_battle"
+          }
+        },
+        {
+          "expression": "trainer foe speed = 6.5",
+          "id": "battle.trainer.speed",
+          "snippet_verified": true,
+          "source": {
+            "file": "game_wasm/src/lib.rs",
+            "symbol": "GameEngine::start_trainer_battle"
+          }
+        }
+      ]
+    },
+    "ko_rules": {
+      "enemy": "enemy_hp <= 0 at the end of an animation => Won with remove_enemy",
+      "party": "all allies downed => Lost; after the timer the party respawns at the map spawn with full HP"
+    },
+    "resources": [
+      {
+        "expression": "MAX_AP = 5",
+        "id": "battle.max_ap",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_AP"
+        },
+        "value": 5
+      },
+      {
+        "expression": "MAX_BP = 5",
+        "id": "battle.max_bp",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_BP"
+        },
+        "value": 5
+      },
+      {
+        "expression": "MAX_BOOST = 3",
+        "id": "battle.max_boost",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_BOOST"
+        },
+        "value": 3
+      },
+      {
+        "expression": "start AP = 3 + (talisman == Pelita ? 1 : 0)",
+        "id": "battle.initial_ap",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::start_enemy_battle"
+        },
+        "value": 3
+      },
+      {
+        "expression": "start BP = 1 + (talisman == Kompas ? 1 : 0)",
+        "id": "battle.initial_bp",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::start_enemy_battle"
+        },
+        "value": 1
+      },
+      {
+        "expression": "at the start of a new round: BP = min(BP + 1, 5)",
+        "id": "battle.bp_per_round",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::begin_turn"
+        }
+      },
+      {
+        "expression": "spending boost consumes BP equal to the boost level",
+        "id": "battle.boost_cost",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "Battle::spend_boost"
+        }
+      }
+    ],
+    "rewards": [
+      {
+        "expression": "coins += foe_coin_reward(kind) once per won encounter with remove_enemy",
+        "id": "battle.reward.coins",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "each ally's primary job +2 JP, capped at 12",
+        "id": "battle.reward.jp_primary",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "each ally's secondary job +1 JP, capped at 12",
+        "id": "battle.reward.jp_secondary",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      },
+      {
+        "expression": "after victory: 240 frame encounter cooldown",
+        "id": "battle.reward.cooldown",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        },
+        "unit": "frames",
+        "value": 240
+      },
+      {
+        "expression": "after victory: 60 frame invulnerability",
+        "id": "battle.reward.invuln",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        },
+        "unit": "frames",
+        "value": 60
+      },
+      {
+        "expression": "downed allies revive with max(1, max_hp/4) after victory",
+        "id": "battle.reward.revive",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::update_battle"
+        }
+      }
+    ],
+    "status_effects": [
+      {
+        "expression": "Burn lasts 2 enemy turns",
+        "id": "battle.status.burn_turns",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/party.rs",
+          "symbol": "StatusEffect::turns"
+        }
+      },
+      {
+        "expression": "Poison lasts 3 enemy turns",
+        "id": "battle.status.poison_turns",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/party.rs",
+          "symbol": "StatusEffect::turns"
+        }
+      },
+      {
+        "expression": "Burn deals 4 at the start of the enemy turn",
+        "id": "battle.status.burn_tick",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/party.rs",
+          "symbol": "StatusEffect::tick"
+        }
+      },
+      {
+        "expression": "Poison deals 3 at the start of the enemy turn",
+        "id": "battle.status.poison_tick",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/party.rs",
+          "symbol": "StatusEffect::tick"
+        }
+      }
+    ],
+    "talisman": [
+      {
+        "ap_bonus": 0,
+        "armor": 0,
+        "bp_bonus": 0,
+        "index": 0,
+        "name": "Tanpa talisman"
+      },
+      {
+        "ap_bonus": 1,
+        "armor": 0,
+        "bp_bonus": 0,
+        "index": 1,
+        "name": "Pelita"
+      },
+      {
+        "ap_bonus": 0,
+        "armor": 3,
+        "bp_bonus": 0,
+        "index": 2,
+        "name": "Tameng"
+      },
+      {
+        "ap_bonus": 0,
+        "armor": 0,
+        "bp_bonus": 1,
+        "index": 3,
+        "name": "Kompas"
+      }
+    ],
+    "timing": [
+      {
+        "expression": "strike ready: timer in 6..=12, with assist 3..=18",
+        "id": "battle.strike_window",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::strike_ready"
+        }
+      },
+      {
+        "expression": "parry window: timer <= 5, with assist <= 13",
+        "id": "battle.parry_window",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::parry_window"
+        }
+      },
+      {
+        "expression": "dodge window: timer <= 10, with assist <= 21",
+        "id": "battle.dodge_window",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::dodge_window"
+        }
+      },
+      {
+        "expression": "STRIKE_TIME = 24",
+        "id": "battle.strike_time",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const STRIKE_TIME"
+        },
+        "unit": "frames",
+        "value": 24
+      }
+    ],
+    "turn_order": [
+      {
+        "expression": "actors sorted by speed descending; enemy uses its battle speed; ties keep insertion order (stable sort)",
+        "id": "battle.turn_order",
+        "snippet_verified": true,
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "GameEngine::build_order"
+        }
+      }
+    ],
+    "weakness_table": {
+      "0": [
+        "attack"
+      ],
+      "1": [
+        "heavy"
+      ],
+      "2": [
+        "attack",
+        "heavy"
+      ],
+      "3": [],
+      "4": [
+        "heavy"
+      ],
+      "5": [
+        "heavy"
+      ],
+      "6": [
+        "heavy"
+      ],
+      "bits": {
+        "attack": 1,
+        "heavy": 2
+      },
+      "default": [],
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "weakness_for"
+      }
+    }
+  },
+  "camera": [
+    {
+      "expression": "cam = clamp(player + 8 - (120, 80), 0, map_px - (240, 160))",
+      "id": "camera.target",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::camera_target"
+      }
+    },
+    {
+      "expression": "cam += (target - cam) * 0.18",
+      "id": "camera.follow",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_camera"
+      },
+      "unit": "lerp/frame",
+      "value": 0.18
+    },
+    {
+      "expression": "snap when |target - cam| < 0.4",
+      "id": "camera.snap",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_camera"
+      },
+      "unit": "px",
+      "value": 0.4
+    }
+  ],
+  "clock": [
+    {
+      "expression": "one day = 28800 frames (8 real minutes at 60 fps)",
+      "id": "clock.day_frames",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/clock.rs",
+        "symbol": "const DAY_FRAMES"
+      },
+      "unit": "frames",
+      "value": 28800
+    },
+    {
+      "expression": "game starts at 08:00",
+      "id": "clock.start_frame",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/clock.rs",
+        "symbol": "const START_FRAME"
+      },
+      "unit": "frames",
+      "value": 9600
+    },
+    {
+      "expression": "Pagi 5-9, Siang 10-14, Sore 15-17, Senja 18-20, Malam otherwise",
+      "id": "clock.phase_ranges",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/clock.rs",
+        "symbol": "phase_name"
+      }
+    },
+    {
+      "expression": "minutes = (frame mod DAY_FRAMES) * 24 * 60 / DAY_FRAMES",
+      "id": "clock.minutes",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/clock.rs",
+        "symbol": "clock_text"
+      }
+    }
+  ],
+  "collision": [
+    {
+      "expression": "solid = tile in {1, 6}",
+      "id": "collision.solid_tiles",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "MapDef::solid_at"
+      },
+      "value": [
+        1,
+        6
+      ]
+    },
+    {
+      "expression": "outside the map reads as tile 1 (solid)",
+      "id": "collision.out_of_bounds",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "symbol": "MapDef::tile"
+      },
+      "value": 1
+    },
+    {
+      "expression": "solid = tile in {1,6} or a closed gate covers the point",
+      "id": "collision.engine_solid",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::is_solid"
+      }
+    },
+    {
+      "expression": "actor box is [x+2.0, x+13.9] x [y+2.0, y+13.9]; any solid corner blocks",
+      "id": "collision.hitbox",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::hits_wall"
+      },
+      "unit": "px",
+      "value": [
+        2.0,
+        13.9
+      ]
+    },
+    {
+      "expression": "x blocked: velocity = slide_along_wall(velocity, (1,0)); x stays",
+      "id": "collision.axis_slide_x",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      }
+    },
+    {
+      "expression": "y blocked: velocity = slide_along_wall(velocity, (0,1)); y stays",
+      "id": "collision.axis_slide_y",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      }
+    },
+    {
+      "expression": "tile = floor(pixel) div_euclid 16 per axis",
+      "id": "collision.tile_of_pixel",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::tile_at"
+      },
+      "unit": "px",
+      "value": 16
+    }
+  ],
+  "constants": {
+    "game_wasm/src/clock.rs": {
+      "DAY_FRAMES": {
+        "source": {
+          "file": "game_wasm/src/clock.rs",
+          "symbol": "const DAY_FRAMES"
+        },
+        "type": "u32",
+        "value": 28800
+      },
+      "NIGHT_RGB": {
+        "source": {
+          "file": "game_wasm/src/clock.rs",
+          "symbol": "const NIGHT_RGB"
+        },
+        "type": "[u8; 3]",
+        "value": [
+          12,
+          16,
+          48
+        ]
+      },
+      "START_FRAME": {
+        "source": {
+          "file": "game_wasm/src/clock.rs",
+          "symbol": "const START_FRAME"
+        },
+        "type": "u32",
+        "value": "DAY_FRAMES * 8 / 24"
+      },
+      "TINT_KEYS": {
+        "source": {
+          "file": "game_wasm/src/clock.rs",
+          "symbol": "const TINT_KEYS"
+        },
+        "type": "[(f32, [u8; 3], f32); 8]",
+        "value": [
+          [
+            0.0,
+            [
+              12,
+              16,
+              48
+            ],
+            96.0
+          ],
+          [
+            5.0,
+            [
+              12,
+              16,
+              48
+            ],
+            96.0
+          ],
+          [
+            6.0,
+            [
+              255,
+              170,
+              90
+            ],
+            30.0
+          ],
+          [
+            7.0,
+            [
+              255,
+              216,
+              170
+            ],
+            0.0
+          ],
+          [
+            17.0,
+            [
+              255,
+              216,
+              170
+            ],
+            0.0
+          ],
+          [
+            18.0,
+            [
+              255,
+              140,
+              80
+            ],
+            34.0
+          ],
+          [
+            19.0,
+            [
+              12,
+              16,
+              48
+            ],
+            96.0
+          ],
+          [
+            24.0,
+            [
+              12,
+              16,
+              48
+            ],
+            96.0
+          ]
+        ]
+      }
+    },
+    "game_wasm/src/lib.rs": {
+      "BREAK_MAX": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BREAK_MAX"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "BTN_A": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_A"
+        },
+        "type": "u8",
+        "value": "1 << 4"
+      },
+      "BTN_B": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_B"
+        },
+        "type": "u8",
+        "value": "1 << 5"
+      },
+      "BTN_DOWN": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_DOWN"
+        },
+        "type": "u8",
+        "value": "1 << 1"
+      },
+      "BTN_LEFT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_LEFT"
+        },
+        "type": "u8",
+        "value": "1 << 2"
+      },
+      "BTN_P": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_P"
+        },
+        "type": "u8",
+        "value": "1 << 6"
+      },
+      "BTN_RIGHT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_RIGHT"
+        },
+        "type": "u8",
+        "value": "1 << 3"
+      },
+      "BTN_SPRINT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_SPRINT"
+        },
+        "type": "u8",
+        "value": "1 << 7"
+      },
+      "BTN_UP": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const BTN_UP"
+        },
+        "type": "u8",
+        "value": "1 << 0"
+      },
+      "CUTSCENE_INSERT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_INSERT"
+        },
+        "type": "u8",
+        "value": 2
+      },
+      "CUTSCENE_INSERT_TIMEOUT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_INSERT_TIMEOUT"
+        },
+        "type": "u16",
+        "value": 900
+      },
+      "CUTSCENE_PAN": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_PAN"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "CUTSCENE_PAN_PX": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_PAN_PX"
+        },
+        "type": "f32",
+        "value": 170.0
+      },
+      "CUTSCENE_PAN_TICKS": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_PAN_TICKS"
+        },
+        "type": "u16",
+        "value": 160
+      },
+      "CUTSCENE_RETURN": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const CUTSCENE_RETURN"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "DODGE_WINDOW": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const DODGE_WINDOW"
+        },
+        "type": "u16",
+        "value": 10
+      },
+      "DYNAMIC_ENEMY_CAP": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const DYNAMIC_ENEMY_CAP"
+        },
+        "type": "usize",
+        "value": 3
+      },
+      "HEIGHT": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const HEIGHT"
+        },
+        "type": "usize",
+        "value": 160
+      },
+      "JOB_SAVE_VERSION": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const JOB_SAVE_VERSION"
+        },
+        "type": "u8",
+        "value": 2
+      },
+      "JP_PER_LEVEL": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const JP_PER_LEVEL"
+        },
+        "type": "u8",
+        "value": 4
+      },
+      "MAX_AP": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_AP"
+        },
+        "type": "i32",
+        "value": 5
+      },
+      "MAX_BOOST": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_BOOST"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "MAX_BP": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_BP"
+        },
+        "type": "i32",
+        "value": 5
+      },
+      "MAX_JOB_JP": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MAX_JOB_JP"
+        },
+        "type": "u8",
+        "value": 12
+      },
+      "MELEE_RANGE": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const MELEE_RANGE"
+        },
+        "type": "f32",
+        "value": 32.0
+      },
+      "NO_JOB": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const NO_JOB"
+        },
+        "type": "u8",
+        "value": 255
+      },
+      "PARRY_WINDOW": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const PARRY_WINDOW"
+        },
+        "type": "u16",
+        "value": 5
+      },
+      "SCALE": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const SCALE"
+        },
+        "type": "usize",
+        "value": "if cfg!(test) { 1 } else { 2 }"
+      },
+      "SCREEN_H": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const SCREEN_H"
+        },
+        "type": "usize",
+        "value": "HEIGHT * SCALE"
+      },
+      "SCREEN_W": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const SCREEN_W"
+        },
+        "type": "usize",
+        "value": "WIDTH * SCALE"
+      },
+      "SPRINT_DRAIN": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const SPRINT_DRAIN"
+        },
+        "type": "f32",
+        "value": 0.15
+      },
+      "SPRINT_MIN": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const SPRINT_MIN"
+        },
+        "type": "f32",
+        "value": 8.0
+      },
+      "STRIKE_TIME": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const STRIKE_TIME"
+        },
+        "type": "u16",
+        "value": 24
+      },
+      "STRIKE_WINDOW": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const STRIKE_WINDOW"
+        },
+        "type": "std::ops::RangeInclusive<u16>",
+        "value": "6..=12"
+      },
+      "WEAK_ATTACK": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const WEAK_ATTACK"
+        },
+        "type": "u8",
+        "value": "1 << 0"
+      },
+      "WEAK_HEAVY": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const WEAK_HEAVY"
+        },
+        "type": "u8",
+        "value": "1 << 1"
+      },
+      "WIDTH": {
+        "source": {
+          "file": "game_wasm/src/lib.rs",
+          "symbol": "const WIDTH"
+        },
+        "type": "usize",
+        "value": 240
+      }
+    },
+    "game_wasm/src/world.rs": {
+      "FLAG_BLESSING": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_BLESSING"
+        },
+        "type": "u8",
+        "value": 32
+      },
+      "FLAG_CUTSCENE_EAST": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_CUTSCENE_EAST"
+        },
+        "type": "u8",
+        "value": 128
+      },
+      "FLAG_ENDING": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_ENDING"
+        },
+        "type": "u8",
+        "value": 2
+      },
+      "FLAG_KEY": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_KEY"
+        },
+        "type": "u8",
+        "value": 4
+      },
+      "FLAG_QUEST": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_QUEST"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "FLAG_RELIC": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_RELIC"
+        },
+        "type": "u8",
+        "value": 8
+      },
+      "FLAG_SHELL": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_SHELL"
+        },
+        "type": "u8",
+        "value": 64
+      },
+      "FLAG_TOKEN": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FLAG_TOKEN"
+        },
+        "type": "u8",
+        "value": 16
+      },
+      "FOREST_CURRENTS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENTS"
+        },
+        "type": "[(i32, i32); 3]",
+        "value": [
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "FOREST_CURRENT_COINS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_COINS"
+        },
+        "type": "u16",
+        "value": 20
+      },
+      "FOREST_CURRENT_HINT": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_HINT"
+        },
+        "type": "(i32, i32)",
+        "value": [
+          3,
+          -2
+        ]
+      },
+      "FOREST_CURRENT_MAP": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_MAP"
+        },
+        "type": "usize",
+        "value": 1
+      },
+      "FOREST_CURRENT_NPC_X": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_NPC_X"
+        },
+        "type": "f32",
+        "value": 688.0
+      },
+      "FOREST_CURRENT_NPC_Y": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_NPC_Y"
+        },
+        "type": "f32",
+        "value": 304.0
+      },
+      "FOREST_CURRENT_POND_X": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_POND_X"
+        },
+        "type": "i32",
+        "value": 43
+      },
+      "FOREST_CURRENT_POND_Y": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_POND_Y"
+        },
+        "type": "i32",
+        "value": 19
+      },
+      "FOREST_CURRENT_SIGN_X": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_SIGN_X"
+        },
+        "type": "i32",
+        "value": 40
+      },
+      "FOREST_CURRENT_SIGN_Y": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_SIGN_Y"
+        },
+        "type": "i32",
+        "value": 21
+      },
+      "FOREST_CURRENT_TARGET": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_TARGET"
+        },
+        "type": "(i32, i32)",
+        "value": [
+          2,
+          1
+        ]
+      },
+      "FOREST_CURRENT_TRY_TEXTS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const FOREST_CURRENT_TRY_TEXTS"
+        },
+        "type": "[&str; 3]",
+        "value": [
+          "Arus utara (0,1) + pusar (1,1) = (1,2). Pratinjau petak tujuan: (44, 21). Bukan kolam; coba lagi gratis.",
+          "Arus barat (2,0) + pusar (1,1) = (3,1). Pratinjau petak tujuan: (46, 20). Bukan kolam; coba lagi gratis.",
+          "Arus barat (2,0) + utara (0,1) = (2,1). Pratinjau petak tujuan: (45, 20). Tepat di tepi kolam! Hadiah: 20 koin."
+        ]
+      },
+      "PATH_CURRENT": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_CURRENT"
+        },
+        "type": "u8",
+        "value": 7
+      },
+      "PATH_HEAL": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_HEAL"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "PATH_INQUIRE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_INQUIRE"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "PATH_NONE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_NONE"
+        },
+        "type": "u8",
+        "value": 0
+      },
+      "PATH_REPORT": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_REPORT"
+        },
+        "type": "u8",
+        "value": 5
+      },
+      "PATH_REST": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_REST"
+        },
+        "type": "u8",
+        "value": 4
+      },
+      "PATH_SIDEQUEST": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_SIDEQUEST"
+        },
+        "type": "u8",
+        "value": 6
+      },
+      "PATH_STEAL": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const PATH_STEAL"
+        },
+        "type": "u8",
+        "value": 2
+      },
+      "SIDE_QUEST_ACTIVE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_ACTIVE"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "SIDE_QUEST_BOSS_DOWN": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_BOSS_DOWN"
+        },
+        "type": "u8",
+        "value": 2
+      },
+      "SIDE_QUEST_BOSS_KIND": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_BOSS_KIND"
+        },
+        "type": "u8",
+        "value": 6
+      },
+      "SIDE_QUEST_COINS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_COINS"
+        },
+        "type": "u16",
+        "value": 25
+      },
+      "SIDE_QUEST_DONE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_DONE"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "SIDE_QUEST_GATE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_GATE"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "SIDE_QUEST_MAP": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_MAP"
+        },
+        "type": "usize",
+        "value": 7
+      },
+      "SIDE_QUEST_NONE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_NONE"
+        },
+        "type": "u8",
+        "value": 0
+      },
+      "SIDE_QUEST_TONICS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const SIDE_QUEST_TONICS"
+        },
+        "type": "u8",
+        "value": 1
+      },
+      "VECTOR_GATE": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const VECTOR_GATE"
+        },
+        "type": "u8",
+        "value": 3
+      },
+      "VECTOR_GATE_MAP": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const VECTOR_GATE_MAP"
+        },
+        "type": "usize",
+        "value": 5
+      },
+      "VECTOR_GATE_SIGN_X": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const VECTOR_GATE_SIGN_X"
+        },
+        "type": "i32",
+        "value": 12
+      },
+      "VECTOR_GATE_SIGN_Y": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const VECTOR_GATE_SIGN_Y"
+        },
+        "type": "i32",
+        "value": 3
+      },
+      "VECTOR_TERMS": {
+        "source": {
+          "file": "game_wasm/src/world.rs",
+          "symbol": "const VECTOR_TERMS"
+        },
+        "type": "[(i32, i32); 3]",
+        "value": [
+          [
+            2,
+            -1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            -1,
+            4
+          ]
+        ]
+      }
+    }
+  },
+  "contract_version": "legacy-v1",
+  "coordinates": {
+    "actor_sprite_px": 16,
+    "framebuffer_scale": 2,
+    "framebuffer_scale_test_build": 1,
+    "logical_resolution": [
+      240,
+      160
+    ],
+    "notes": "Gameplay coordinates are logical 240x160; the non-test framebuffer is 480x320. Tests run at SCALE=1, so a browser check is required for the 2x path.",
+    "tile_px": 16
+  },
+  "crate": [
+    {
+      "expression": "10 frames between pushes",
+      "id": "crate.push_lock",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::try_push"
+      },
+      "unit": "frames",
+      "value": 10
+    },
+    {
+      "expression": "refuse a push that corners the crate unless it lands on a plate",
+      "id": "crate.deadlock_rule",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::try_push"
+      }
+    },
+    {
+      "expression": "deadlocked when blocked on a horizontal and a vertical side",
+      "id": "crate.deadlock_shape",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::crate_deadlocked"
+      }
+    },
+    {
+      "expression": "on map load, a deadlocked crate not on a plate returns to its initial tile",
+      "id": "crate.sanitize",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::sanitize_crates"
+      }
+    }
+  ],
+  "cutscene": [
+    {
+      "expression": "camera pan lasts 160 ticks",
+      "id": "cutscene.pan_ticks",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "const CUTSCENE_PAN_TICKS"
+      },
+      "unit": "frames",
+      "value": 160
+    },
+    {
+      "expression": "camera pans 170 logical px east",
+      "id": "cutscene.pan_px",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "const CUTSCENE_PAN_PX"
+      },
+      "unit": "px",
+      "value": 170.0
+    },
+    {
+      "expression": "anime insert has a 900 frame safety timeout",
+      "id": "cutscene.insert_timeout",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "const CUTSCENE_INSERT_TIMEOUT"
+      },
+      "unit": "frames",
+      "value": 900
+    },
+    {
+      "expression": "pan lerp factor 0.035",
+      "id": "cutscene.pan_lerp",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_cutscene"
+      },
+      "value": 0.035
+    },
+    {
+      "expression": "return lerp factor 0.12",
+      "id": "cutscene.return_lerp",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_cutscene"
+      },
+      "value": 0.12
+    },
+    {
+      "expression": "return ends when arrived or after 90 frames",
+      "id": "cutscene.return_limit",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_cutscene"
+      },
+      "unit": "frames",
+      "value": 90
+    },
+    {
+      "expression": "watching and skipping both set FLAG_CUTSCENE_EAST exactly once",
+      "id": "cutscene.skip_marks_flag",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::skip_cutscene"
+      }
+    }
+  ],
+  "encounter": [
+    {
+      "expression": "at most 3 dynamic enemies per map",
+      "id": "encounter.dynamic_cap",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "const DYNAMIC_ENEMY_CAP"
+      },
+      "value": 3
+    },
+    {
+      "expression": "random spawns only on maps 1..=5, never during battle",
+      "id": "encounter.wild_maps",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "try 32 deterministic salts before giving up",
+      "id": "encounter.salt_loop",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      },
+      "value": 32
+    },
+    {
+      "expression": "spawn hash is a pure function of frame, salt and map index (no RNG state)",
+      "id": "encounter.hash",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_hash"
+      }
+    },
+    {
+      "expression": "tile = (n % w, (n / 7) % h)",
+      "id": "encounter.tile",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "spawn centre = tile * 16 + 8",
+      "id": "encounter.center",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "solid tiles are rejected",
+      "id": "encounter.solid",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "must be at least 120 px from the player",
+      "id": "encounter.min_player_distance",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      },
+      "unit": "px",
+      "value": 120.0
+    },
+    {
+      "expression": "must be at least 32 px from enemies/trainers/NPCs",
+      "id": "encounter.min_entity_distance",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      },
+      "unit": "px",
+      "value": 32.0
+    },
+    {
+      "expression": "reject tiles within 2 tiles of a portal rectangle",
+      "id": "encounter.portal_margin",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      },
+      "unit": "tiles",
+      "value": 2
+    },
+    {
+      "expression": "the web page calls spawn_random_enemy roughly every 9000 ms",
+      "id": "encounter.interval",
+      "snippet_verified": true,
+      "source": {
+        "file": "public/index.html",
+        "symbol": "public/index.html game loop"
+      },
+      "unit": "ms",
+      "value": 9000
+    },
+    {
+      "expression": "map 1: kind 0, hp 40, speed 0.25",
+      "id": "encounter.table.forest",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "map 2: kind 1, hp 45, speed 0.25",
+      "id": "encounter.table.lake",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "map 3: kind 2, hp 50, speed 0.2",
+      "id": "encounter.table.cave",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "map 4: kind 1/2 alternating by frame parity, hp 50, speed 0.25",
+      "id": "encounter.table.ruins",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    },
+    {
+      "expression": "map 5: kind 4, hp 120, speed 0.4",
+      "id": "encounter.table.tower",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::spawn_random_enemy"
+      }
+    }
+  ],
+  "field_combat": [
+    {
+      "expression": "melee range = 32.0",
+      "id": "field.melee_range",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "const MELEE_RANGE"
+      },
+      "unit": "px",
+      "value": 32.0
+    },
+    {
+      "expression": "B attack requires cooldown 0 and stamina >= 20",
+      "id": "field.attack_gate",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_combat"
+      }
+    },
+    {
+      "expression": "attack: stamina -20, animation 12, cooldown 18",
+      "id": "field.attack_cost",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_combat"
+      }
+    },
+    {
+      "expression": "opening strike deals 15 but never kills (min 1 HP), then a battle starts",
+      "id": "field.opening_strike",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::player_attack"
+      }
+    },
+    {
+      "expression": "P parry requires timer 0 and stamina >= 25",
+      "id": "field.parry_gate",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_combat"
+      }
+    },
+    {
+      "expression": "parry stuns enemies in windup with timer <= 22",
+      "id": "field.parry_window",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_combat"
+      },
+      "unit": "frames",
+      "value": 22
+    },
+    {
+      "expression": "parried enemy is stunned for 45 frames",
+      "id": "field.parry_stun",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_combat"
+      },
+      "unit": "frames",
+      "value": 45
+    },
+    {
+      "expression": "enemy chases within 80 px with line of sight",
+      "id": "field.enemy_chase",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "unit": "px",
+      "value": 80.0
+    },
+    {
+      "expression": "enemy closes distance until 20 px",
+      "id": "field.enemy_attack_range",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "unit": "px",
+      "value": 20.0
+    },
+    {
+      "expression": "enemy windup 34 frames",
+      "id": "field.enemy_windup",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "unit": "frames",
+      "value": 34
+    },
+    {
+      "expression": "unparried enemy hit deals 10",
+      "id": "field.enemy_hit",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "unit": "hp",
+      "value": 10
+    },
+    {
+      "expression": "player invulnerable 50 frames after a hit",
+      "id": "field.enemy_invuln",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "unit": "frames",
+      "value": 50
+    },
+    {
+      "expression": "a parry refunds 20 stamina",
+      "id": "field.parry_stamina",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update_enemies"
+      },
+      "value": 20.0
+    },
+    {
+      "expression": "respawn grants 90 frames of invulnerability",
+      "id": "field.respawn_invuln",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::respawn"
+      },
+      "unit": "frames",
+      "value": 90
+    },
+    {
+      "expression": "the opening strike only checks distance, not facing",
+      "id": "field.attack_hit_any_angle",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::player_attack"
+      }
+    }
+  ],
+  "generated_by": "tools/extract_legacy.py",
+  "input": {
+    "button_bits": {
+      "a": 16,
+      "b": 32,
+      "down": 2,
+      "left": 4,
+      "p": 64,
+      "right": 8,
+      "sprint": 128,
+      "up": 1
+    },
+    "edge_triggered": [
+      "a",
+      "b",
+      "p",
+      "up",
+      "down",
+      "left",
+      "right"
+    ],
+    "held": [
+      "direction bits",
+      "sprint"
+    ],
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "BTN_* constants"
+    }
+  },
+  "interaction": [
+    {
+      "expression": "target if distance(centre, target centre) < 24.0, nearest wins",
+      "id": "interaction.radius",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::nearest_target"
+      },
+      "unit": "px",
+      "value": 24.0
+    },
+    {
+      "expression": "NPC centre = (x + 8, y + 8)",
+      "id": "interaction.npc_center",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::nearest_target"
+      }
+    },
+    {
+      "expression": "sign/chest centre = tile * 16 + 8",
+      "id": "interaction.sign_center",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::nearest_target"
+      }
+    },
+    {
+      "expression": "portal triggers when the player centre is inside [x, x+w) x [y, y+h)",
+      "id": "interaction.portal_center",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      }
+    },
+    {
+      "expression": "24 frames after a map load portals are ignored",
+      "id": "interaction.portal_lock",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::load_map"
+      },
+      "unit": "frames",
+      "value": 24
+    }
+  ],
+  "legacy_sources": [
+    "game_wasm/src/clock.rs",
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/linalg.rs",
+    "game_wasm/src/party.rs",
+    "game_wasm/src/world.rs",
+    "public/index.html"
+  ],
+  "math": [
+    {
+      "expression": "dot(u, v) = ux*vx + uy*vy",
+      "id": "math.dot",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "Vec2::dot"
+      }
+    },
+    {
+      "expression": "norm(v) = sqrt(v . v)",
+      "id": "math.norm",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "Vec2::norm"
+      }
+    },
+    {
+      "expression": "normalize(v) = v / ||v||, or (0,0) when ||v|| < 1e-6",
+      "id": "math.normalize",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "Vec2::normalize"
+      }
+    },
+    {
+      "expression": "project_a(u) = ((u.a) / (a.a)) * a; (0,0) if a.a < 1e-12",
+      "id": "math.project_onto",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "Vec2::project_onto"
+      }
+    },
+    {
+      "expression": "slide(v, n) = v - project_n(v)",
+      "id": "math.slide_along_wall",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "Vec2::slide_along_wall"
+      }
+    }
+  ],
+  "movement": [
+    {
+      "expression": "velocity = normalize(input) * (sprinting ? 1.5 : 0.9)",
+      "id": "movement.walk_sprint_speed",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px/frame",
+      "value": 0.9
+    },
+    {
+      "expression": "target = normalize(input) * (sprinting ? 1.9 : 1.1)",
+      "id": "movement.ice_target_speed",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px/frame",
+      "value": 1.1
+    },
+    {
+      "expression": "velocity += (target - velocity) * 0.1",
+      "id": "movement.ice_acceleration",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "lerp/frame",
+      "value": 0.1
+    },
+    {
+      "expression": "on wind tile (3): velocity += (0.65, 0.0)",
+      "id": "movement.wind_force",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px/frame",
+      "value": 0.65
+    },
+    {
+      "expression": "start sprint requires stamina >= 8.0; continue while stamina > 0 (hysteresis)",
+      "id": "movement.sprint_gate",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "stamina",
+      "value": 8.0
+    },
+    {
+      "expression": "stamina -= 0.15 per sprinting frame, floor 0",
+      "id": "movement.sprint_drain",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "stamina/frame",
+      "value": 0.15
+    },
+    {
+      "expression": "when no attack/parry and not sprinting: stamina = min(stamina + 0.1, 100)",
+      "id": "movement.stamina_regen",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "stamina/frame",
+      "value": 0.1
+    },
+    {
+      "expression": "moving = ||velocity|| > 0.25",
+      "id": "movement.moving_threshold",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "value": 0.25
+    },
+    {
+      "expression": "player centre = position + (8, 8) for tile lookups, portals, interaction",
+      "id": "movement.player_center",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px",
+      "value": 8.0
+    }
+  ],
+  "notes": "Numeric contract of the legacy engine, grouped by subsystem. Each rule carries the exact source symbol and was verified against a verbatim source snippet at extraction time. Integer divisions are Rust integer divisions (truncating).",
+  "presentation": {
+    "notes": "Presentation-only values are recorded because they affect observable QA output; they are not gameplay rules."
+  },
+  "schema": "vector-valley.legacy.formulas",
+  "schema_version": "1.0.0",
+  "trainer_ai": [
+    {
+      "expression": "spotted = cone(range 72, fov 60 deg) and line of sight",
+      "id": "trainer.vision",
+      "notes": "range 72 px, half-angle 30 deg",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      }
+    },
+    {
+      "expression": "in cone when dot(normalize(to_player), normalize(dir)) >= cos(fov/2)",
+      "id": "trainer.fov_cos",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/linalg.rs",
+        "symbol": "trainer_can_see"
+      }
+    },
+    {
+      "expression": "battle starts when a spotting trainer is within 40 px",
+      "id": "trainer.engage",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px",
+      "value": 40.0
+    },
+    {
+      "expression": "trainer pauses 36 frames at each patrol end",
+      "id": "trainer.patrol_pause",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "frames",
+      "value": 36
+    },
+    {
+      "expression": "patrol target reached within 2 px",
+      "id": "trainer.patrol_arrive",
+      "snippet_verified": true,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::update"
+      },
+      "unit": "px",
+      "value": 2.0
+    }
+  ],
+  "vision": {
+    "per_map": {
+      "0": {
+        "darkness": 130,
+        "tint": [
+          34,
+          26,
+          62
+        ]
+      },
+      "1": {
+        "darkness": 160,
+        "tint": [
+          8,
+          20,
+          14
+        ]
+      },
+      "2": {
+        "darkness": 145,
+        "tint": [
+          10,
+          22,
+          44
+        ]
+      },
+      "3": {
+        "darkness": 200,
+        "tint": [
+          6,
+          4,
+          16
+        ]
+      },
+      "4": {
+        "darkness": 165,
+        "tint": [
+          26,
+          16,
+          10
+        ]
+      },
+      "5": {
+        "darkness": 185,
+        "tint": [
+          12,
+          8,
+          26
+        ]
+      },
+      "6": {
+        "darkness": 200,
+        "tint": [
+          6,
+          4,
+          16
+        ]
+      },
+      "7": {
+        "darkness": 200,
+        "tint": [
+          6,
+          4,
+          16
+        ]
+      }
+    },
+    "radius": 40.0,
+    "source": {
+      "file": "game_wasm/src/lib.rs",
+      "symbol": "GameEngine::vision"
+    }
+  }
+}

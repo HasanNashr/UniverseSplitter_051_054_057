@@ -1,0 +1,78 @@
+{
+  "phase": 3,
+  "title": "Renderer A/B - Kampung/Hutan route",
+  "engine": "Godot 4.7.2.stable.steam.ed1daf0bf",
+  "build": {
+    "preset": "Web QA (Compatibility, single-thread, custom feature qa_bridge)",
+    "served_from": "build/render-ab",
+    "url": "http://127.0.0.1:3201/",
+    "files": {
+      "index.wasm": {"bytes": 37902138, "gzip": 10042630},
+      "index.pck": {"bytes": 1432952, "gzip": 156464},
+      "index.js": {"bytes": 315645, "gzip": 78479},
+      "index.html": {"bytes": 5462, "gzip": 2207},
+      "other_assets": {"bytes": 1579358, "gzip": 80345}
+    },
+    "total_raw_bytes": 39705555,
+    "total_gzip9_bytes": 10320125,
+    "budget_initial_transfer_mib": 20,
+    "budget_pass": true
+  },
+  "boot": {
+    "samples_ms": [4873.4, 4717.3, 3299.5, 2972.0],
+    "cold_ms": 4873.4,
+    "warm_best_ms": 2972.0,
+    "budget_warm_ms": 4000,
+    "budget_cold_ms": 8000,
+    "note": "localhost, uncompressed HTTP; warm samples vary because of the shared browser harness"
+  },
+  "browser": {
+    "engine": "Chromium via CDP (shared browser harness)",
+    "viewport": "1280x720 (Emulation.setDeviceMetricsOverride, DPR 1)",
+    "machine": "Windows 11 host, NVIDIA GeForce RTX 2060 SUPER, Compatibility/WebGL2"
+  },
+  "parity": {
+    "command": "godot --headless --path . scenes/render_ab/ParityCheck.tscn",
+    "checks": 162,
+    "failures": 0,
+    "covers": [
+      "16px logical tiles, spawn pivot, map pixel size (maps 0/1)",
+      "solid tiles {1,6}, out-of-bounds solid, closed gate blocks, gate opens with FLAG_KEY",
+      "legacy 12x12 collision box pos+(2,2)..pos+(13.9,13.9) vs independent reference",
+      "actor feet pivot (cell center + 8 on Y/Z) identical in renderer A and B",
+      "player pivot and camera target identical in A and B",
+      "canopy foreground fade, animated water shader, crystal light present in both",
+      "scripted route completes a full Kampung/Hutan loop with 2 portal uses"
+    ]
+  },
+  "frames_web": {
+    "method": "independent requestAnimationFrame timestamp recorder in the page, 40s of the same auto-route per renderer, same browser session",
+    "a_layered_2d": {"n": 7093, "p50_ms": 5.6, "p95_ms": 5.6, "max_ms": 216.7, "mean_ms": 5.64,
+      "engine_p50_ms": 5.56, "engine_p95_ms": 5.56, "draw_calls": 19, "primitives": 5112},
+    "b_ortho_3d": {"n": 7054, "p50_ms": 5.6, "p95_ms": 5.6, "max_ms": 255.6, "mean_ms": 5.67,
+      "engine_p50_ms": 5.56, "engine_p95_ms": 5.56, "draw_calls": 29, "primitives": 12360},
+    "budget_p95_desktop_ms": 25,
+    "budget_pass": true,
+    "note": "rAF ran uncapped at ~176 fps on this machine; p95 equals the display cadence, not a GPU limit"
+  },
+  "scene_stats": {
+    "kampung": {"a": {"draw_calls": 21, "primitives": 3610, "objects": 1805},
+                "b": {"draw_calls": 43, "primitives": 12332, "objects": 278}},
+    "hutan": {"a": {"draw_calls": "19-31", "primitives": "3542-6652", "objects": "1777-3326"},
+              "b": {"draw_calls": "20-39", "primitives": "66342-66730", "objects": "264-277"}}
+  },
+  "visual_evidence": {
+    "web_dir": "evidence/phase3/web",
+    "web_shots": 30,
+    "native_dir": "evidence/phase3/native",
+    "note": "web shots are matched-state pairs (A and B at the same sim state) for stations 00-14"
+  },
+  "decision": "A layered 2D as HD-2D field baseline; keep 3D branch as optional presentation experiment",
+  "not_tested": [
+    "final-build web capture pass (background-tab throttling in the shared browser harness)",
+    "physical mobile, Firefox, Safari",
+    "input latency",
+    "network-throttled cold boot (20Mbps)",
+    "visual motion of water/occlusion (verified by parity checks and stills only)"
+  ]
+}

@@ -1,0 +1,3829 @@
+{
+  "chests": [
+    {
+      "center": [
+        40,
+        120
+      ],
+      "grant_flag": {
+        "bit": 4,
+        "name": "FLAG_KEY"
+      },
+      "index": 0,
+      "kind": "chest",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].chests"
+      },
+      "stable_id": "chest:01-hutan-titik:00",
+      "text_id": "dlg:chest:01-hutan-titik:00",
+      "tile": [
+        2,
+        7
+      ]
+    },
+    {
+      "center": [
+        200,
+        40
+      ],
+      "grant_flag": {
+        "bit": 8,
+        "name": "FLAG_RELIC"
+      },
+      "index": 0,
+      "kind": "chest",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].chests"
+      },
+      "stable_id": "chest:04-reruntuhan-resonansi:00",
+      "text_id": "dlg:chest:04-reruntuhan-resonansi:00",
+      "tile": [
+        12,
+        2
+      ]
+    },
+    {
+      "center": [
+        216,
+        136
+      ],
+      "grant_flag": {
+        "bit": 16,
+        "name": "FLAG_TOKEN"
+      },
+      "index": 0,
+      "kind": "chest",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[6].chests"
+      },
+      "stable_id": "chest:06-pasar-titik:00",
+      "text_id": "dlg:chest:06-pasar-titik:00",
+      "tile": [
+        13,
+        8
+      ]
+    },
+    {
+      "center": [
+        200,
+        56
+      ],
+      "grant_flag": {
+        "bit": 64,
+        "name": "FLAG_SHELL"
+      },
+      "index": 0,
+      "kind": "chest",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].chests"
+      },
+      "stable_id": "chest:07-pelabuhan-titik:00",
+      "text_id": "dlg:chest:07-pelabuhan-titik:00",
+      "tile": [
+        12,
+        3
+      ]
+    }
+  ],
+  "contract_version": "legacy-v1",
+  "crates": [
+    {
+      "index": 0,
+      "kind": "crate",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "save_group": 2,
+      "save_slot": 0,
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].crates"
+      },
+      "stable_id": "crate:02-danau-titik:00",
+      "tile": [
+        5,
+        8
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        136.0,
+        88.0
+      ],
+      "hp": 40,
+      "index": 0,
+      "kind": "enemy",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "position": [
+        128.0,
+        80.0
+      ],
+      "save_bit": {
+        "global_offset": 0,
+        "index": 0,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:01-hutan-titik:00",
+      "visual_kind": 0,
+      "visual_kind_name": "Lumut Liar"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        368.0,
+        352.0
+      ],
+      "hp": 40,
+      "index": 1,
+      "kind": "enemy",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "position": [
+        360.0,
+        344.0
+      ],
+      "save_bit": {
+        "global_offset": 1,
+        "index": 1,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[1].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:01-hutan-titik:01",
+      "visual_kind": 0,
+      "visual_kind_name": "Lumut Liar"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        656.0,
+        368.0
+      ],
+      "hp": 45,
+      "index": 2,
+      "kind": "enemy",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "position": [
+        648.0,
+        360.0
+      ],
+      "save_bit": {
+        "global_offset": 2,
+        "index": 2,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[1].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:01-hutan-titik:02",
+      "visual_kind": 0,
+      "visual_kind_name": "Lumut Liar"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        976.0,
+        1040.0
+      ],
+      "hp": 45,
+      "index": 3,
+      "kind": "enemy",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "position": [
+        968.0,
+        1032.0
+      ],
+      "save_bit": {
+        "global_offset": 3,
+        "index": 3,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[1].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:01-hutan-titik:03",
+      "visual_kind": 0,
+      "visual_kind_name": "Lumut Liar"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        80.0,
+        1392.0
+      ],
+      "hp": 50,
+      "index": 4,
+      "kind": "enemy",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "position": [
+        72.0,
+        1384.0
+      ],
+      "save_bit": {
+        "global_offset": 4,
+        "index": 4,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[1].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:01-hutan-titik:04",
+      "visual_kind": 0,
+      "visual_kind_name": "Lumut Liar"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        168.0,
+        104.0
+      ],
+      "hp": 45,
+      "index": 0,
+      "kind": "enemy",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "position": [
+        160.0,
+        96.0
+      ],
+      "save_bit": {
+        "global_offset": 5,
+        "index": 0,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:02-danau-titik:00",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        784.0,
+        272.0
+      ],
+      "hp": 45,
+      "index": 1,
+      "kind": "enemy",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "position": [
+        776.0,
+        264.0
+      ],
+      "save_bit": {
+        "global_offset": 6,
+        "index": 1,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[2].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:02-danau-titik:01",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        496.0,
+        720.0
+      ],
+      "hp": 50,
+      "index": 2,
+      "kind": "enemy",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "position": [
+        488.0,
+        712.0
+      ],
+      "save_bit": {
+        "global_offset": 7,
+        "index": 2,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[2].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:02-danau-titik:02",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        1424.0,
+        880.0
+      ],
+      "hp": 50,
+      "index": 3,
+      "kind": "enemy",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "position": [
+        1416.0,
+        872.0
+      ],
+      "save_bit": {
+        "global_offset": 8,
+        "index": 3,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[2].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:02-danau-titik:03",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        864.0,
+        1360.0
+      ],
+      "hp": 55,
+      "index": 4,
+      "kind": "enemy",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "position": [
+        856.0,
+        1352.0
+      ],
+      "save_bit": {
+        "global_offset": 9,
+        "index": 4,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[2].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:02-danau-titik:04",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        152.0,
+        120.0
+      ],
+      "hp": 50,
+      "index": 0,
+      "kind": "enemy",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "position": [
+        144.0,
+        112.0
+      ],
+      "save_bit": {
+        "global_offset": 10,
+        "index": 0,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[3].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.2,
+      "stable_id": "enemy:03-gua-proyeksi:00",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        592.0,
+        432.0
+      ],
+      "hp": 50,
+      "index": 1,
+      "kind": "enemy",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "position": [
+        584.0,
+        424.0
+      ],
+      "save_bit": {
+        "global_offset": 11,
+        "index": 1,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[3].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.2,
+      "stable_id": "enemy:03-gua-proyeksi:01",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        368.0,
+        592.0
+      ],
+      "hp": 55,
+      "index": 2,
+      "kind": "enemy",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "position": [
+        360.0,
+        584.0
+      ],
+      "save_bit": {
+        "global_offset": 12,
+        "index": 2,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[3].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.2,
+      "stable_id": "enemy:03-gua-proyeksi:02",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        528.0,
+        1024.0
+      ],
+      "hp": 55,
+      "index": 3,
+      "kind": "enemy",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "position": [
+        520.0,
+        1016.0
+      ],
+      "save_bit": {
+        "global_offset": 13,
+        "index": 3,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[3].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.2,
+      "stable_id": "enemy:03-gua-proyeksi:03",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        1232.0,
+        1120.0
+      ],
+      "hp": 60,
+      "index": 4,
+      "kind": "enemy",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "position": [
+        1224.0,
+        1112.0
+      ],
+      "save_bit": {
+        "global_offset": 14,
+        "index": 4,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[3].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.2,
+      "stable_id": "enemy:03-gua-proyeksi:04",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        32.0,
+        136.0
+      ],
+      "hp": 45,
+      "index": 0,
+      "kind": "enemy",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "position": [
+        24.0,
+        128.0
+      ],
+      "save_bit": {
+        "global_offset": 15,
+        "index": 0,
+        "map": 4
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.0,
+      "stable_id": "enemy:04-reruntuhan-resonansi:00",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        216.0,
+        136.0
+      ],
+      "hp": 45,
+      "index": 1,
+      "kind": "enemy",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "position": [
+        208.0,
+        128.0
+      ],
+      "save_bit": {
+        "global_offset": 16,
+        "index": 1,
+        "map": 4
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[4].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.0,
+      "stable_id": "enemy:04-reruntuhan-resonansi:01",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        1376.0,
+        352.0
+      ],
+      "hp": 50,
+      "index": 2,
+      "kind": "enemy",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "position": [
+        1368.0,
+        344.0
+      ],
+      "save_bit": {
+        "global_offset": 17,
+        "index": 2,
+        "map": 4
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[4].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:04-reruntuhan-resonansi:02",
+      "visual_kind": 1,
+      "visual_kind_name": "Roh Danau"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        720.0,
+        1008.0
+      ],
+      "hp": 55,
+      "index": 3,
+      "kind": "enemy",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "position": [
+        712.0,
+        1000.0
+      ],
+      "save_bit": {
+        "global_offset": 18,
+        "index": 3,
+        "map": 4
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[4].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.25,
+      "stable_id": "enemy:04-reruntuhan-resonansi:03",
+      "visual_kind": 2,
+      "visual_kind_name": "Kelelawar Gua"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        216.0,
+        88.0
+      ],
+      "hp": 120,
+      "index": 0,
+      "kind": "enemy",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "position": [
+        208.0,
+        80.0
+      ],
+      "save_bit": {
+        "global_offset": 19,
+        "index": 0,
+        "map": 5
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.4,
+      "stable_id": "enemy:05-menara-prisma:00",
+      "visual_kind": 4,
+      "visual_kind_name": "Penjaga Prisma"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        368.0,
+        272.0
+      ],
+      "hp": 120,
+      "index": 1,
+      "kind": "enemy",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "position": [
+        360.0,
+        264.0
+      ],
+      "save_bit": {
+        "global_offset": 20,
+        "index": 1,
+        "map": 5
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[5].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.4,
+      "stable_id": "enemy:05-menara-prisma:01",
+      "visual_kind": 4,
+      "visual_kind_name": "Penjaga Prisma"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        1024.0,
+        880.0
+      ],
+      "hp": 130,
+      "index": 2,
+      "kind": "enemy",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "position": [
+        1016.0,
+        872.0
+      ],
+      "save_bit": {
+        "global_offset": 21,
+        "index": 2,
+        "map": 5
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[5].enemies"
+      },
+      "spawn_gate": null,
+      "speed": 0.4,
+      "stable_id": "enemy:05-menara-prisma:02",
+      "visual_kind": 4,
+      "visual_kind_name": "Penjaga Prisma"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        192.0,
+        136.0
+      ],
+      "hp": 145,
+      "index": 0,
+      "kind": "enemy",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "position": [
+        184.0,
+        128.0
+      ],
+      "save_bit": {
+        "global_offset": 22,
+        "index": 0,
+        "map": 7
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].enemies"
+      },
+      "spawn_gate": "harbor_chart",
+      "speed": 0.35,
+      "stable_id": "enemy:07-pelabuhan-titik:00",
+      "visual_kind": 5,
+      "visual_kind_name": "Arus Penjaga"
+    },
+    {
+      "battle_profile_id": "battle_profile:enemy",
+      "center": [
+        200.0,
+        72.0
+      ],
+      "hp": 160,
+      "index": 1,
+      "kind": "enemy",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "position": [
+        192.0,
+        64.0
+      ],
+      "save_bit": {
+        "global_offset": 23,
+        "index": 1,
+        "map": 7
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[7].enemies"
+      },
+      "spawn_gate": "side_quest_active",
+      "speed": 0.0,
+      "stable_id": "enemy:07-pelabuhan-titik:01",
+      "visual_kind": 6,
+      "visual_kind_name": "Gema Karang"
+    }
+  ],
+  "gates": [
+    {
+      "id": 1,
+      "index": 0,
+      "kind": "gate",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "rect_px": [
+        208,
+        112,
+        16,
+        32
+      ],
+      "rect_tiles": [
+        13,
+        7,
+        1,
+        2
+      ],
+      "requires_flag": {
+        "bit": 4,
+        "name": "FLAG_KEY"
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].gates"
+      },
+      "stable_id": "gate:01-hutan-titik:1"
+    },
+    {
+      "id": 2,
+      "index": 0,
+      "kind": "gate",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "rect_px": [
+        208,
+        48,
+        16,
+        16
+      ],
+      "rect_tiles": [
+        13,
+        3,
+        1,
+        1
+      ],
+      "requires_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].gates"
+      },
+      "stable_id": "gate:02-danau-titik:2"
+    },
+    {
+      "id": 3,
+      "index": 0,
+      "kind": "gate",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "rect_px": [
+        208,
+        48,
+        16,
+        16
+      ],
+      "rect_tiles": [
+        13,
+        3,
+        1,
+        1
+      ],
+      "requires_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].gates"
+      },
+      "stable_id": "gate:05-menara-prisma:3"
+    },
+    {
+      "id": 1,
+      "index": 0,
+      "kind": "gate",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "rect_px": [
+        192,
+        80,
+        16,
+        16
+      ],
+      "rect_tiles": [
+        12,
+        5,
+        1,
+        1
+      ],
+      "requires_flag": {
+        "bit": 32,
+        "name": "FLAG_BLESSING"
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].gates"
+      },
+      "stable_id": "gate:07-pelabuhan-titik:1"
+    }
+  ],
+  "generated_by": "tools/extract_legacy.py",
+  "legacy_sources": [
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/schedules.rs",
+    "game_wasm/src/world.rs"
+  ],
+  "map_entity_counts": {
+    "00-kampung-vektor": {
+      "chests": 0,
+      "crates": 0,
+      "enemies": 0,
+      "gates": 0,
+      "npcs": 10,
+      "plates": 0,
+      "portals": 1,
+      "signs": 3,
+      "trainers": 0
+    },
+    "01-hutan-titik": {
+      "chests": 1,
+      "crates": 0,
+      "enemies": 5,
+      "gates": 1,
+      "npcs": 3,
+      "plates": 0,
+      "portals": 2,
+      "signs": 3,
+      "trainers": 3
+    },
+    "02-danau-titik": {
+      "chests": 0,
+      "crates": 1,
+      "enemies": 5,
+      "gates": 1,
+      "npcs": 1,
+      "plates": 1,
+      "portals": 3,
+      "signs": 2,
+      "trainers": 2
+    },
+    "03-gua-proyeksi": {
+      "chests": 0,
+      "crates": 0,
+      "enemies": 5,
+      "gates": 0,
+      "npcs": 2,
+      "plates": 0,
+      "portals": 2,
+      "signs": 2,
+      "trainers": 2
+    },
+    "04-reruntuhan-resonansi": {
+      "chests": 1,
+      "crates": 0,
+      "enemies": 4,
+      "gates": 0,
+      "npcs": 2,
+      "plates": 0,
+      "portals": 2,
+      "signs": 2,
+      "trainers": 1
+    },
+    "05-menara-prisma": {
+      "chests": 0,
+      "crates": 0,
+      "enemies": 3,
+      "gates": 1,
+      "npcs": 1,
+      "plates": 0,
+      "portals": 1,
+      "signs": 4,
+      "trainers": 1
+    },
+    "06-pasar-titik": {
+      "chests": 1,
+      "crates": 0,
+      "enemies": 0,
+      "gates": 0,
+      "npcs": 6,
+      "plates": 0,
+      "portals": 2,
+      "signs": 2,
+      "trainers": 0
+    },
+    "07-pelabuhan-titik": {
+      "chests": 1,
+      "crates": 0,
+      "enemies": 2,
+      "gates": 1,
+      "npcs": 8,
+      "plates": 0,
+      "portals": 1,
+      "signs": 2,
+      "trainers": 0
+    }
+  },
+  "notes": "One record per legacy map entity. save_bit.global_offset is the position of the entity's bit inside the stage_state e=/t= bit string (maps concatenated in MAPS order).",
+  "npcs": [
+    {
+      "center": [
+        72.0,
+        72.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:00",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Kakek Vektor",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:00-kampung-vektor:00"
+      },
+      "position": [
+        64.0,
+        64.0
+      ],
+      "set_flag": {
+        "bit": 1,
+        "name": "FLAG_QUEST"
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:00-kakek-vektor",
+      "tile": [
+        4,
+        4
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        168.0,
+        104.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:01",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Anak Vektor",
+      "path_action": {
+        "actor": "Sari",
+        "id": 3,
+        "name": "Pulihkan",
+        "text_id": "dlg:path:00-kampung-vektor:01"
+      },
+      "position": [
+        160.0,
+        96.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:01-anak-vektor",
+      "tile": [
+        10,
+        6
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        120.0,
+        72.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:02",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 2,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Penginapan Vektor",
+      "path_action": {
+        "actor": "gratis",
+        "id": 4,
+        "name": "Istirahat",
+        "text_id": "dlg:path:00-kampung-vektor:02"
+      },
+      "position": [
+        112.0,
+        64.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:02-penginapan-vektor",
+      "tile": [
+        7,
+        4
+      ],
+      "variant": 4
+    },
+    {
+      "center": [
+        200.0,
+        712.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:03",
+      "dir": [
+        0.0,
+        -1.0
+      ],
+      "index": 3,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Penjaga Gerbang",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        192.0,
+        704.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:03-penjaga-gerbang",
+      "tile": [
+        12,
+        44
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        360.0,
+        680.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:04",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 4,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Petani Kebun",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        352.0,
+        672.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:04-petani-kebun",
+      "tile": [
+        22,
+        42
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        360.0,
+        40.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:05",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 5,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Ibu Pasar",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        352.0,
+        32.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 5,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:05-ibu-pasar",
+      "tile": [
+        22,
+        2
+      ],
+      "variant": 4
+    },
+    {
+      "center": [
+        184.0,
+        440.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:06",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 6,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Anak Alun",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        176.0,
+        432.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 6,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:06-anak-alun",
+      "tile": [
+        11,
+        27
+      ],
+      "variant": 0
+    },
+    {
+      "center": [
+        488.0,
+        328.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:07",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 7,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Tukang Kayu",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        480.0,
+        320.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 7,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:07-tukang-kayu",
+      "tile": [
+        30,
+        20
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        808.0,
+        88.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:08",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 8,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Musafir",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        800.0,
+        80.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 8,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:08-musafir",
+      "tile": [
+        50,
+        5
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        728.0,
+        504.0
+      ],
+      "dialogue_id": "dlg:npc:00-kampung-vektor:09",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 9,
+      "kind": "npc",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "name": "Pengelola Kolam",
+      "path_action": {
+        "actor": "Sari",
+        "id": 3,
+        "name": "Pulihkan",
+        "text_id": "dlg:path:00-kampung-vektor:09"
+      },
+      "position": [
+        720.0,
+        496.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 9,
+        "static": "MAPS[0].npcs"
+      },
+      "stable_id": "npc:00-kampung-vektor:09-pengelola-kolam",
+      "tile": [
+        45,
+        31
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        2048.0,
+        624.0
+      ],
+      "dialogue_id": "dlg:npc:01-hutan-titik:00",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "name": "Penebang Rimba",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        2040.0,
+        616.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].npcs"
+      },
+      "stable_id": "npc:01-hutan-titik:00-penebang-rimba",
+      "tile": [
+        128,
+        39
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        752.0,
+        2064.0
+      ],
+      "dialogue_id": "dlg:npc:01-hutan-titik:01",
+      "dir": [
+        0.0,
+        -1.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "name": "Pengembara Daun",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:01-hutan-titik:01"
+      },
+      "position": [
+        744.0,
+        2056.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[1].npcs"
+      },
+      "stable_id": "npc:01-hutan-titik:01-pengembara-daun",
+      "tile": [
+        47,
+        129
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        696.0,
+        312.0
+      ],
+      "dialogue_id": "dlg:npc:01-hutan-titik:02",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 2,
+      "kind": "npc",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "name": "Penjaga Arus",
+      "path_action": {
+        "actor": "Penjaga Arus",
+        "id": 7,
+        "name": "Coba arus",
+        "text_id": "dlg:path:01-hutan-titik:02"
+      },
+      "position": [
+        688.0,
+        304.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[1].npcs"
+      },
+      "stable_id": "npc:01-hutan-titik:02-penjaga-arus",
+      "tile": [
+        43,
+        19
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        1232.0,
+        480.0
+      ],
+      "dialogue_id": "dlg:npc:02-danau-titik:00",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "name": "Nelayan Es",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        1224.0,
+        472.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].npcs"
+      },
+      "stable_id": "npc:02-danau-titik:00-nelayan-es",
+      "tile": [
+        77,
+        30
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        208.0,
+        120.0
+      ],
+      "dialogue_id": "dlg:npc:03-gua-proyeksi:00",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "name": "Penjaga Kristal",
+      "path_action": {
+        "actor": "Bram",
+        "id": 2,
+        "name": "Kutil",
+        "text_id": "dlg:path:03-gua-proyeksi:00"
+      },
+      "position": [
+        200.0,
+        112.0
+      ],
+      "set_flag": {
+        "bit": 2,
+        "name": "FLAG_ENDING"
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[3].npcs"
+      },
+      "stable_id": "npc:03-gua-proyeksi:00-penjaga-kristal",
+      "tile": [
+        13,
+        7
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        944.0,
+        864.0
+      ],
+      "dialogue_id": "dlg:npc:03-gua-proyeksi:01",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "name": "Penambang Hilang",
+      "path_action": {
+        "actor": "Sari",
+        "id": 3,
+        "name": "Pulihkan",
+        "text_id": "dlg:path:03-gua-proyeksi:01"
+      },
+      "position": [
+        936.0,
+        856.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[3].npcs"
+      },
+      "stable_id": "npc:03-gua-proyeksi:01-penambang-hilang",
+      "tile": [
+        59,
+        54
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        40.0,
+        56.0
+      ],
+      "dialogue_id": "dlg:npc:04-reruntuhan-resonansi:00",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "name": "Juru Gema",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:04-reruntuhan-resonansi:00"
+      },
+      "position": [
+        32.0,
+        48.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].npcs"
+      },
+      "stable_id": "npc:04-reruntuhan-resonansi:00-juru-gema",
+      "tile": [
+        2,
+        3
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        1088.0,
+        928.0
+      ],
+      "dialogue_id": "dlg:npc:04-reruntuhan-resonansi:01",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "name": "Arkeolog Gema",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:04-reruntuhan-resonansi:01"
+      },
+      "position": [
+        1080.0,
+        920.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[4].npcs"
+      },
+      "stable_id": "npc:04-reruntuhan-resonansi:01-arkeolog-gema",
+      "tile": [
+        68,
+        58
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        864.0,
+        416.0
+      ],
+      "dialogue_id": "dlg:npc:05-menara-prisma:00",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "name": "Murid Prisma",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        856.0,
+        408.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].npcs"
+      },
+      "stable_id": "npc:05-menara-prisma:00-murid-prisma",
+      "tile": [
+        54,
+        26
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        40.0,
+        72.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:00",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Penginapan Pasar",
+      "path_action": {
+        "actor": "gratis",
+        "id": 4,
+        "name": "Istirahat",
+        "text_id": "dlg:path:06-pasar-titik:00"
+      },
+      "position": [
+        32.0,
+        64.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:00-penginapan-pasar",
+      "tile": [
+        2,
+        4
+      ],
+      "variant": 4
+    },
+    {
+      "center": [
+        200.0,
+        120.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:01",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Pedagang Titik",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:06-pasar-titik:01"
+      },
+      "position": [
+        192.0,
+        112.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:01-pedagang-titik",
+      "tile": [
+        12,
+        7
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        152.0,
+        120.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:02",
+      "dir": [
+        0.0,
+        -1.0
+      ],
+      "index": 2,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Anak Pasar",
+      "path_action": {
+        "actor": "Sari",
+        "id": 3,
+        "name": "Pulihkan",
+        "text_id": "dlg:path:06-pasar-titik:02"
+      },
+      "position": [
+        144.0,
+        112.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:02-anak-pasar",
+      "tile": [
+        9,
+        7
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        72.0,
+        136.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:03",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 3,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Musafir",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        64.0,
+        128.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:03-musafir",
+      "tile": [
+        4,
+        8
+      ],
+      "variant": 0
+    },
+    {
+      "center": [
+        960.0,
+        688.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:04",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 4,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Pedagang Kain",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        952.0,
+        680.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:04-pedagang-kain",
+      "tile": [
+        60,
+        43
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        1024.0,
+        944.0
+      ],
+      "dialogue_id": "dlg:npc:06-pasar-titik:05",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 5,
+      "kind": "npc",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "name": "Penjual Rempah",
+      "path_action": {
+        "actor": "Bram",
+        "id": 2,
+        "name": "Kutil",
+        "text_id": "dlg:path:06-pasar-titik:05"
+      },
+      "position": [
+        1016.0,
+        936.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 5,
+        "static": "MAPS[6].npcs"
+      },
+      "stable_id": "npc:06-pasar-titik:05-penjual-rempah",
+      "tile": [
+        64,
+        59
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        40.0,
+        72.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:00",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 0,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Penginapan Pelabuhan",
+      "path_action": {
+        "actor": "gratis",
+        "id": 4,
+        "name": "Istirahat",
+        "text_id": "dlg:path:07-pelabuhan-titik:00"
+      },
+      "position": [
+        32.0,
+        64.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:00-penginapan-pelabuhan",
+      "tile": [
+        2,
+        4
+      ],
+      "variant": 4
+    },
+    {
+      "center": [
+        72.0,
+        136.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:01",
+      "dir": [
+        1.0,
+        0.0
+      ],
+      "index": 1,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Nelayan Tua",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:07-pelabuhan-titik:01"
+      },
+      "position": [
+        64.0,
+        128.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:01-nelayan-tua",
+      "tile": [
+        4,
+        8
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        152.0,
+        104.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:02",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 2,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Juru Catat Pelabuhan",
+      "path_action": {
+        "actor": "Juru Catat",
+        "id": 5,
+        "name": "Lapor",
+        "text_id": "dlg:path:07-pelabuhan-titik:02"
+      },
+      "position": [
+        144.0,
+        96.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:02-juru-catat-pelabuhan",
+      "tile": [
+        9,
+        6
+      ],
+      "variant": 0
+    },
+    {
+      "center": [
+        216.0,
+        120.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:03",
+      "dir": [
+        -1.0,
+        0.0
+      ],
+      "index": 3,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Anak Dermaga",
+      "path_action": {
+        "actor": "Sari",
+        "id": 3,
+        "name": "Pulihkan",
+        "text_id": "dlg:path:07-pelabuhan-titik:03"
+      },
+      "position": [
+        208.0,
+        112.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:03-anak-dermaga",
+      "tile": [
+        13,
+        7
+      ],
+      "variant": 2
+    },
+    {
+      "center": [
+        104.0,
+        40.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:04",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 4,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Kapten Perahu",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        96.0,
+        32.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 4,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:04-kapten-perahu",
+      "tile": [
+        6,
+        2
+      ],
+      "variant": 3
+    },
+    {
+      "center": [
+        72.0,
+        104.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:05",
+      "dir": [
+        0.0,
+        1.0
+      ],
+      "index": 5,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Penjaga Mercusuar",
+      "path_action": {
+        "actor": "Penjaga Mercusuar",
+        "id": 6,
+        "name": "Bantu",
+        "text_id": "dlg:path:07-pelabuhan-titik:05"
+      },
+      "position": [
+        64.0,
+        96.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 5,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:05-penjaga-mercusuar",
+      "tile": [
+        4,
+        6
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        896.0,
+        592.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:06",
+      "dir": [
+        0.0,
+        -1.0
+      ],
+      "index": 6,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Juru Peta Laut",
+      "path_action": {
+        "actor": "",
+        "id": 0,
+        "name": "",
+        "text_id": null
+      },
+      "position": [
+        888.0,
+        584.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 6,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:06-juru-peta-laut",
+      "tile": [
+        56,
+        37
+      ],
+      "variant": 1
+    },
+    {
+      "center": [
+        896.0,
+        688.0
+      ],
+      "dialogue_id": "dlg:npc:07-pelabuhan-titik:07",
+      "dir": [
+        0.0,
+        -1.0
+      ],
+      "index": 7,
+      "kind": "npc",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "name": "Syabandar",
+      "path_action": {
+        "actor": "Lina",
+        "id": 1,
+        "name": "Selidik",
+        "text_id": "dlg:path:07-pelabuhan-titik:07"
+      },
+      "position": [
+        888.0,
+        680.0
+      ],
+      "set_flag": {
+        "bit": 0,
+        "name": null
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 7,
+        "static": "MAPS[7].npcs"
+      },
+      "stable_id": "npc:07-pelabuhan-titik:07-syabandar",
+      "tile": [
+        56,
+        43
+      ],
+      "variant": 0
+    }
+  ],
+  "plates": [
+    {
+      "gate_id": 2,
+      "index": 0,
+      "kind": "plate",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].plates"
+      },
+      "stable_id": "plate:02-danau-titik:00",
+      "tile": [
+        8,
+        8
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "center_tile": [
+        11,
+        47
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "rect": [
+        160,
+        752,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[0].portals"
+      },
+      "spawn": [
+        112.0,
+        24.0
+      ],
+      "stable_id": "portal:00-kampung-vektor:00",
+      "target_map": 1,
+      "target_map_stable_id": "map:01-hutan-titik"
+    },
+    {
+      "center_tile": [
+        7,
+        0
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "rect": [
+        96,
+        0,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].portals"
+      },
+      "spawn": [
+        168.0,
+        736.0
+      ],
+      "stable_id": "portal:01-hutan-titik:00",
+      "target_map": 0,
+      "target_map_stable_id": "map:00-kampung-vektor"
+    },
+    {
+      "center_tile": [
+        14,
+        8
+      ],
+      "index": 1,
+      "kind": "portal",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "rect": [
+        224,
+        112,
+        16,
+        32
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[1].portals"
+      },
+      "spawn": [
+        24.0,
+        48.0
+      ],
+      "stable_id": "portal:01-hutan-titik:01",
+      "target_map": 2,
+      "target_map_stable_id": "map:02-danau-titik"
+    },
+    {
+      "center_tile": [
+        0,
+        3
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "rect": [
+        0,
+        48,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].portals"
+      },
+      "spawn": [
+        176.0,
+        120.0
+      ],
+      "stable_id": "portal:02-danau-titik:00",
+      "target_map": 1,
+      "target_map_stable_id": "map:01-hutan-titik"
+    },
+    {
+      "center_tile": [
+        14,
+        3
+      ],
+      "index": 1,
+      "kind": "portal",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "rect": [
+        224,
+        48,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[2].portals"
+      },
+      "spawn": [
+        24.0,
+        48.0
+      ],
+      "stable_id": "portal:02-danau-titik:01",
+      "target_map": 3,
+      "target_map_stable_id": "map:03-gua-proyeksi"
+    },
+    {
+      "center_tile": [
+        7,
+        9
+      ],
+      "index": 2,
+      "kind": "portal",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "rect": [
+        96,
+        144,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[2].portals"
+      },
+      "spawn": [
+        112.0,
+        24.0
+      ],
+      "stable_id": "portal:02-danau-titik:02",
+      "target_map": 6,
+      "target_map_stable_id": "map:06-pasar-titik"
+    },
+    {
+      "center_tile": [
+        0,
+        3
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "rect": [
+        0,
+        32,
+        16,
+        32
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[3].portals"
+      },
+      "spawn": [
+        184.0,
+        48.0
+      ],
+      "stable_id": "portal:03-gua-proyeksi:00",
+      "target_map": 2,
+      "target_map_stable_id": "map:02-danau-titik"
+    },
+    {
+      "center_tile": [
+        13,
+        4
+      ],
+      "index": 1,
+      "kind": "portal",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "rect": [
+        208,
+        64,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[3].portals"
+      },
+      "spawn": [
+        32.0,
+        80.0
+      ],
+      "stable_id": "portal:03-gua-proyeksi:01",
+      "target_map": 4,
+      "target_map_stable_id": "map:04-reruntuhan-resonansi"
+    },
+    {
+      "center_tile": [
+        0,
+        5
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "rect": [
+        0,
+        80,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].portals"
+      },
+      "spawn": [
+        176.0,
+        64.0
+      ],
+      "stable_id": "portal:04-reruntuhan-resonansi:00",
+      "target_map": 3,
+      "target_map_stable_id": "map:03-gua-proyeksi"
+    },
+    {
+      "center_tile": [
+        14,
+        5
+      ],
+      "index": 1,
+      "kind": "portal",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "rect": [
+        224,
+        80,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[4].portals"
+      },
+      "spawn": [
+        32.0,
+        80.0
+      ],
+      "stable_id": "portal:04-reruntuhan-resonansi:01",
+      "target_map": 5,
+      "target_map_stable_id": "map:05-menara-prisma"
+    },
+    {
+      "center_tile": [
+        0,
+        5
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "rect": [
+        0,
+        80,
+        16,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].portals"
+      },
+      "spawn": [
+        192.0,
+        80.0
+      ],
+      "stable_id": "portal:05-menara-prisma:00",
+      "target_map": 4,
+      "target_map_stable_id": "map:04-reruntuhan-resonansi"
+    },
+    {
+      "center_tile": [
+        7,
+        0
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "rect": [
+        96,
+        0,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[6].portals"
+      },
+      "spawn": [
+        112.0,
+        128.0
+      ],
+      "stable_id": "portal:06-pasar-titik:00",
+      "target_map": 2,
+      "target_map_stable_id": "map:02-danau-titik"
+    },
+    {
+      "center_tile": [
+        11,
+        9
+      ],
+      "index": 1,
+      "kind": "portal",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "rect": [
+        160,
+        144,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[6].portals"
+      },
+      "spawn": [
+        112.0,
+        24.0
+      ],
+      "stable_id": "portal:06-pasar-titik:01",
+      "target_map": 7,
+      "target_map_stable_id": "map:07-pelabuhan-titik"
+    },
+    {
+      "center_tile": [
+        7,
+        0
+      ],
+      "index": 0,
+      "kind": "portal",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "rect": [
+        96,
+        0,
+        32,
+        16
+      ],
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].portals"
+      },
+      "spawn": [
+        160.0,
+        128.0
+      ],
+      "stable_id": "portal:07-pelabuhan-titik:00",
+      "target_map": 6,
+      "target_map_stable_id": "map:06-pasar-titik"
+    }
+  ],
+  "save_bit_totals": {
+    "crate_groups": 8,
+    "enemies": 24,
+    "trainers": 9
+  },
+  "schedules": [
+    {
+      "map": 1,
+      "npc_index": 0,
+      "npc_stable_id": "npc:01-hutan-titik:00-penebang-rimba",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 0,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:01-hutan-titik:00",
+      "stops": [
+        {
+          "from_hour": 5,
+          "position": [
+            2040.0,
+            616.0
+          ],
+          "to_hour": 12
+        },
+        {
+          "from_hour": 12,
+          "position": [
+            2032.0,
+            560.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            1984.0,
+            672.0
+          ],
+          "to_hour": 5
+        }
+      ]
+    },
+    {
+      "map": 2,
+      "npc_index": 0,
+      "npc_stable_id": "npc:02-danau-titik:00-nelayan-es",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 1,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:02-danau-titik:00",
+      "stops": [
+        {
+          "from_hour": 5,
+          "position": [
+            1224.0,
+            472.0
+          ],
+          "to_hour": 12
+        },
+        {
+          "from_hour": 12,
+          "position": [
+            1152.0,
+            416.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            1280.0,
+            512.0
+          ],
+          "to_hour": 5
+        }
+      ]
+    },
+    {
+      "map": 3,
+      "npc_index": 1,
+      "npc_stable_id": "npc:03-gua-proyeksi:01-penambang-hilang",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 2,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:03-gua-proyeksi:01",
+      "stops": [
+        {
+          "from_hour": 6,
+          "position": [
+            936.0,
+            856.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            832.0,
+            848.0
+          ],
+          "to_hour": 6
+        }
+      ]
+    },
+    {
+      "map": 4,
+      "npc_index": 1,
+      "npc_stable_id": "npc:04-reruntuhan-resonansi:01-arkeolog-gema",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 3,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:04-reruntuhan-resonansi:01",
+      "stops": [
+        {
+          "from_hour": 5,
+          "position": [
+            1080.0,
+            920.0
+          ],
+          "to_hour": 12
+        },
+        {
+          "from_hour": 12,
+          "position": [
+            1024.0,
+            912.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            1072.0,
+            832.0
+          ],
+          "to_hour": 5
+        }
+      ]
+    },
+    {
+      "map": 6,
+      "npc_index": 5,
+      "npc_stable_id": "npc:06-pasar-titik:05-penjual-rempah",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 4,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:06-pasar-titik:05",
+      "stops": [
+        {
+          "from_hour": 5,
+          "position": [
+            1016.0,
+            936.0
+          ],
+          "to_hour": 12
+        },
+        {
+          "from_hour": 12,
+          "position": [
+            960.0,
+            928.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            1008.0,
+            880.0
+          ],
+          "to_hour": 5
+        }
+      ]
+    },
+    {
+      "map": 7,
+      "npc_index": 7,
+      "npc_stable_id": "npc:07-pelabuhan-titik:07-syabandar",
+      "source": {
+        "file": "game_wasm/src/schedules.rs",
+        "index": 5,
+        "static": "SCHEDULES"
+      },
+      "stable_id": "schedule:07-pelabuhan-titik:07",
+      "stops": [
+        {
+          "from_hour": 6,
+          "position": [
+            888.0,
+            680.0
+          ],
+          "to_hour": 18
+        },
+        {
+          "from_hour": 18,
+          "position": [
+            880.0,
+            592.0
+          ],
+          "to_hour": 6
+        }
+      ]
+    }
+  ],
+  "schema": "vector-valley.legacy.entities",
+  "schema_version": "1.0.0",
+  "signs": [
+    {
+      "center": [
+        88,
+        120
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[0].signs"
+      },
+      "stable_id": "sign:00-kampung-vektor:00",
+      "text_id": "dlg:sign:00-kampung-vektor:00",
+      "tile": [
+        5,
+        7
+      ]
+    },
+    {
+      "center": [
+        280,
+        88
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[0].signs"
+      },
+      "stable_id": "sign:00-kampung-vektor:01",
+      "text_id": "dlg:sign:00-kampung-vektor:01",
+      "tile": [
+        17,
+        5
+      ]
+    },
+    {
+      "center": [
+        200,
+        456
+      ],
+      "index": 2,
+      "kind": "sign",
+      "map": 0,
+      "map_stable_id": "map:00-kampung-vektor",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[0].signs"
+      },
+      "stable_id": "sign:00-kampung-vektor:02",
+      "text_id": "dlg:sign:00-kampung-vektor:02",
+      "tile": [
+        12,
+        28
+      ]
+    },
+    {
+      "center": [
+        184,
+        72
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].signs"
+      },
+      "stable_id": "sign:01-hutan-titik:00",
+      "text_id": "dlg:sign:01-hutan-titik:00",
+      "tile": [
+        11,
+        4
+      ]
+    },
+    {
+      "center": [
+        1240,
+        392
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[1].signs"
+      },
+      "stable_id": "sign:01-hutan-titik:01",
+      "text_id": "dlg:sign:01-hutan-titik:01",
+      "tile": [
+        77,
+        24
+      ]
+    },
+    {
+      "center": [
+        648,
+        344
+      ],
+      "index": 2,
+      "kind": "sign",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[1].signs"
+      },
+      "stable_id": "sign:01-hutan-titik:02",
+      "text_id": "dlg:sign:01-hutan-titik:02",
+      "tile": [
+        40,
+        21
+      ]
+    },
+    {
+      "center": [
+        40,
+        104
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].signs"
+      },
+      "stable_id": "sign:02-danau-titik:00",
+      "text_id": "dlg:sign:02-danau-titik:00",
+      "tile": [
+        2,
+        6
+      ]
+    },
+    {
+      "center": [
+        776,
+        872
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[2].signs"
+      },
+      "stable_id": "sign:02-danau-titik:01",
+      "text_id": "dlg:sign:02-danau-titik:01",
+      "tile": [
+        48,
+        54
+      ]
+    },
+    {
+      "center": [
+        40,
+        72
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[3].signs"
+      },
+      "stable_id": "sign:03-gua-proyeksi:00",
+      "text_id": "dlg:sign:03-gua-proyeksi:00",
+      "tile": [
+        2,
+        4
+      ]
+    },
+    {
+      "center": [
+        1064,
+        408
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[3].signs"
+      },
+      "stable_id": "sign:03-gua-proyeksi:01",
+      "text_id": "dlg:sign:03-gua-proyeksi:01",
+      "tile": [
+        66,
+        25
+      ]
+    },
+    {
+      "center": [
+        1048,
+        760
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].signs"
+      },
+      "stable_id": "sign:04-reruntuhan-resonansi:00",
+      "text_id": "dlg:sign:04-reruntuhan-resonansi:00",
+      "tile": [
+        65,
+        47
+      ]
+    },
+    {
+      "center": [
+        120,
+        1272
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[4].signs"
+      },
+      "stable_id": "sign:04-reruntuhan-resonansi:01",
+      "text_id": "dlg:sign:04-reruntuhan-resonansi:01",
+      "tile": [
+        7,
+        79
+      ]
+    },
+    {
+      "center": [
+        40,
+        72
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].signs"
+      },
+      "stable_id": "sign:05-menara-prisma:00",
+      "text_id": "dlg:sign:05-menara-prisma:00",
+      "tile": [
+        2,
+        4
+      ]
+    },
+    {
+      "center": [
+        200,
+        56
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[5].signs"
+      },
+      "stable_id": "sign:05-menara-prisma:01",
+      "text_id": "dlg:sign:05-menara-prisma:01",
+      "tile": [
+        12,
+        3
+      ]
+    },
+    {
+      "center": [
+        216,
+        24
+      ],
+      "index": 2,
+      "kind": "sign",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[5].signs"
+      },
+      "stable_id": "sign:05-menara-prisma:02",
+      "text_id": "dlg:sign:05-menara-prisma:02",
+      "tile": [
+        13,
+        1
+      ]
+    },
+    {
+      "center": [
+        920,
+        1208
+      ],
+      "index": 3,
+      "kind": "sign",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 3,
+        "static": "MAPS[5].signs"
+      },
+      "stable_id": "sign:05-menara-prisma:03",
+      "text_id": "dlg:sign:05-menara-prisma:03",
+      "tile": [
+        57,
+        75
+      ]
+    },
+    {
+      "center": [
+        72,
+        88
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[6].signs"
+      },
+      "stable_id": "sign:06-pasar-titik:00",
+      "text_id": "dlg:sign:06-pasar-titik:00",
+      "tile": [
+        4,
+        5
+      ]
+    },
+    {
+      "center": [
+        792,
+        248
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 6,
+      "map_stable_id": "map:06-pasar-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[6].signs"
+      },
+      "stable_id": "sign:06-pasar-titik:01",
+      "text_id": "dlg:sign:06-pasar-titik:01",
+      "tile": [
+        49,
+        15
+      ]
+    },
+    {
+      "center": [
+        88,
+        88
+      ],
+      "index": 0,
+      "kind": "sign",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[7].signs"
+      },
+      "stable_id": "sign:07-pelabuhan-titik:00",
+      "text_id": "dlg:sign:07-pelabuhan-titik:00",
+      "tile": [
+        5,
+        5
+      ]
+    },
+    {
+      "center": [
+        600,
+        1080
+      ],
+      "index": 1,
+      "kind": "sign",
+      "map": 7,
+      "map_stable_id": "map:07-pelabuhan-titik",
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[7].signs"
+      },
+      "stable_id": "sign:07-pelabuhan-titik:01",
+      "text_id": "dlg:sign:07-pelabuhan-titik:01",
+      "tile": [
+        37,
+        67
+      ]
+    }
+  ],
+  "trainers": [
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 0,
+      "kind": "trainer",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "patrol": {
+        "a": [
+          64.0,
+          64.0
+        ],
+        "b": [
+          160.0,
+          64.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 0,
+        "index": 0,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[1].trainers"
+      },
+      "speed": 0.4,
+      "stable_id": "trainer:01-hutan-titik:00"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 1,
+      "kind": "trainer",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "patrol": {
+        "a": [
+          176.0,
+          32.0
+        ],
+        "b": [
+          176.0,
+          96.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 1,
+        "index": 1,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[1].trainers"
+      },
+      "speed": 0.45,
+      "stable_id": "trainer:01-hutan-titik:01"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 2,
+      "kind": "trainer",
+      "map": 1,
+      "map_stable_id": "map:01-hutan-titik",
+      "patrol": {
+        "a": [
+          1752.0,
+          1176.0
+        ],
+        "b": [
+          1832.0,
+          1176.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 2,
+        "index": 2,
+        "map": 1
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 2,
+        "static": "MAPS[1].trainers"
+      },
+      "speed": 0.4,
+      "stable_id": "trainer:01-hutan-titik:02"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 0,
+      "kind": "trainer",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "patrol": {
+        "a": [
+          96.0,
+          32.0
+        ],
+        "b": [
+          160.0,
+          32.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 3,
+        "index": 0,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[2].trainers"
+      },
+      "speed": 0.3,
+      "stable_id": "trainer:02-danau-titik:00"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 1,
+      "kind": "trainer",
+      "map": 2,
+      "map_stable_id": "map:02-danau-titik",
+      "patrol": {
+        "a": [
+          1000.0,
+          1000.0
+        ],
+        "b": [
+          1096.0,
+          1000.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 4,
+        "index": 1,
+        "map": 2
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[2].trainers"
+      },
+      "speed": 0.35,
+      "stable_id": "trainer:02-danau-titik:01"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 0,
+      "kind": "trainer",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "patrol": {
+        "a": [
+          96.0,
+          80.0
+        ],
+        "b": [
+          96.0,
+          128.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 5,
+        "index": 0,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[3].trainers"
+      },
+      "speed": 0.35,
+      "stable_id": "trainer:03-gua-proyeksi:00"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 1,
+      "kind": "trainer",
+      "map": 3,
+      "map_stable_id": "map:03-gua-proyeksi",
+      "patrol": {
+        "a": [
+          792.0,
+          1016.0
+        ],
+        "b": [
+          888.0,
+          1016.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 6,
+        "index": 1,
+        "map": 3
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 1,
+        "static": "MAPS[3].trainers"
+      },
+      "speed": 0.35,
+      "stable_id": "trainer:03-gua-proyeksi:01"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 0,
+      "kind": "trainer",
+      "map": 4,
+      "map_stable_id": "map:04-reruntuhan-resonansi",
+      "patrol": {
+        "a": [
+          552.0,
+          920.0
+        ],
+        "b": [
+          632.0,
+          920.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 7,
+        "index": 0,
+        "map": 4
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[4].trainers"
+      },
+      "speed": 0.35,
+      "stable_id": "trainer:04-reruntuhan-resonansi:00"
+    },
+    {
+      "battle_profile_id": "battle_profile:trainer",
+      "index": 0,
+      "kind": "trainer",
+      "map": 5,
+      "map_stable_id": "map:05-menara-prisma",
+      "patrol": {
+        "a": [
+          648.0,
+          1080.0
+        ],
+        "b": [
+          728.0,
+          1080.0
+        ]
+      },
+      "save_bit": {
+        "global_offset": 8,
+        "index": 0,
+        "map": 5
+      },
+      "source": {
+        "file": "game_wasm/src/world.rs",
+        "index": 0,
+        "static": "MAPS[5].trainers"
+      },
+      "speed": 0.4,
+      "stable_id": "trainer:05-menara-prisma:00"
+    }
+  ],
+  "world_graph": {
+    "derived_from": "portals (undirected, deduplicated)",
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        6,
+        7
+      ]
+    ],
+    "nodes": [
+      {
+        "id": 0,
+        "name": "Kampung Vektor",
+        "stable_id": "map:00-kampung-vektor"
+      },
+      {
+        "id": 1,
+        "name": "Hutan Titik",
+        "stable_id": "map:01-hutan-titik"
+      },
+      {
+        "id": 2,
+        "name": "Danau Titik",
+        "stable_id": "map:02-danau-titik"
+      },
+      {
+        "id": 3,
+        "name": "Gua Proyeksi",
+        "stable_id": "map:03-gua-proyeksi"
+      },
+      {
+        "id": 4,
+        "name": "Reruntuhan Resonansi",
+        "stable_id": "map:04-reruntuhan-resonansi"
+      },
+      {
+        "id": 5,
+        "name": "Menara Prisma",
+        "stable_id": "map:05-menara-prisma"
+      },
+      {
+        "id": 6,
+        "name": "Pasar Titik",
+        "stable_id": "map:06-pasar-titik"
+      },
+      {
+        "id": 7,
+        "name": "Pelabuhan Titik",
+        "stable_id": "map:07-pelabuhan-titik"
+      }
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+[
+ {
+  "key": "00-kampung_spawn-a",
+  "bytes": 138667
+ },
+ {
+  "key": "00-kampung_spawn-b",
+  "bytes": 108042
+ },
+ {
+  "key": "01-kampung_road-a",
+  "bytes": 234191
+ },
+ {
+  "key": "01-kampung_road-b",
+  "bytes": 114005
+ },
+ {
+  "key": "02-kampung_crystal-a",
+  "bytes": 236224
+ },
+ {
+  "key": "02-kampung_crystal-b",
+  "bytes": 101407
+ },
+ {
+  "key": "03-kampung_portal-a",
+  "bytes": 177342
+ },
+ {
+  "key": "03-kampung_portal-b",
+  "bytes": 96749
+ },
+ {
+  "key": "04-hutan_arrival-a",
+  "bytes": 178886
+ },
+ {
+  "key": "04-hutan_arrival-b",
+  "bytes": 97510
+ },
+ {
+  "key": "05-hutan_sign-a",
+  "bytes": 178481
+ },
+ {
+  "key": "05-hutan_sign-b",
+  "bytes": 96481
+ },
+ {
+  "key": "06-hutan_board-a",
+  "bytes": 244299
+ },
+ {
+  "key": "06-hutan_board-b",
+  "bytes": 136609
+ },
+ {
+  "key": "07-hutan_penjaga-a",
+  "bytes": 242453
+ },
+ {
+  "key": "07-hutan_penjaga-b",
+  "bytes": 134420
+ },
+ {
+  "key": "08-hutan_water-a",
+  "bytes": 242563
+ },
+ {
+  "key": "08-hutan_water-b",
+  "bytes": 135864
+ },
+ {
+  "key": "09-hutan_chest-a",
+  "bytes": 179270
+ },
+ {
+  "key": "09-hutan_chest-b",
+  "bytes": 97008
+ },
+ {
+  "key": "10-hutan_gate-a",
+  "bytes": 180469
+ },
+ {
+  "key": "10-hutan_gate-b",
+  "bytes": 98131
+ },
+ {
+  "key": "11-hutan_portal_back-a",
+  "bytes": 208648
+ },
+ {
+  "key": "11-hutan_portal_back-b",
+  "bytes": 80296
+ },
+ {
+  "key": "12-kampung_return-a",
+  "bytes": 208042
+ },
+ {
+  "key": "12-kampung_return-b",
+  "bytes": 79842
+ },
+ {
+  "key": "13-kampung_road-a",
+  "bytes": 235054
+ },
+ {
+  "key": "13-kampung_road-b",
+  "bytes": 114850
+ },
+ {
+  "key": "14-kampung_crystal-a",
+  "bytes": 236202
+ },
+ {
+  "key": "14-kampung_crystal-b",
+  "bytes": 101240
+ }
+]

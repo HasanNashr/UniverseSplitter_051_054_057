@@ -1,0 +1,420 @@
+{
+  "coin_rewards": {
+    "enemy_kind_5": 15,
+    "enemy_kind_6": 20,
+    "enemy_kind_default": 5,
+    "forest_current": 20,
+    "harbor_report": 30,
+    "side_quest": 25,
+    "trainer": 0
+  },
+  "consumables": [
+    {
+      "heal_amount": 20,
+      "kind": "heal",
+      "max_hold": 9,
+      "name": "Tonik",
+      "shop_price": 5,
+      "source": {
+        "file": "game_wasm/src/lib.rs",
+        "symbol": "GameEngine::{buy_tonic,use_tonic}"
+      },
+      "stable_id": "item:tonik",
+      "target_rule": "most injured by hp/max_hp ratio, tie-break lowest ally index"
+    }
+  ],
+  "contract_version": "legacy-v1",
+  "generated_by": "tools/extract_legacy.py",
+  "legacy_sources": [
+    "game_wasm/src/lib.rs",
+    "game_wasm/src/party.rs"
+  ],
+  "notes": "Full skill catalog (deduplicated by name), consumables, shop and coin rewards.",
+  "schema": "vector-valley.legacy.items_skills",
+  "schema_version": "1.0.0",
+  "skills": [
+    {
+      "ap_cost": 1,
+      "kind": "Attack",
+      "name": "ANGIN",
+      "owners": [
+        "ally:3",
+        "job:3"
+      ],
+      "power": 12,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 3,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:angin",
+      "status": null
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Heal",
+      "name": "Angin Sembuh",
+      "owners": [
+        "job:3:tree:1"
+      ],
+      "power": 36,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "JOB_TREES[3]"
+      },
+      "stable_id": "skill:angin-sembuh",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Heavy",
+      "name": "API",
+      "owners": [
+        "ally:1",
+        "job:1"
+      ],
+      "power": 20,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:api",
+      "status": "{'__some__': {'__path__': 'StatusEffect::Burn'}}"
+    },
+    {
+      "ap_cost": 1,
+      "kind": "Guard",
+      "name": "Benteng Baja",
+      "owners": [
+        "job:2:tree:0"
+      ],
+      "power": 0,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "JOB_TREES[2]"
+      },
+      "stable_id": "skill:benteng-baja",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Attack",
+      "name": "BISA",
+      "owners": [
+        "ally:1",
+        "job:1"
+      ],
+      "power": 14,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:bisa",
+      "status": "{'__some__': {'__path__': 'StatusEffect::Poison'}}"
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Heal",
+      "name": "Embun Pagi",
+      "owners": [
+        "job:3:tree:0"
+      ],
+      "power": 28,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "JOB_TREES[3]"
+      },
+      "stable_id": "skill:embun-pagi",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Heavy",
+      "name": "HANTAM",
+      "owners": [
+        "ally:0",
+        "job:0"
+      ],
+      "power": 22,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:hantam",
+      "status": null
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Heavy",
+      "name": "HANTAM BESI",
+      "owners": [
+        "ally:2",
+        "job:2"
+      ],
+      "power": 28,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:hantam-besi",
+      "status": null
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Heavy",
+      "name": "Hantaman Perisai",
+      "owners": [
+        "job:2:tree:1"
+      ],
+      "power": 30,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "JOB_TREES[2]"
+      },
+      "stable_id": "skill:hantaman-perisai",
+      "status": null
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Attack",
+      "name": "Kabut Racun",
+      "owners": [
+        "job:1:tree:1"
+      ],
+      "power": 18,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "JOB_TREES[1]"
+      },
+      "stable_id": "skill:kabut-racun",
+      "status": "{'__some__': {'__path__': 'StatusEffect::Poison'}}"
+    },
+    {
+      "ap_cost": 5,
+      "kind": "Heavy",
+      "name": "Ledakan Resonansi",
+      "owners": [
+        "mastery"
+      ],
+      "power": 25,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "MASTERY_SKILLS"
+      },
+      "stable_id": "skill:ledakan-resonansi",
+      "status": "{'__some__': {'__path__': 'StatusEffect::Burn'}}"
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Heavy",
+      "name": "Nyala Membara",
+      "owners": [
+        "job:1:tree:0"
+      ],
+      "power": 24,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "JOB_TREES[1]"
+      },
+      "stable_id": "skill:nyala-membara",
+      "status": "{'__some__': {'__path__': 'StatusEffect::Burn'}}"
+    },
+    {
+      "ap_cost": 1,
+      "kind": "Attack",
+      "name": "PUKUL",
+      "owners": [
+        "ally:2",
+        "job:2"
+      ],
+      "power": 14,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:pukul",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Heal",
+      "name": "PULIH",
+      "owners": [
+        "ally:3",
+        "job:3"
+      ],
+      "power": 30,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 3,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:pulih",
+      "status": null
+    },
+    {
+      "ap_cost": 5,
+      "kind": "Heal",
+      "name": "Pulih Harmonik",
+      "owners": [
+        "mastery"
+      ],
+      "power": 36,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 3,
+        "static": "MASTERY_SKILLS"
+      },
+      "stable_id": "skill:pulih-harmonik",
+      "status": null
+    },
+    {
+      "ap_cost": 3,
+      "kind": "Heavy",
+      "name": "Putaran Vektor",
+      "owners": [
+        "job:0:tree:1"
+      ],
+      "power": 30,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "JOB_TREES[0]"
+      },
+      "stable_id": "skill:putaran-vektor",
+      "status": null
+    },
+    {
+      "ap_cost": 5,
+      "kind": "Attack",
+      "name": "Sayatan Resultan",
+      "owners": [
+        "mastery"
+      ],
+      "power": 24,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "MASTERY_SKILLS"
+      },
+      "stable_id": "skill:sayatan-resultan",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Heal",
+      "name": "SEMBUH",
+      "owners": [
+        "ally:1",
+        "job:1"
+      ],
+      "power": 25,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:sembuh",
+      "status": null
+    },
+    {
+      "ap_cost": 1,
+      "kind": "Guard",
+      "name": "TAMENG",
+      "owners": [
+        "ally:2",
+        "job:2"
+      ],
+      "power": 0,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:tameng",
+      "status": null
+    },
+    {
+      "ap_cost": 1,
+      "kind": "Guard",
+      "name": "TANGKIS",
+      "owners": [
+        "ally:0",
+        "job:0"
+      ],
+      "power": 0,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:tangkis",
+      "status": null
+    },
+    {
+      "ap_cost": 0,
+      "kind": "Attack",
+      "name": "TEBAS",
+      "owners": [
+        "ally:0",
+        "job:0"
+      ],
+      "power": 10,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "PARTY"
+      },
+      "stable_id": "skill:tebas",
+      "status": null
+    },
+    {
+      "ap_cost": 2,
+      "kind": "Attack",
+      "name": "Tebasan Silang",
+      "owners": [
+        "job:0:tree:0"
+      ],
+      "power": 20,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "JOB_TREES[0]"
+      },
+      "stable_id": "skill:tebasan-silang",
+      "status": null
+    },
+    {
+      "ap_cost": 5,
+      "kind": "Heavy",
+      "name": "Tumbukan Normal",
+      "owners": [
+        "mastery"
+      ],
+      "power": 26,
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "MASTERY_SKILLS"
+      },
+      "stable_id": "skill:tumbukan-normal",
+      "status": null
+    }
+  ],
+  "supplies_initial": {
+    "coins": 10,
+    "tonics": 1
+  }
+}

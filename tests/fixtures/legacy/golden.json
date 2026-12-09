@@ -1,0 +1,45 @@
+{
+  "description": "Golden values of the legacy contract. These lock the extracted contract: any change in the legacy game that alters one of them must be reviewed together with the oracle output.",
+  "maps": [
+    {"id": 0, "name": "Kampung Vektor", "w": 64, "h": 48, "spawn": [112.0, 96.0]},
+    {"id": 1, "name": "Hutan Titik", "w": 160, "h": 160, "spawn": [112.0, 24.0]},
+    {"id": 2, "name": "Danau Titik", "w": 96, "h": 96, "spawn": [24.0, 48.0]},
+    {"id": 3, "name": "Gua Proyeksi", "w": 96, "h": 96, "spawn": [24.0, 48.0]},
+    {"id": 4, "name": "Reruntuhan Resonansi", "w": 96, "h": 96, "spawn": [32.0, 80.0]},
+    {"id": 5, "name": "Menara Prisma", "w": 96, "h": 96, "spawn": [32.0, 80.0]},
+    {"id": 6, "name": "Pasar Titik", "w": 96, "h": 96, "spawn": [112.0, 24.0]},
+    {"id": 7, "name": "Pelabuhan Titik", "w": 96, "h": 96, "spawn": [112.0, 24.0]}
+  ],
+  "world_graph_edges": [[0, 1], [1, 2], [2, 3], [2, 6], [3, 4], [4, 5], [6, 7]],
+  "entity_counts": {
+    "npcs": 33,
+    "trainers": 9,
+    "portals": 14,
+    "signs": 20,
+    "chests": 4,
+    "crates": 1,
+    "plates": 1,
+    "gates": 4,
+    "enemies": 24
+  },
+  "save_bit_totals": {"enemies": 24, "trainers": 9, "crate_groups": 8},
+  "party": [
+    {"name": "Vektor", "role": "Penebas", "max_hp": 90, "atk": 12, "def": 4, "speed": 6.0},
+    {"name": "Lina", "role": "Penyihir", "max_hp": 70, "atk": 14, "def": 3, "speed": 9.0},
+    {"name": "Bram", "role": "Penjaga", "max_hp": 120, "atk": 10, "def": 7, "speed": 4.0},
+    {"name": "Sari", "role": "Penyembuh", "max_hp": 75, "atk": 9, "def": 4, "speed": 7.0}
+  ],
+  "skills_count": 23,
+  "dialogues_count": 77,
+  "schedule_count": 6,
+  "fresh_stage_state": "v1|f=0|e=000000000000000000000000|t=000000000|c=//5,8/////|coins=10|tonics=1|chart=0|report=0|sq=0|vg=0|fc=0",
+  "vector_gate_resultant": [4, 5],
+  "forest_current_target": [2, 1],
+  "forest_current_preview": [43, 19],
+  "forest_current_reward": 20,
+  "harbor_chart_answer": 2,
+  "harbor_chart_reward": 30,
+  "initial_supplies": {"coins": 10, "tonics": 1},
+  "jp_rules": {"per_level": 4, "max": 12, "mastery_threshold": 12},
+  "formula_minimum_verified_rules": 128
+}

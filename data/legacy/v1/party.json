@@ -1,0 +1,357 @@
+{
+  "allies": [
+    {
+      "base_stats": {
+        "atk": 12,
+        "def": 4,
+        "max_hp": 90,
+        "speed": 6.0
+      },
+      "index": 0,
+      "name": "Vektor",
+      "primary_job": 0,
+      "role": "Penebas",
+      "skill_ids": [
+        "skill:tebas",
+        "skill:hantam",
+        "skill:tangkis"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "PARTY"
+      },
+      "stable_id": "ally:00-vektor",
+      "variant": 0
+    },
+    {
+      "base_stats": {
+        "atk": 14,
+        "def": 3,
+        "max_hp": 70,
+        "speed": 9.0
+      },
+      "index": 1,
+      "name": "Lina",
+      "primary_job": 1,
+      "role": "Penyihir",
+      "skill_ids": [
+        "skill:api",
+        "skill:sembuh",
+        "skill:bisa"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "PARTY"
+      },
+      "stable_id": "ally:01-lina",
+      "variant": 1
+    },
+    {
+      "base_stats": {
+        "atk": 10,
+        "def": 7,
+        "max_hp": 120,
+        "speed": 4.0
+      },
+      "index": 2,
+      "name": "Bram",
+      "primary_job": 2,
+      "role": "Penjaga",
+      "skill_ids": [
+        "skill:pukul",
+        "skill:tameng",
+        "skill:hantam-besi"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "PARTY"
+      },
+      "stable_id": "ally:02-bram",
+      "variant": 2
+    },
+    {
+      "base_stats": {
+        "atk": 9,
+        "def": 4,
+        "max_hp": 75,
+        "speed": 7.0
+      },
+      "index": 3,
+      "name": "Sari",
+      "primary_job": 3,
+      "role": "Penyembuh",
+      "skill_ids": [
+        "skill:pulih",
+        "skill:angin"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 3,
+        "static": "PARTY"
+      },
+      "stable_id": "ally:03-sari",
+      "variant": 3
+    }
+  ],
+  "contract_version": "legacy-v1",
+  "equipment": [
+    {
+      "atk_bonus": 0,
+      "def_bonus": 0,
+      "index": 0,
+      "name": "Tanpa perlengkapan",
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "EQUIPMENT"
+      },
+      "stable_id": "equipment:0"
+    },
+    {
+      "atk_bonus": 4,
+      "def_bonus": 0,
+      "index": 1,
+      "name": "Lencana Daya",
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "EQUIPMENT"
+      },
+      "stable_id": "equipment:1"
+    },
+    {
+      "atk_bonus": 0,
+      "def_bonus": 4,
+      "index": 2,
+      "name": "Jubah Pelindung",
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "EQUIPMENT"
+      },
+      "stable_id": "equipment:2"
+    }
+  ],
+  "generated_by": "tools/extract_legacy.py",
+  "jobs": [
+    {
+      "color": [
+        230,
+        120,
+        90
+      ],
+      "index": 0,
+      "name": "Penebas",
+      "short": "TBS",
+      "skill_ids": [
+        "skill:tebas",
+        "skill:hantam",
+        "skill:tangkis"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 0,
+        "static": "JOBS"
+      },
+      "stable_id": "job:0-penebas",
+      "tree": [
+        {
+          "index": 0,
+          "jp_cost": 5,
+          "requires": null,
+          "skill_id": "skill:tebasan-silang"
+        },
+        {
+          "index": 1,
+          "jp_cost": 7,
+          "requires": 0,
+          "skill_id": "skill:putaran-vektor"
+        }
+      ]
+    },
+    {
+      "color": [
+        180,
+        110,
+        230
+      ],
+      "index": 1,
+      "name": "Penyihir",
+      "short": "SIH",
+      "skill_ids": [
+        "skill:api",
+        "skill:sembuh",
+        "skill:bisa"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 1,
+        "static": "JOBS"
+      },
+      "stable_id": "job:1-penyihir",
+      "tree": [
+        {
+          "index": 0,
+          "jp_cost": 5,
+          "requires": null,
+          "skill_id": "skill:nyala-membara"
+        },
+        {
+          "index": 1,
+          "jp_cost": 7,
+          "requires": 0,
+          "skill_id": "skill:kabut-racun"
+        }
+      ]
+    },
+    {
+      "color": [
+        90,
+        200,
+        120
+      ],
+      "index": 2,
+      "name": "Penjaga",
+      "short": "JGA",
+      "skill_ids": [
+        "skill:pukul",
+        "skill:tameng",
+        "skill:hantam-besi"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 2,
+        "static": "JOBS"
+      },
+      "stable_id": "job:2-penjaga",
+      "tree": [
+        {
+          "index": 0,
+          "jp_cost": 5,
+          "requires": null,
+          "skill_id": "skill:benteng-baja"
+        },
+        {
+          "index": 1,
+          "jp_cost": 7,
+          "requires": 0,
+          "skill_id": "skill:hantaman-perisai"
+        }
+      ]
+    },
+    {
+      "color": [
+        80,
+        200,
+        210
+      ],
+      "index": 3,
+      "name": "Penyembuh",
+      "short": "SBH",
+      "skill_ids": [
+        "skill:pulih",
+        "skill:angin"
+      ],
+      "source": {
+        "file": "game_wasm/src/party.rs",
+        "index": 3,
+        "static": "JOBS"
+      },
+      "stable_id": "job:3-penyembuh",
+      "tree": [
+        {
+          "index": 0,
+          "jp_cost": 5,
+          "requires": null,
+          "skill_id": "skill:embun-pagi"
+        },
+        {
+          "index": 1,
+          "jp_cost": 7,
+          "requires": 0,
+          "skill_id": "skill:angin-sembuh"
+        }
+      ]
+    }
+  ],
+  "legacy_sources": [
+    "game_wasm/src/party.rs",
+    "public/index.html"
+  ],
+  "mastery_skill_ids": [
+    "skill:sayatan-resultan",
+    "skill:ledakan-resonansi",
+    "skill:tumbukan-normal",
+    "skill:pulih-harmonik"
+  ],
+  "notes": "Starting roster, base stats, jobs, job skill trees, equipment and talismans. Skill ids resolve into items_skills.json.",
+  "schema": "vector-valley.legacy.party",
+  "schema_version": "1.0.0",
+  "status_effects": [
+    {
+      "label": "Bakar",
+      "name": "Burn",
+      "tick_damage": 4,
+      "turns": 2
+    },
+    {
+      "label": "Racun",
+      "name": "Poison",
+      "tick_damage": 3,
+      "turns": 3
+    }
+  ],
+  "talismans": [
+    {
+      "effect": "Tidak ada bonus.",
+      "index": 0,
+      "mechanics_ref": "formulas.json#battle.talisman[0]",
+      "name": "Tanpa talisman",
+      "source": {
+        "file": "public/index.html",
+        "index": 0,
+        "symbol": "input[name=talisman]"
+      },
+      "stable_id": "talisman:0"
+    },
+    {
+      "effect": "+1 AP saat pertarungan dimulai.",
+      "index": 1,
+      "mechanics_ref": "formulas.json#battle.talisman[1]",
+      "name": "Pelita",
+      "source": {
+        "file": "public/index.html",
+        "index": 1,
+        "symbol": "input[name=talisman]"
+      },
+      "stable_id": "talisman:1"
+    },
+    {
+      "effect": "Mengurangi kerusakan saat elakan atau parry gagal.",
+      "index": 2,
+      "mechanics_ref": "formulas.json#battle.talisman[2]",
+      "name": "Tameng",
+      "source": {
+        "file": "public/index.html",
+        "index": 2,
+        "symbol": "input[name=talisman]"
+      },
+      "stable_id": "talisman:2"
+    },
+    {
+      "effect": "+1 BP saat pertarungan dimulai.",
+      "index": 3,
+      "mechanics_ref": "formulas.json#battle.talisman[3]",
+      "name": "Kompas",
+      "source": {
+        "file": "public/index.html",
+        "index": 3,
+        "symbol": "input[name=talisman]"
+      },
+      "stable_id": "talisman:3"
+    }
+  ]
+}

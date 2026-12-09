@@ -1,0 +1,960 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vector-valley.local/legacy/v1.schema.json",
+  "title": "Vector Valley legacy contract v1",
+  "description": "Schema for data/legacy/v1/*.json. The `documents` map tells the validator which $defs entry applies to each file name. This is a JSON Schema draft 2020-12 subset; tests/fixtures/legacy/validate.mjs implements the subset used here.",
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "required": ["schema", "schema_version", "contract_version", "generated_by"],
+      "properties": {
+        "schema": {"type": "string", "pattern": "^vector-valley\\.legacy\\.[a-z_]+$"},
+        "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "contract_version": {"const": "legacy-v1"},
+        "generated_by": {"const": "tools/extract_legacy.py"},
+        "legacy_sources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "notes": {"type": "string"}
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "required": ["file"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "static": {"type": "string"},
+        "symbol": {"type": "string"},
+        "index": {"type": "integer", "minimum": 0}
+      }
+    },
+    "position": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "number"}
+    },
+    "intPosition": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer"}
+    },
+    "pairInt": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer", "minimum": 0}
+    },
+    "entityBase": {
+      "type": "object",
+      "required": ["stable_id", "kind", "map", "map_stable_id", "source"],
+      "properties": {
+        "stable_id": {"type": "string", "pattern": "^[a-z_]+:"},
+        "kind": {"type": "string"},
+        "map": {"type": "integer", "minimum": 0, "maximum": 7},
+        "map_stable_id": {"type": "string", "pattern": "^map:"},
+        "index": {"type": "integer", "minimum": 0},
+        "source": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "saveBit": {
+      "type": "object",
+      "required": ["map", "index", "global_offset"],
+      "properties": {
+        "map": {"type": "integer", "minimum": 0, "maximum": 7},
+        "index": {"type": "integer", "minimum": 0},
+        "global_offset": {"type": "integer", "minimum": 0}
+      }
+    },
+    "manifest": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["schema", "contract_name", "source_files", "generated_files", "record_counts"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.manifest"},
+        "contract_name": {"const": "vector-valley-legacy-contract"},
+        "source_files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["path", "bytes", "sha256"],
+            "properties": {
+              "path": {"type": "string"},
+              "bytes": {"type": "integer", "minimum": 0},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        },
+        "generated_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "bytes", "sha256"],
+            "properties": {
+              "path": {"type": "string", "pattern": "^[a-z_]+\\.json$"},
+              "bytes": {"type": "integer", "minimum": 0},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        },
+        "record_counts": {
+          "type": "object",
+          "required": ["maps", "entities", "dialogues", "skills", "formula_rules_verified"],
+          "properties": {
+            "maps": {"const": 8},
+            "entities": {"type": "object"},
+            "dialogues": {"type": "integer", "minimum": 1},
+            "skills": {"type": "integer", "minimum": 1},
+            "formula_rules_verified": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "maps": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["schema", "tile_size_px", "tile_legend", "collision", "maps", "map_order_note"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.maps"},
+        "tile_size_px": {"const": 16},
+        "tile_legend": {
+          "type": "array",
+          "minItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "solid"],
+            "properties": {
+              "id": {"type": "integer", "minimum": 0},
+              "name": {"type": "string", "minLength": 1},
+              "label": {"type": "string"},
+              "solid": {"type": "boolean"}
+            }
+          }
+        },
+        "collision": {
+          "type": "object",
+          "required": ["solid_tiles", "out_of_bounds", "closed_gate_blocks", "crate_blocks_movement"],
+          "properties": {
+            "solid_tiles": {"const": [1, 6]},
+            "out_of_bounds": {"type": "string"},
+            "closed_gate_blocks": {"const": true},
+            "crate_blocks_movement": {"const": true},
+            "minimap_tile_encoding": {"type": "object"}
+          }
+        },
+        "map_order_note": {"type": "string"},
+        "maps": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["id", "stable_id", "slug", "name", "w", "h", "pixel_size", "spawn", "save_map_id", "tiles", "tile_counts", "source"],
+            "properties": {
+              "id": {"type": "integer", "minimum": 0, "maximum": 7},
+              "stable_id": {"type": "string", "pattern": "^map:"},
+              "slug": {"type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+$"},
+              "name": {"type": "string", "minLength": 1},
+              "w": {"type": "integer", "minimum": 1},
+              "h": {"type": "integer", "minimum": 1},
+              "pixel_size": {"$ref": "#/$defs/pairInt"},
+              "spawn": {"$ref": "#/$defs/position"},
+              "save_map_id": {"type": "string", "pattern": "^[0-7]$"},
+              "tiles": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 11}},
+              "tile_counts": {"type": "object"},
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        }
+      }
+    },
+    "entities": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["schema", "world_graph", "map_entity_counts", "save_bit_totals", "schedules", "npcs", "trainers", "portals", "signs", "chests", "crates", "plates", "gates", "enemies"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.entities"},
+        "world_graph": {
+          "type": "object",
+          "required": ["nodes", "edges"],
+          "properties": {
+            "nodes": {"type": "array", "minItems": 8, "maxItems": 8, "items": {"type": "object", "required": ["id", "stable_id", "name"]}},
+            "edges": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0, "maximum": 7}}}
+          }
+        },
+        "map_entity_counts": {"type": "object"},
+        "save_bit_totals": {
+          "type": "object",
+          "required": ["enemies", "trainers", "crate_groups"],
+          "properties": {
+            "enemies": {"type": "integer", "minimum": 1},
+            "trainers": {"type": "integer", "minimum": 0},
+            "crate_groups": {"const": 8}
+          }
+        },
+        "schedules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "map", "npc_index", "npc_stable_id", "stops", "source"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^schedule:"},
+              "map": {"type": "integer", "minimum": 0, "maximum": 7},
+              "npc_index": {"type": "integer", "minimum": 0},
+              "npc_stable_id": {"type": "string", "pattern": "^npc:"},
+              "stops": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["from_hour", "to_hour", "position"],
+                  "properties": {
+                    "from_hour": {"type": "integer", "minimum": 0, "maximum": 23},
+                    "to_hour": {"type": "integer", "minimum": 0, "maximum": 23},
+                    "position": {"$ref": "#/$defs/position"}
+                  }
+                }
+              },
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        },
+        "npcs": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["name", "position", "center", "tile", "dir", "variant", "set_flag", "path_action", "dialogue_id"],
+                "properties": {
+                  "name": {"type": "string", "minLength": 1},
+                  "position": {"$ref": "#/$defs/position"},
+                  "center": {"$ref": "#/$defs/position"},
+                  "tile": {"$ref": "#/$defs/intPosition"},
+                  "dir": {"$ref": "#/$defs/position"},
+                  "variant": {"type": "integer", "minimum": 0},
+                  "set_flag": {"type": "object", "required": ["bit"]},
+                  "path_action": {"type": "object", "required": ["id", "name", "actor"]},
+                  "dialogue_id": {"type": "string", "pattern": "^dlg:"}
+                }
+              }
+            ]
+          }
+        },
+        "trainers": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["patrol", "speed", "save_bit"],
+                "properties": {
+                  "patrol": {"type": "object", "required": ["a", "b"]},
+                  "speed": {"type": "number", "minimum": 0},
+                  "save_bit": {"$ref": "#/$defs/saveBit"}
+                }
+              }
+            ]
+          }
+        },
+        "portals": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["rect", "center_tile", "target_map", "target_map_stable_id", "spawn"],
+                "properties": {
+                  "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}},
+                  "center_tile": {"$ref": "#/$defs/intPosition"},
+                  "target_map": {"type": "integer", "minimum": 0, "maximum": 7},
+                  "target_map_stable_id": {"type": "string", "pattern": "^map:"},
+                  "spawn": {"$ref": "#/$defs/position"}
+                }
+              }
+            ]
+          }
+        },
+        "signs": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["tile", "center", "text_id"],
+                "properties": {
+                  "tile": {"$ref": "#/$defs/intPosition"},
+                  "center": {"$ref": "#/$defs/position"},
+                  "text_id": {"type": "string", "pattern": "^dlg:"}
+                }
+              }
+            ]
+          }
+        },
+        "chests": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["tile", "center", "grant_flag", "text_id"],
+                "properties": {
+                  "tile": {"$ref": "#/$defs/intPosition"},
+                  "center": {"$ref": "#/$defs/position"},
+                  "grant_flag": {"type": "object", "required": ["bit", "name"]},
+                  "text_id": {"type": "string", "pattern": "^dlg:"}
+                }
+              }
+            ]
+          }
+        },
+        "crates": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["tile", "save_group", "save_slot"],
+                "properties": {
+                  "tile": {"$ref": "#/$defs/intPosition"},
+                  "save_group": {"type": "integer", "minimum": 0, "maximum": 7},
+                  "save_slot": {"type": "integer", "minimum": 0}
+                }
+              }
+            ]
+          }
+        },
+        "plates": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["tile", "gate_id"],
+                "properties": {
+                  "tile": {"$ref": "#/$defs/intPosition"},
+                  "gate_id": {"type": "integer", "minimum": 0}
+                }
+              }
+            ]
+          }
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["id", "rect_tiles", "rect_px", "requires_flag"],
+                "properties": {
+                  "id": {"type": "integer", "minimum": 0},
+                  "rect_tiles": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}},
+                  "rect_px": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": 0}},
+                  "requires_flag": {"type": "object", "required": ["bit"]}
+                }
+              }
+            ]
+          }
+        },
+        "enemies": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/entityBase"},
+              {
+                "required": ["position", "center", "hp", "speed", "visual_kind", "spawn_gate", "save_bit"],
+                "properties": {
+                  "position": {"$ref": "#/$defs/position"},
+                  "center": {"$ref": "#/$defs/position"},
+                  "hp": {"type": "integer", "minimum": 1},
+                  "speed": {"type": "number", "minimum": 0},
+                  "visual_kind": {"type": "integer", "minimum": 0},
+                  "spawn_gate": {"type": ["string", "null"]},
+                  "save_bit": {"$ref": "#/$defs/saveBit"}
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "dialogues": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["dialogues"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.dialogues"},
+        "dialogues": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "speaker", "pages", "source"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^dlg:"},
+              "kind": {"enum": ["npc", "sign", "chest", "path_action"]},
+              "speaker": {"type": "string"},
+              "pages": {"type": "array", "items": {"type": "string"}},
+              "repeat_pages": {"type": "array", "items": {"type": "string"}},
+              "set_flag": {"type": "integer", "minimum": 0},
+              "set_flag_name": {"type": ["string", "null"]},
+              "grant_flag": {"type": "integer", "minimum": 0},
+              "grant_flag_name": {"type": ["string", "null"]},
+              "action": {"type": "integer", "minimum": 0},
+              "action_name": {"type": "string"},
+              "empty_text": {"type": "string"},
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        }
+      }
+    },
+    "party": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["allies", "jobs", "mastery_skill_ids", "equipment", "talismans", "status_effects"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.party"},
+        "allies": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "index", "name", "role", "primary_job", "variant", "base_stats", "skill_ids", "source"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^ally:"},
+              "index": {"type": "integer", "minimum": 0},
+              "name": {"type": "string"},
+              "role": {"type": "string"},
+              "primary_job": {"type": ["integer", "null"]},
+              "variant": {"type": "integer", "minimum": 0},
+              "base_stats": {
+                "type": "object",
+                "required": ["max_hp", "atk", "def", "speed"],
+                "properties": {
+                  "max_hp": {"type": "integer", "minimum": 1},
+                  "atk": {"type": "integer", "minimum": 0},
+                  "def": {"type": "integer", "minimum": 0},
+                  "speed": {"type": "number", "minimum": 0}
+                }
+              },
+              "skill_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^skill:"}},
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        },
+        "jobs": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "index", "name", "short", "color", "skill_ids", "tree", "source"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^job:"},
+              "index": {"type": "integer", "minimum": 0},
+              "name": {"type": "string"},
+              "short": {"type": "string"},
+              "color": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 255}},
+              "skill_ids": {"type": "array", "minItems": 1},
+              "tree": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["index", "skill_id", "jp_cost", "requires"],
+                  "properties": {
+                    "index": {"type": "integer", "minimum": 0},
+                    "skill_id": {"type": "string", "pattern": "^skill:"},
+                    "jp_cost": {"type": "integer", "minimum": 1},
+                    "requires": {"type": ["integer", "null"]}
+                  }
+                }
+              },
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        },
+        "mastery_skill_ids": {"type": "array", "minItems": 4},
+        "equipment": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "index", "name", "atk_bonus", "def_bonus"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^equipment:"},
+              "index": {"type": "integer", "minimum": 0},
+              "name": {"type": "string"},
+              "atk_bonus": {"type": "integer", "minimum": 0},
+              "def_bonus": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "talismans": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["index", "stable_id", "name", "effect"],
+            "properties": {
+              "index": {"type": "integer", "minimum": 0, "maximum": 3},
+              "stable_id": {"type": "string", "pattern": "^talisman:"},
+              "name": {"type": "string"},
+              "effect": {"type": "string"}
+            }
+          }
+        },
+        "status_effects": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["name", "label", "turns", "tick_damage"],
+            "properties": {
+              "name": {"type": "string"},
+              "label": {"type": "string"},
+              "turns": {"type": "integer", "minimum": 1},
+              "tick_damage": {"type": "integer", "minimum": 1}
+            }
+          }
+        }
+      }
+    },
+    "itemsSkills": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["skills", "consumables", "supplies_initial", "coin_rewards"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.items_skills"},
+        "skills": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "name", "kind", "ap_cost", "power", "status", "owners", "source"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^skill:"},
+              "name": {"type": "string", "minLength": 1},
+              "kind": {"enum": ["Attack", "Heavy", "Heal", "Guard"]},
+              "ap_cost": {"type": "integer", "minimum": 0},
+              "power": {"type": "integer", "minimum": 0},
+              "status": {"type": ["string", "null"]},
+              "owners": {"type": "array", "minItems": 1},
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        },
+        "consumables": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "name", "heal_amount", "max_hold", "shop_price"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^item:"},
+              "name": {"type": "string"},
+              "heal_amount": {"type": "integer", "minimum": 1},
+              "max_hold": {"type": "integer", "minimum": 1},
+              "shop_price": {"type": "integer", "minimum": 1}
+            }
+          }
+        },
+        "supplies_initial": {
+          "type": "object",
+          "required": ["coins", "tonics"],
+          "properties": {
+            "coins": {"type": "integer", "minimum": 0},
+            "tonics": {"type": "integer", "minimum": 0}
+          }
+        },
+        "coin_rewards": {"type": "object"}
+      }
+    },
+    "flags": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["story_flags", "flag_space", "merge_rules", "side_quest", "progress_keys", "chest_flag_sources"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.flags"},
+        "story_flags": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["name", "bit", "mask_hex", "source"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^FLAG_"},
+              "bit": {"type": "integer", "minimum": 1, "maximum": 128},
+              "mask_hex": {"type": "string", "pattern": "^0x[0-9A-F]{2}$"},
+              "doc": {"type": ["string", "null"]},
+              "meaning": {"type": ["string", "null"]},
+              "source": {"$ref": "#/$defs/sourceRef"}
+            }
+          }
+        },
+        "flag_space": {"type": "object", "required": ["type", "serialized_as"]},
+        "merge_rules": {"type": "object", "required": ["set_story_flags", "restore_stage_state"]},
+        "side_quest": {"type": "object", "required": ["stages", "constants", "storage"]},
+        "progress_keys": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["key", "range", "stages", "default_when_missing"],
+            "properties": {
+              "key": {"enum": ["sq", "vg", "fc"]},
+              "range": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+              "stages": {"type": "array", "minItems": 2},
+              "default_when_missing": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "chest_flag_sources": {"type": "array", "items": {"type": "object", "required": ["chest", "flag_bit"]}}
+      }
+    },
+    "quests": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["main_quest", "side_quest", "vector_gate", "forest_current", "harbor_chart", "cutscene_east", "quest_items"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.quests"},
+        "main_quest": {
+          "type": "object",
+          "required": ["id", "stages"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^quest:"},
+            "stages": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["priority", "flag", "text"],
+                "properties": {
+                  "priority": {"type": "integer", "minimum": 0},
+                  "flag": {"type": ["string", "null"]},
+                  "text": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        },
+        "side_quest": {
+          "type": "object",
+          "required": ["id", "title", "map", "gate_id", "boss_kind", "reward", "lines_by_stage", "objective_by_stage"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^quest:"},
+            "title": {"type": "string"},
+            "map": {"type": "integer", "minimum": 0, "maximum": 7},
+            "gate_id": {"type": "integer", "minimum": 0},
+            "boss_kind": {"type": "integer", "minimum": 0},
+            "reward": {"type": "object", "required": ["coins", "tonics"]},
+            "lines_by_stage": {"type": "object"},
+            "objective_by_stage": {"type": "object"}
+          }
+        },
+        "vector_gate": {
+          "type": "object",
+          "required": ["id", "map", "gate_id", "sign_tile", "terms", "resultant", "progress_key"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^puzzle:"},
+            "map": {"type": "integer", "minimum": 0, "maximum": 7},
+            "gate_id": {"type": "integer", "minimum": 0},
+            "sign_tile": {"$ref": "#/$defs/intPosition"},
+            "terms": {"type": "array", "minItems": 1},
+            "resultant": {"$ref": "#/$defs/intPosition"},
+            "progress_key": {"const": "vg"}
+          }
+        },
+        "forest_current": {
+          "type": "object",
+          "required": ["id", "map", "sign_tile", "pond_tile", "hint_delta", "currents", "target", "reward_coins", "progress_key"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^puzzle:"},
+            "map": {"type": "integer", "minimum": 0, "maximum": 7},
+            "sign_tile": {"$ref": "#/$defs/intPosition"},
+            "pond_tile": {"$ref": "#/$defs/intPosition"},
+            "hint_delta": {"$ref": "#/$defs/intPosition"},
+            "currents": {"type": "array", "minItems": 2},
+            "target": {"$ref": "#/$defs/intPosition"},
+            "reward_coins": {"type": "integer", "minimum": 1},
+            "progress_key": {"const": "fc"}
+          }
+        },
+        "harbor_chart": {
+          "type": "object",
+          "required": ["id", "npc", "terms", "operation", "answer", "reward_coins"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^puzzle:"},
+            "npc": {"type": "string"},
+            "terms": {"type": "array", "minItems": 2, "maxItems": 2},
+            "operation": {"const": "dot"},
+            "answer": {"type": "integer"},
+            "reward_coins": {"type": "integer", "minimum": 1}
+          }
+        },
+        "cutscene_east": {
+          "type": "object",
+          "required": ["id", "phases", "completion_flag", "dialogue"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^cutscene:"},
+            "phases": {"type": "object"},
+            "completion_flag": {"const": "FLAG_CUTSCENE_EAST"},
+            "dialogue": {"type": "array", "minItems": 1}
+          }
+        },
+        "quest_items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["stable_id", "name", "granted_by_flag"],
+            "properties": {
+              "stable_id": {"type": "string", "pattern": "^item:"},
+              "name": {"type": "string"},
+              "granted_by_flag": {"type": "string", "pattern": "^FLAG_"}
+            }
+          }
+        }
+      }
+    },
+    "progression": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["job_progression", "equipment", "talisman", "supplies", "story_progression", "puzzle_progression"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.progression"},
+        "job_progression": {
+          "type": "object",
+          "required": ["jp_per_level", "max_jp", "level_formula", "mastery_threshold", "mastery_skill_by_job"],
+          "properties": {
+            "jp_per_level": {"const": 4},
+            "max_jp": {"const": 12},
+            "level_formula": {"const": "1 + jp / 4"},
+            "mastery_threshold": {"const": 12},
+            "mastery_skill_by_job": {"type": "array", "minItems": 4}
+          }
+        },
+        "equipment": {
+          "type": "object",
+          "required": ["slots", "default", "options", "only_outside_battle"],
+          "properties": {
+            "slots": {"const": 4},
+            "default": {"const": [0, 0, 0, 0]},
+            "options": {"type": "array", "minItems": 3},
+            "only_outside_battle": {"const": true}
+          }
+        },
+        "talisman": {"type": "object", "required": ["slots", "default", "options", "only_outside_battle"]},
+        "supplies": {
+          "type": "object",
+          "required": ["initial", "tonic_price", "tonic_max", "tonic_heal"],
+          "properties": {
+            "initial": {"type": "object", "required": ["coins", "tonics"]},
+            "tonic_price": {"const": 5},
+            "tonic_max": {"const": 9},
+            "tonic_heal": {"const": 20}
+          }
+        },
+        "story_progression": {"type": "object", "required": ["main_flag_order", "cutscene_flag"]},
+        "puzzle_progression": {"type": "object", "required": ["vector_gate", "forest_current", "side_quest", "harbor"]}
+      }
+    },
+    "formulas": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["coordinates", "constants", "input", "movement", "collision", "interaction", "camera", "battle", "field_combat", "encounter", "trainer_ai", "crate", "clock", "vision", "cutscene", "math"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.formulas"},
+        "coordinates": {
+          "type": "object",
+          "required": ["logical_resolution", "framebuffer_scale", "tile_px"],
+          "properties": {
+            "logical_resolution": {"const": [240, 160]},
+            "framebuffer_scale": {"const": 2},
+            "framebuffer_scale_test_build": {"const": 1},
+            "tile_px": {"const": 16},
+            "actor_sprite_px": {"const": 16}
+          }
+        },
+        "constants": {"type": "object"},
+        "input": {"type": "object", "required": ["button_bits"]},
+        "movement": {"$ref": "#/$defs/ruleList"},
+        "collision": {"$ref": "#/$defs/ruleList"},
+        "interaction": {"$ref": "#/$defs/ruleList"},
+        "camera": {"$ref": "#/$defs/ruleList"},
+        "battle": {
+          "type": "object",
+          "required": ["resources", "talisman", "damage", "weakness_table", "turn_order", "timing", "enemy_profiles", "boss_awaken", "status_effects", "rewards"],
+          "properties": {
+            "resources": {"$ref": "#/$defs/ruleList"},
+            "talisman": {"type": "array", "minItems": 4, "maxItems": 4},
+            "damage": {"$ref": "#/$defs/ruleList"},
+            "weakness_table": {"type": "object"},
+            "turn_order": {"$ref": "#/$defs/ruleList"},
+            "timing": {"$ref": "#/$defs/ruleList"},
+            "enemy_profiles": {"type": "object"},
+            "boss_awaken": {"$ref": "#/$defs/ruleList"},
+            "status_effects": {"$ref": "#/$defs/ruleList"},
+            "rewards": {"$ref": "#/$defs/ruleList"}
+          }
+        },
+        "field_combat": {"$ref": "#/$defs/ruleList"},
+        "encounter": {"$ref": "#/$defs/ruleList"},
+        "trainer_ai": {"$ref": "#/$defs/ruleList"},
+        "crate": {"$ref": "#/$defs/ruleList"},
+        "clock": {"$ref": "#/$defs/ruleList"},
+        "vision": {
+          "type": "object",
+          "required": ["radius", "per_map"],
+          "properties": {
+            "radius": {"const": 40.0},
+            "per_map": {"type": "object", "minProperties": 8}
+          }
+        },
+        "cutscene": {"$ref": "#/$defs/ruleList"},
+        "math": {"$ref": "#/$defs/ruleList"},
+        "presentation": {"type": "object"}
+      }
+    },
+    "ruleList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/rule"}
+    },
+    "rule": {
+      "type": "object",
+      "required": ["id", "expression", "source", "snippet_verified"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z0-9_.]+$"},
+        "expression": {"type": "string", "minLength": 1},
+        "source": {"$ref": "#/$defs/sourceRef"},
+        "snippet_verified": {"const": true},
+        "value": {},
+        "unit": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    },
+    "saveCodec": {
+      "allOf": [{"$ref": "#/$defs/meta"}],
+      "type": "object",
+      "required": ["stage_state", "job_progress", "server_dto"],
+      "properties": {
+        "schema": {"const": "vector-valley.legacy.save_codec"},
+        "stage_state": {
+          "type": "object",
+          "required": ["format_id", "version_prefix", "encoder_template", "canonical_field_order", "fresh_value_at_spawn", "bit_string_lengths", "fields", "parse_rules", "cases"],
+          "properties": {
+            "format_id": {"const": "vector-valley.stage-state"},
+            "version_prefix": {"const": "v1"},
+            "encoder_template": {"type": "string", "pattern": "^v1\\|f=\\{\\}\\|e=\\{\\}"},
+            "canonical_field_order": {"const": ["f", "e", "t", "c", "coins", "tonics", "chart", "report", "sq", "vg", "fc"]},
+            "fresh_value_at_spawn": {"type": "string", "pattern": "^v1\\|f=0\\|e=[01]+\\|t=[01]+\\|c=.*\\|coins=10\\|tonics=1\\|chart=0\\|report=0\\|sq=0\\|vg=0\\|fc=0$"},
+            "bit_string_lengths": {
+              "type": "object",
+              "required": ["e", "t", "c_groups"],
+              "properties": {
+                "e": {"type": "integer", "minimum": 1},
+                "t": {"type": "integer", "minimum": 0},
+                "c_groups": {"const": 8}
+              }
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 11,
+              "items": {
+                "type": "object",
+                "required": ["key", "type", "meaning", "parse", "encode"],
+                "properties": {
+                  "key": {"enum": ["f", "e", "t", "c", "coins", "tonics", "chart", "report", "sq", "vg", "fc"]},
+                  "type": {"type": "string"},
+                  "meaning": {"type": "string"},
+                  "parse": {"type": "string"},
+                  "encode": {"type": "string"}
+                }
+              }
+            },
+            "parse_rules": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+            "cases": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "map", "input", "expected_encoded", "expected"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "map": {"type": "integer", "minimum": 0, "maximum": 7},
+                  "input": {"type": "string"},
+                  "expected_encoded": {"type": "string", "pattern": "^v1\\|"},
+                  "expected": {
+                    "type": "object",
+                    "required": ["flags", "coins", "tonics", "chart", "report", "sq", "vg", "fc", "enemy_count", "trainer_count"],
+                    "properties": {
+                      "flags": {"type": "integer", "minimum": 0, "maximum": 255},
+                      "coins": {"type": "integer", "minimum": 0},
+                      "tonics": {"type": "integer", "minimum": 0, "maximum": 9},
+                      "chart": {"type": "boolean"},
+                      "report": {"type": "boolean"},
+                      "sq": {"type": "integer", "minimum": 0, "maximum": 3},
+                      "vg": {"type": "boolean"},
+                      "fc": {"type": "integer", "minimum": 0, "maximum": 2},
+                      "enemy_count": {"type": "integer", "minimum": 0},
+                      "trainer_count": {"type": "integer", "minimum": 0}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "job_progress": {
+          "type": "object",
+          "required": ["version", "max_jp", "accepted_rules", "cases"],
+          "properties": {
+            "version": {"const": 2},
+            "max_jp": {"const": 12},
+            "accepted_rules": {"type": "array", "minItems": 1},
+            "cases": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "input", "accepted"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "input": {"type": "string"},
+                  "accepted": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        },
+        "server_dto": {
+          "type": "object",
+          "required": ["login", "save", "defaults", "slot_has_save_rule", "session", "status_codes"],
+          "properties": {
+            "login": {"type": "object", "required": ["method", "request", "response"]},
+            "save": {"type": "object", "required": ["method", "request"]},
+            "defaults": {"type": "object", "required": ["pos_x", "pos_y", "map_id"]},
+            "slot_has_save_rule": {"type": "string"},
+            "session": {"type": "object", "required": ["cookie", "ttl_seconds"]},
+            "status_codes": {"type": "object"}
+          }
+        }
+      }
+    }
+  },
+  "documents": {
+    "manifest.json": {"$ref": "#/$defs/manifest"},
+    "maps.json": {"$ref": "#/$defs/maps"},
+    "entities.json": {"$ref": "#/$defs/entities"},
+    "dialogues.json": {"$ref": "#/$defs/dialogues"},
+    "party.json": {"$ref": "#/$defs/party"},
+    "items_skills.json": {"$ref": "#/$defs/itemsSkills"},
+    "flags.json": {"$ref": "#/$defs/flags"},
+    "quests.json": {"$ref": "#/$defs/quests"},
+    "progression.json": {"$ref": "#/$defs/progression"},
+    "formulas.json": {"$ref": "#/$defs/formulas"},
+    "save_codec.json": {"$ref": "#/$defs/saveCodec"}
+  }
+}

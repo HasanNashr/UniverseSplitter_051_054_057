@@ -1,0 +1,17 @@
+.godot/
+build/
+*.tmp
+# Artefak uji besar dan berkas lokal
+evidence/phase3/native/
+node_modules/
+target/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+credentials*
+*secret*
+.DS_Store
+Thumbs.db

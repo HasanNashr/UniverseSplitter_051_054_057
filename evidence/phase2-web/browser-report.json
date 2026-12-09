@@ -1,0 +1,236 @@
+{
+  "cold_ready": true,
+  "cold_marks": {
+    "title_ready": 6366.100000023842,
+    "scene:Title": 6367.800000011921
+  },
+  "cold_resources": [
+    {
+      "n": "index.png",
+      "bytes": 21743,
+      "ms": 4
+    },
+    {
+      "n": "index.js",
+      "bytes": 315945,
+      "ms": 10
+    },
+    {
+      "n": "index.wasm",
+      "bytes": 37902438,
+      "ms": 187
+    },
+    {
+      "n": "index.pck",
+      "bytes": 1105212,
+      "ms": 24
+    },
+    {
+      "n": "index.icon.png",
+      "bytes": 6000,
+      "ms": 4
+    }
+  ],
+  "cold_nav": {
+    "ttfb": 1677.800000011921,
+    "dcl": 2070.900000035763,
+    "load": 2071
+  },
+  "title_state": {
+    "audio_unlocked": false,
+    "has_save": false,
+    "persistent": true
+  },
+  "page_cold": {
+    "w": 764,
+    "h": 429,
+    "dpr": 1,
+    "canvas": [
+      764,
+      429
+    ],
+    "scrollH": 429,
+    "scrollW": 764,
+    "bodyOverflowY": "hidden"
+  },
+  "webgl2": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "audio_before_click": [
+    "suspended"
+  ],
+  "logs_cold": [],
+  "shot_title": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\01-title-cold.png",
+  "cold_status": "ok",
+  "warm_ready": true,
+  "warm_marks": {
+    "title_ready": 434.30000001192093,
+    "scene:Title": 434.80000001192093
+  },
+  "warm_resources": [
+    {
+      "n": "index.png",
+      "bytes": 300,
+      "ms": 7
+    },
+    {
+      "n": "index.js",
+      "bytes": 300,
+      "ms": 8
+    },
+    {
+      "n": "index.wasm",
+      "bytes": 300,
+      "ms": 84
+    },
+    {
+      "n": "index.pck",
+      "bytes": 300,
+      "ms": 8
+    },
+    {
+      "n": "index.icon.png",
+      "bytes": 300,
+      "ms": 3
+    }
+  ],
+  "warm_logs": [],
+  "warm_status": "ok",
+  "field_reached": true,
+  "audio_after_click": [
+    "running"
+  ],
+  "field_initial": {
+    "adapter": "WebKit WebGL",
+    "audio_clicks": 1,
+    "audio_unlocked": true,
+    "fps": 3,
+    "frame_n": 21,
+    "frame_p50": 11.2,
+    "frame_p95": 131.128571428571,
+    "menu_open": false,
+    "near_portal": false,
+    "player_x": 320,
+    "player_y": 360,
+    "portal_uses": 0,
+    "renderer": "gl_compatibility",
+    "save_exists": false,
+    "save_persistent": true,
+    "viewport_h": 720,
+    "viewport_w": 1282,
+    "zone": 0,
+    "zone_name": "Zona A - Padang Placeholder"
+  },
+  "shot_field": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\02-field.png",
+  "play_status": "ok",
+  "moved_near_portal": true,
+  "pos_near": {
+    "x": 1020,
+    "y": 360
+  },
+  "after_portal": {
+    "zone": 1,
+    "zone_name": "Zona B - Gua Placeholder",
+    "portal_uses": 1,
+    "player_x": 320,
+    "player_y": 360,
+    "near_portal": true
+  },
+  "shot_portal": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\03-field-after-portal.png",
+  "portal_status": "ok",
+  "menu_open": true,
+  "shot_menu": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\04-menu-hub.png",
+  "shot_menu_detail": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\05-menu-detail.png",
+  "menu_closed": true,
+  "menu_status": "ok",
+  "save_load": {
+    "pos_before": {
+      "x": 320,
+      "y": 360
+    },
+    "save_exists_after_k": true,
+    "pos_moved": {
+      "x": 28,
+      "y": 360
+    },
+    "pos_after_l": {
+      "x": 320,
+      "y": 360
+    },
+    "restored": true
+  },
+  "shot_saved": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\06-field-saved.png",
+  "saveload_status": "ok",
+  "reload_ready": true,
+  "title_after_reload": {
+    "audio_unlocked": false,
+    "has_save": true,
+    "persistent": true
+  },
+  "continue_reached_field": true,
+  "continue_pos": {
+    "x": 320,
+    "y": 360,
+    "save_exists": true
+  },
+  "shot_continue": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\07-continue-after-reload.png",
+  "reload_continue_status": "ok",
+  "resize_landscape_small": {
+    "label": "844x390",
+    "page": {
+      "iw": 844,
+      "ih": 390,
+      "canvasW": 844,
+      "canvasH": 390,
+      "scrollH": 390,
+      "scrollW": 844,
+      "bodyOverflowY": "hidden"
+    },
+    "state": {
+      "vw": 1558,
+      "vh": 720
+    }
+  },
+  "shot_landscape": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\08-viewport-844x390.png",
+  "resize_portrait": {
+    "label": "390x844",
+    "page": {
+      "iw": 390,
+      "ih": 844,
+      "canvasW": 390,
+      "canvasH": 844,
+      "scrollH": 844,
+      "scrollW": 390,
+      "bodyOverflowY": "hidden"
+    },
+    "state": {
+      "vw": 1558,
+      "vh": 720
+    }
+  },
+  "shot_portrait": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\09-viewport-390x844.png",
+  "resize_status": "ok",
+  "clean_clear_local": "cleared-local",
+  "clean_dbs": "/userfs:21",
+  "clean_ready": true,
+  "clean_title_state": {
+    "audio_unlocked": false,
+    "has_save": false,
+    "persistent": true
+  },
+  "clean_field": {
+    "x": 320,
+    "y": 360,
+    "save_exists": false,
+    "zone": 0
+  },
+  "shot_clean": "E:/Tugas/Sem 3/Allin-PR/Tubes/vector-valley-godot/evidence/phase2-web\\10-clean-context-field.png",
+  "clean_status": "ok",
+  "frame_metrics": {
+    "fps": 140,
+    "p50": 5.55555555555555,
+    "p95": 11.1111111111111,
+    "n": 202,
+    "renderer": "gl_compatibility",
+    "adapter": "WebKit WebGL"
+  },
+  "frames_status": "ok"
+}
