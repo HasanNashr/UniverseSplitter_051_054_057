@@ -69,10 +69,28 @@ static func _tex(img: Image) -> ImageTexture:
 # --- Terrain atlas -------------------------------------------------------
 
 static func tile_atlas() -> ImageTexture:
+	var authored := _authored_atlas()
+	if authored != null:
+		return authored
 	var img := _img(ATLAS_COLS * TILE, TILE)
 	for id in range(ATLAS_COLS):
 		_paint_tile(img, id)
 	return _tex(img)
+
+
+## Prefer the Aseprite-authored terrain atlas when it is present in the project.
+## The procedural painter stays as a fallback for tests and stripped builds.
+static func _authored_atlas() -> ImageTexture:
+	const PATH := "res://assets/world/terrain/terrain.png"
+	if not ResourceLoader.exists(PATH):
+		return null
+	var tex := load(PATH) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null or img.get_width() < ATLAS_COLS * TILE or img.get_height() < TILE:
+		return null
+	return ImageTexture.create_from_image(img)
 
 
 static func _paint_tile(atlas: Image, id: int) -> void:
