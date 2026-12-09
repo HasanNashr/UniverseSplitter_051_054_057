@@ -40,6 +40,7 @@ var _spawn_shot_done := false
 var session: RpgSession
 var menu_layer: CanvasLayer
 var menu_open := false
+var touch_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _ready() -> void:
 	hud.name = "HUD"
 	add_child(hud)
 	hud.build(defs, controller)
+	_build_touch_controls()
 
 	_connect_signals()
 	get_viewport().size_changed.connect(_layout)
@@ -215,6 +217,91 @@ func close_menu() -> void:
 	get_tree().paused = false
 
 
+# --- Touch controls -------------------------------------------------------
+
+func _touch_enabled() -> bool:
+	return DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 600.0
+
+
+## On-screen d-pad and action buttons for touch devices (Web mobile).
+## Movement drives the InputMap actions; A/P call the controller's public
+## press methods so field edges work exactly like the keyboard.
+func _build_touch_controls(force := false) -> void:
+	if not force and not _touch_enabled():
+		return
+	touch_layer = CanvasLayer.new()
+	touch_layer.name = "TouchControls"
+	touch_layer.layer = 15
+	add_child(touch_layer)
+	var root := Control.new()
+	root.name = "TouchRoot"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	touch_layer.add_child(root)
+
+	var dpad := [
+		["▲", "move_up", 0], ["◀", "move_left", 1], ["▼", "move_down", 2], ["▶", "move_right", 3],
+	]
+	for entry in dpad:
+		var b := _touch_button(root, str(entry[0]), 56.0)
+		# up/left on top row, down/right on bottom row
+		var col := int(entry[2]) % 2
+		var row := 0 if int(entry[2]) < 2 else 1
+		_place(b, 0.0, 1.0, 20.0 + col * 60.0, -176.0 + row * 60.0)
+		b.button_down.connect(_press_action.bind(str(entry[1])))
+		b.button_up.connect(_release_action.bind(str(entry[1])))
+
+	var a := _touch_button(root, "A", 72.0)
+	_place(a, 1.0, 1.0, -96.0, -170.0)
+	a.button_down.connect(func() -> void:
+		controller.press_interact()
+		Input.action_press("interact"))
+	a.button_up.connect(func() -> void: Input.action_release("interact"))
+
+	var p := _touch_button(root, "P", 56.0)
+	_place(p, 1.0, 1.0, -96.0, -86.0)
+	p.button_down.connect(func() -> void: controller.press_path())
+
+	var m := _touch_button(root, "☰", 56.0)
+	_place(m, 1.0, 1.0, -180.0, -86.0)
+	m.button_down.connect(func() -> void:
+		if menu_open:
+			close_menu()
+		else:
+			open_menu())
+
+
+func _touch_button(parent: Control, text: String, size_px: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(size_px, size_px)
+	b.modulate = Color(1, 1, 1, 0.82)
+	b.add_theme_font_size_override("font_size", 22)
+	parent.add_child(b)
+	return b
+
+
+func _place(ctrl: Control, ax: float, ay: float, ox: float, oy: float) -> void:
+	var size_px := ctrl.custom_minimum_size
+	ctrl.anchor_left = ax
+	ctrl.anchor_top = ay
+	ctrl.anchor_right = ax
+	ctrl.anchor_bottom = ay
+	ctrl.offset_left = ox
+	ctrl.offset_top = oy
+	ctrl.offset_right = ox + size_px.x
+	ctrl.offset_bottom = oy + size_px.y
+
+
+func _press_action(action: String) -> void:
+	Input.action_press(action)
+
+
+func _release_action(action: String) -> void:
+	Input.action_release(action)
+
+
 # --- Save / load ---------------------------------------------------------
 
 func save_world() -> void:
@@ -300,6 +387,9 @@ func _run_command(cmd: String) -> void:
 			save_world()
 		"load":
 			load_world()
+		"touch":
+			if arg == "on" and touch_layer == null:
+				_build_touch_controls(true)
 		_:
 			if not controller.run_command(cmd):
 				print("[WORLD] unknown QA command: ", cmd)

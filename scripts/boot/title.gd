@@ -89,6 +89,8 @@ func _build() -> void:
 	_viewport_label = Label.new()
 	_viewport_label.add_theme_font_size_override("font_size", 13)
 	_viewport_label.add_theme_color_override("font_color", COL_MUTED)
+	# Debug readout only in the QA bridge build, not the shipped game.
+	_viewport_label.visible = OS.has_feature("qa_bridge")
 	add_child(_viewport_label)
 	_viewport_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_viewport_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -147,3 +149,8 @@ func _update_viewport() -> void:
 	_viewport_label.text = "viewport: %dx%d logis | %dx%d jendela | %s" % [
 		int(logical.x), int(logical.y), window.x, window.y, orientation
 	]
+	# Keep the two main buttons usable on narrow (mobile) screens.
+	var width := maxf(240.0, minf(360.0, logical.x - 48.0))
+	for child in $Center/Box.get_children():
+		if child is Button:
+			(child as Button).custom_minimum_size.x = width
