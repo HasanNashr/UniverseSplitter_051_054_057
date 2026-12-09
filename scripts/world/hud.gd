@@ -1,0 +1,234 @@
+extends CanvasLayer
+## HUD for the Phase 4 world proof: objective, clue, minimap, interaction
+## prompt, dialogue box, toasts and controls hint.
+##
+## The HUD lives in the real viewport (anchored Controls) while the world is a
+## fixed 240x160 SubViewport, so text stays crisp at every window size.
+
+const Minimap = preload("res://scripts/world/minimap.gd")
+
+const COL_IVORY := Color("#f1e9d8")
+const COL_GOLD := Color("#d8b478")
+const COL_MUTED := Color("#9cb6b8")
+const COL_TEAL := Color("#37cdbc")
+
+var root: Control
+var objective_title: Label
+var objective_label: Label
+var direction_label: Label
+var clue_label: Label
+var region_label: Label
+var minimap: Control
+var prompt_label: Label
+var dialogue_panel: PanelContainer
+var speaker_label: Label
+var text_label: Label
+var hint_label: Label
+var toast_label: Label
+var help_label: Label
+
+var _toast_time := 0.0
+
+
+func build(defs: RefCounted, controller: Node) -> void:
+	layer = 20
+	root = Control.new()
+	root.name = "HUDRoot"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(margin)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(column)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(top)
+
+	# --- Objective panel (top-left) ---
+	var objective_panel := PanelContainer.new()
+	objective_panel.add_theme_stylebox_override("panel", _style(Color(0.03, 0.08, 0.09, 0.88), COL_GOLD))
+	objective_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.add_child(objective_panel)
+	var ovbox := VBoxContainer.new()
+	ovbox.add_theme_constant_override("separation", 2)
+	objective_panel.add_child(ovbox)
+	objective_title = _label("Kristal di Timur", 15, COL_GOLD)
+	ovbox.add_child(objective_title)
+	objective_label = _label("", 14, COL_IVORY)
+	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective_label.custom_minimum_size = Vector2(300, 0)
+	ovbox.add_child(objective_label)
+	direction_label = _label("", 12, COL_TEAL)
+	ovbox.add_child(direction_label)
+	clue_label = _label("", 12, COL_MUTED)
+	clue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	clue_label.custom_minimum_size = Vector2(300, 0)
+	ovbox.add_child(clue_label)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(spacer)
+
+	# --- Minimap panel (top-right) ---
+	var map_panel := PanelContainer.new()
+	map_panel.add_theme_stylebox_override("panel", _style(Color(0.03, 0.08, 0.09, 0.88), COL_GOLD))
+	map_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	map_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(map_panel)
+	var mvbox := VBoxContainer.new()
+	mvbox.add_theme_constant_override("separation", 2)
+	map_panel.add_child(mvbox)
+	region_label = _label("Kampung Vektor", 12, COL_GOLD)
+	region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mvbox.add_child(region_label)
+	minimap = Minimap.new()
+	minimap.setup(defs)
+	mvbox.add_child(minimap)
+
+	var grow := Control.new()
+	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(grow)
+
+	# --- Prompt, dialogue, help (bottom) ---
+	prompt_label = _label("", 14, COL_GOLD)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(prompt_label)
+
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.add_theme_stylebox_override("panel", _style(Color(0.03, 0.07, 0.08, 0.94), COL_TEAL, 2))
+	dialogue_panel.visible = false
+	column.add_child(dialogue_panel)
+	var dvbox := VBoxContainer.new()
+	dvbox.add_theme_constant_override("separation", 2)
+	dialogue_panel.add_child(dvbox)
+	speaker_label = _label("", 15, COL_TEAL)
+	dvbox.add_child(speaker_label)
+	text_label = _label("", 15, COL_IVORY)
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.custom_minimum_size = Vector2(0, 40)
+	dvbox.add_child(text_label)
+	hint_label = _label("E / Spasi - lanjut", 12, COL_MUTED)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dvbox.add_child(hint_label)
+
+	help_label = _label("WASD gerak - Shift lari - E interaksi - K simpan - L muat", 12, COL_MUTED)
+	column.add_child(help_label)
+
+	toast_label = _label("", 16, COL_IVORY)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.anchor_left = 0.25
+	toast_label.anchor_right = 0.75
+	toast_label.offset_top = 54
+	toast_label.offset_bottom = 80
+	toast_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	toast_label.add_theme_constant_override("shadow_offset_x", 1)
+	toast_label.add_theme_constant_override("shadow_offset_y", 1)
+	root.add_child(toast_label)
+
+
+func _style(bg: Color, border: Color, border_w := 1) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	return sb
+
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+func show_toast(text: String, seconds := 2.4) -> void:
+	toast_label.text = text
+	_toast_time = seconds
+
+
+func _process(delta: float) -> void:
+	if _toast_time > 0.0:
+		_toast_time -= delta
+		toast_label.modulate.a = clampf(_toast_time / 0.4, 0.0, 1.0)
+	else:
+		toast_label.modulate.a = 0.0
+
+
+# --- State sync ----------------------------------------------------------
+
+func refresh(controller: Node) -> void:
+	var state: RefCounted = controller.state
+	var defs: RefCounted = controller.defs
+	objective_title.text = defs.main_quest_title()
+	objective_label.text = controller.objective_text()
+	var target: Dictionary = controller.objective_target()
+	if not target.is_empty() and str(target.get("label", "")) != "":
+		var arrow := _arrow_toward(target, state, controller)
+		var where: String = defs.map_name(int(target.get("map", state.map_index)))
+		direction_label.text = "%s %s (%s)" % [arrow, str(target["label"]), where]
+	else:
+		direction_label.text = ""
+	if state.clues.is_empty():
+		clue_label.text = "Petunjuk: belum ada. Baca papan di jalan."
+	else:
+		var last_key: String = state.clues.keys()[state.clues.size() - 1]
+		clue_label.text = "Petunjuk: " + str(state.clues[last_key])
+	region_label.text = defs.map_name(state.map_index)
+	minimap.refresh(state)
+
+	if dialogue_panel != null:
+		dialogue_panel.visible = controller.dialogue_active
+		if controller.dialogue_active:
+			speaker_label.text = controller.dialogue_speaker
+			text_label.text = str(controller.dialogue_pages[clampi(controller.dialogue_index, 0, controller.dialogue_pages.size() - 1)])
+			hint_label.text = "E / Spasi - lanjut (%d/%d)" % [controller.dialogue_index + 1, controller.dialogue_pages.size()]
+
+	if controller.dialogue_active:
+		prompt_label.text = ""
+	elif not controller.nearest.is_empty():
+		var verb := "Bicara dengan"
+		match str(controller.nearest.get("kind", "")):
+			"sign":
+				verb = "Baca papan"
+			"chest":
+				verb = "Buka"
+		prompt_label.text = "E - %s %s" % [verb, str(controller.nearest.get("name", ""))]
+	else:
+		prompt_label.text = ""
+
+
+func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:
+	if int(target.get("map", -1)) != state.map_index:
+		return ">>"
+	var to: Vector2 = (target.get("pos", Vector2.ZERO) as Vector2) - controller.player_center()
+	if to.length() < 8.0:
+		return "o"
+	var angle := to.angle()
+	var octant := int(round(angle / (PI / 4.0)))
+	var arrows := ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
+	return arrows[posmod(octant, 8)]

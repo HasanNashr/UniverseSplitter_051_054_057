@@ -1,0 +1,107 @@
+extends Control
+## Minimap for the Phase 4 HUD.
+##
+## One pixel per map tile, coloured with the legacy minimap encoding
+## ({1: 1, 6: 2, other: 0} from maps.json collision rules): ground, solid wall
+## and water. Entity markers (portal/NPC/chest/gate) and the player dot are
+## drawn on top; the base texture is rebuilt only when the region changes.
+
+const TILE := 16
+const COL_GROUND := Color("#2a3c2e")
+const COL_WALL := Color("#101c12")
+const COL_WATER := Color("#2a5a8a")
+const COL_PORTAL := Color("#4acaba")
+const COL_NPC := Color("#d8b478")
+const COL_CHEST := Color("#e09a4a")
+const COL_GATE := Color("#d05050")
+const COL_PLAYER := Color("#f1e9d8")
+const COL_FRAME := Color("#d8b478")
+
+var defs: RefCounted
+var state: RefCounted
+var map_index := -1
+var _texture: ImageTexture
+var _cell_scale := 2
+
+
+func setup(p_defs: RefCounted) -> void:
+	defs = p_defs
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func set_map(index: int) -> void:
+	if index == map_index:
+		return
+	map_index = index
+	_rebuild()
+
+
+func _rebuild() -> void:
+	var tiles: Vector2i = defs.map_size_tiles(map_index)
+	_cell_scale = 2 if maxi(tiles.x, tiles.y) * 2 <= 180 else 1
+	var img := Image.create(tiles.x, tiles.y, false, Image.FORMAT_RGBA8)
+	for y in range(tiles.y):
+		for x in range(tiles.x):
+			var enc: int = defs.minimap_value(defs.tile_at(map_index, x, y))
+			var c := COL_GROUND
+			if enc == 1:
+				c = COL_WALL
+			elif enc == 2:
+				c = COL_WATER
+			img.set_pixel(x, y, c)
+	_texture = ImageTexture.create_from_image(img)
+	custom_minimum_size = Vector2(tiles) * float(_cell_scale)
+	size = custom_minimum_size
+	queue_redraw()
+
+
+func refresh(p_state: RefCounted) -> void:
+	state = p_state
+	if state.map_index != map_index:
+		set_map(state.map_index)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _texture == null:
+		return
+	var s := Vector2(float(_cell_scale), float(_cell_scale))
+	var base := Vector2(_texture.get_size()) * s
+	draw_texture_rect(_texture, Rect2(Vector2.ZERO, base), false)
+	draw_rect(Rect2(Vector2.ZERO, base), COL_FRAME, false, 1.0)
+	for p in defs.portals_on(map_index):
+		var t: Array = p["center_tile"]
+		_marker(Vector2(float(t[0]), float(t[1])), COL_PORTAL, s)
+	for n in defs.npcs_on(map_index):
+		var c := _center_of(n)
+		_marker(c / TILE - Vector2(0.5, 0.5), COL_NPC, s)
+	for ch in defs.chests_on(map_index):
+		if state != null and state.chest_taken.has(str(ch["stable_id"])):
+			continue
+		var c := _center_of(ch)
+		_marker(c / TILE - Vector2(0.5, 0.5), COL_CHEST, s)
+	for g in defs.gates_on(map_index):
+		if state != null and defs.gate_open(g, state.flags):
+			continue
+		var r: Array = g["rect_px"]
+		_marker(Vector2(float(r[0]) / TILE, float(r[1]) / TILE), COL_GATE, s)
+	if state != null:
+		var pt: Vector2 = (state.player_pos + Vector2(8, 8)) / TILE
+		var dot := Rect2((pt - Vector2(1, 1)) * s, s * 2.0)
+		draw_rect(dot, Color(0, 0, 0, 0.8), true)
+		draw_rect(dot.grow(-0.5), COL_PLAYER, true)
+
+
+func _marker(tile: Vector2, color: Color, s: Vector2) -> void:
+	draw_rect(Rect2(tile * s, s), color, true)
+
+
+func _center_of(rec: Dictionary) -> Vector2:
+	if rec.has("center"):
+		var c: Array = rec["center"]
+		return Vector2(float(c[0]), float(c[1]))
+	if rec.has("tile"):
+		var t: Array = rec["tile"]
+		return Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 8.0)
+	return Vector2.ZERO

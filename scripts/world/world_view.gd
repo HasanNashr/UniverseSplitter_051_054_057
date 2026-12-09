@@ -1,0 +1,323 @@
+extends Node2D
+## Layered 2D world view (Phase 3 decision: Renderer A is the baseline).
+##
+## Layers, back to front: Terrain (TileMapLayer) -> Water (TileMapLayer) ->
+## Props (y-sorted: portals, signs, chests, gates) -> Actors (y-sorted: player,
+## NPCs, enemies, trainers) -> Foreground canopy with proximity fade, framed by
+## a Camera2D that follows the legacy camera target. Lives inside a 240x160
+## SubViewport, so world coordinates are exactly the legacy logical pixels.
+
+const WorldArt = preload("res://scripts/world/world_art.gd")
+const PlayerMover = preload("res://scripts/world/player_mover.gd")
+
+const TILE := 16
+
+const CANOPY_SPOTS := {
+	0: [Vector2(104, 136), Vector2(232, 104), Vector2(296, 168), Vector2(72, 232)],
+	1: [Vector2(136, 56), Vector2(184, 88), Vector2(648, 328), Vector2(712, 328),
+		Vector2(72, 136), Vector2(216, 152), Vector2(344, 200)],
+}
+
+var defs: RefCounted
+var controller: Node
+var state: RefCounted
+
+var terrain: TileMapLayer
+var water: TileMapLayer
+var props: Node2D
+var actors: Node2D
+var foreground: Node2D
+var camera: Camera2D
+var player_node: Node2D
+var player_sprite: Sprite2D
+
+var built_map := -1
+var cam_pos := Vector2.ZERO
+var _player_facing := Vector2.ZERO
+var _portal_nodes: Array[Node2D] = []
+var _canopy: Array[Sprite2D] = []
+var _chest_nodes: Dictionary = {}
+var _gate_nodes: Dictionary = {}
+var _time := 0.0
+
+
+func build(p_defs: RefCounted, p_controller: Node) -> void:
+	defs = p_defs
+	controller = p_controller
+	state = p_controller.state
+	name = "WorldView"
+	_build_layers()
+	camera = Camera2D.new()
+	camera.name = "Camera"
+	camera.enabled = true
+	add_child(camera)
+	_build_player()
+	_rebuild_map()
+	cam_pos = PlayerMover.camera_target(controller.player_center(), Vector2(defs.map_pixel_size(state.map_index)))
+	camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
+
+
+func _build_layers() -> void:
+	terrain = TileMapLayer.new()
+	terrain.name = "Terrain"
+	terrain.z_index = 0
+	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(terrain)
+
+	water = TileMapLayer.new()
+	water.name = "Water"
+	water.z_index = 1
+	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(water)
+
+	props = Node2D.new()
+	props.name = "PropsYSort"
+	props.y_sort_enabled = true
+	props.z_index = 2
+	add_child(props)
+
+	actors = Node2D.new()
+	actors.name = "Actors"
+	actors.y_sort_enabled = true
+	actors.z_index = 3
+	add_child(actors)
+
+	foreground = Node2D.new()
+	foreground.name = "Foreground"
+	foreground.z_index = 10
+	add_child(foreground)
+
+
+func _make_tileset() -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(TILE, TILE)
+	var src := TileSetAtlasSource.new()
+	src.texture = WorldArt.tile_atlas()
+	src.texture_region_size = Vector2i(TILE, TILE)
+	for i in range(WorldArt.ATLAS_COLS):
+		src.create_tile(Vector2i(i, 0))
+	ts.add_source(src, 0)
+	return ts
+
+
+func _clear_children(node: Node, keep: Node = null) -> void:
+	for child in node.get_children():
+		if child == keep:
+			continue
+		node.remove_child(child)
+		child.queue_free()
+
+
+func _rebuild_map() -> void:
+	built_map = state.map_index
+	var ts := _make_tileset()
+	terrain.tile_set = ts
+	water.tile_set = ts
+	terrain.clear()
+	water.clear()
+	_clear_children(props)
+	_clear_children(foreground)
+	_portal_nodes.clear()
+	_canopy.clear()
+	_chest_nodes.clear()
+	_gate_nodes.clear()
+
+	var d: Dictionary = defs.map_def(state.map_index)
+	var w := int(d.get("w", 0))
+	var h := int(d.get("h", 0))
+	var tiles: Array = d.get("tiles", [])
+	for ty in range(h):
+		for tx in range(w):
+			var id := int(tiles[ty * w + tx])
+			if id == 6:
+				water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, 0))
+			else:
+				terrain.set_cell(Vector2i(tx, ty), 0, Vector2i(id, 0))
+
+	_build_props()
+	_build_actors()
+	_build_canopy()
+	_rebuild_player_texture(true)
+
+
+func _build_props() -> void:
+	for p in defs.portals_on(state.map_index):
+		var r: Array = p["rect"]
+		var node := Node2D.new()
+		node.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
+		var glow := Sprite2D.new()
+		glow.texture = WorldArt.light_gradient()
+		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		glow.modulate = Color(0.2, 0.9, 0.8, 0.22)
+		glow.scale = Vector2(1.2, 0.8)
+		node.add_child(glow)
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.portal_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -4)
+		node.add_child(spr)
+		props.add_child(node)
+		_portal_nodes.append(node)
+
+	for s in defs.signs_on(state.map_index):
+		var t: Array = s["tile"]
+		var node := Node2D.new()
+		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.sign_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -8)
+		node.add_child(spr)
+		props.add_child(node)
+
+	for c in defs.chests_on(state.map_index):
+		var t: Array = c["tile"]
+		var node := Node2D.new()
+		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.chest_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -8)
+		node.add_child(spr)
+		props.add_child(node)
+		_chest_nodes[str(c["stable_id"])] = node
+
+	for g in defs.gates_on(state.map_index):
+		var r: Array = g["rect_px"]
+		var node := Node2D.new()
+		node.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]))
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.gate_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.offset = Vector2(0, -16)
+		node.add_child(spr)
+		props.add_child(node)
+		_gate_nodes[str(g["stable_id"])] = node
+
+
+func _build_actors() -> void:
+	_clear_children(actors, player_node)
+	for npc in defs.npcs_on(state.map_index):
+		var center := _center_of(npc)
+		var variant := int(npc.get("variant", 0))
+		var node := _actor_node(center, WorldArt.npc_texture(variant, Vector2.DOWN))
+		node.name = str(npc["stable_id"]).replace(":", "_")
+		actors.add_child(node)
+	for enemy in defs.enemies_on(state.map_index):
+		var node := _actor_node(_center_of(enemy), WorldArt.enemy_texture())
+		node.name = str(enemy["stable_id"]).replace(":", "_")
+		actors.add_child(node)
+	for tr in defs.trainers_on(state.map_index):
+		var patrol: Array = tr["patrol"]["a"]
+		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), WorldArt.trainer_texture())
+		node.name = str(tr["stable_id"]).replace(":", "_")
+		actors.add_child(node)
+
+
+func _center_of(rec: Dictionary) -> Vector2:
+	if rec.has("center"):
+		var c: Array = rec["center"]
+		return Vector2(float(c[0]), float(c[1]))
+	if rec.has("tile"):
+		var t: Array = rec["tile"]
+		return Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 8.0)
+	if rec.has("position"):
+		var p: Array = rec["position"]
+		return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
+	return Vector2.ZERO
+
+
+func _actor_node(center: Vector2, texture: Texture2D) -> Node2D:
+	var node := Node2D.new()
+	node.position = Vector2(center.x, center.y + 8.0)
+	var shadow := Sprite2D.new()
+	shadow.texture = WorldArt.shadow_texture()
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadow.centered = true
+	shadow.offset = Vector2(0, -1)
+	node.add_child(shadow)
+	var spr := Sprite2D.new()
+	spr.texture = texture
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.centered = true
+	spr.offset = Vector2(0, -8)
+	node.add_child(spr)
+	return node
+
+
+func _build_player() -> void:
+	player_node = Node2D.new()
+	player_node.name = "Player"
+	var shadow := Sprite2D.new()
+	shadow.texture = WorldArt.shadow_texture()
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadow.centered = true
+	shadow.offset = Vector2(0, -1)
+	player_node.add_child(shadow)
+	player_sprite = Sprite2D.new()
+	player_sprite.texture = WorldArt.player_texture(Vector2.DOWN)
+	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	player_sprite.centered = true
+	player_sprite.offset = Vector2(0, -8)
+	player_node.add_child(player_sprite)
+	actors.add_child(player_node)
+
+
+func _rebuild_player_texture(force := false) -> void:
+	if player_sprite == null:
+		return
+	if not force and state.facing == _player_facing:
+		return
+	_player_facing = state.facing
+	player_sprite.texture = WorldArt.player_texture(state.facing)
+
+
+func _build_canopy() -> void:
+	for pos in CANOPY_SPOTS.get(state.map_index, []):
+		var spr := Sprite2D.new()
+		spr.texture = WorldArt.canopy_texture()
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = true
+		spr.position = pos
+		foreground.add_child(spr)
+		_canopy.append(spr)
+
+
+# --- Per-frame sync ------------------------------------------------------
+
+func sync(delta: float) -> void:
+	_time += delta
+	var map_switched: bool = built_map != int(state.map_index)
+	if map_switched:
+		_rebuild_map()
+	var center: Vector2 = controller.player_center()
+	if player_node != null:
+		player_node.position = Vector2(center.x, center.y + 8.0)
+	_rebuild_player_texture()
+	if camera != null:
+		var target := PlayerMover.camera_target(center, Vector2(defs.map_pixel_size(state.map_index)))
+		if map_switched:
+			cam_pos = target
+		else:
+			cam_pos = PlayerMover.camera_follow(cam_pos, target)
+		# cam_pos is the legacy top-left of the 240x160 view; Camera2D is centred.
+		camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
+	for cs in _canopy:
+		var near := absf(cs.position.x - center.x) < 44.0 and absf(cs.position.y - (center.y - 6)) < 36.0
+		var target_alpha := 0.28 if near else 1.0
+		cs.modulate.a = lerpf(cs.modulate.a, target_alpha, clampf(delta * 8.0, 0.0, 1.0))
+	for i in range(_portal_nodes.size()):
+		var glow := _portal_nodes[i].get_child(0) as Sprite2D
+		if glow != null:
+			glow.modulate.a = 0.18 + 0.07 * sin(_time * 2.2 + float(i))
+	for sid in _chest_nodes.keys():
+		var node: Node2D = _chest_nodes[sid]
+		node.visible = not state.chest_taken.has(sid)
+	for g in defs.gates_on(state.map_index):
+		var gn: Node2D = _gate_nodes.get(str(g["stable_id"]))
+		if gn != null:
+			gn.visible = not defs.gate_open(g, state.flags)

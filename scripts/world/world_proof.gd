@@ -1,0 +1,295 @@
+extends Node
+## Phase 4 world proof root: wires the legacy data layer, the fixed-step world
+## controller, the layered 2D view (inside a 240x160 SubViewport) and the HUD.
+##
+## Also provides the browser QA bridge (`window.__vvCmd` / `window.__vvState`)
+## used to drive the normal route deterministically in the Web build, plus
+## quick save/load through the existing SaveService autoload.
+
+const WorldDefs = preload("res://scripts/world/world_defs.gd")
+const WorldState = preload("res://scripts/world/world_state.gd")
+const WorldController = preload("res://scripts/world/world_controller.gd")
+const WorldView = preload("res://scripts/world/world_view.gd")
+const Hud = preload("res://scripts/world/hud.gd")
+const PlayerMover = preload("res://scripts/world/player_mover.gd")
+
+const LOGICAL_SIZE := Vector2(240.0, 160.0)
+
+var defs: WorldDefs
+var state: WorldState
+var controller: WorldController
+var view: WorldView
+var hud: Hud
+
+var display: TextureRect
+var sub_viewport: SubViewport
+
+var debug_log := false
+var _publish_timer := 0.0
+var _shot_requested := ""
+var _ready_frames := 0
+var _qa_ready := false
+var _exit_on_route := false
+var _route_reported := false
+var _cmd_line_queue: Array[String] = []
+var _native_shot_dir := ""
+var _auto_shots := false
+var _spawn_shot_done := false
+
+
+func _ready() -> void:
+	defs = WorldDefs.new()
+	state = WorldState.new()
+	controller = WorldController.new()
+	controller.name = "WorldController"
+	add_child(controller)
+	controller.setup(defs, state)
+	controller.reset_world()
+
+	_build_display()
+
+	view = WorldView.new()
+	sub_viewport.add_child(view)
+	view.build(defs, controller)
+
+	hud = Hud.new()
+	hud.name = "HUD"
+	add_child(hud)
+	hud.build(defs, controller)
+
+	_connect_signals()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+	_parse_cmdline()
+	_qa_init()
+
+
+func _build_display() -> void:
+	sub_viewport = SubViewport.new()
+	sub_viewport.name = "WorldViewport"
+	sub_viewport.size = Vector2i(int(LOGICAL_SIZE.x), int(LOGICAL_SIZE.y))
+	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sub_viewport.gui_disable_input = true
+	add_child(sub_viewport)
+
+	display = TextureRect.new()
+	display.name = "WorldDisplay"
+	display.texture = sub_viewport.get_texture()
+	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	display.stretch_mode = TextureRect.STRETCH_SCALE
+	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(display)
+
+
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var rect := PlayerMover.fit_rect(vp, LOGICAL_SIZE)
+	display.position = rect.position.round()
+	display.size = rect.size.round()
+
+
+func _connect_signals() -> void:
+	controller.toast.connect(func(text: String) -> void: hud.show_toast(text))
+	controller.map_changed.connect(_on_map_changed)
+	controller.clue_added.connect(func(_id: String, text: String) -> void: hud.show_toast("Petunjuk baru: " + text))
+	controller.portal_used.connect(func(from_map: int, to_map: int) -> void:
+		hud.show_toast("Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]))
+	controller.save_requested.connect(save_world)
+	controller.load_requested.connect(load_world)
+	controller.route_stage_changed.connect(_on_route_stage)
+	controller.dialogue_opened.connect(func(_s: String, _p: Array, _id: String) -> void:
+		if _auto_shots:
+			var sid := _id.get_slice(":", 1)
+			if sid == "":
+				sid = "open"
+			_request_shot("03-dialogue-%s" % sid)
+	)
+
+
+func _request_shot(key: String) -> void:
+	if _shot_requested == "":
+		_shot_requested = key
+
+
+func _on_map_changed(index: int) -> void:
+	hud.show_toast(defs.map_name(index))
+	if debug_log:
+		print("[WORLD] map=%d %s" % [index, defs.map_name(index)])
+	if _auto_shots:
+		_request_shot("04-map-%d-%s" % [index, defs.map_name(index).to_lower().replace(" ", "-")])
+
+
+func _on_route_stage(stage: String) -> void:
+	if debug_log:
+		print("[ROUTE] stage=", stage, " state=", controller.get_state())
+	if _auto_shots and stage == "talk_kakek":
+		_request_shot("02-kakek-prompt")
+	if stage == "arrived" or stage == "stuck":
+		var st := controller.get_state()
+		print("[ROUTE] %s map=%d (%s) pos=%.2f,%.2f tile=%d,%d flags=%d portal_uses=%d ticks=%d" % [
+			stage, int(st["map"]), st["map_name"], float(st["x"]), float(st["y"]),
+			int(st["tile_x"]), int(st["tile_y"]), int(st["flags"]), int(st["portal_uses"]), int(st["ticks"])])
+		if _exit_on_route and not _route_reported:
+			_route_reported = true
+			get_tree().quit(0 if stage == "arrived" else 1)
+
+
+# --- Process -------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_poll_commands()
+	if view != null:
+		view.sync(delta)
+	if hud != null:
+		hud.refresh(controller)
+	_publish_timer += delta
+	if _publish_timer >= 0.25:
+		_publish_timer = 0.0
+		_publish_state()
+	if _shot_requested != "":
+		var key := _shot_requested
+		_shot_requested = ""
+		_capture_shot(key)
+	if _auto_shots and not _spawn_shot_done and _ready_frames > 3:
+		_spawn_shot_done = true
+		_request_shot("00-kampung-spawn")
+	if not _qa_ready and _ready_frames > 2:
+		_qa_ready = true
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.__vvReady = true;")
+	_ready_frames += 1
+	if debug_log and Engine.get_process_frames() % 60 == 0:
+		print("[WORLD] tick ", controller.get_state())
+
+
+# --- Save / load ---------------------------------------------------------
+
+func save_world() -> void:
+	var ss := get_node_or_null("/root/SaveService")
+	if ss == null:
+		hud.show_toast("SaveService tidak tersedia.")
+		return
+	var err: int = ss.save_game({"world": state.to_dict()})
+	if err == OK:
+		hud.show_toast("Dunia tersimpan (K).")
+	else:
+		hud.show_toast("Gagal menyimpan: " + ss.last_error)
+
+
+func load_world() -> void:
+	var ss := get_node_or_null("/root/SaveService")
+	if ss == null:
+		hud.show_toast("SaveService tidak tersedia.")
+		return
+	var data: Dictionary = ss.load_game()
+	if data.is_empty() or not data.has("world"):
+		hud.show_toast("Belum ada simpanan dunia.")
+		return
+	if controller.apply_state(data["world"]):
+		hud.show_toast("Dunia dimuat (L).")
+	else:
+		hud.show_toast("Simpanan dunia tidak valid.")
+
+
+# --- QA bridge -----------------------------------------------------------
+
+func _qa_init() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.__vvReady = false;")
+		JavaScriptBridge.eval("window.__vvCmd = function(c){ (window.__vvCmdQueue = window.__vvCmdQueue || []).push(String(c)); };")
+		JavaScriptBridge.eval("window.__vvState = {};")
+		JavaScriptBridge.eval("window.__vvShots = window.__vvShots || {}; window.__vvShotKeys = window.__vvShotKeys || [];")
+
+
+func _poll_commands() -> void:
+	if OS.has_feature("web"):
+		while true:
+			var raw := str(JavaScriptBridge.eval(
+				"window.__vvCmdQueue && window.__vvCmdQueue.length ? window.__vvCmdQueue.shift() : ''"))
+			if raw == "" or raw == "<null>":
+				break
+			_cmd_line_queue.append(raw)
+	while not _cmd_line_queue.is_empty():
+		_run_command(_cmd_line_queue.pop_front())
+
+
+func _run_command(cmd: String) -> void:
+	var parts := cmd.split(":", true, 1)
+	var head := parts[0]
+	var arg := parts[1] if parts.size() > 1 else ""
+	match head:
+		"shot":
+			_shot_requested = arg if arg != "" else "manual"
+		"hud":
+			hud.visible = arg == "on"
+		"log":
+			debug_log = arg == "on"
+		"save":
+			save_world()
+		"load":
+			load_world()
+		_:
+			if not controller.run_command(cmd):
+				print("[WORLD] unknown QA command: ", cmd)
+	if debug_log:
+		print("[QA] cmd=", cmd)
+
+
+func _publish_state() -> void:
+	if not OS.has_feature("web"):
+		return
+	var st := controller.get_state()
+	st["viewport_w"] = get_viewport().get_visible_rect().size.x
+	st["viewport_h"] = get_viewport().get_visible_rect().size.y
+	st["display_x"] = display.position.x
+	st["display_y"] = display.position.y
+	st["display_w"] = display.size.x
+	st["display_h"] = display.size.y
+	st["fps"] = Engine.get_frames_per_second()
+	st["objective_hud"] = hud.objective_label.text
+	st["clue_hud"] = hud.clue_label.text
+	st["direction_hud"] = hud.direction_label.text
+	st["region_hud"] = hud.region_label.text
+	st["prompt_hud"] = hud.prompt_label.text
+	st["dialogue_hud"] = hud.dialogue_panel.visible
+	st["minimap_w"] = hud.minimap.size.x
+	st["minimap_h"] = hud.minimap.size.y
+	st["hud_root_w"] = hud.root.size.x
+	st["hud_root_h"] = hud.root.size.y
+	st["debug_log"] = debug_log
+	JavaScriptBridge.eval("window.__vvState = %s;" % JSON.stringify(st))
+
+
+func _capture_shot(key: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		if debug_log:
+			print("[SHOT] empty image for ", key)
+		return
+	if debug_log:
+		print("[SHOT] key=%s size=%s web=%s dir=%s" % [key, str(img.get_size()), str(OS.has_feature("web")), _native_shot_dir])
+	if OS.has_feature("web"):
+		var b64 := Marshalls.raw_to_base64(img.save_png_to_buffer())
+		JavaScriptBridge.eval("window.__vvShots['%s'] = 'data:image/png;base64,%s'; window.__vvShotKeys.push('%s');" % [key, b64, key])
+	elif _native_shot_dir != "":
+		DirAccess.make_dir_recursive_absolute(_native_shot_dir)
+		img.save_png(_native_shot_dir.path_join(key + ".png"))
+
+
+# --- Command line (native proof runs) -------------------------------------
+
+func _parse_cmdline() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--autoroute":
+			controller.start_normal_route()
+		elif arg == "--log":
+			debug_log = true
+		elif arg == "--exit-on-route":
+			_exit_on_route = true
+		elif arg.begins_with("--cmd="):
+			_cmd_line_queue.append(arg.substr(6))
+		elif arg.begins_with("--shot-dir="):
+			_native_shot_dir = arg.substr(11)
+		elif arg == "--shots":
+			_auto_shots = true
