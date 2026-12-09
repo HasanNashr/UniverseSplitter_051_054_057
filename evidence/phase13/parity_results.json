@@ -1,0 +1,260 @@
+{
+	"checks": [
+		{
+			"data": {
+				"crlf_normalized": 10,
+				"files": 10,
+				"problems": []
+			},
+			"detail": "10 legacy contract files match the manifest (sha256 + byte size), case counts 6/7",
+			"id": "P13-CONTRACT-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "legacy-pre-sidequest",
+				"mismatches": []
+			},
+			"detail": "legacy-pre-sidequest: 10 expected fields + expected_encoded match",
+			"id": "P13-SS-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "legacy-pre-vectorgate",
+				"mismatches": []
+			},
+			"detail": "legacy-pre-vectorgate: 10 expected fields + expected_encoded match",
+			"id": "P13-SS-02",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "bits-and-crate-on-plate",
+				"mismatches": []
+			},
+			"detail": "bits-and-crate-on-plate: 12 expected fields + expected_encoded match",
+			"id": "P13-SS-03",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "clamps-and-invalid",
+				"mismatches": []
+			},
+			"detail": "clamps-and-invalid: 10 expected fields + expected_encoded match",
+			"id": "P13-SS-04",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "unknown-keys-and-missing",
+				"mismatches": []
+			},
+			"detail": "unknown-keys-and-missing: 10 expected fields + expected_encoded match",
+			"id": "P13-SS-05",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "map-relative-crate",
+				"mismatches": []
+			},
+			"detail": "map-relative-crate: 11 expected fields + expected_encoded match",
+			"id": "P13-SS-06",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"documented": "v1|f=0|e=000000000000000000000000|t=000000000|c=//5,8/////|coins=10|tonics=1|chart=0|report=0|sq=0|vg=0|fc=0",
+				"dto_default": [
+					32.0,
+					112.0
+				],
+				"fresh": "v1|f=0|e=000000000000000000000000|t=000000000|c=//5,8/////|coins=10|tonics=1|chart=0|report=0|sq=0|vg=0|fc=0",
+				"golden_map0_spawn": [
+					112.0,
+					96.0
+				],
+				"map0_spawn": [
+					112.0,
+					96.0
+				]
+			},
+			"detail": "fresh stage_state equals the documented spawn value; server DTO default (32,112) and map-0 spawn (112,96) are distinct and both match",
+			"id": "P13-SS-FRESH",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "v1-empty",
+				"mismatches": []
+			},
+			"detail": "v1-empty: accepted=true as documented",
+			"id": "P13-JP-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "v2-valid",
+				"mismatches": []
+			},
+			"detail": "v2-valid: accepted=true as documented",
+			"id": "P13-JP-02",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "reject-jp-over-max",
+				"mismatches": []
+			},
+			"detail": "reject-jp-over-max: accepted=false as documented",
+			"id": "P13-JP-03",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "reject-wrong-version",
+				"mismatches": []
+			},
+			"detail": "reject-wrong-version: accepted=false as documented",
+			"id": "P13-JP-04",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "reject-missing-prerequisite",
+				"mismatches": []
+			},
+			"detail": "reject-missing-prerequisite: accepted=false as documented",
+			"id": "P13-JP-05",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "reject-unaffordable-learned",
+				"mismatches": []
+			},
+			"detail": "reject-unaffordable-learned: accepted=false as documented",
+			"id": "P13-JP-06",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"case": "reject-out-of-tree-bit",
+				"mismatches": []
+			},
+			"detail": "reject-out-of-tree-bit: accepted=false as documented",
+			"id": "P13-JP-07",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"bad_frames": 0,
+				"final": [
+					99.4904174804688,
+					110.971313476563,
+					97.899999999999
+				],
+				"frames": 360,
+				"max_ds": 0.00000000000099475983006414,
+				"max_dx": 0.000492309570319094,
+				"max_dy": 0.000482482910157955,
+				"oracle_final": [
+					99.49,
+					110.971,
+					97.9
+				]
+			},
+			"detail": "movement.seed1: 360 frames replayed, max dx=0.0005 dy=0.0005 ds=0.000000, bad frames=0, final (99.490,110.971,97.900)",
+			"id": "P13-MOV-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"ally_hp": [
+					77,
+					70,
+					120,
+					75
+				],
+				"enemy_hp": 0,
+				"expected_outcome": "ended",
+				"first_mismatch": {},
+				"frames": 568,
+				"mismatches": 0,
+				"outcome": "won",
+				"reward": {
+					"coins": 5,
+					"encounter_id": "enemy:4:120#1",
+					"foe": "Penjaga Prisma",
+					"jp_primary": 2,
+					"jp_secondary": 1
+				},
+				"reward_taken": true
+			},
+			"detail": "battle.seed7: 568 frames, 0 mismatches, outcome won, enemy HP 0, ally HP [77, 70, 120, 75], reward { \"encounter_id\": \"enemy:4:120#1\", \"coins\": 5, \"jp_primary\": 2, \"jp_secondary\": 1, \"foe\": \"Penjaga Prisma\" } settled once",
+			"id": "P13-BTL-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": []
+			},
+			"detail": "legacy v1 stage+jobs import, v2 slot save and reload restore the exact state",
+			"id": "P13-SAVE-01",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": []
+			},
+			"detail": "legacy_raw survives resave; stale/duplicate revisions are rejected and new data loads",
+			"id": "P13-SAVE-02",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": []
+			},
+			"detail": "slot 1/2 and two profiles stay isolated",
+			"id": "P13-SAVE-03",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": []
+			},
+			"detail": "corrupt slot is reported; unknown version and credential envelopes are rejected",
+			"id": "P13-SAVE-04",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": []
+			},
+			"detail": "job v1/v2 import exact, bad payload preserved raw and rejected during battle",
+			"id": "P13-SAVE-05",
+			"status": "pass"
+		},
+		{
+			"data": {
+				"problems": [],
+				"rungs": 4
+			},
+			"detail": "main quest ladder (4 rungs) matches the legacy text and survives save/load at every checkpoint",
+			"id": "P13-CRIT-01",
+			"status": "pass"
+		}
+	],
+	"contract_version": "legacy-v1",
+	"generated_by": "tests/parity/run_parity.gd",
+	"godot_expectation": "4.7.2",
+	"schema": "vector-valley.phase13.parity",
+	"schema_version": "1.0.0",
+	"summary": {
+		"fail": 0,
+		"pass": 23,
+		"total": 23
+	}
+}
