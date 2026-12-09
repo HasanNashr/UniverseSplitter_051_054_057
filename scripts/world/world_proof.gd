@@ -12,6 +12,7 @@ const WorldController = preload("res://scripts/world/world_controller.gd")
 const WorldView = preload("res://scripts/world/world_view.gd")
 const Hud = preload("res://scripts/world/hud.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
+const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
 
 const LOGICAL_SIZE := Vector2(240.0, 160.0)
 
@@ -36,10 +37,16 @@ var _native_shot_dir := ""
 var _auto_shots := false
 var _spawn_shot_done := false
 
+var session: RpgSession
+var menu_layer: CanvasLayer
+var menu_open := false
+
 
 func _ready() -> void:
+	# One authoritative RPG state shared with the Vector Flow menu pages.
+	session = RpgSessionScript.shared()
 	defs = WorldDefs.new()
-	state = WorldState.new()
+	state = WorldState.new(session.catalog, session.stage, session.party)
 	controller = WorldController.new()
 	controller.name = "WorldController"
 	add_child(controller)
@@ -62,6 +69,9 @@ func _ready() -> void:
 	_layout()
 	_parse_cmdline()
 	_qa_init()
+	if App.pending_load:
+		App.pending_load = false
+		_load_pending_save()
 
 
 func _build_display() -> void:
@@ -162,6 +172,49 @@ func _process(delta: float) -> void:
 		print("[WORLD] tick ", controller.get_state())
 
 
+# --- Menu -----------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu"):
+		if menu_open:
+			close_menu()
+		else:
+			open_menu()
+		get_viewport().set_input_as_handled()
+
+
+func open_menu() -> void:
+	if menu_open or controller.battle_active or controller.dialogue_active:
+		return
+	# The menu renders VfData; refresh its display snapshot from the live world.
+	var vf := VfData.shared()
+	vf.coins = state.stage.coins
+	vf.tonics = state.stage.tonics
+	vf.hp.assign(state.party.hp)
+	vf.equipped.assign(state.party.equipped)
+	vf.talisman = state.party.talisman
+	vf.changed.emit()
+	# Slot saves from the menu capture the same position/map as the world.
+	session.position = state.player_pos
+	session.set_map(state.map_index)
+	menu_open = true
+	# The menu is a pause menu (PROCESS_MODE_WHEN_PAUSED): pause the world so
+	# its input and simulation stop while it is open.
+	get_tree().paused = true
+	var hub_scene := load("res://scenes/boot/MenuHub.tscn") as PackedScene
+	menu_layer = hub_scene.instantiate()
+	add_child(menu_layer)
+	menu_layer.closed.connect(close_menu)
+
+
+func close_menu() -> void:
+	menu_open = false
+	if is_instance_valid(menu_layer):
+		menu_layer.queue_free()
+	menu_layer = null
+	get_tree().paused = false
+
+
 # --- Save / load ---------------------------------------------------------
 
 func save_world() -> void:
@@ -189,6 +242,25 @@ func load_world() -> void:
 		hud.show_toast("Dunia dimuat (L).")
 	else:
 		hud.show_toast("Simpanan dunia tidak valid.")
+
+
+## Continue from the title: prefer the world quick-save, then the RPG slot.
+func _load_pending_save() -> void:
+	if SaveService.has_save():
+		load_world()
+		return
+	var result: Dictionary = session.load_slot(1)
+	if not bool(result.get("ok", false)):
+		return
+	state.map_index = clampi(int(session.stage.map_id), 0, maxi(0, defs.maps.size() - 1))
+	state.player_pos = session.position
+	state.mark_visited(state.map_index)
+	state.stage.set_map(state.map_index)
+	controller.director.sync_from_stage()
+	controller.map_changed.emit(state.map_index)
+	controller.coins_changed.emit(state.stage.coins)
+	controller.objective_changed.emit(controller.objective_text())
+	hud.show_toast("Simpanan dimuat.")
 
 
 # --- QA bridge -----------------------------------------------------------

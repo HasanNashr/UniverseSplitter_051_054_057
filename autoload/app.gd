@@ -3,7 +3,7 @@ extends Node
 ## Minimal on purpose (no domain data, no game session yet).
 
 const TITLE_SCENE := "res://scenes/boot/Title.tscn"
-const FIELD_SCENE := "res://scenes/boot/Field.tscn"
+const FIELD_SCENE := "res://scenes/world/WorldPhase9.tscn"
 
 var container: Node = null
 var current_scene: Node = null

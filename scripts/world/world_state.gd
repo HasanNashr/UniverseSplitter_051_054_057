@@ -40,10 +40,12 @@ var progress_fc: int:
 		stage.fc = clampi(value, 0, RpgStageState.MAX_FC)
 
 
-func _init(p_catalog: RpgCatalog = null) -> void:
+func _init(p_catalog: RpgCatalog = null, p_stage: RpgStageState = null, p_party: RpgParty = null) -> void:
 	catalog = p_catalog if p_catalog != null else RpgCatalog.from_legacy()
-	stage = RpgStageState.new(catalog)
-	party = RpgParty.new(catalog)
+	# Optional injection: the Vector Flow menu and the world must share one
+	# authoritative stage/party (RpgSession) instead of two drifting copies.
+	stage = p_stage if p_stage != null else RpgStageState.new(catalog)
+	party = p_party if p_party != null else RpgParty.new(catalog)
 	reset()
 
 
