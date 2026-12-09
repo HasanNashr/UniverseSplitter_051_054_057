@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 120">
+  <title>Sari, penyembuh berkerudung hijau</title>
+  <path fill="#264844" d="M0 0h128v120H0z"/>
+  <circle cx="67" cy="58" r="48" fill="#548070"/>
+  <path fill="none" stroke="#9bc3a2" opacity=".8" d="M103 19A49 49 0 0 0 20 53m3 30a49 49 0 0 0 91-8M8 39q13-2 15-16-12 2-15 16zm98 51q1 13 15 17-2-13-15-17zM117 14v14m-7-7h14"/>
+  <g stroke="#1d2c2b" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#3c6054" d="m7 120 7-14 22-14-7-16 1-29 10-26 18-12 20 2 20 12 11 26-3 32-9 12 17 10 9 17z"/>
+    <path fill="#719c85" stroke="none" d="m18 107 19-13-5-17 2-29 9-24 16-12 12 1-17 10-10 19-2 36 8 14-10 10-11 18H12zm74-83 11 17 4 11-4 27-9 14 6-24-1-25z"/>
+    <path fill="#4d3430" d="m40 83 5-32 12-23 29 1 11 17-2 34-3 18-8 12-40-5z"/>
+    <path fill="#ba815e" d="m56 79-4 15 9 13 16-4 9-16-9-14z"/>
+    <path fill="#905d4c" stroke="none" d="m56 79 22-3 5 13-12 3-12 11-6-9z"/>
+    <path fill="#efdfad" d="m30 101 16-11 13 8 8 13 10-15 15-7 10 9-14 22H41z"/>
+    <path fill="#bbab80" stroke="none" d="m32 101 12-8 15 7 8 13-23-7 5 13h-8zm52-6 8-4 8 7-13 20h-6z"/>
+    <path fill="#b9d9a3" d="m66 104 7 5-6 7-7-6z"/>
+    <path fill="#d8a578" d="M44 53c-9-6-11 3-6 11l8 4 7 13 13 8 14-1 12-8 8-17-2-19-14-15-27 3z"/>
+    <path fill="#b47759" stroke="none" d="m43 55 6-10 5-7 29-6 9 9-23 1-15 12-3 10 6 14 11 9h-3l-11-7-8-13-5-4-2-6z"/>
+    <path fill="#fff4db" d="M53 55q10-3 17 4l-2 10q-9 4-14-4m23-5q9-7 18-4l-3 9q-5 6-14 3"/>
+    <path fill="#896950" stroke-width="1.3" d="M58 55q7 0 9 4l-2 9-6-1-2-6zm23 3q5-3 10-2l-2 9-6 3-3-6z"/>
+    <path fill="none" stroke-width="1.2" d="m72 65-3 8 5 1m-9 5q6 5 14-1m-26-29 13 2m14 1 12-3"/>
+    <path fill="#553a34" d="M42 58q-3-15 5-22l9-9 15-4 15 5 12 15-1 15-6-9-2-9-8-4-10 11 2-9-15 10-6 1-6 16z"/>
+    <path fill="#8b5c48" stroke="none" d="m46 48 8-13 16-8 15 4-14 4-15 10 4-8-10 8-3 7zm43-14 7 9 1 9-7-12z"/>
+    <path fill="#80af8d" d="m30 75 4-26 10-21 16-11 19 2 13 8 11 22-10-12-14-10-17 1-13 10-9 22-2 27z"/>
+    <path fill="#ecce82" d="m38 63 3 6-3 6-4-6z"/>
+    <path fill="#c5db96" stroke-width="1.3" d="M43 39q-2-8 5-14 3 8-5 14zm2 0q6-9 15-6-4 8-15 6z"/>
+  </g>
+  <path fill="#fff4db" d="M60 57h3v3h-3zm24 1h3v3h-3z"/>
+  <path stroke="#a66051" stroke-linecap="round" d="m55 73 2-2m1 3 2-2m26 0 2-2m1 2 2-2"/>
+</svg>
