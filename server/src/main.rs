@@ -55,14 +55,29 @@ fn first_slot() -> u8 {
 struct AuthRes {
     user_id: i64,
     slot: u8,
-    // Slot sudah punya baris simpanan sebelum login ini. Klien memakainya
-    // untuk memperingatkan sebelum Game Baru menimpa progres.
-    slot_existed: bool,
+    // Slot berisi progres sungguhan (bukan sekadar baris bawaan yang dibuat
+    // saat login). Klien memakainya untuk memperingatkan sebelum Game Baru
+    // menimpa progres.
+    slot_has_save: bool,
     pos_x: f32,
     pos_y: f32,
     spotted_count: i64,
     map_id: String,
     stage_state: String,
+}
+
+// Nilai bawaan baris simpanan baru; harus sama dengan migrations/01_init.sql
+// dan 04_save_slots.sql.
+const SAVE_DEFAULT_X: f32 = 32.0;
+const SAVE_DEFAULT_Y: f32 = 112.0;
+const SAVE_DEFAULT_MAP: &str = "vector_valley";
+
+fn slot_has_save(pos_x: f32, pos_y: f32, spotted_count: i64, map_id: &str, stage_state: &str) -> bool {
+    !stage_state.is_empty()
+        || spotted_count != 0
+        || map_id != SAVE_DEFAULT_MAP
+        || pos_x != SAVE_DEFAULT_X
+        || pos_y != SAVE_DEFAULT_Y
 }
 
 #[derive(Serialize)]
@@ -268,46 +283,31 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
     }
 
     let conn = lock(db)?;
-    let read_save = |row: &rusqlite::Row<'_>| {
+    let read_save = |row: &rusqlite::Row<'_>| -> rusqlite::Result<(f32, f32, i64, String, String)> {
         Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
     };
-    let (slot_existed, pos_x, pos_y, spotted_count, map_id, stage_state) = if req.slot == 1 {
-        let existed: bool = conn
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM player_saves WHERE user_id = ?1)",
-                [user_id],
-                |row| row.get(0),
-            )
-            .map_err(internal_error)?;
+    let (pos_x, pos_y, spotted_count, map_id, stage_state) = if req.slot == 1 {
         conn.execute("INSERT OR IGNORE INTO player_saves (user_id) VALUES (?1)", [user_id])
             .map_err(internal_error)?;
-        let (pos_x, pos_y, spotted_count, map_id, stage_state) = conn.query_row(
+        conn.query_row(
             "SELECT pos_x, pos_y, spotted_count, map_id, stage_state FROM player_saves WHERE user_id = ?1",
             [user_id], read_save,
-        ).map_err(internal_error)?;
-        (existed, pos_x, pos_y, spotted_count, map_id, stage_state)
+        ).map_err(internal_error)?
     } else {
-        let existed: bool = conn
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM extra_player_saves WHERE user_id = ?1 AND slot = ?2)",
-                params![user_id, req.slot],
-                |row| row.get(0),
-            )
-            .map_err(internal_error)?;
         conn.execute(
             "INSERT OR IGNORE INTO extra_player_saves (user_id, slot) VALUES (?1, ?2)",
             params![user_id, req.slot],
         ).map_err(internal_error)?;
-        let (pos_x, pos_y, spotted_count, map_id, stage_state) = conn.query_row(
+        conn.query_row(
             "SELECT pos_x, pos_y, spotted_count, map_id, stage_state FROM extra_player_saves WHERE user_id = ?1 AND slot = ?2",
             params![user_id, req.slot], read_save,
-        ).map_err(internal_error)?;
-        (existed, pos_x, pos_y, spotted_count, map_id, stage_state)
+        ).map_err(internal_error)?
     };
+    let slot_has_save = slot_has_save(pos_x, pos_y, spotted_count, &map_id, &stage_state);
     Ok(AuthRes {
         user_id,
         slot: req.slot,
-        slot_existed,
+        slot_has_save,
         pos_x,
         pos_y,
         spotted_count,
@@ -413,4 +413,24 @@ async fn save_progress(
         ));
     }
     Ok("OK")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::slot_has_save;
+
+    #[test]
+    fn a_fresh_slot_row_is_not_progress() {
+        // Baris dibuat oleh login pertama, bukan oleh pemain.
+        assert!(!slot_has_save(32.0, 112.0, 0, "vector_valley", ""));
+    }
+
+    #[test]
+    fn any_saved_state_counts_as_progress() {
+        assert!(slot_has_save(32.0, 112.0, 0, "vector_valley", "v1|f=0|coins=10"));
+        assert!(slot_has_save(33.0, 112.0, 0, "vector_valley", ""));
+        assert!(slot_has_save(32.0, 113.0, 0, "vector_valley", ""));
+        assert!(slot_has_save(32.0, 112.0, 1, "vector_valley", ""));
+        assert!(slot_has_save(32.0, 112.0, 0, "1", ""));
+    }
 }

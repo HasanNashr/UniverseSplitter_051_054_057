@@ -49,6 +49,13 @@ test('Boost shows the current cap against the hard limit', () => {
   assert.equal(ui.boostLabel({ boost: 2, bp: 5 }), 'Boost 2/3 · maks 3');
 });
 
+test('Boost controls explain why they are locked', () => {
+  assert.match(ui.boostUnavailable({ boost: 3, bp: 5 }, 1), /maksimal/);
+  assert.match(ui.boostUnavailable({ boost: 1, bp: 1 }, 1), /BP tidak cukup/);
+  assert.equal(ui.boostUnavailable({ boost: 1, bp: 5 }, 1), '');
+  assert.match(ui.boostUnavailable({ boost: 0, bp: 5 }, -1), /minimal/);
+});
+
 test('the victory reward is labelled from actual engine data and empty when there is none', () => {
   assert.equal(ui.rewardLabel({ coins: 5, jp: 2 }), 'Hadiah: 5 koin · 2 JP');
   assert.equal(ui.rewardLabel({ coins: 15, jp: 0 }), 'Hadiah: 15 koin');
@@ -118,4 +125,38 @@ test('the live page initializes battle controls and provides a field-only modal 
   assert.doesNotMatch(html, /A \/ Spasi/, 'petunjuk menyesatkan: huruf A menggerakkan ke kiri');
   assert.match(html, /id="dlg-hint">.*class="keyboard-hint">Spasi \/ Enter/);
   assert.match(html, /id="dlg-hint">.*class="touch-hint">Tombol A/);
+});
+
+test('click and Enter/Space share one activation path with no double navigation', () => {
+  const source = readFileSync(new URL('../public/party-ui.mjs', import.meta.url), 'utf8');
+  assert.match(source, /const activate = button =>/);
+  assert.match(source, /activate\(button\)/);
+  assert.match(source, /activate\(focusedButton\)/);
+  assert.doesNotMatch(source, /navigate\('select'[^)]*\);\s*\n\s*navigate\('confirm'\)/,
+    'satu tekanan tidak boleh mengirim dua navigasi');
+});
+
+test('the live page taps battle keys and CSS keeps hidden battle panels closed', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../public/ui/battle-navigation.css', import.meta.url), 'utf8');
+  assert.match(html, /BATTLE_TAP_KEYS/);
+  assert.match(html, /gameInput\.release\(source\)/);
+  assert.match(css, /#battle-panel\[hidden\][\s\S]*?display:\s*none\s*!important/);
+});
+
+test('victory notice appears once per battle and clears itself without taking focus', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { createBattleFeedback } = await import('../public/battle-feedback.mjs');
+  const layer = { replaceChildren() {} };
+  const result = { hidden: true };
+  const feedback = createBattleFeedback(layer, result);
+  const engine = { is_battle: () => true, get_battle_ui: () => JSON.stringify({ hp: 3 }), get_ally_hp: () => 10 };
+  feedback.step(engine);
+  feedback.victory();
+  assert.equal(result.hidden, false);
+  assert.equal(result.tabIndex, undefined, 'notifikasi kemenangan tidak boleh menjadi fokus');
+  t.mock.timers.tick(800);
+  feedback.victory();
+  t.mock.timers.tick(800);
+  assert.equal(result.hidden, true, 'notifikasi kedua tidak boleh memperpanjang pesan');
 });

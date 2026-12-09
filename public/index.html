@@ -145,22 +145,27 @@
           <span id="battle-phase" class="eyebrow"></span>
         </div>
         <div id="battle-info" hidden>
-          <div class="battle-matchup"><strong id="battle-actor"></strong><span id="battle-foe"></span></div>
-          <progress id="battle-foe-hp" aria-label="HP lawan" max="1" value="0"></progress>
-          <div id="battle-resources">
-            <span><small>AP</small><strong id="battle-ap"></strong></span>
-            <span><small>BP</small><strong id="battle-bp"></strong></span>
-            <span><small>Break</small><strong id="battle-break"></strong></span>
-            <p id="battle-effects"></p>
-          </div>
           <div class="battle-timeline">
             <span id="battle-order-heading" class="eyebrow">Urutan giliran</span>
             <ol id="battle-order" aria-labelledby="battle-order-heading"></ol>
+          </div>
+          <div class="battle-matchup"><span id="battle-foe"></span></div>
+          <progress id="battle-foe-hp" aria-label="HP lawan" max="1" value="0"></progress>
+          <div class="battle-enemy-details">
+            <span class="battle-break"><small>Break</small> <strong id="battle-break"></strong></span>
+            <p id="battle-effects"></p>
           </div>
         </div>
         <div id="battle-text" aria-live="polite" aria-atomic="true"></div>
         <p id="battle-reward" class="eyebrow" role="status" hidden></p>
         <div id="battle-commands" hidden>
+          <div class="battle-decision" role="group" aria-label="Giliran anggota aktif">
+            <p class="battle-decision-actor"><strong id="battle-actor"></strong></p>
+            <div id="battle-resources">
+              <span><small>AP</small><strong id="battle-ap"></strong></span>
+              <span><small>BP</small><strong id="battle-bp"></strong></span>
+            </div>
+          </div>
           <div class="battle-shortcuts">
             <button type="button" data-command="attack">Serang <kbd>Z</kbd></button>
             <button type="button" data-command="guard">Jaga <kbd>P</kbd></button>
@@ -450,7 +455,7 @@
   </script>
   <script type="module">
     import { createScore, musicPreference, volumePreference } from './audio.mjs';
-    import { createJournal, bindMinimap, portalHint } from './exploration.mjs?v=route-hint';
+    import { createJournal, bindMinimap, objectiveHint } from './exploration.mjs?v=route-hint';
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, normalizeSlot, resolveSlotChoice, loginModeText, slotHistoryDetail } from './title-flow.mjs';
     import { bindMenuNav } from './ui/menu-nav.mjs';
@@ -556,7 +561,7 @@
     const drawSideQuest = bindSideQuest(document.getElementById('side-quest-text'));
     const drawMinimap = bindMinimap(document.getElementById('minimap'), 200, state => {
       const hint = document.getElementById('route-hint');
-      if (hint) hint.textContent = portalHint(state);
+      if (hint) hint.textContent = objectiveHint(state, chapterText.textContent);
     });
     const drawRoster = createRoster(document.querySelectorAll('.party-card'));
     const regionNotes = [
@@ -636,6 +641,9 @@
     let nextSpawnAt = 0;
     const typing = { full: '', shown: 0 };
 
+    // Tombol aksi pertarungan adalah ketukan sekali tekan; tahanan tidak
+    // diulang ke fase berikutnya.
+    const BATTLE_TAP_KEYS = new Set(['Space', 'Enter', 'KeyZ', 'KeyJ', 'KeyX', 'KeyK', 'KeyP']);
     const keys = {
       ArrowUp: 1, KeyW: 1,
       ArrowDown: 2, KeyS: 2,
@@ -1042,10 +1050,14 @@
         toggleFullscreen();
         return;
       }
-      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('input,button,summary,a')) return;
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('input,button,summary,a') && !e.target.closest?.('#battle-panel')) return;
       if (keys[e.code]) {
         e.preventDefault();
-        if (!e.repeat) gameInput.press(`key:${e.code}`, keys[e.code]);
+        if (!e.repeat) {
+          const source = `key:${e.code}`;
+          gameInput.press(source, keys[e.code]);
+          if (engine.is_battle() && BATTLE_TAP_KEYS.has(e.code)) gameInput.release(source);
+        }
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -1122,7 +1134,7 @@
         }
 
         activeUser = unameInput.value.trim();
-        slotHadProgress = data.slot_existed === true;
+        slotHadProgress = data.slot_has_save === true;
         freshSlot = false;
         if (requestedMode === 'baru' && slotHadProgress) {
           // Slot bisa berubah selagi request berjalan: validasi ulang sebelum

@@ -867,6 +867,21 @@ canvas#gba { background: #000; }
 #harbor-chart label, #vector-gate label { display: grid; gap: 4px; margin-bottom: 6px; color: var(--vv-ivory-dim); font-size: .78rem; }
 #harbor-answer, #vector-x, #vector-y { max-width: 140px; font-family: var(--vv-num); }
 #vector-terms { color: var(--vv-gold-bright); font: 700 1rem/1 var(--vv-num); }
+#vector-gate .vector-board {
+  margin: 0 0 10px; padding: 8px 8px 6px; border: 1px solid #2b3440;
+  background: radial-gradient(circle at 30% 0%, #557d7322, transparent 70%), #060a10;
+}
+#vector-gate .vector-board svg { display: block; width: min(100%, 280px); height: auto; margin-inline: auto; overflow: visible; }
+#vector-gate .board-grid-line { stroke: #ffffff14; stroke-width: 1; }
+#vector-gate .board-axis { stroke: #b7ad9c99; stroke-width: 1.25; }
+#vector-gate .board-origin { fill: #e8cd93; }
+#vector-gate .board-tick-label { fill: #b7ad9c; font: 9px var(--vv-num); }
+#vector-gate .board-axis-label { fill: #e8cd93; font: italic 11px var(--vv-num); }
+#vector-gate .board-arrow-line { stroke-width: 2; stroke-linecap: round; }
+#vector-gate .board-arrow-label { font: 700 10px var(--vv-num); paint-order: stroke; stroke: #060a10; stroke-width: 3px; }
+#vector-gate .vector-board figcaption { margin-top: 6px; color: var(--vv-ivory-dim); font-size: .68rem; text-align: center; }
+#vector-gate :is(#vector-x, #vector-y)[aria-invalid='true'] { border-color: var(--vv-danger); outline: 1px solid var(--vv-danger); outline-offset: 1px; }
+#vector-message { min-height: 1.2em; color: var(--vv-ivory-dim); font-size: .8rem; line-height: 1.45; }
 
 /* ===================== kontrol sentuh ===================== */
 

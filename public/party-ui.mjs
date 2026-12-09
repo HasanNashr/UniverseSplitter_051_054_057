@@ -1,4 +1,7 @@
-import { TONIC_BATTLE_REASON, battleTargetLabel, createBattleNavigation, skillUnavailable } from './ui/battle-navigation.mjs';
+import {
+  TONIC_BATTLE_REASON, TARGET_BACK_HINT, activationFor, battleActionLabel,
+  battleTargetLabel, createBattleNavigation, focusAfterCancel, skillUnavailable,
+} from './ui/battle-navigation.mjs';
 
 const TIMING_ASSIST_KEY = 'vector-valley:timing-assist';
 
@@ -15,6 +18,12 @@ export function createGameInput() {
     release(source, cancelled = false) {
       held.delete(source);
       if (cancelled) pending.delete(source);
+    },
+    // Fase pertarungan berganti: tahanan lama tidak boleh ikut ke fase
+    // berikutnya. Ketukan yang sudah dilepas tetap dilayani sekali.
+    dropHeld() {
+      for (const source of held.keys()) pending.delete(source);
+      held.clear();
     },
     takeStep() {
       let mask = 0;
@@ -129,6 +138,19 @@ export function boostLabel(state) {
   return `Boost ${state.boost}/${Math.min(state.bp, BOOST_LIMIT)} · maks ${BOOST_LIMIT}`;
 }
 
+// Alasan yang bisa dibaca saat tombol Boost terkunci.
+export function boostUnavailable(state, delta) {
+  const cap = Math.min(state?.bp ?? 0, BOOST_LIMIT);
+  const value = state?.boost ?? 0;
+  if (delta > 0) {
+    if (value >= BOOST_LIMIT) return `Boost sudah maksimal (${BOOST_LIMIT}).`;
+    if (value >= cap) return `BP tidak cukup: Boost dibatasi ${cap}.`;
+  } else if (value <= 0) {
+    return 'Boost sudah minimal.';
+  }
+  return '';
+}
+
 export function runBattleCommand(engine, gameInput, command, index) {
   const state = readBattleState(engine);
   if (!state) return;
@@ -210,6 +232,8 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   let previousEngine;
   let previousSkills;
   let previousOrder;
+  let previousReward;
+  let previousPage;
   let lastPhase = '';
   let skillButtons = [];
 
@@ -229,23 +253,28 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   };
   const main = menu.querySelector('.battle-shortcuts');
   main.classList.add('battle-navigation-main');
+  main.setAttribute('role', 'group');
   main.setAttribute('aria-label', 'Perintah pertarungan');
   const skillsOpen = navButton('skills', 'Skill');
   const itemsOpen = navButton('items', 'Item');
   buttons.attack.textContent = 'Serang · Z';
   buttons.guard.textContent = 'Jaga · P';
-  main.replaceChildren(buttons.attack, skillsOpen, buttons.guard, itemsOpen);
+  const mainButtons = [buttons.attack, skillsOpen, buttons.guard, itemsOpen];
+  main.replaceChildren(...mainButtons);
   const skillPage = make('div', 'battle-navigation-skills');
   const execute = menu.querySelector('.battle-execute');
   const keyHints = menu.querySelector('.battle-keys');
   skillPage.append(skillList, execute, captions);
   if (keyHints) skillPage.append(keyHints);
   const targetPage = make('div', 'battle-navigation-target');
-  const targetHeading = make('strong', '', 'Konfirmasi target');
+  const targetHeading = make('strong', 'battle-navigation-target-heading', 'Konfirmasi target');
   const targetText = make('p', 'battle-navigation-target-text');
+  targetText.id = 'battle-target-text';
   targetText.setAttribute('aria-live', 'polite');
-  const targetConfirm = navButton('confirm', 'Jalankan skill · Spasi');
-  targetPage.append(targetHeading, targetText, targetConfirm);
+  const targetConfirm = navButton('confirm', 'Jalankan aksi · Spasi');
+  targetConfirm.setAttribute('aria-describedby', 'battle-target-text');
+  const targetBack = make('p', 'battle-navigation-target-back', TARGET_BACK_HINT);
+  targetPage.append(targetHeading, targetText, targetConfirm, targetBack);
   const itemPage = make('div', 'battle-navigation-items');
   const tonic = make('button', '', 'Tonik');
   tonic.type = 'button';
@@ -255,40 +284,60 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
   const back = navButton('cancel', 'Kembali · Esc');
   const breadcrumb = make('p', 'battle-navigation-breadcrumb');
   breadcrumb.setAttribute('aria-live', 'polite');
-  menu.prepend(breadcrumb);
   menu.append(skillPage, targetPage, itemPage, back);
-  // Active resources follow commands; enemy defenses follow the foe.
-  const resources = get('battle-resources');
-  const enemyDetails = make('div', 'battle-enemy-details');
-  enemyDetails.append(breakGauge.closest('span'), effects);
-  panel.append(enemyDetails);
-  menu.prepend(actor, resources);
+  menu.insertBefore(breadcrumb, main);
   const boostControls = execute.querySelector('.boost-control');
   menu.append(boostControls);
   buttons.confirm.textContent = 'Pilih target · Spasi';
-  let previousPage;
+  buttons.confirm.title = 'Lanjut ke halaman target.';
+
+  const focusForPage = (page, state) => page === 'main' ? mainButtons[navigation.view.cursor]
+    : page === 'skills' ? skillButtons[state?.selected ?? 0]
+      : page === 'target' ? targetConfirm
+        : page === 'items' ? tonic : null;
 
   function navigate(action, index) {
     const engine = getEngine();
+    const before = navigation.view.page;
     const state = readBattleState(engine);
     const effect = navigation.send(action, state, index);
     if (effect) runBattleCommand(engine, gameInput, effect.command, effect.index);
     previousRaw = undefined;
     drawBattle(engine, previousText ?? '');
+    if (action !== 'cancel') return;
+    // Esc/Kembali mengembalikan fokus ke perintah atau skill yang tadi dipilih.
+    const wanted = focusAfterCancel(before);
+    if (!wanted) return;
+    const fresh = readBattleState(engine);
+    const preferred = wanted === 'skill' ? skillButtons[fresh?.selected ?? 0] : mainButtons[navigation.view.cursor];
+    const usable = preferred && !preferred.disabled && !preferred.closest('[hidden]');
+    (usable ? preferred : mainButtons.find(button => !button.disabled))?.focus();
   }
+
+  // Satu tombol, satu rencana aksi: dipakai oleh klik maupun Enter/Spasi.
+  const activate = button => {
+    const plan = activationFor({
+      nav: button.dataset.nav,
+      command: button.dataset.command,
+      index: button.dataset.skillIndex === undefined ? undefined : Number(button.dataset.skillIndex),
+      disabled: button.disabled,
+    }, readBattleState(getEngine()));
+    if (!plan) return false;
+    if (plan.type === 'navigate') {
+      navigate(plan.action, plan.index);
+    } else {
+      runBattleCommand(getEngine(), gameInput, plan.command, plan.index);
+      previousRaw = undefined;
+      drawBattle(getEngine(), previousText ?? '');
+    }
+    return true;
+  };
 
   panel.addEventListener('click', event => {
     const button = event.target.closest('button[data-command], button[data-nav]');
     if (!button || !panel.contains(button) || button.disabled || button.closest('[hidden]')) return;
-    const command = button.dataset.nav ?? button.dataset.command;
-    if (['skills', 'items', 'cancel', 'confirm', 'select', 'attack', 'guard'].includes(command)) {
-      navigate(command, Number(button.dataset.skillIndex));
-    } else {
-      runBattleCommand(getEngine(), gameInput, command);
-      previousRaw = undefined;
-      drawBattle(getEngine(), previousText ?? '');
-    }
-    if (event.detail > 0) focusGame();
+    activate(button);
+    if (event.detail > 0 && button.closest('#battle-reactions')) focusGame();
   });
 
   const drawBattle = (engine, text = '') => {
@@ -312,14 +361,24 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     if (prompt.textContent !== message) prompt.textContent = message;
     panel.dataset.phase = state?.phase ?? '';
     if (!state) {
+      // Pertarungan selesai: halaman dan tahanan dibersihkan supaya
+      // pertarungan berikutnya mulai segar, dan fokus tidak tertinggal di
+      // panel yang sudah tersembunyi.
+      navigation.reset();
+      previousPage = undefined;
+      previousSkills = undefined;
+      lastPhase = '';
       if (hadFocus) focusGame();
       return;
     }
 
     phaseLabel.textContent = PHASE_LABEL[state.phase];
     const reward = rewardLabel(state.reward);
+    if (reward !== previousReward) {
+      previousReward = reward;
+      rewardText.textContent = reward;
+    }
     rewardText.hidden = !reward;
-    if (reward) rewardText.textContent = reward;
     foe.textContent = `${state.foe} · ${state.hp}/${state.max_hp} HP`;
     foeHp.max = state.max_hp;
     foeHp.value = state.hp;
@@ -374,7 +433,10 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
       boost.textContent = boostLabel(state);
       buttons['boost-up'].disabled = !canBoost(state, 1);
       buttons['boost-down'].disabled = !canBoost(state, -1);
+      buttons['boost-up'].title = boostUnavailable(state, 1) || 'Tambah Boost.';
+      buttons['boost-down'].title = boostUnavailable(state, -1) || 'Kurangi Boost.';
       buttons.confirm.disabled = Boolean(unavailable);
+      buttons.confirm.title = unavailable || 'Lanjut ke halaman target.';
       captions.textContent = [...new Set([skillCaption(state, partyNames), unavailable].filter(Boolean))].join(' ');
       const { page, cursor } = navigation.view;
       menu.dataset.navigation = page;
@@ -385,18 +447,19 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
       back.hidden = page === 'main';
       breadcrumb.textContent = page === 'main' ? 'Perintah' : page === 'skills'
         ? `Perintah / Skill · ${actorName ?? 'Anggota aktif'}` : page === 'target' ? `Skill / ${skills[state.selected]?.name ?? ''} / Target` : 'Perintah / Item';
-      const mainButtons = [buttons.attack, skillsOpen, buttons.guard, itemsOpen];
       mainButtons.forEach((button, ix) => button.setAttribute('aria-current', String(cursor === ix)));
+      const action = battleActionLabel(state);
+      targetHeading.textContent = action ? `Target · ${action}` : 'Konfirmasi target';
       targetText.textContent = [battleTargetLabel(state, partyNames), unavailable].filter(Boolean).join(' · ');
       targetConfirm.disabled = Boolean(unavailable);
+      targetConfirm.title = unavailable || 'Jalankan aksi ini.';
       if (page === 'items') {
         let count;
         try { count = JSON.parse(engine.get_supplies?.() ?? 'null')?.tonics; } catch { /* Unknown stays unknown. */ }
         tonic.textContent = Number.isInteger(count) ? `Tonik × ${count}` : 'Tonik';
       }
       if (page !== previousPage && hadFocus) {
-        const preferred = page === 'main' ? mainButtons[cursor] : page === 'skills'
-          ? skillButtons[state.selected] : page === 'target' ? targetConfirm : back;
+        const preferred = focusForPage(page, state);
         (preferred?.disabled ? back : preferred)?.focus();
       }
       previousPage = page;
@@ -416,9 +479,12 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
       focusGame();
     }
 
-    // Saat fase berganti, pindahkan fokus ke aksi yang relevan tanpa merebut fokus dari luar panel.
-    if (state && state.phase !== lastPhase) {
+    // Saat fase berganti, tahanan lama dibuang dan fokus pindah ke aksi yang
+    // relevan tanpa merebut fokus dari luar panel.
+    if (state.phase !== lastPhase) {
+      const changed = lastPhase !== '';
       lastPhase = state.phase;
+      if (changed) gameInput.dropHeld?.();
       const active = doc.activeElement;
       const canTakeFocus = !active || active === doc.body || active.tagName === 'CANVAS' || panel.contains(active);
       if (canTakeFocus && ['menu', 'strike', 'enemy'].includes(state.phase)) {
@@ -443,15 +509,11 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     const code = event.code || ({ ' ': 'Space', Enter: 'Enter', Escape: 'Escape', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown' }[event.key] ?? `Key${event.key?.toUpperCase()}`);
     const known = ['KeyZ', 'KeyP', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Enter', 'Space', 'Escape', 'Backspace'];
     if (!known.includes(code)) return false;
+    // Satu tekanan fisik = satu aksi; auto-repeat tombol yang ditahan diabaikan.
     if (event.repeat) return true;
     const focusedButton = event.target?.closest?.('button[data-command], button[data-nav]');
     if (['Enter', 'Space'].includes(code) && focusedButton && panel.contains(focusedButton) && !focusedButton.closest('[hidden]')) {
-      if (!focusedButton.disabled) {
-        if (focusedButton.dataset.command === 'select') {
-          navigate('select', Number(focusedButton.dataset.skillIndex));
-          navigate('confirm');
-        } else focusedButton.click();
-      }
+      activate(focusedButton);
       return true;
     }
     if (code === 'KeyW' || code === 'KeyS') {
@@ -464,9 +526,9 @@ export function createBattleUI(panel, { partyNames, getEngine, gameInput, focusG
     } else {
       const action = { KeyZ: 'attack', KeyP: 'guard', ArrowUp: 'previous', ArrowDown: 'next', Enter: 'confirm', Space: 'confirm', Escape: 'cancel', Backspace: 'cancel' }[code];
       navigate(action);
-      const { page, cursor } = navigation.view;
       if (code.startsWith('Arrow')) {
-        const target = page === 'main' ? [buttons.attack, skillsOpen, buttons.guard, itemsOpen][cursor]
+        const { page } = navigation.view;
+        const target = page === 'main' ? mainButtons[navigation.view.cursor]
           : page === 'skills' ? skillButtons[readBattleState(engine)?.selected] : null;
         target?.focus();
       }

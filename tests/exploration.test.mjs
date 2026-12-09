@@ -192,6 +192,63 @@ test('the minimap marks walls, water, landmarks, and the player tile', async () 
   assert.deepEqual(minimapCells(null), []);
 });
 
+test('the minimap re-reports its last state so the hint can follow a new chapter', async () => {
+  const { bindMinimap } = await import('../public/exploration.mjs');
+  const container = {
+    style: {}, replaceChildren() {},
+    ownerDocument: { createElement: () => ({ dataset: {} }) },
+  };
+  const engine = {
+    get_minimap: () => JSON.stringify({
+      w: 1, h: 1, tiles: [0], px: 0, py: 0, portals: [], npcs: [], chests: [], enemies: [],
+    }),
+  };
+  const seen = [];
+  const tick = bindMinimap(container, 200, state => seen.push(state));
+  tick(engine, 0);
+  tick(engine, 199);
+  tick(engine, 400);
+  assert.equal(seen.length, 2, 'same map, but the callback runs again for the chapter text');
+  assert.deepEqual(seen[0], seen[1]);
+
+  const broken = [];
+  const badTick = bindMinimap(container, 0, state => broken.push(state));
+  badTick({ get_minimap: () => 'rusak' }, 0);
+  assert.deepEqual(broken, [null]);
+});
+
+test('the minimap toggle collapses the map and restores it', async () => {
+  const { createMinimapToggle } = await import('../public/exploration.mjs');
+  const classes = new Set();
+  const listeners = {};
+  const button = {
+    attrs: {}, textContent: '',
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+    addEventListener(type, fn) { listeners[type] = fn; },
+  };
+  const wrap = {
+    classList: {
+      toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+      contains: name => classes.has(name),
+    },
+    inserted: null,
+    querySelector: () => null,
+    insertBefore(node, before) { this.inserted = { node, before }; },
+  };
+  const container = { id: 'minimap', parentElement: wrap, ownerDocument: { createElement: () => button } };
+  assert.equal(createMinimapToggle(container), button);
+  assert.equal(button.attrs['aria-controls'], 'minimap');
+  assert.equal(button.attrs['aria-expanded'], 'true');
+  assert.deepEqual(wrap.inserted, { node: button, before: container });
+  listeners.click();
+  assert.equal(button.attrs['aria-expanded'], 'false');
+  assert.ok(classes.has('is-collapsed'));
+  assert.equal(button.textContent, 'Peta ▸');
+  listeners.click();
+  assert.equal(button.attrs['aria-expanded'], 'true');
+  assert.ok(!classes.has('is-collapsed'));
+});
+
 test('portal hint points at the nearest portal with its destination', async () => {
   const { portalHint } = await import('../public/exploration.mjs');
   const state = {
@@ -203,6 +260,40 @@ test('portal hint points at the nearest portal with its destination', async () =
   assert.equal(portalHint({ ...state, px: 9, py: 4 }), '↘ Gerbang ke Hutan Titik · 1 petak tenggara');
   assert.equal(portalHint({ ...state, portals: [] }), '');
   assert.equal(portalHint(null), '');
+});
+
+test('objective hint follows the chapter: Kakek first, then the next goal', async () => {
+  const { objectiveHint } = await import('../public/exploration.mjs');
+  const state = {
+    w: 20, h: 20, tiles: [], px: 5, py: 5,
+    portals: [[10, 5]], portalNames: ['Hutan Titik'],
+    npcs: [[5, 1], [12, 5]], npcNames: ['Kakek Vektor', 'Anak Vektor'],
+    chests: [],
+  };
+  // Sebelum dialog: Kakek jadi tujuan utama walau portal lebih dekat.
+  assert.equal(objectiveHint(state, 'Bicaralah dengan Kakek Vektor di Kampung Vektor.'), '◆ Kakek Vektor · 4 petak utara');
+  // Sesudah dialog: catatan berganti; portal pulang tidak boleh tampil sebagai tujuan.
+  const after = objectiveHint(state, 'Cari Kunci Danau di peti tua hutan selatan.');
+  assert.equal(after, '◆ Cari Kunci Danau di peti tua hutan selatan');
+  assert.doesNotMatch(after, /Gerbang/);
+  // Peti yang diketahui memberi arah dan jarak.
+  assert.equal(objectiveHint({ ...state, chests: [[8, 5]] }, 'Cari Kunci Danau di peti tua hutan selatan.'), '◆ Peti terdekat · 3 petak timur');
+});
+
+test('objective hint points at the portal named by the chapter, not the nearest one', async () => {
+  const { objectiveHint } = await import('../public/exploration.mjs');
+  const state = {
+    w: 20, h: 20, tiles: [], px: 5, py: 5,
+    portals: [[10, 5], [5, 15]], portalNames: ['Hutan Titik', 'Pasar Titik'],
+    npcs: [], npcNames: [], chests: [],
+  };
+  // Portal terdekat adalah portal pulang ke Hutan Titik, tetapi bab menunjuk Pasar Titik.
+  assert.equal(objectiveHint(state, 'Antar surat ke Pasar Titik.'), '◆ Gerbang ke Pasar Titik · 10 petak selatan');
+  // Tanpa tujuan aktif, portal terdekat tetap dipakai.
+  assert.equal(objectiveHint(state, ''), '→ Gerbang ke Hutan Titik · 5 petak timur');
+  assert.equal(objectiveHint(state, 'Selesai: Kristal Proyeksi telah ditemukan.'), '→ Gerbang ke Hutan Titik · 5 petak timur');
+  assert.equal(objectiveHint(null, ''), '');
+  assert.equal(objectiveHint(null, 'Bicaralah dengan Kakek Vektor.'), '◆ Bicaralah dengan Kakek Vektor');
 });
 
 test('the game page runs the wild spawner while the engine keeps towns safe', async () => {

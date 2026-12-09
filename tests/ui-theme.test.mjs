@@ -82,3 +82,22 @@ test('generated UI assets exist and are wired into the stylesheet', async () => 
   assert.match(css, /url\('\.\/ui\/ornament-corner\.png'\)/);
   assert.match(css, /url\('\.\/ui\/parchment\.png'\)/);
 });
+
+test('the exploration HUD stays readable over bright terrain and the minimap can collapse', () => {
+  const viewport = readFileSync(new URL('../public/ui/game-viewport.css', import.meta.url), 'utf8');
+  const design = readFileSync(new URL('../public/ui/design-system.css', import.meta.url), 'utf8');
+  const hint = viewport.match(/#game-shell #route-hint \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(hint, /color: #f6e4b8/);
+  const background = hint.match(/background: #([0-9a-f]{6})/)?.[1] ?? '';
+  assert.ok(background, 'route hint needs an opaque backing');
+  // Worst case: the panel sits on a white field. 95% alpha keeps it dark.
+  const composite = '#' + background.match(/../g)
+    .map(pair => Math.round(parseInt(pair, 16) * 0.95 + 255 * 0.05).toString(16).padStart(2, '0'))
+    .join('');
+  assert.ok(contrast('#f6e4b8', composite) >= 7, 'hint text must survive a bright field');
+  assert.match(viewport, /\.minimap-wrap\.is-collapsed #minimap \{ display: none/);
+  assert.match(viewport, /#game-shell \.minimap-toggle \{/);
+  assert.match(design, /#vector-gate \.vector-board \{/);
+  assert.match(design, /\.board-arrow-label \{/);
+  assert.match(design, /\[aria-invalid='true'\]/);
+});

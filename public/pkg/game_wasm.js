@@ -223,6 +223,23 @@ export class GameEngine {
         return ret >>> 0;
     }
     /**
+     * Keadaan jalur arus untuk HUD/Jurnal: arus terpilih, pratinjau petak
+     * tujuan, dan status hadiah.
+     * @returns {string}
+     */
+    get_forest_current() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.gameengine_get_forest_current(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @returns {number}
      */
     get_hp() {
@@ -715,6 +732,24 @@ export class GameEngine {
     take_sfx() {
         const ret = wasm.gameengine_take_sfx(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * Pilih/lepas satu arus (indeks FOREST_CURRENTS), maksimal dua.
+     * @param {number} index
+     * @returns {boolean}
+     */
+    toggle_forest_current(index) {
+        const ret = wasm.gameengine_toggle_forest_current(this.__wbg_ptr, index);
+        return ret !== 0;
+    }
+    /**
+     * Coba jumlah dua arus terpilih. Salah boleh diulang gratis; hadiah
+     * hanya diberikan sekali saat jumlahnya tepat.
+     * @returns {boolean}
+     */
+    try_forest_current() {
+        const ret = wasm.gameengine_try_forest_current(this.__wbg_ptr);
+        return ret !== 0;
     }
     update() {
         wasm.gameengine_update(this.__wbg_ptr);

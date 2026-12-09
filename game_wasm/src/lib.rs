@@ -115,6 +115,7 @@ fn path_name(action: u8) -> &'static str {
         world::PATH_REST => "Istirahat",
         world::PATH_REPORT => "Lapor",
         world::PATH_SIDEQUEST => "Bantu",
+        world::PATH_CURRENT => "Coba arus",
         _ => "",
     }
 }
@@ -127,6 +128,7 @@ fn path_actor(action: u8) -> &'static str {
         world::PATH_REST => "gratis",
         world::PATH_REPORT => "Juru Catat",
         world::PATH_SIDEQUEST => "Penjaga Mercusuar",
+        world::PATH_CURRENT => "Penjaga Arus",
         _ => "",
     }
 }
@@ -516,6 +518,13 @@ pub struct GameEngine {
     side_quest: u8,
     /// Teka-teki Gerbang Vektor Menara Prisma sudah terjawab (kunci `vg`).
     vector_gate_solved: bool,
+    /// Tahap jalur arus Hutan Titik (kunci `fc`): 0 belum baca papan,
+    /// 1 aktif, 2 hadiah sudah diambil.
+    forest_current: u8,
+    /// Bitmask arus yang sedang dipilih di kolam (sementara, tidak disimpan).
+    forest_pick: u8,
+    /// Giliran arus berikutnya saat memakai aksi jalur P (sementara).
+    forest_cursor: u8,
     /// Penghitung frame dunia untuk jam dan siklus siang-malam.
     day_frame: u32,
     /// Posisi NPC hasil jadwal harian: (indeks NPC, x, y).
@@ -594,6 +603,9 @@ impl GameEngine {
             harbor_reported: false,
             side_quest: world::SIDE_QUEST_NONE,
             vector_gate_solved: false,
+            forest_current: 0,
+            forest_pick: 0,
+            forest_cursor: 1,
             day_frame: clock::START_FRAME,
             npc_override: Vec::new(),
             critters: Vec::new(),
@@ -687,17 +699,33 @@ impl GameEngine {
                 [((npc.x + 8.0) / 16.0) as i32, ((npc.y + 8.0) / 16.0) as i32]
             })
             .collect();
+        // Nama NPC sejajar indeks `npcs`, dipakai HUD untuk petunjuk tujuan.
+        let npc_names: Vec<&str> = (0..self.npc_count()).map(|i| self.npc_at(i).name).collect();
         let chests: Vec<[i32; 2]> = def.chests.iter().map(|chest| [chest.x, chest.y]).collect();
         let enemies: Vec<[i32; 2]> = self
             .enemies
             .iter()
             .map(|enemy| [(enemy.pos.x / 16.0) as i32, (enemy.pos.y / 16.0) as i32])
             .collect();
+        // Jejak vektor dari papan arus: setelah papan dibaca, minimap/HUD
+        // menerima arah nyata menuju kolam rahasia lewat data ini.
+        let clue = if self.map_idx == world::FOREST_CURRENT_MAP && self.forest_current > 0 {
+            serde_json::json!({
+                "x": world::FOREST_CURRENT_POND_X,
+                "y": world::FOREST_CURRENT_POND_Y,
+                "dx": world::FOREST_CURRENT_HINT.0,
+                "dy": world::FOREST_CURRENT_HINT.1,
+                "label": "Kolam arus",
+            })
+        } else {
+            serde_json::Value::Null
+        };
         serde_json::json!({
             "w": def.w, "h": def.h, "tiles": tiles,
             "px": ((self.player_pos.x + 8.0) / 16.0) as i32,
             "py": ((self.player_pos.y + 8.0) / 16.0) as i32,
-            "portals": portals, "portalNames": portal_names, "npcs": npcs, "chests": chests, "enemies": enemies,
+            "portals": portals, "portalNames": portal_names, "npcs": npcs, "npcNames": npc_names, "chests": chests, "enemies": enemies,
+            "clue": clue,
         })
         .to_string()
     }
@@ -732,14 +760,15 @@ impl GameEngine {
             .collect::<Vec<_>>()
             .join("/");
         format!(
-            "v1|f={}|e={}|t={}|c={}|coins={}|tonics={}|chart={}|report={}|sq={}|vg={}",
+            "v1|f={}|e={}|t={}|c={}|coins={}|tonics={}|chart={}|report={}|sq={}|vg={}|fc={}",
             self.flags,
             bits(&self.cleared_enemies),
             bits(&self.cleared_trainers),
             crates, self.coins, self.tonics, u8::from(self.harbor_chart),
             u8::from(self.harbor_reported),
             self.side_quest,
-            u8::from(self.vector_gate_solved)
+            u8::from(self.vector_gate_solved),
+            self.forest_current
         )
     }
 
@@ -768,6 +797,8 @@ impl GameEngine {
                 "sq" => self.side_quest = value.parse::<u8>().unwrap_or(0).min(world::SIDE_QUEST_DONE),
                 // Kunci tambahan v1; simpanan lama tanpa `vg` = gerbang tertutup.
                 "vg" => self.vector_gate_solved = value == "1",
+                // Kunci tambahan v1; simpanan lama tanpa `fc` = jalur belum ditemukan.
+                "fc" => self.forest_current = value.parse::<u8>().unwrap_or(0).min(2),
                 "c" => {
                     if value.contains('/') {
                         for (i, group) in value.split('/').enumerate() {
@@ -779,6 +810,7 @@ impl GameEngine {
                         self.crate_state[self.map_idx] = Self::parse_pairs(value);
                     }
                     self.crates = self.crate_state[self.map_idx].clone();
+                    self.sanitize_crates();
                 }
                 _ => {}
             }
@@ -927,6 +959,11 @@ impl GameEngine {
                 let sign = &MAPS[self.map_idx].signs[i];
                 if (sign.x, sign.y) == (world::VECTOR_GATE_SIGN_X, world::VECTOR_GATE_SIGN_Y) {
                     "Menu → Jurnal: Gerbang Vektor".to_string()
+                } else if self.map_idx == world::FOREST_CURRENT_MAP
+                    && (sign.x, sign.y) == (world::FOREST_CURRENT_SIGN_X, world::FOREST_CURRENT_SIGN_Y)
+                    && self.forest_current > 0
+                {
+                    format!("Jejak arus: {}", self.forest_hint_text())
                 } else {
                     String::new()
                 }
@@ -1154,6 +1191,117 @@ impl GameEngine {
         }
         self.vector_gate_solved = true;
         true
+    }
+
+    /// Pemain berdiri di jangkauan Penjaga Arus di kolam rahasia.
+    fn near_forest_guard(&self) -> bool {
+        self.map_idx == world::FOREST_CURRENT_MAP
+            && matches!(
+                self.nearest_target(),
+                Some(Target::Npc(i))
+                    if (self.npc_at(i).x, self.npc_at(i).y)
+                        == (world::FOREST_CURRENT_NPC_X, world::FOREST_CURRENT_NPC_Y)
+            )
+    }
+
+    /// Jumlah arus yang sedang dipilih (0,0 bila belum ada).
+    fn selected_current_sum(&self) -> (i32, i32) {
+        world::FOREST_CURRENTS
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| self.forest_pick & (1u8 << *i) != 0)
+            .fold((0, 0), |(ax, ay), (_, current)| (ax + current.0, ay + current.1))
+    }
+
+    /// Arah papan dalam kata: "3 petak timur, 2 petak utara".
+    fn forest_hint_text(&self) -> String {
+        let (dx, dy) = world::FOREST_CURRENT_HINT;
+        let mut parts = Vec::new();
+        if dx != 0 {
+            parts.push(format!("{} petak {}", dx.abs(), if dx > 0 { "timur" } else { "barat" }));
+        }
+        if dy != 0 {
+            parts.push(format!("{} petak {}", dy.abs(), if dy > 0 { "selatan" } else { "utara" }));
+        }
+        parts.join(", ")
+    }
+
+    /// Keadaan jalur arus untuk HUD/Jurnal: arus terpilih, pratinjau petak
+    /// tujuan, dan status hadiah.
+    pub fn get_forest_current(&self) -> String {
+        let (dx, dy) = self.selected_current_sum();
+        serde_json::json!({
+            "near": self.near_forest_guard(),
+            "stage": self.forest_current,
+            "solved": self.forest_current >= 2,
+            "selected": self.forest_pick,
+            "currents": world::FOREST_CURRENTS,
+            "target": [world::FOREST_CURRENT_TARGET.0, world::FOREST_CURRENT_TARGET.1],
+            "preview": [
+                world::FOREST_CURRENT_POND_X + dx,
+                world::FOREST_CURRENT_POND_Y + dy
+            ],
+            "reward": world::FOREST_CURRENT_COINS,
+        })
+        .to_string()
+    }
+
+    /// Pilih/lepas satu arus (indeks FOREST_CURRENTS), maksimal dua.
+    pub fn toggle_forest_current(&mut self, index: usize) -> bool {
+        if self.forest_current != 1 || index >= world::FOREST_CURRENTS.len() {
+            return false;
+        }
+        let bit = 1u8 << index;
+        if self.forest_pick & bit != 0 {
+            self.forest_pick &= !bit;
+            return true;
+        }
+        if self.forest_pick.count_ones() >= 2 {
+            return false;
+        }
+        self.forest_pick |= bit;
+        true
+    }
+
+    /// Coba jumlah dua arus terpilih. Salah boleh diulang gratis; hadiah
+    /// hanya diberikan sekali saat jumlahnya tepat.
+    pub fn try_forest_current(&mut self) -> bool {
+        if self.forest_current != 1 || self.forest_pick.count_ones() != 2 {
+            return false;
+        }
+        let sum = self.selected_current_sum();
+        self.forest_pick = 0;
+        if sum != world::FOREST_CURRENT_TARGET {
+            return false;
+        }
+        self.forest_current = 2;
+        self.coins = self.coins.saturating_add(world::FOREST_CURRENT_COINS);
+        true
+    }
+
+    /// Teks aksi jalur P: bergilir memilih arus, lalu mencoba saat dua
+    /// terpilih. Jawaban salah tidak mengubah tahap sehingga bisa diulang.
+    fn forest_current_action_text(&mut self) -> &'static str {
+        if self.forest_current == 0 {
+            return "Penjaga Arus: baca dulu patok arus di jalur utama; timur menambah X, utara menambah Y.";
+        }
+        if self.forest_current >= 2 {
+            return "Penjaga Arus: kolam sudah tenang. Hadiahmu sudah kau bawa.";
+        }
+        let index = (self.forest_cursor % 3) as usize;
+        self.forest_cursor = self.forest_cursor.wrapping_add(1);
+        self.toggle_forest_current(index);
+        if self.forest_pick.count_ones() == 2 {
+            let pair = self.forest_pick;
+            self.try_forest_current();
+            match pair {
+                0b110 => world::FOREST_CURRENT_TRY_TEXTS[0],
+                0b101 => world::FOREST_CURRENT_TRY_TEXTS[1],
+                _ => world::FOREST_CURRENT_TRY_TEXTS[2],
+            }
+        } else {
+            "Penjaga Arus: satu arus dipilih. Tekan P lagi untuk memilih arus kedua."
+        }
     }
 
     pub fn get_equipment_ui(&self) -> String {
@@ -1811,6 +1959,12 @@ impl GameEngine {
                 }
                 Some(Target::Sign(i)) => {
                     let sign = &MAPS[self.map_idx].signs[i];
+                    // Membaca papan arus membuka jejak vektor di HUD/minimap.
+                    if self.map_idx == world::FOREST_CURRENT_MAP
+                        && (sign.x, sign.y) == (world::FOREST_CURRENT_SIGN_X, world::FOREST_CURRENT_SIGN_Y)
+                    {
+                        self.forest_current = self.forest_current.max(1);
+                    }
                     self.dialogue = Some(Dialogue {
                         speaker: "Papan",
                         lines: vec![sign.text],
@@ -1921,6 +2075,7 @@ impl GameEngine {
         self.pending_battle = None;
         self.push_lock = 0;
         self.crates = self.crate_state[idx].clone();
+        self.sanitize_crates();
         self.npc_override.clear();
         self.critters.clear();
         self.sync_npc_schedule();
@@ -2056,6 +2211,7 @@ impl GameEngine {
                     _ => "Teluk sudah tenang. Tak ada yang perlu kau lakukan lagi.",
                 };
             }
+            world::PATH_CURRENT => text = self.forest_current_action_text(),
             _ => {}
         }
         let text = if npc.path_action == world::PATH_REPORT && self.flags & world::FLAG_BLESSING != 0 {
@@ -3115,10 +3271,58 @@ impl GameEngine {
         if self.gate_closed_at(nx as f32 * 16.0 + 8.0, ny as f32 * 16.0 + 8.0) {
             return false;
         }
+        // Jangan biarkan peti masuk pojok buntu: peti yang terjepit di sudut
+        // tidak bisa didorong lagi (kecuali memang sedang di lempeng).
+        if !self.crate_on_plate(nx, ny) && self.crate_deadlocked(nx, ny, ci) {
+            return false;
+        }
         self.crates[ci] = (nx, ny);
         self.crate_state[self.map_idx][ci] = (nx, ny);
         self.push_lock = 10;
         true
+    }
+
+    /// Petak tujuan peti yang terhalang dinding, gerbang tertutup, atau peti lain.
+    fn crate_blocked(&self, x: i32, y: i32, ignore: usize) -> bool {
+        let def = &MAPS[self.map_idx];
+        if x < 0 || y < 0 || x as usize >= def.w || y as usize >= def.h {
+            return true;
+        }
+        def.solid_at(x, y)
+            || self
+                .crates
+                .iter()
+                .enumerate()
+                .any(|(i, c)| i != ignore && (c.0, c.1) == (x, y))
+            || self.gate_closed_at(x as f32 * 16.0 + 8.0, y as f32 * 16.0 + 8.0)
+    }
+
+    fn crate_deadlocked(&self, x: i32, y: i32, ignore: usize) -> bool {
+        let left = self.crate_blocked(x - 1, y, ignore);
+        let right = self.crate_blocked(x + 1, y, ignore);
+        let up = self.crate_blocked(x, y - 1, ignore);
+        let down = self.crate_blocked(x, y + 1, ignore);
+        (left && up) || (left && down) || (right && up) || (right && down)
+    }
+
+    fn crate_on_plate(&self, x: i32, y: i32) -> bool {
+        MAPS[self.map_idx].plates.iter().any(|p| (p.x, p.y) == (x, y))
+    }
+
+    /// Simpanan lama bisa berisi peti di pojok buntu (macet permanen).
+    /// Saat peta dimuat, peti seperti itu dikembalikan ke posisi awalnya.
+    fn sanitize_crates(&mut self) {
+        let initial: Vec<(i32, i32)> = MAPS[self.map_idx].crates.iter().map(|c| (c.x, c.y)).collect();
+        for i in 0..self.crates.len() {
+            let (x, y) = self.crates[i];
+            if self.crate_on_plate(x, y) || !self.crate_deadlocked(x, y, i) {
+                continue;
+            }
+            if let Some(start) = initial.get(i).copied() {
+                self.crates[i] = start;
+                self.crate_state[self.map_idx][i] = start;
+            }
+        }
     }
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
@@ -7155,5 +7359,210 @@ mod camera_tests {
         // Jarak spawn ke gerbang selatan lebih dari dua layar vertikal.
         let (sx, sy) = MAPS[0].spawn;
         assert!(752.0 - sy > 2.0 * HEIGHT as f32, "gerbang terlalu dekat spawn");
+    }
+}
+
+#[cfg(test)]
+mod crate_tests {
+    use super::*;
+
+    fn lake() -> GameEngine {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(2, (32.0, 112.0));
+        game
+    }
+
+    #[test]
+    fn a_crate_is_not_pushed_into_a_dead_corner() {
+        let mut game = lake();
+        game.crates[0] = (12, 8);
+        game.crate_state[2][0] = (12, 8);
+        assert!(!game.try_push(0, 1, 0), "dorongan ke pojok buntu harus ditolak");
+        assert_eq!(game.crates[0], (12, 8));
+    }
+
+    #[test]
+    fn a_crate_can_still_reach_the_plate() {
+        let mut game = lake();
+        game.crates[0] = (7, 8);
+        game.crate_state[2][0] = (7, 8);
+        assert!(game.try_push(0, 1, 0), "peti harus bisa masuk lempeng");
+        assert_eq!(game.crates[0], (8, 8));
+        assert!(game.plate_active(&MAPS[2].plates[0]));
+    }
+
+    #[test]
+    fn a_saved_crate_stuck_in_a_corner_is_returned_to_its_start() {
+        let mut game = lake();
+        game.restore_stage_state(
+            "v1|f=0|e=000000000000000000000000|t=000000000|c=//13,8/////|coins=1",
+        );
+        assert_eq!(game.crates[0], (5, 8), "peti macet harus kembali ke awal");
+        assert!(game.get_stage_state().contains("c=//5,8"));
+    }
+}
+
+#[cfg(test)]
+mod forest_current_tests {
+    use super::*;
+
+    fn press(game: &mut GameEngine, mask: u8) {
+        game.set_input(mask);
+        game.update();
+        game.set_input(0);
+        game.update();
+    }
+
+    /// Tekan A sampai dialog yang terbuka habis.
+    fn finish_dialogue(game: &mut GameEngine) {
+        let mut guard = 0;
+        while game.dialogue.is_some() {
+            press(game, BTN_A);
+            guard += 1;
+            assert!(guard < 64, "dialog tidak pernah selesai");
+        }
+    }
+
+    fn at_sign() -> GameEngine {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(
+            world::FOREST_CURRENT_MAP,
+            (
+                (world::FOREST_CURRENT_SIGN_X * 16) as f32,
+                (world::FOREST_CURRENT_SIGN_Y * 16) as f32,
+            ),
+        );
+        game.enemies.clear();
+        game
+    }
+
+    fn at_pond() -> GameEngine {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(
+            world::FOREST_CURRENT_MAP,
+            (world::FOREST_CURRENT_NPC_X, world::FOREST_CURRENT_NPC_Y),
+        );
+        game.enemies.clear();
+        game
+    }
+
+    #[test]
+    fn board_introduces_xy_and_marks_the_minimap() {
+        let mut game = at_sign();
+        assert_eq!(game.get_near_name(), "Papan");
+        let before: serde_json::Value = serde_json::from_str(&game.get_minimap()).unwrap();
+        assert!(before["clue"].is_null(), "belum ada jejak sebelum papan dibaca");
+        press(&mut game, BTN_A);
+        assert_eq!(game.forest_current, 1, "membaca papan membuka jalur");
+        let sign = game.dialogue.as_ref().expect("papan terbaca");
+        assert!(sign.lines[0].contains("timur") && sign.lines[0].contains("utara"));
+        let after: serde_json::Value = serde_json::from_str(&game.get_minimap()).unwrap();
+        assert_eq!(after["clue"]["x"], world::FOREST_CURRENT_POND_X);
+        assert_eq!(after["clue"]["y"], world::FOREST_CURRENT_POND_Y);
+        assert_eq!(after["clue"]["dx"], world::FOREST_CURRENT_HINT.0);
+        assert_eq!(after["clue"]["dy"], world::FOREST_CURRENT_HINT.1);
+        assert_eq!(
+            (
+                world::FOREST_CURRENT_SIGN_X + world::FOREST_CURRENT_HINT.0,
+                world::FOREST_CURRENT_SIGN_Y + world::FOREST_CURRENT_HINT.1
+            ),
+            (world::FOREST_CURRENT_POND_X, world::FOREST_CURRENT_POND_Y),
+            "petunjuk papan harus benar-benar menuju kolam"
+        );
+        assert!(game.get_path_hint().contains("timur"), "HUD menampilkan arah");
+    }
+
+    #[test]
+    fn wrong_current_is_repeatable_and_preview_is_real() {
+        let mut game = at_pond();
+        game.forest_current = 1;
+        assert!(game.toggle_forest_current(1));
+        assert!(game.toggle_forest_current(2));
+        let state: serde_json::Value = serde_json::from_str(&game.get_forest_current()).unwrap();
+        assert_eq!(state["near"], true, "pemain berada di jangkauan Penjaga Arus");
+        assert_eq!(
+            state["preview"],
+            serde_json::json!([44, 21]),
+            "pratinjau (0,1)+(1,1) dari kolam"
+        );
+        let coins = game.coins;
+        assert!(!game.try_forest_current(), "jumlah salah ditolak");
+        assert_eq!(game.forest_current, 1, "salah tidak menyelesaikan jalur");
+        assert_eq!(game.coins, coins, "salah tidak memberi hadiah");
+        // Ulangi bebas dengan pasangan benar.
+        assert!(game.toggle_forest_current(0));
+        assert!(game.toggle_forest_current(1));
+        let state: serde_json::Value = serde_json::from_str(&game.get_forest_current()).unwrap();
+        assert_eq!(state["preview"], serde_json::json!([45, 20]), "pratinjau (2,1)");
+        assert!(game.try_forest_current());
+        assert_eq!(game.coins, coins + world::FOREST_CURRENT_COINS);
+        assert_eq!(game.forest_current, 2);
+    }
+
+    #[test]
+    fn reward_is_once_and_survives_restore_stage_state() {
+        let mut game = at_pond();
+        game.forest_current = 1;
+        game.toggle_forest_current(0);
+        game.toggle_forest_current(1);
+        assert!(game.try_forest_current());
+        let coins = game.coins;
+        let saved = game.get_stage_state();
+        assert!(saved.contains("|fc=2"), "tahap hadiah ditulis: {saved}");
+        // Percobaan baru setelah selesai tidak menggandakan hadiah.
+        assert!(!game.toggle_forest_current(0), "arus terkunci setelah selesai");
+        assert!(!game.try_forest_current());
+        assert_eq!(game.coins, coins);
+
+        let mut restored = at_pond();
+        restored.restore_stage_state(&saved);
+        assert_eq!(restored.forest_current, 2);
+        assert_eq!(restored.coins, coins);
+        assert!(!restored.toggle_forest_current(0));
+        assert!(!restored.try_forest_current());
+
+        let mut legacy = GameEngine::new(0.0, 0.0);
+        legacy.restore_stage_state("v1|f=0|e=|t=|c=|coins=5|tonics=1|chart=0|report=0|sq=0|vg=0");
+        assert_eq!(legacy.forest_current, 0, "simpanan lama = jalur belum ditemukan");
+    }
+
+    #[test]
+    fn lake_key_chest_and_gate_still_work() {
+        let mut game = GameEngine::new(0.0, 0.0);
+        game.load_map(world::FOREST_CURRENT_MAP, (32.0, 112.0));
+        game.enemies.clear();
+        assert_eq!(game.get_near_name(), "Peti Tua");
+        press(&mut game, BTN_A);
+        assert_ne!(game.flags & world::FLAG_KEY, 0, "peti lama tetap memberi Kunci Danau");
+        assert!(game.is_gate_open(1), "gerbang timur hutan terbuka dengan kunci");
+        assert!(game.dialogue.as_ref().unwrap().lines[0].contains("Kunci Danau"));
+    }
+
+    #[test]
+    fn path_action_offers_currents_and_can_retry() {
+        let mut game = at_pond();
+        // Tanpa membaca papan, penjaga hanya menunjuk papan.
+        press(&mut game, BTN_P);
+        assert!(game.dialogue.as_ref().unwrap().lines[0].contains("patok arus"));
+        assert_eq!(game.forest_current, 0);
+        finish_dialogue(&mut game);
+        // Setelah papan dibaca, P bergilir memilih arus; salah lalu benar.
+        game.forest_current = 1;
+        game.forest_cursor = 1;
+        let coins = game.coins;
+        press(&mut game, BTN_P); // pilih arus utara
+        assert!(game.dialogue.as_ref().unwrap().lines[0].contains("arus kedua"));
+        finish_dialogue(&mut game);
+        press(&mut game, BTN_P); // pilih pusar -> (1,2) salah
+        assert!(game.dialogue.as_ref().unwrap().lines[0].contains("Bukan kolam"));
+        assert_eq!(game.coins, coins);
+        assert_eq!(game.forest_current, 1, "salah bisa diulang");
+        finish_dialogue(&mut game);
+        press(&mut game, BTN_P); // pilih barat
+        finish_dialogue(&mut game);
+        press(&mut game, BTN_P); // pilih utara -> (2,1) benar
+        assert!(game.dialogue.as_ref().unwrap().lines[0].contains("Hadiah"));
+        assert_eq!(game.forest_current, 2);
+        assert_eq!(game.coins, coins + world::FOREST_CURRENT_COINS);
     }
 }

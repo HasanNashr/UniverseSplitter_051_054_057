@@ -95,6 +95,21 @@ test('quick taps survive until one simulation step and canceled taps do not fire
   assert.equal(input.takeStep(), 0);
 });
 
+test('held input is dropped at a phase change while released taps still fire once', async () => {
+  const { createGameInput } = await ui();
+  const input = createGameInput();
+  input.press('key:Space', 16);
+  assert.equal(input.takeStep(), 16);
+  input.press('pointer:1', 32);
+  input.dropHeld();
+  assert.equal(input.takeStep(), 0, 'tahanan lama tidak boleh ikut ke fase berikutnya');
+  input.press('pointer:2', 64);
+  input.release('pointer:2');
+  input.dropHeld();
+  assert.equal(input.takeStep(), 64, 'ketukan yang sudah dilepas tetap dilayani sekali');
+  assert.equal(input.takeStep(), 0);
+});
+
 test('keyboard and touch sources can hold the same action independently', async () => {
   const { createGameInput } = await ui();
   const input = createGameInput();

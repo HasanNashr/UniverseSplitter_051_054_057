@@ -89,3 +89,68 @@
   margin: 0;
   font-size: .65rem;
 }
+
+/* Panel, halaman, dan notifikasi yang disembunyikan tidak boleh dilawan oleh
+   aturan display lain dari game-ui/design-system/game-viewport. */
+#battle-panel[hidden],
+#battle-panel [hidden],
+#battle-result[hidden] { display: none !important; }
+
+/* Satu area keputusan: nama anggota aktif, AP/BP, lalu perintah. */
+#battle-commands.battle-navigation .battle-decision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem .6rem;
+  padding: .35rem .55rem;
+  border: 1px solid #7e79655c;
+  border-inline-start: 2px solid var(--gold, #edce8b);
+  background: #101722d9;
+}
+#battle-commands.battle-navigation .battle-decision-actor { margin: 0; min-inline-size: 0; }
+#battle-commands.battle-navigation .battle-decision-actor strong {
+  color: var(--gold, #edce8b);
+  font-size: .95rem;
+  overflow-wrap: anywhere;
+}
+#battle-commands.battle-navigation #battle-resources {
+  display: flex;
+  gap: .4rem;
+  margin: 0;
+  font-size: .75rem;
+}
+#battle-commands.battle-navigation #battle-resources > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .25rem;
+  padding: .15rem .4rem;
+  border: 1px solid #7e79655c;
+  background: #0b111bb3;
+}
+#battle-commands.battle-navigation .battle-navigation-target-heading {
+  color: var(--gold, #edce8b);
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+#battle-commands.battle-navigation .battle-navigation-target-back {
+  margin: .1rem 0 0;
+  color: var(--muted, #b9b1a2);
+  font-size: .7rem;
+}
+
+/* HP lawan, Break, dan kelemahan yang diketahui tetap satu kelompok. */
+.battle-enemy-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .7rem;
+}
+.battle-enemy-details .battle-break {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3rem;
+  color: #f7ad96;
+  font-size: .74rem;
+}
+.battle-enemy-details #battle-effects { margin: 0; font-size: .72rem; }

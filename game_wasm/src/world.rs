@@ -68,6 +68,37 @@ pub const VECTOR_GATE_SIGN_Y: i32 = 3;
 /// Tiga arus yang dijumlahkan; resultannya (4, 5).
 pub const VECTOR_TERMS: [(i32, i32); 3] = [(2, -1), (3, 2), (-1, 4)];
 
+// Jalur arus rahasia di Hutan Titik: baca papan -> ikuti arah -> jumlahkan
+// dua arus di kolam -> hadiah sekali. Progres disimpan sebagai kunci `fc`
+// di stage_state v1 (0 belum baca papan, 1 aktif, 2 hadiah diambil), jadi
+// simpanan lama tanpa `fc` tetap dibaca 0.
+/// Peta tempat jalur arus berada (Hutan Titik).
+pub const FOREST_CURRENT_MAP: usize = 1;
+/// Papan arah di jalur utama hutan.
+pub const FOREST_CURRENT_SIGN_X: i32 = 40;
+pub const FOREST_CURRENT_SIGN_Y: i32 = 21;
+/// Kolam rahasia: 3 petak timur dan 2 petak utara dari papan.
+pub const FOREST_CURRENT_HINT: (i32, i32) = (3, -2);
+pub const FOREST_CURRENT_POND_X: i32 = 43;
+pub const FOREST_CURRENT_POND_Y: i32 = 19;
+/// Penjaga Arus di tepi kolam (piksel, pusat sprite = x+8/y+8).
+pub const FOREST_CURRENT_NPC_X: f32 = 688.0;
+pub const FOREST_CURRENT_NPC_Y: f32 = 304.0;
+/// Arus yang bisa dipilih: barat (2,0), utara (0,1), dan pusar pengecoh (1,1).
+pub const FOREST_CURRENTS: [(i32, i32); 3] = [(2, 0), (0, 1), (1, 1)];
+/// Jumlah arus yang benar: (2,0) + (0,1) = (2,1).
+pub const FOREST_CURRENT_TARGET: (i32, i32) = (2, 1);
+/// Hadiah satu kali dari kolam arus.
+pub const FOREST_CURRENT_COINS: u16 = 20;
+/// Teks percobaan arus, urut bitmask: (utara+pusar), (barat+pusar),
+/// (barat+utara). Angka koordinat mengikuti kolam (43, 19) dan
+/// FOREST_CURRENTS di atas.
+pub const FOREST_CURRENT_TRY_TEXTS: [&str; 3] = [
+    "Arus utara (0,1) + pusar (1,1) = (1,2). Pratinjau petak tujuan: (44, 21). Bukan kolam; coba lagi gratis.",
+    "Arus barat (2,0) + pusar (1,1) = (3,1). Pratinjau petak tujuan: (46, 20). Bukan kolam; coba lagi gratis.",
+    "Arus barat (2,0) + utara (0,1) = (2,1). Pratinjau petak tujuan: (45, 20). Tepat di tepi kolam! Hadiah: 20 koin.",
+];
+
 /// Aksi jalur saat berbicara dengan NPC (0 = tidak ada).
 pub const PATH_NONE: u8 = 0;
 /// Lina menyelidik: membuka petunjuk tersembunyi.
@@ -82,6 +113,8 @@ pub const PATH_REST: u8 = 4;
 pub const PATH_REPORT: u8 = 5;
 /// Penjaga mercusuar: menerima, memeriksa, dan menutup misi sampingan.
 pub const PATH_SIDEQUEST: u8 = 6;
+/// Penjaga Arus: memilih dan menjumlahkan arus di kolam rahasia Hutan Titik.
+pub const PATH_CURRENT: u8 = 7;
 
 #[derive(Clone, Copy)]
 pub struct NpcDef {
@@ -419,6 +452,22 @@ static FOREST_NPCS: &[NpcDef] = &[
         set_flag: 0,
         path_action: PATH_INQUIRE,
         path_text: "Lina menyelidik: jejak sepatu di tanah menuju reruntuhan di selatan hutan.",
+    },
+    NpcDef {
+        name: "Penjaga Arus",
+        x: FOREST_CURRENT_NPC_X,
+        y: FOREST_CURRENT_NPC_Y,
+        dir_x: 0.0,
+        dir_y: 1.0,
+        variant: 3,
+        lines: &[
+            "Kolam ini menyimpan dua arus: arus barat menambah X, arus utara menambah Y.",
+            "Papan di jalur utama sudah menunjukkan arah ke sini. Tekan P untuk memilih arus.",
+        ],
+        repeat_lines: &["Jumlahkan dua arus; petak tujuan harus jatuh tepat di kolam."],
+        set_flag: 0,
+        path_action: PATH_CURRENT,
+        path_text: "Penjaga Arus: pilih dua arus dengan P; jumlahnya menentukan petak tujuan.",
     },
 ];
 
@@ -950,6 +999,11 @@ static FOREST_SIGNS: &[SignDef] = &[
         x: 77,
         y: 24,
         text: "Patok rimba: jalan tanah di utara kembali ke kampung. Rumpun di timur menyimpan kolam tua.",
+    },
+    SignDef {
+        x: FOREST_CURRENT_SIGN_X,
+        y: FOREST_CURRENT_SIGN_Y,
+        text: "Patok arus: timur menambah X, utara menambah Y. Kolam rahasia hanya 3 petak ke timur dan 2 petak ke utara; dua arus di tepinya menunggu dijumlahkan.",
     },
 ];
 

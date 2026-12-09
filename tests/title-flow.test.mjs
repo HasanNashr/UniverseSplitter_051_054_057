@@ -69,7 +69,7 @@ test('slot selection is the single source for labels and the login request', () 
   assert.match(html, /saveSlotSelect\.addEventListener\('change'/);
   assert.match(html, /const requestedSlot = selectedSlot\(\)/);
   assert.match(html, /const requestedMode = titleMode/);
-  assert.match(html, /slot_existed/);
+  assert.match(html, /slot_has_save/);
 });
 
 test('the title screen stays usable on short and narrow viewports', () => {

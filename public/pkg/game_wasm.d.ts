@@ -45,6 +45,11 @@ export class GameEngine {
      * Physical RGBA framebuffer dimensions (including SCALE).
      */
     get_field_width(): number;
+    /**
+     * Keadaan jalur arus untuk HUD/Jurnal: arus terpilih, pratinjau petak
+     * tujuan, dan status hadiah.
+     */
+    get_forest_current(): string;
     get_hp(): number;
     get_item_text(): string;
     get_job_progress(): string;
@@ -166,6 +171,15 @@ export class GameEngine {
      * Ambil dan kosongkan kode efek suara terakhir (0 = tidak ada).
      */
     take_sfx(): number;
+    /**
+     * Pilih/lepas satu arus (indeks FOREST_CURRENTS), maksimal dua.
+     */
+    toggle_forest_current(index: number): boolean;
+    /**
+     * Coba jumlah dua arus terpilih. Salah boleh diulang gratis; hadiah
+     * hanya diberikan sekali saat jumlahnya tepat.
+     */
+    try_forest_current(): boolean;
     update(): void;
     use_tonic(): boolean;
 }
@@ -197,6 +211,7 @@ export interface InitOutput {
     readonly gameengine_get_field_camera_y: (a: number) => number;
     readonly gameengine_get_field_height: (a: number) => number;
     readonly gameengine_get_field_width: (a: number) => number;
+    readonly gameengine_get_forest_current: (a: number) => [number, number];
     readonly gameengine_get_hp: (a: number) => number;
     readonly gameengine_get_item_text: (a: number) => [number, number];
     readonly gameengine_get_job_progress: (a: number) => [number, number];
@@ -245,6 +260,8 @@ export interface InitOutput {
     readonly gameengine_solve_vector_gate: (a: number, b: number, c: number) => number;
     readonly gameengine_spawn_random_enemy: (a: number) => number;
     readonly gameengine_take_sfx: (a: number) => number;
+    readonly gameengine_toggle_forest_current: (a: number, b: number) => number;
+    readonly gameengine_try_forest_current: (a: number) => number;
     readonly gameengine_update: (a: number) => void;
     readonly gameengine_use_tonic: (a: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;

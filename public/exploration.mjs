@@ -282,7 +282,9 @@ export function renderMinimap(container, state) {
 }
 
 export function bindMinimap(container, intervalMs = 200, onState = null) {
+  createMinimapToggle(container);
   let last = '';
+  let lastState = null;
   let lastAt = -Infinity;
   return (engine, now = Date.now()) => {
     // get_minimap() menyerialkan seluruh grid; pada peta besar itu mahal,
@@ -290,25 +292,44 @@ export function bindMinimap(container, intervalMs = 200, onState = null) {
     if (now - lastAt < intervalMs) return;
     lastAt = now;
     const raw = engine?.get_minimap?.() ?? '';
-    if (raw === last) return;
-    last = raw;
-    try {
-      const state = JSON.parse(raw);
-      renderMinimap(container, state);
-      onState?.(state);
-    } catch {
-      container.replaceChildren();
+    if (raw !== last) {
+      last = raw;
+      try {
+        lastState = JSON.parse(raw);
+        renderMinimap(container, lastState);
+      } catch {
+        lastState = null;
+        container.replaceChildren();
+      }
     }
+    // Keadaan terakhir tetap dilaporkan walau peta tidak berubah: catatan bab
+    // bisa berganti setelah dialog tanpa menggeser satu petak pun.
+    onState?.(lastState);
   };
 }
 
-// Arah delapan penjuru untuk petunjuk portal di HUD.
+// Arah delapan penjuru untuk petunjuk tujuan di HUD.
 const COMPASS = ['timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut', 'utara', 'timur laut'];
 const ARROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
 
 function bearing(dx, dy) {
   const a = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
   return Math.round(a / (Math.PI / 4)) % 8;
+}
+
+// "42 petak timur" untuk satu titik yang diketahui.
+function stepText(x, y, px, py) {
+  const sector = bearing(x - px, y - py);
+  const dist = Math.max(1, Math.round(Math.hypot(x - px, y - py)));
+  return { sector, text: `${dist} petak ${COMPASS[sector]}` };
+}
+
+function portalLine(state, index) {
+  const [x, y] = state?.portals?.[index] ?? [];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return '';
+  const { sector, text } = stepText(x, y, state.px ?? 0, state.py ?? 0);
+  const name = state.portalNames?.[index];
+  return `${ARROWS[sector]} ${name ? `Gerbang ke ${name}` : 'Gerbang'} · ${text}`;
 }
 
 // Petunjuk arah ke portal terdekat: "→ Gerbang ke Hutan Titik · 42 petak timur".
@@ -319,11 +340,93 @@ export function portalHint(state) {
   const py = state.py ?? 0;
   let best = null;
   portals.forEach(([x, y], i) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const d = Math.hypot(x - px, y - py);
-    if (!best || d < best.d) best = { x, y, d, i };
+    if (!best || d < best.d) best = { d, i };
   });
-  const sector = bearing(best.x - px, best.y - py);
-  const dist = Math.max(1, Math.round(best.d));
-  const name = state.portalNames?.[best.i];
-  return `${ARROWS[sector]} ${name ? `Gerbang ke ${name}` : 'Gerbang'} · ${dist} petak ${COMPASS[sector]}`;
+  return best ? portalLine(state, best.i) : '';
+}
+
+const FINISHED = /^selesai\b/i;
+
+function goalText(chapter) {
+  return String(chapter ?? '').trim().replace(/\s*[.!?:]\s*$/, '');
+}
+
+// Posisi kemunculan pertama (tanpa peduli huruf besar-kecil), -1 bila tidak ada.
+function mentionAt(text, term) {
+  if (!term) return -1;
+  return text.toLocaleLowerCase('id').indexOf(String(term).toLocaleLowerCase('id'));
+}
+
+// Sasaran yang bisa dicocokkan ke isi catatan bab: NPC dan tujuan portal di
+// peta ini. Yang disebut lebih dulu di catatan dianggap tujuan utama.
+function chapterTargets(state, text) {
+  const targets = [];
+  const add = (label, at, x, y) => {
+    if (at >= 0 && Number.isFinite(x) && Number.isFinite(y)) targets.push({ label, at, x, y });
+  };
+  (state?.npcNames ?? []).forEach((name, i) => {
+    const [x, y] = state?.npcs?.[i] ?? [];
+    add(name, mentionAt(text, name), x, y);
+  });
+  (state?.portalNames ?? []).forEach((name, i) => {
+    const [x, y] = state?.portals?.[i] ?? [];
+    add(`Gerbang ke ${name}`, mentionAt(text, name), x, y);
+  });
+  return targets.sort((a, b) => a.at - b.at);
+}
+
+function nearestChest(state) {
+  const px = state?.px ?? 0;
+  const py = state?.py ?? 0;
+  let best = null;
+  for (const [x, y] of state?.chests ?? []) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const d = Math.hypot(x - px, y - py);
+    if (!best || d < best.d) best = { d, x, y };
+  }
+  return best;
+}
+
+// Satu tujuan utama untuk HUD. Sebelum dialog, catatan bab menyebut Kakek
+// sehingga Kakek yang ditunjuk; sesudahnya catatan berganti ke tujuan
+// berikutnya. Portal hanya menjadi tujuan utama bila catatan tidak lagi
+// memberi tujuan aktif, supaya portal pulang di wilayah baru tidak menipu.
+export function objectiveHint(state, chapter = '') {
+  const text = goalText(chapter);
+  if (!text || FINISHED.test(text)) return portalHint(state);
+  const px = state?.px ?? 0;
+  const py = state?.py ?? 0;
+  const target = chapterTargets(state, text)[0];
+  if (target) return `◆ ${target.label} · ${stepText(target.x, target.y, px, py).text}`;
+  if (/\bpeti\b/i.test(text)) {
+    const chest = nearestChest(state);
+    if (chest) return `◆ Peti terdekat · ${stepText(chest.x, chest.y, px, py).text}`;
+  }
+  // Tujuan aktif tapi belum bisa dilacak di peta ini: tampilkan teksnya saja,
+  // jangan arahkan pemain ke portal pulang.
+  return `◆ ${text}`;
+}
+
+// Tombol ringkas/buka untuk peta mini. Dibuat dari sini karena index.html
+// hanya menyediakan wadah .minimap-wrap.
+export function createMinimapToggle(container) {
+  const wrap = container?.parentElement;
+  const doc = container?.ownerDocument;
+  if (!wrap || typeof doc?.createElement !== 'function' || typeof wrap.querySelector !== 'function') return null;
+  if (wrap.querySelector('.minimap-toggle')) return null;
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.className = 'minimap-toggle';
+  if (container.id) button.setAttribute('aria-controls', container.id);
+  const setCollapsed = collapsed => {
+    wrap.classList?.toggle('is-collapsed', collapsed);
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.textContent = collapsed ? 'Peta ▸' : 'Peta ▾';
+  };
+  setCollapsed(false);
+  button.addEventListener('click', () => setCollapsed(!wrap.classList?.contains('is-collapsed')));
+  wrap.insertBefore(button, container);
+  return button;
 }

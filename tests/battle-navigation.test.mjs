@@ -85,3 +85,32 @@ test('battle renderer exposes capture-key and reset hooks without mounting a DOM
   assert.match(source, /drawBattle\.handleKey\s*=/);
   assert.match(source, /drawBattle\.reset\s*=/);
 });
+
+test('one button activation yields at most one action plan', () => {
+  assert.equal(typeof navigation.activationFor, 'function');
+  const state = { ...menu, selected: 1 };
+  assert.deepEqual(navigation.activationFor({ command: 'select', index: 0, disabled: false }, state),
+    { type: 'navigate', action: 'select', index: 0 });
+  // Skill yang sudah terpilih membuka target, bukan memilih ulang.
+  assert.deepEqual(navigation.activationFor({ command: 'select', index: 1, disabled: false }, state),
+    { type: 'navigate', action: 'confirm' });
+  assert.deepEqual(navigation.activationFor({ nav: 'confirm', disabled: false }, state),
+    { type: 'navigate', action: 'confirm', index: undefined });
+  assert.deepEqual(navigation.activationFor({ command: 'boost-up', disabled: false }, state),
+    { type: 'command', command: 'boost-up' });
+  assert.equal(navigation.activationFor({ command: 'select', index: 0, disabled: true }, state), null);
+  assert.equal(navigation.activationFor({ command: 'select', disabled: false }, state), null);
+});
+
+test('the target page names the action and its cost and offers a way back', () => {
+  assert.equal(navigation.battleActionLabel(menu), 'Tebas · 1 AP');
+  assert.equal(navigation.battleActionLabel({ ...menu, selected: 9 }), '');
+  assert.match(navigation.TARGET_BACK_HINT, /Esc.*skill/);
+});
+
+test('cancel returns focus to the chosen skill or command', () => {
+  assert.equal(navigation.focusAfterCancel('target'), 'skill');
+  assert.equal(navigation.focusAfterCancel('skills'), 'main');
+  assert.equal(navigation.focusAfterCancel('items'), 'main');
+  assert.equal(navigation.focusAfterCancel('main'), null);
+});

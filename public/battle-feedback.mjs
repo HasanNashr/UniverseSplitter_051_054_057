@@ -3,6 +3,7 @@
 export function createBattleFeedback(layer, result) {
   let previous = null;
   let resultTimer;
+  let victoryShown = false;
 
   function step(engine) {
     if (!engine.is_battle()) {
@@ -10,6 +11,8 @@ export function createBattleFeedback(layer, result) {
       previous = null;
       return;
     }
+    // Pertarungan baru: notifikasi kemenangan lama sudah tidak relevan.
+    victoryShown = false;
     result.hidden = true;
     const battle = JSON.parse(engine.get_battle_ui());
     if (!battle) return null;
@@ -34,6 +37,9 @@ export function createBattleFeedback(layer, result) {
   return {
     step,
     victory() {
+      // Satu kemenangan = satu notifikasi; panggilan berulang tidak menumpuk.
+      if (victoryShown) return;
+      victoryShown = true;
       clearTimeout(resultTimer);
       result.hidden = false;
       resultTimer = setTimeout(() => { result.hidden = true; }, 1600);
