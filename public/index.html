@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./ui/design-system.css?v=jrpg-overhaul" />
   <link rel="stylesheet" href="./ui/game-viewport.css?v=architecture-1" />
   <link rel="stylesheet" href="./ui/battle-navigation.css?v=architecture-1" />
+  <link rel="stylesheet" href="./ui/vector-flow.css?v=vector-flow-1" />
 </head>
 <body>
   <div id="login-box">
@@ -245,7 +246,7 @@
     <dialog id="field-menu" class="panel jrpg-frame" aria-labelledby="field-menu-heading">
       <div class="field-menu-head ff-bar">
         <h2 id="field-menu-heading">Menu ekspedisi</h2>
-        <form method="dialog"><button type="submit" autofocus>Lanjut <kbd>Esc</kbd></button></form>
+        <form method="dialog"><button type="submit" autofocus>Lanjut</button></form>
       </div>
       <div class="ff-layout">
         <ul id="menu-party" aria-label="Status regu"></ul>
@@ -459,6 +460,7 @@
     import { bindFieldPages, bindFullscreen, bindOneScreen, bindTitleMenu } from './field-pages.mjs';
     import { readSlotMeta, nextFocusIndex, rememberSlot, normalizeSlot, resolveSlotChoice, loginModeText, slotHistoryDetail } from './title-flow.mjs';
     import { bindMenuNav } from './ui/menu-nav.mjs';
+    import { bindVectorFlowMenu } from './ui/vector-flow-menu.mjs';
     import { createGamepadInput } from './ui/gamepad.mjs';
     import { playCue } from './ui/ui-sounds.mjs';
     import { createGameViewport } from './ui/game-viewport.mjs';
@@ -542,6 +544,16 @@
     const jobTree = document.getElementById('job-tree');
     const jobTreeStatus = document.getElementById('job-tree-status');
     const menuParty = document.getElementById('menu-party');
+    // Scene Vector Flow membungkus dialog ekspedisi yang sudah ada.
+    const vectorFlow = bindVectorFlowMenu(fieldMenu, {
+      nav: document.getElementById('expedition-nav'),
+      pages: document.querySelector('.ff-pages'),
+      party: menuParty,
+      chapterText,
+      regionText: regionName,
+      slotSelect: saveSlotSelect,
+      suppliesCount: document.getElementById('supplies-count'),
+    });
     document.querySelector('.job-options').addEventListener('change', () => {
       renderJobProgress(jobProgress, engine);
       refreshJobTree();
@@ -992,6 +1004,7 @@
       refreshSupplies();
       refreshVectorGate();
       fieldMenu.showModal();
+      vectorFlow.refresh({ open: true });
       ensureAudio();
       tone(520, 0.05, 'triangle', 0.03);
     }
@@ -1002,6 +1015,8 @@
       if (engine) focusGame();
       tone(380, 0.06, 'triangle', 0.025);
     });
+    // Cue dari scene Vector Flow memakai jalur suara UI yang sama.
+    fieldMenu.addEventListener('vf-cue', (event) => uiSound(event.detail || 'select'));
     document.getElementById('btn-title').addEventListener('click', () => {
       if (!confirm('Kembali ke menu utama? Progres yang belum disimpan akan hilang.')) return;
       location.reload();

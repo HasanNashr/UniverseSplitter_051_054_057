@@ -1,4 +1,6 @@
-﻿export function bindSupplies(menu, getEngine) {
+﻿import { bindVectorFlowPages } from './ui/vector-flow-pages.mjs';
+
+export function bindSupplies(menu, getEngine, storage) {
   const field = id => menu.querySelector('#' + id);
   const buy = field('buy-tonic');
   const use = field('use-tonic');
@@ -6,6 +8,15 @@
   const report = field('harbor-report');
   const message = field('supplies-message');
   const harborMessage = field('harbor-message');
+
+  // Panel pengayaan Vector Flow (Inventori, Perlengkapan, Skill & Job) memakai
+  // menu dan mesin yang sama. Idempoten: pemanggilan langsung dari index.html
+  // tidak akan menggandakan panel atau ID.
+  try {
+    bindVectorFlowPages(menu, { getEngine, storage });
+  } catch {
+    // Menu inti tetap bekerja tanpa panel tambahan.
+  }
 
   function refresh() {
     const state = JSON.parse(getEngine()?.get_supplies?.() ?? 'null');

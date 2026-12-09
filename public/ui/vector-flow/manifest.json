@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Vektor",
+    "portrait": "./portraits/vektor.svg",
+    "art": "./ui/vector-flow/art/vektor.webp",
+    "accent": "#e75c45"
+  },
+  {
+    "name": "Lina",
+    "portrait": "./portraits/lina.svg",
+    "art": "./ui/vector-flow/art/lina.webp",
+    "accent": "#8f7fd4"
+  },
+  {
+    "name": "Bram",
+    "portrait": "./portraits/bram.svg",
+    "art": "./ui/vector-flow/art/bram.webp",
+    "accent": "#d0b473"
+  },
+  {
+    "name": "Sari",
+    "portrait": "./portraits/sari.svg",
+    "art": "./ui/vector-flow/art/sari.webp",
+    "accent": "#80af8d"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "character": "lina",
+  "seed": 1001,
+  "denoise": 0.6,
+  "checkpoint": "v1-5-pruned-emaonly.safetensors",
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 7.0,
+  "reference": "vf_ref_lina.png",
+  "positive": "1girl, long indigo purple hair, violet robe, gold star ornaments, gentle smile, glowing star staff, masterpiece, best quality, anime style, 2d illustration, cel shading, clean lineart, vibrant colors, fantasy character portrait, bust portrait, (white background:1.2)",
+  "negative": "photo, photorealistic, 3d render, lowres, (worst quality, low quality:1.4), bad anatomy, extra limbs, extra fingers, fused fingers, text, watermark, signature, blurry, multiple characters, background scenery, landscape",
+  "prompt_id": "0f300644-459f-4500-9fbe-70e5015549ce",
+  "source_png": "vf2_lina_d60_s1001.png",
+  "sha256": "ced400785ed487cd1fe7b570ec9e41e318e75b45e2e26a4489ecad0c07736199"
+}

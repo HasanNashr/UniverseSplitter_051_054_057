@@ -1,0 +1,38 @@
+{
+  "name": "crystal-idle",
+  "source": "src/crystal-idle.aseprite",
+  "frame_width": 32,
+  "frame_height": 32,
+  "frames": [
+    {
+      "index": 1,
+      "file": "crystal-idle-1.png",
+      "duration_ms": 150
+    },
+    {
+      "index": 2,
+      "file": "crystal-idle-2.png",
+      "duration_ms": 150
+    },
+    {
+      "index": 3,
+      "file": "crystal-idle-3.png",
+      "duration_ms": 150
+    },
+    {
+      "index": 4,
+      "file": "crystal-idle-4.png",
+      "duration_ms": 150
+    }
+  ],
+  "tags": [
+    {
+      "name": "idle",
+      "from": 1,
+      "to": 4,
+      "direction": "forward",
+      "loop": true,
+      "duration_ms": 600
+    }
+  ]
+}

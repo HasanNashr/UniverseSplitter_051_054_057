@@ -1,0 +1,310 @@
+/* Vector Flow: scene menu ekspedisi.
+   Dimuat setelah game-viewport.css; selector memakai #game-shell agar menang
+   dari aturan lama tanpa !important. */
+
+#game-shell #field-menu.vf-menu {
+  --flow-navy: #081725;
+  --flow-surface: #10283b;
+  --flow-teal: #37cdbc;
+  --flow-ivory: #f1e9d8;
+  --flow-gold: #d8b478;
+  --flow-muted: #9cb6b8;
+  --vf-accent: var(--flow-teal);
+  --vf-dur-open: 220ms;
+  --vf-dur-page: 140ms;
+  --vf-dur-portrait: 120ms;
+  --vf-dur-close: 180ms;
+  --vf-ease-crystal: cubic-bezier(.2, .9, .2, 1);
+  --vf-ease-in: cubic-bezier(.5, 0, .8, .4);
+
+  position: fixed; inset: 0;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0;
+  /* Reset aturan lama #game-shell #field-menu: 215px + 1fr, gap 16px 28px,
+     padding 22px, margin auto. Root harus satu kolom tiga baris. */
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-auto-flow: row;
+  gap: 0;
+  box-shadow: none;
+  color: var(--flow-ivory);
+  background:
+    radial-gradient(1200px 600px at 72% -12%, #37cdbc1f, transparent 60%),
+    radial-gradient(900px 520px at 6% 108%, #d8b4781a, transparent 62%),
+    linear-gradient(140deg, #081725 0%, #0b1d2c 48%, #10283b 100%);
+  font: 400 15px/1.5 var(--vv-body, system-ui, sans-serif);
+  overflow: hidden;
+  isolation: isolate;
+}
+#game-shell #field-menu.vf-menu[open] { display: grid; pointer-events: auto; }
+#game-shell #field-menu.vf-menu::backdrop { background: #02060bd9; backdrop-filter: blur(4px); }
+#game-shell #field-menu.vf-menu::before,
+#game-shell #field-menu.vf-menu::after { display: none; }
+/* Scene memakai border-box: padding header/footer/hub tidak boleh menambah
+   lebar/tinggi di luar track grid root. */
+#game-shell #field-menu.vf-menu,
+#game-shell #field-menu.vf-menu > .vf-header,
+#game-shell #field-menu.vf-menu > .vf-body,
+#game-shell #field-menu.vf-menu > .vf-footer,
+#game-shell .vf-menu .vf-header,
+#game-shell .vf-menu .vf-body,
+#game-shell .vf-menu .vf-footer,
+#game-shell .vf-menu .vf-rail,
+#game-shell .vf-menu .vf-main,
+#game-shell .vf-menu .vf-hub,
+#game-shell .vf-menu .ff-pages,
+#game-shell .vf-menu .vf-roster { box-sizing: border-box; }
+#game-shell .vf-menu .vf-sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Tiga baris root: header, badan, footer. Semuanya selebar dialog. */
+#game-shell .vf-menu > .vf-header,
+#game-shell .vf-menu > .vf-body,
+#game-shell .vf-menu > .vf-footer { grid-column: 1 / -1; min-width: 0; width: 100%; }
+
+/* ---- header ---- */
+#game-shell .vf-menu .vf-header {
+  display: flex; align-items: center; gap: 18px;
+  padding: 11px 22px;
+  border-bottom: 1px solid #d8b47833;
+  background: linear-gradient(90deg, #081725e6, #10283b66);
+  position: relative; z-index: 2;
+}
+#game-shell .vf-menu .vf-brand {
+  display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0;
+  font: 700 18px/1.15 var(--vv-display, serif); letter-spacing: .08em; text-transform: uppercase;
+}
+#game-shell .vf-menu .vf-brand small {
+  display: block; margin-top: 2px;
+  font: 600 10px/1.4 var(--vv-body); letter-spacing: .28em; color: var(--flow-teal);
+}
+#game-shell .vf-menu .vf-mark { color: var(--flow-teal); font-size: 20px; }
+#game-shell .vf-menu .vf-meta {
+  display: flex; align-items: center; gap: 14px; margin-left: auto; min-width: 0;
+  color: var(--flow-muted); font: 600 12px/1.3 var(--vv-num); letter-spacing: .06em;
+}
+#game-shell .vf-menu .vf-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#game-shell .vf-menu .vf-meta span:empty { display: none; }
+#game-shell .vf-menu .vf-meta #vf-location { color: var(--flow-ivory); }
+#game-shell .vf-menu .vf-header form { margin: 0 0 0 4px; }
+#game-shell .vf-menu .vf-header form button { min-height: 38px; padding: 6px 16px; }
+
+/* ---- badan: rail + konten ---- */
+#game-shell .vf-menu .vf-body {
+  display: grid;
+  grid-template-columns: clamp(190px, 22vw, 280px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+#game-shell .vf-menu .vf-rail {
+  display: flex; flex-direction: column; gap: 10px; min-height: 0;
+  padding: 16px 12px;
+  border-right: 1px solid #d8b47826;
+  background: linear-gradient(180deg, #081725cc, #08172566);
+  overflow: auto;
+}
+#game-shell .vf-menu #expedition-nav { display: grid; gap: 3px; align-content: start; }
+#game-shell .vf-menu #expedition-nav button {
+  position: relative; min-height: 42px;
+  padding: 9px 12px 9px 30px;
+  border: 0; border-radius: 2px; background: transparent; text-align: left;
+  font: 600 14px/1.2 var(--vv-body); color: var(--flow-muted);
+  transition: color var(--vf-dur-page) ease, background var(--vf-dur-page) ease;
+}
+#game-shell .vf-menu #expedition-nav button::before {
+  content: '◇'; position: absolute; left: 10px; top: 50%; translate: 0 -50%;
+  color: #d8b47888; font-size: 12px; line-height: 1;
+}
+#game-shell .vf-menu #expedition-nav button:hover { color: var(--flow-ivory); }
+#game-shell .vf-menu #expedition-nav button:focus-visible {
+  outline: 2px solid var(--flow-teal); outline-offset: -2px; color: var(--flow-ivory);
+}
+#game-shell .vf-menu #expedition-nav button[aria-pressed='true'] {
+  color: var(--flow-ivory);
+  background: linear-gradient(90deg, #37cdbc2e, transparent 80%);
+}
+#game-shell .vf-menu #expedition-nav button[aria-current='page']::before {
+  content: '◆'; color: var(--flow-teal);
+}
+/* Ikon PNG dari agen C; glyph di atas tetap menjadi fallback. */
+#game-shell .vf-menu #expedition-nav button.vf-has-icon::before {
+  content: ''; width: 16px; height: 16px;
+  background: var(--vf-icon) center / contain no-repeat;
+  color: transparent;
+}
+#game-shell .vf-menu #expedition-nav button.vf-has-icon[aria-current='page']::before {
+  filter: drop-shadow(0 0 5px #37cdbcb3);
+}
+#game-shell .vf-menu .ff-layout { display: none; }
+
+#game-shell .vf-menu .vf-main {
+  display: grid; grid-template-rows: minmax(0, 1fr);
+  min-height: 0; position: relative; overflow: hidden;
+}
+
+/* ---- hub ---- */
+#game-shell .vf-menu .vf-hub {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 34px); align-items: stretch;
+  min-height: 0; height: 100%;
+  padding: clamp(14px, 2.6vw, 32px);
+  overflow: auto;
+}
+#game-shell .vf-menu.vf-page-open .vf-hub { display: none; }
+#game-shell .vf-menu:not(.vf-page-open) .ff-pages { display: none; }
+#game-shell .vf-menu .vf-hub-art {
+  position: relative; display: grid; place-items: center;
+  min-height: 0; min-width: 0;
+}
+#game-shell .vf-menu .vf-hub-art::before {
+  content: ''; position: absolute; inset: 6% 10% 2%;
+  background: radial-gradient(closest-side, #37cdbc26, transparent 72%);
+}
+#game-shell .vf-menu #vf-portrait {
+  position: relative; z-index: 1;
+  width: min(100%, 420px); height: 100%; max-height: 100%;
+  object-fit: contain; image-rendering: auto;
+  filter: drop-shadow(0 18px 30px #0009);
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+#game-shell .vf-menu .vf-portrait-ghost {
+  position: absolute; inset: 0; margin: auto; z-index: 2;
+  width: min(100%, 420px); height: 100%;
+  object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 18px 30px #0009);
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+#game-shell .vf-menu .vf-hub-copy {
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 10px; align-content: stretch; min-width: 0; min-height: 0;
+}
+#game-shell .vf-menu .vf-eyebrow {
+  margin: 0; color: var(--flow-teal);
+  font: 700 11px/1.4 var(--vv-body); letter-spacing: .26em; text-transform: uppercase;
+}
+#game-shell .vf-menu #vf-hub-title {
+  margin: 0; font: 700 clamp(22px, 2.4vw, 34px)/1.2 var(--vv-display); letter-spacing: .02em;
+}
+#game-shell .vf-menu #vf-hub-title:focus-visible { outline: none; text-decoration: underline; text-decoration-color: var(--flow-teal); text-underline-offset: 6px; }
+#game-shell .vf-menu .vf-roster #menu-party li.is-selected {
+  border-left: 2px solid var(--flow-teal);
+  background: #37cdbc14;
+}
+#game-shell .vf-menu .vf-objective {
+  margin: 0; padding: 10px 14px;
+  border-left: 2px solid var(--flow-gold); background: #10283bb3;
+  color: var(--flow-ivory); font-size: 14px;
+}
+#game-shell .vf-menu .vf-roster { min-height: 0; overflow: auto; padding-right: 4px; scrollbar-gutter: stable; }
+#game-shell .vf-menu .vf-roster #menu-party { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#game-shell .vf-menu .vf-roster #menu-party > li {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center;
+  gap: 2px; min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #d8b47826; border-left: 2px solid transparent;
+  background: linear-gradient(90deg, #10283bcc, #0b1d2ca6);
+  cursor: pointer;
+  transition: border-color var(--vf-dur-portrait) ease, background var(--vf-dur-portrait) ease;
+}
+#game-shell .vf-menu .vf-roster #menu-party > li:hover { border-color: #d8b47855; }
+#game-shell .vf-menu .vf-roster #menu-party > li:focus-visible {
+  outline: 2px solid var(--flow-teal); outline-offset: -2px;
+}
+#game-shell .vf-menu .vf-roster #menu-party > li.is-selected {
+  border-left-color: var(--vf-accent);
+  background: linear-gradient(90deg, #37cdbc24, #0b1d2ca6 70%);
+}
+#game-shell .vf-menu .vf-roster #menu-party > li strong {
+  font: 600 14px/1.2 var(--vv-display, serif); letter-spacing: .02em;
+}
+#game-shell .vf-menu .vf-roster #menu-party > li small {
+  color: var(--flow-muted);
+  font: 600 10px/1.4 var(--vv-num, monospace); letter-spacing: .06em; text-transform: uppercase;
+}
+#game-shell .vf-menu .vf-roster #menu-party > li meter { width: 100%; height: 4px; }
+#game-shell .vf-menu .vf-roster .party-card { min-width: 0; }
+#game-shell .vf-menu .vf-roster :is(img, canvas) { max-width: 44px; max-height: 44px; }
+
+/* ---- panel halaman ---- */
+#game-shell .vf-menu .ff-pages {
+  min-height: 0; overflow: auto;
+  padding: 18px clamp(16px, 2.6vw, 30px) 26px;
+  overscroll-behavior: contain;
+}
+#game-shell .vf-menu .ff-pages > section { margin: 0 0 22px; }
+#game-shell .vf-menu .ff-pages :is(h2, h3) { color: var(--flow-gold); }
+
+/* ---- footer ---- */
+#game-shell .vf-menu .vf-footer {
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 22px;
+  border-top: 1px solid #d8b47826;
+  background: #081725cc;
+  position: relative; z-index: 2;
+}
+#game-shell .vf-menu .vf-back { min-height: 34px; padding: 5px 12px; }
+#game-shell .vf-menu .vf-hints { margin: 0 0 0 auto; color: #cfd9d6; font-size: 13px; }
+#game-shell .vf-menu .vf-hints kbd {
+  padding: 1px 5px; border: 1px solid #5a4a30; border-radius: 2px;
+  background: #0b0f15; color: var(--flow-gold); font: 700 10px/1.4 var(--vv-num);
+}
+
+/* ---- lapisan kilau pembuka (digerakkan Web Animations) ---- */
+#game-shell .vf-menu .vf-sheen {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, #37cdbc40 46%, #f1e9d880 50%, #37cdbc40 54%, transparent 62%);
+}
+
+/* ---- layar pendek (landscape ponsel) ---- */
+@media (max-height: 560px) {
+  #game-shell .vf-menu .vf-header { padding: 5px 12px; gap: 10px; }
+  #game-shell .vf-menu .vf-brand { font-size: 14px; }
+  #game-shell .vf-menu .vf-brand small { display: none; }
+  #game-shell .vf-menu .vf-meta { font-size: 10px; gap: 8px; }
+  #game-shell .vf-menu .vf-header form button { min-height: 30px; padding: 3px 10px; font-size: 12px; }
+  #game-shell .vf-menu .vf-body { grid-template-columns: 168px minmax(0, 1fr); }
+  #game-shell .vf-menu .vf-rail { padding: 8px 8px; }
+  #game-shell .vf-menu #expedition-nav { grid-template-columns: 1fr 1fr; gap: 2px; }
+  #game-shell .vf-menu #expedition-nav button { min-height: 34px; padding: 6px 8px 6px 22px; font-size: 12px; }
+  #game-shell .vf-menu #expedition-nav button::before { left: 8px; }
+  #game-shell .vf-menu .vf-hub { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); padding: 10px 14px; }
+  #game-shell .vf-menu .vf-hub-art { display: none; }
+  #game-shell .vf-menu .vf-objective { padding: 6px 10px; font-size: 12px; }
+  #game-shell .vf-menu .ff-pages { padding: 10px 14px 16px; }
+  #game-shell .vf-menu .vf-footer { padding: 5px 12px; }
+  #game-shell .vf-menu .vf-hints { font-size: 10px; }
+}
+
+/* ---- portrait sempit ---- */
+@media (max-width: 720px) and (min-height: 561px) {
+  #game-shell .vf-menu .vf-header { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; }
+  #game-shell .vf-menu .vf-meta { margin-left: 0; width: 100%; justify-content: space-between; }
+  #game-shell .vf-menu .vf-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #game-shell .vf-menu .vf-rail { padding: 8px 10px; border-right: 0; border-bottom: 1px solid #d8b47826; }
+  #game-shell .vf-menu #expedition-nav { grid-template-columns: 1fr 1fr; }
+  #game-shell .vf-menu #expedition-nav button { min-height: 40px; }
+  #game-shell .vf-menu .vf-hub { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); padding: 12px 14px; }
+  #game-shell .vf-menu .vf-hub-art { display: none; }
+  #game-shell .vf-menu .ff-pages { padding: 12px 14px 20px; }
+  #game-shell .vf-menu .vf-footer { padding: 6px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-shell #field-menu.vf-menu,
+  #game-shell #field-menu.vf-menu * {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

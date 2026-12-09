@@ -1,0 +1,14 @@
+{
+  "character": "vektor",
+  "seed": 1001,
+  "denoise": 0.35,
+  "steps": 28,
+  "cfg": 7.0,
+  "upscale": "nearest-exact 1.5x",
+  "checkpoint": "v1-5-pruned-emaonly.safetensors",
+  "base": "raw_img2img/vektor/vf2_vektor_d75_s1001.png",
+  "prompt_id": "0a579ee6-2bbd-47ba-8ef1-f92f39cf10dd",
+  "sha256": "0997dbe5688ebd13508c374d05ada6119d9ea1084ba2d70f330aec9d4cf72504",
+  "positive": "1boy, short wavy brown hair, red scarf, blue tunic, confident smile, sword, masterpiece, best quality, anime style, 2d illustration, cel shading, clean lineart, vibrant colors, detailed eyes, detailed hair, sharp focus, fantasy character portrait, bust portrait",
+  "negative": "photo, photorealistic, 3d render, lowres, (worst quality, low quality:1.4), bad anatomy, extra limbs, extra fingers, fused fingers, text, watermark, signature, blurry, multiple characters, background scenery, landscape"
+}

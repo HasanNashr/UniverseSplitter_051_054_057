@@ -1,0 +1,16 @@
+{
+  "character": "bram",
+  "seed": 1001,
+  "denoise": 0.45,
+  "checkpoint": "v1-5-pruned-emaonly.safetensors",
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 7.0,
+  "reference": "vf_ref_bram.png",
+  "positive": "1boy, short brown hair, bronze shoulder armor, brown tunic, arms crossed, serious expression, masterpiece, best quality, anime style, 2d illustration, cel shading, clean lineart, vibrant colors, fantasy character portrait, bust portrait, (white background:1.2)",
+  "negative": "photo, photorealistic, 3d render, lowres, (worst quality, low quality:1.4), bad anatomy, extra limbs, extra fingers, fused fingers, text, watermark, signature, blurry, multiple characters, background scenery, landscape",
+  "prompt_id": "4f890797-0aa0-4690-9696-ddddbbc9e313",
+  "source_png": "vf2_bram_d45_s1001.png",
+  "sha256": "38b63e4bbf42e7af5e0f4ad9a40b621f77f6136b275f40e9f4671bb4a1b0e0bc"
+}

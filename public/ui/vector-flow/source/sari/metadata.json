@@ -1,0 +1,14 @@
+{
+  "character": "sari",
+  "seed": 1001,
+  "denoise": 0.35,
+  "steps": 28,
+  "cfg": 7.0,
+  "upscale": "nearest-exact 1.5x",
+  "checkpoint": "v1-5-pruned-emaonly.safetensors",
+  "base": "raw_img2img/sari/vf2_sari_d45_s1001.png",
+  "prompt_id": "61be0810-8442-4814-a469-c9cdde3f4169",
+  "sha256": "92bb8fb35f46f7ed89834cbcd3921f92c34e080c61356dc3bc986cfe20924689",
+  "positive": "1girl, green hooded cloak, warm skin, gentle smile, glowing green leaf, healing light, masterpiece, best quality, anime style, 2d illustration, cel shading, clean lineart, vibrant colors, detailed eyes, detailed hair, sharp focus, fantasy character portrait, bust portrait",
+  "negative": "photo, photorealistic, 3d render, lowres, (worst quality, low quality:1.4), bad anatomy, extra limbs, extra fingers, fused fingers, text, watermark, signature, blurry, multiple characters, background scenery, landscape"
+}
