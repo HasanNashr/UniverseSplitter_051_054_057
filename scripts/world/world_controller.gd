@@ -79,6 +79,7 @@ var _route_ticks := 0
 var _interact_pressed := false
 var _path_pressed := false
 var _prev_mask := 0
+var _crate_push_wait := 0
 var _solid_callable: Callable
 
 
@@ -124,6 +125,7 @@ func fixed_tick() -> void:
 	state.sprinting = bool(stam["sprinting"])
 	var motion := PlayerMover.velocity(dir, state.sprinting)
 	if motion != Vector2.ZERO:
+		_try_push_crate(dir)
 		state.player_pos = PlayerMover.move_with_collision(state.player_pos, motion, _solid_callable)
 		if absf(dir.x) >= absf(dir.y) and dir.x != 0.0:
 			state.facing = Vector2(signf(dir.x), 0.0)
@@ -220,7 +222,40 @@ func _is_solid_point(px: float, py: float) -> bool:
 	var ty := int(floor(py / 16.0))
 	if defs.is_solid_tile(state.map_index, tx, ty):
 		return true
+	var crate := state.crate_tile(state.map_index)
+	if crate.x >= 0:
+		var crate_rect := Rect2(Vector2(crate.x * 16.0, crate.y * 16.0), Vector2(16.0, 16.0))
+		if crate_rect.has_point(Vector2(px, py)):
+			return true
 	return closed_gate_at(px, py)
+
+
+## Push the region crate when the player walks straight into it. A short
+## cooldown keeps one held direction from moving it every physics tick.
+func _try_push_crate(dir: Vector2) -> void:
+	if _crate_push_wait > 0:
+		_crate_push_wait -= 1
+		return
+	var crate := state.crate_tile(state.map_index)
+	if crate.x < 0:
+		return
+	var probe := Rect2(state.player_pos, Vector2(16.0, 16.0))
+	var push_dir := Vector2i.ZERO
+	if absf(dir.x) >= absf(dir.y) and dir.x != 0.0:
+		probe.position.x += signf(dir.x) * 3.0
+		push_dir = Vector2i(int(signf(dir.x)), 0)
+	elif dir.y != 0.0:
+		probe.position.y += signf(dir.y) * 3.0
+		push_dir = Vector2i(0, int(signf(dir.y)))
+	if push_dir == Vector2i.ZERO:
+		return
+	var crate_rect := Rect2(Vector2(crate.x * 16.0, crate.y * 16.0), Vector2(16.0, 16.0))
+	if not crate_rect.intersects(probe):
+		return
+	var result: Dictionary = director.crate_push(push_dir, _solid_callable)
+	if bool(result.get("moved", false)):
+		_crate_push_wait = 12
+		toast.emit("Peti bergeser.")
 
 
 func closed_gate_at(px: float, py: float) -> bool:
