@@ -20,23 +20,27 @@ signal route_stage_changed(stage: String)
 signal world_reset()
 signal save_requested()
 signal load_requested()
+signal battle_started(info: Dictionary)
+signal battle_ended(result: Dictionary)
+signal coins_changed(coins: int)
+signal quest_changed()
+signal ending_reached()
 
 const WorldDefs = preload("res://scripts/world/world_defs.gd")
 const WorldState = preload("res://scripts/world/world_state.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
+const StoryDirector = preload("res://core/world/story_director.gd")
 
 const INTERACT_RADIUS := 24.0
 const PORTAL_LOCK_TICKS := 24
-
-## Reading these signs reveals a clue (id -> clue text). The forest board is
-## the gate for the pond puzzle: reveal only after reading, never before.
-const CLUE_SIGNS := {
-	"dlg:sign:01-hutan-titik:00": "Hutan: peti tua di barat, gerbang timur menuju gua.",
-	"dlg:sign:01-hutan-titik:02": "Kolam arus: timur menambah X, utara menambah Y.",
-}
+const ENCOUNTER_CONTACT := 14.0
+const TRAINER_ENGAGE := 40.0
+const TRAINER_RANGE := 72.0
+const TRAINER_FOV_COS := 0.8660254
 
 var defs: WorldDefs
 var state: WorldState
+var director: StoryDirector
 
 ## -1 reads the real keyboard; >= 0 is a QA/route override (legacy mask bits).
 var external_mask := -1
@@ -52,6 +56,15 @@ var dialogue_source := ""
 var _dialogue_flag_name := ""
 var last_dialogue_id := ""
 
+## Battle session (core/combat via its public BattleController API).
+var battle_controller: BattleController
+var battle_active := false
+var battle_info: Dictionary = {}
+var battle_elapsed := 0
+var _battle_prev_mask := 0
+## Tests turn this off while walking long routes; the live game keeps it on.
+var encounters_enabled := true
+
 var route_active := false
 var route_stage := ""
 var route_path: Array[Vector2i] = []
@@ -61,8 +74,10 @@ var route_goal := Vector2i.ZERO
 var route_stuck_ticks := 0
 var route_last_pos := Vector2.ZERO
 var route_arrival := Vector2.ZERO
+var _route_ticks := 0
 
 var _interact_pressed := false
+var _path_pressed := false
 var _prev_mask := 0
 var _solid_callable: Callable
 
@@ -70,6 +85,7 @@ var _solid_callable: Callable
 func setup(p_defs: WorldDefs, p_state: WorldState) -> void:
 	defs = p_defs
 	state = p_state
+	director = StoryDirector.new(defs, state)
 	_solid_callable = Callable(self, "_is_solid_point")
 
 
@@ -85,10 +101,15 @@ func fixed_tick() -> void:
 	if defs == null:
 		return
 	portal_lock = maxi(0, portal_lock - 1)
+	if battle_active:
+		_battle_tick(read_mask())
+		state.ticks += 1
+		return
 	if route_active:
 		_route_tick()
 	var mask := read_mask()
 	var interact_now := _consume_interact(mask)
+	var path_now := _consume_path(mask)
 	if dialogue_active:
 		state.sprinting = false
 		if interact_now:
@@ -112,6 +133,9 @@ func fixed_tick() -> void:
 	_update_nearest()
 	if interact_now:
 		interact()
+	elif path_now:
+		path_interact()
+	_check_encounters()
 	_prev_mask = mask
 	state.ticks += 1
 
@@ -119,10 +143,22 @@ func fixed_tick() -> void:
 func _consume_interact(mask: int) -> bool:
 	var pressed := false
 	if external_mask >= 0:
-		pressed = (mask & PlayerMover.BTN_P) != 0 and (_prev_mask & PlayerMover.BTN_P) == 0
+		var bit := PlayerMover.BTN_A
+		pressed = (mask & bit) != 0 and (_prev_mask & bit) == 0
 	if _interact_pressed:
 		pressed = true
 		_interact_pressed = false
+	return pressed
+
+
+func _consume_path(mask: int) -> bool:
+	var pressed := false
+	if external_mask >= 0:
+		var bit := PlayerMover.BTN_P
+		pressed = (mask & bit) != 0 and (_prev_mask & bit) == 0
+	if _path_pressed:
+		pressed = true
+		_path_pressed = false
 	return pressed
 
 
@@ -140,6 +176,12 @@ func read_mask() -> int:
 		m |= PlayerMover.BTN_RIGHT
 	if _sprint_held():
 		m |= PlayerMover.BTN_SPRINT
+	if Input.is_action_pressed("interact"):
+		m |= PlayerMover.BTN_A
+	if Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_J):
+		m |= PlayerMover.BTN_B
+	if Input.is_key_pressed(KEY_P):
+		m |= PlayerMover.BTN_P
 	return m
 
 
@@ -155,6 +197,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		_interact_pressed = true
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		_path_pressed = true
 	elif event.is_action_pressed("quick_save"):
 		save_requested.emit()
 	elif event.is_action_pressed("quick_load"):
@@ -181,12 +225,18 @@ func _is_solid_point(px: float, py: float) -> bool:
 
 func closed_gate_at(px: float, py: float) -> bool:
 	for g in defs.gates_on(state.map_index):
-		if defs.gate_open(g, state.flags):
+		if gate_open(g):
 			continue
 		var r: Array = g["rect_px"]
 		if px >= float(r[0]) and px < float(r[0] + r[2]) and py >= float(r[1]) and py < float(r[1] + r[3]):
 			return true
 	return false
+
+
+func gate_open(gate: Dictionary) -> bool:
+	if director == null:
+		return defs.gate_open(gate, state.flags)
+	return director.gate_open(gate)
 
 
 # --- Portals -------------------------------------------------------------
@@ -210,11 +260,15 @@ func enter_map(index: int, pos: Vector2) -> void:
 	state.map_index = index
 	state.player_pos = pos
 	state.mark_visited(index)
+	state.stage.set_map(index)
 	portal_lock = PORTAL_LOCK_TICKS
 	route_path.clear()
 	route_index = 0
 	_close_dialogue(false)
 	nearest = {}
+	# Legacy map-load rule: a deadlocked crate that is not on its plate goes
+	# back to its initial tile; a crate on the plate is preserved.
+	director.sanitize_crates(index)
 	map_changed.emit(index)
 
 
@@ -268,27 +322,55 @@ func interact() -> void:
 		return
 	match str(nearest["kind"]):
 		"npc":
-			var npc: Dictionary = nearest["data"]
-			open_dialogue(str(npc["dialogue_id"]), str(npc["stable_id"]))
+			_apply_events(director.talk(nearest["data"]))
 		"sign":
-			var sign: Dictionary = nearest["data"]
-			open_dialogue(str(sign["text_id"]), str(sign["stable_id"]))
+			_apply_events(director.read_sign(nearest["data"]))
 		"chest":
-			var chest: Dictionary = nearest["data"]
-			var sid := str(chest["stable_id"])
-			if state.chest_taken.has(sid):
-				return
-			state.chest_taken[sid] = true
-			var grant: Dictionary = chest.get("grant_flag", {})
-			var flag_name := str(grant.get("name", ""))
-			if flag_name != "" and state.set_flag_name(flag_name):
+			_apply_events(director.open_chest(nearest["data"]))
+
+
+## P (path action) next to an NPC: Selidik, Kutil, Pulihkan, Istirahat,
+## Coba arus, Lapor or Bantu, exactly as the legacy field input.
+func path_interact() -> void:
+	if nearest.is_empty() or str(nearest["kind"]) != "npc":
+		return
+	_apply_events(director.path_action(nearest["data"]))
+
+
+func _apply_events(events: Array) -> void:
+	for event in events:
+		if not (event is Dictionary):
+			continue
+		match str(event.get("type", "")):
+			"dialogue":
+				open_dialogue(
+					str(event.get("id", "")), str(event.get("source", "")),
+					event.get("pages", []), str(event.get("set_flag", ""))
+				)
+			"flag":
 				flags_changed.emit(state.flags)
+				quest_changed.emit()
 				objective_changed.emit(objective_text())
-			open_dialogue(str(chest["text_id"]), sid)
+			"toast":
+				toast.emit(str(event.get("text", "")))
+			"reward":
+				coins_changed.emit(state.stage.coins)
+				toast.emit("Hadiah: %d koin%s" % [
+					int(event.get("coins", 0)),
+					", %d tonik" % int(event.get("tonics", 0)) if int(event.get("tonics", 0)) > 0 else "",
+				])
+			"heal":
+				toast.emit("HP dan stamina regu pulih.")
+			"quest":
+				quest_changed.emit()
+			"battle":
+				start_battle(event)
+			"clue":
+				clue_added.emit(str(event.get("id", "")), str(event.get("text", "")))
 
 
-func open_dialogue(id: String, source_id: String) -> void:
-	var pages := defs.dialogue_pages(id)
+func open_dialogue(id: String, source_id: String, pages_override: Array = [], set_flag_override: String = "") -> void:
+	var pages: Array = pages_override if not pages_override.is_empty() else defs.dialogue_pages(id)
 	if pages.is_empty():
 		return
 	dialogue_active = true
@@ -298,15 +380,13 @@ func open_dialogue(id: String, source_id: String) -> void:
 	dialogue_index = 0
 	dialogue_source = source_id
 	last_dialogue_id = id
-	_dialogue_flag_name = ""
-	for npc in defs.npcs_on(state.map_index):
-		if str(npc.get("stable_id", "")) == source_id:
-			var sf: Dictionary = npc.get("set_flag", {})
-			_dialogue_flag_name = str(sf.get("name", ""))
-			break
-	var clue_text := str(CLUE_SIGNS.get(id, ""))
-	if clue_text != "" and state.add_clue(id, clue_text):
-		clue_added.emit(id, clue_text)
+	_dialogue_flag_name = set_flag_override
+	if _dialogue_flag_name == "":
+		for npc in defs.npcs_on(state.map_index):
+			if str(npc.get("stable_id", "")) == source_id:
+				var sf: Dictionary = npc.get("set_flag", {})
+				_dialogue_flag_name = str(sf.get("name", ""))
+				break
 	dialogue_opened.emit(dialogue_speaker, dialogue_pages, source_id)
 	dialogue_page_changed.emit(dialogue_index, dialogue_pages.size())
 
@@ -331,6 +411,7 @@ func _close_dialogue(apply_flags: bool) -> void:
 	dialogue_source = ""
 	if apply_flags and _dialogue_flag_name != "" and state.set_flag_name(_dialogue_flag_name):
 		flags_changed.emit(state.flags)
+		quest_changed.emit()
 		objective_changed.emit(objective_text())
 	_dialogue_flag_name = ""
 	dialogue_closed.emit(source)
@@ -339,24 +420,138 @@ func _close_dialogue(apply_flags: bool) -> void:
 # --- Objective / clue ----------------------------------------------------
 
 func objective_text() -> String:
-	return defs.main_quest_text(state.flags)
+	return director.objective_text()
 
 
 ## Where the next objective is, for the HUD marker: map + world position.
 func objective_target() -> Dictionary:
-	var bit_quest := state.flag_bit("FLAG_QUEST")
-	var bit_key := state.flag_bit("FLAG_KEY")
-	if not state.has_flag(bit_quest):
-		for npc in defs.npcs_on(0):
-			if str(npc.get("name", "")).contains("Kakek"):
-				return {"map": 0, "pos": _center_of(npc), "label": "Kakek Vektor"}
-	if not state.has_flag(bit_key):
-		for chest in defs.chests_on(1):
-			return {"map": 1, "pos": _center_of(chest), "label": "Peti tua"}
-	for gate in defs.gates_on(1):
-		var r: Array = gate["rect_px"]
-		return {"map": 1, "pos": Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5), "label": "Gerbang timur"}
-	return {"map": state.map_index, "pos": player_center(), "label": ""}
+	return director.objective_target()
+
+
+# --- Encounters / battle -------------------------------------------------
+
+## Walk-into enemies and spotted trainers start a real core/combat battle.
+func _check_encounters() -> void:
+	if not encounters_enabled or battle_active or dialogue_active:
+		return
+	var c := player_center()
+	for enemy in defs.enemies_on(state.map_index):
+		if not director.enemy_spawn_allowed(enemy):
+			continue
+		if c.distance_to(_center_of(enemy)) < ENCOUNTER_CONTACT:
+			start_battle({
+				"kind": int(enemy.get("visual_kind", 0)),
+				"hp": int(enemy.get("hp", 40)),
+				"stable_id": str(enemy.get("stable_id", "")),
+				"trainer": false,
+				"trainer_index": 0,
+				"boss": director.is_boss(enemy),
+			})
+			return
+	for trainer in defs.trainers_on(state.map_index):
+		if not director.trainer_spawn_allowed(trainer):
+			continue
+		var tc := _center_of(trainer)
+		var to := c - tc
+		if to.length() > TRAINER_RANGE:
+			continue
+		var patrol: Dictionary = trainer.get("patrol", {})
+		var a: Array = patrol.get("a", [0, 0])
+		var b: Array = patrol.get("b", [0, 0])
+		var facing := (Vector2(float(b[0]), float(b[1])) - Vector2(float(a[0]), float(a[1])))
+		var spotted := true
+		if facing.length() > 0.001 and to.length() > 0.001:
+			spotted = to.normalized().dot(facing.normalized()) >= TRAINER_FOV_COS
+		if to.length() < TRAINER_ENGAGE or spotted:
+			start_battle({
+				"kind": 3,
+				"hp": 50,
+				"stable_id": str(trainer.get("stable_id", "")),
+				"trainer": true,
+				"trainer_index": int(trainer.get("index", 0)),
+				"boss": false,
+			})
+			return
+
+
+func start_battle(info: Dictionary) -> void:
+	if battle_active:
+		return
+	battle_info = info.duplicate()
+	battle_controller = BattleController.new()
+	var ally_hp: Array = []
+	for hp in state.party.hp:
+		ally_hp.append(int(hp))
+	if bool(info.get("trainer", false)):
+		battle_controller.start_trainer(int(info.get("trainer_index", 0)), ally_hp)
+	else:
+		battle_controller.start_enemy(int(info.get("kind", 0)), int(info.get("hp", 40)), int(info.get("hp", 40)), ally_hp)
+	battle_active = true
+	battle_elapsed = 0
+	battle_started.emit(battle_info)
+	toast.emit("Pertarungan: %s" % battle_controller.state.foe_name())
+
+
+func _battle_tick(mask: int) -> void:
+	if battle_controller == null:
+		battle_active = false
+		return
+	var result := battle_controller.tick(mask)
+	battle_elapsed += 1
+	for i in mini(state.party.hp.size(), battle_controller.state.allies.size()):
+		state.party.hp[i] = int((battle_controller.state.allies[i] as BattleState.AllyState).hp)
+	if battle_controller.state.ended:
+		_finish_battle(result)
+
+
+func _finish_battle(result: Dictionary) -> void:
+	battle_active = false
+	var outcome := str(result.get("outcome", battle_controller.state.outcome))
+	if outcome == "won":
+		var reward: Dictionary = result.get("reward", {})
+		state.stage.coins += int(reward.get("coins", 0))
+		if bool(battle_info.get("trainer", false)):
+			state.mark_trainer_cleared(str(battle_info.get("stable_id", "")))
+		else:
+			var enemy := defs.entity_by_stable_id("enemies", str(battle_info.get("stable_id", "")))
+			if not enemy.is_empty():
+				_apply_events(director.on_enemy_defeated(enemy))
+		coins_changed.emit(state.stage.coins)
+		toast.emit("Menang! +%d koin" % int(reward.get("coins", 0)))
+	else:
+		state.player_pos = defs.spawn(state.map_index)
+		for i in range(state.party.hp.size()):
+			state.party.hp[i] = state.party.max_hp(i)
+		toast.emit("Kalah... regu bangkit di pintu masuk wilayah.")
+	battle_ended.emit(result)
+
+
+## Deterministic battle policy used by the headless route/save tests.
+func battle_auto_mask() -> int:
+	if battle_controller == null:
+		return 0
+	var s: BattleState = battle_controller.state
+	match s.phase:
+		CombatTypes.Phase.MENU:
+			return PlayerMover.BTN_B
+		CombatTypes.Phase.PLAYER_PREP:
+			return PlayerMover.BTN_A if s.strike_ready(s.timer) else 0
+		CombatTypes.Phase.ENEMY_WINDUP:
+			return PlayerMover.BTN_P if s.timer <= s.parry_window() else 0
+	return 0
+
+
+## Drive the active battle to its end with the deterministic policy.
+func resolve_battle_auto(max_ticks := 40000) -> Dictionary:
+	var ticks := 0
+	while battle_active and ticks < max_ticks:
+		external_mask = battle_auto_mask()
+		fixed_tick()
+		ticks += 1
+	external_mask = -1
+	if battle_active:
+		return {"outcome": "timeout", "ticks": ticks}
+	return {"outcome": battle_controller.state.outcome, "ticks": ticks}
 
 
 # --- Route ---------------------------------------------------------------
@@ -491,10 +686,12 @@ func _build_path(goal: Vector2i) -> void:
 	var start := tile_of(player_center())
 	var came: Dictionary = {}
 	var queue: Array[Vector2i] = [start]
+	var head := 0
 	var visited: Dictionary = {start: true}
 	var found := false
-	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
 		if cur == goal:
 			found = true
 			break
@@ -530,6 +727,22 @@ func _walkable_tile(t: Vector2i) -> bool:
 	return not closed_gate_at(c.x, c.y)
 
 
+## Public route helpers for the Phase 9 region/story tests: build a path and
+## follow it one tick at a time (the same BFS and collision as the normal route).
+func route_to(goal: Vector2i) -> void:
+	route_path.clear()
+	route_index = 0
+	_build_path(goal)
+
+
+func route_follow() -> bool:
+	return _follow_path()
+
+
+func route_remaining() -> int:
+	return maxi(0, route_path.size() - route_index)
+
+
 # --- Reset / save --------------------------------------------------------
 
 func reset_world() -> void:
@@ -537,6 +750,8 @@ func reset_world() -> void:
 	state.map_index = 0
 	state.player_pos = defs.spawn(0)
 	state.mark_visited(0)
+	state.stage.set_map(0)
+	director.sync_from_stage()
 	portal_lock = PORTAL_LOCK_TICKS
 	dialogue_active = false
 	dialogue_pages = []
@@ -544,30 +759,51 @@ func reset_world() -> void:
 	nearest = {}
 	route_path.clear()
 	route_index = 0
+	battle_active = false
+	battle_controller = null
 	world_reset.emit()
 	map_changed.emit(0)
 	flags_changed.emit(0)
+	coins_changed.emit(state.stage.coins)
 	objective_changed.emit(objective_text())
 
 
 func apply_state(data: Dictionary) -> bool:
 	if not state.from_dict(data):
 		return false
+	director.sync_from_stage()
 	portal_lock = PORTAL_LOCK_TICKS
 	dialogue_active = false
 	dialogue_pages = []
 	nearest = {}
 	route_path.clear()
+	battle_active = false
+	battle_controller = null
 	map_changed.emit(state.map_index)
 	flags_changed.emit(state.flags)
+	coins_changed.emit(state.stage.coins)
 	objective_changed.emit(objective_text())
 	return true
+
+
+func save_payload() -> Dictionary:
+	var payload := state.to_dict()
+	payload["stage_state"] = state.stage_state_text()
+	return payload
+
+
+func load_payload(data: Dictionary) -> bool:
+	return apply_state(data)
 
 
 # --- QA commands ---------------------------------------------------------
 
 func press_interact() -> void:
 	_interact_pressed = true
+
+
+func press_path() -> void:
+	_path_pressed = true
 
 
 func run_command(cmd: String) -> bool:
@@ -582,10 +818,15 @@ func run_command(cmd: String) -> bool:
 				external_mask = -1
 		"interact":
 			press_interact()
+		"path":
+			press_path()
 		"teleport":
 			var nums := arg.split(",")
 			if nums.size() == 3:
 				enter_map(int(nums[0]), Vector2(float(nums[1]), float(nums[2])))
+		"region":
+			var index := int(arg)
+			enter_map(index, defs.spawn(index))
 		"route":
 			if arg == "start":
 				start_normal_route()
@@ -597,6 +838,28 @@ func run_command(cmd: String) -> bool:
 			if state.set_flag_name(arg):
 				flags_changed.emit(state.flags)
 				objective_changed.emit(objective_text())
+		"vg":
+			var xy := arg.split(",")
+			if xy.size() == 2:
+				_apply_events(director.submit_vector_gate(Vector2i(int(xy[0]), int(xy[1]))))
+		"fc":
+			if arg == "try":
+				_apply_events(director.try_forest_current())
+			else:
+				_apply_events(director.toggle_forest_current(int(arg)))
+		"chart":
+			_apply_events(director.submit_harbor_chart(int(arg)))
+		"report":
+			_apply_events(director.submit_harbor_report())
+		"battle":
+			if arg == "auto":
+				resolve_battle_auto()
+		"stage":
+			state.apply_stage_state(arg)
+			director.sync_from_stage()
+			flags_changed.emit(state.flags)
+			coins_changed.emit(state.stage.coins)
+			objective_changed.emit(objective_text())
 		"step":
 			var n := int(arg)
 			for _i in range(n):
@@ -624,14 +887,30 @@ func get_state() -> Dictionary:
 		"flag_key": state.has_flag_name("FLAG_KEY"),
 		"stamina": state.stamina,
 		"sprinting": state.sprinting,
+		"coins": state.stage.coins,
+		"tonics": state.stage.tonics,
+		"sq": state.stage.sq,
+		"vg": 1 if state.stage.vg else 0,
+		"fc": state.stage.fc,
+		"chart": state.stage.chart,
+		"report": state.stage.report,
+		"stage_state": state.stage_state_text(),
 		"objective": objective_text(),
 		"objective_target": target.get("label", ""),
 		"objective_map": target.get("map", -1),
+		"side_quest": director.side_quest_state_name(),
+		"side_objective": director.side_quest_objective(),
+		"boss_active": director.boss_active(),
+		"ending": director.ending_reached(),
+		"party_hp": state.party.hp.duplicate(),
 		"clues": state.clues.size(),
 		"dialogue": dialogue_active,
 		"dialogue_id": dialogue_id,
 		"dialogue_page": dialogue_index,
 		"dialogue_pages": dialogue_pages.size(),
+		"battle": battle_active,
+		"battle_phase": CombatTypes.phase_name(battle_controller.state.phase) if battle_controller != null else "",
+		"battle_foe": battle_controller.state.foe_name() if battle_controller != null else "",
 		"portal_uses": state.portal_uses,
 		"chest_taken": state.chest_taken.size(),
 		"visited": state.visited.keys(),

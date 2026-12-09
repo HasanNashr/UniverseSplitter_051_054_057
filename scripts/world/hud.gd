@@ -16,10 +16,14 @@ var root: Control
 var objective_title: Label
 var objective_label: Label
 var direction_label: Label
+var side_label: Label
+var meta_label: Label
 var clue_label: Label
 var region_label: Label
 var minimap: Control
 var prompt_label: Label
+var battle_panel: PanelContainer
+var battle_label: Label
 var dialogue_panel: PanelContainer
 var speaker_label: Label
 var text_label: Label
@@ -73,6 +77,12 @@ func build(defs: RefCounted, controller: Node) -> void:
 	ovbox.add_child(objective_label)
 	direction_label = _label("", 12, COL_TEAL)
 	ovbox.add_child(direction_label)
+	side_label = _label("", 12, COL_TEAL)
+	side_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_label.custom_minimum_size = Vector2(300, 0)
+	ovbox.add_child(side_label)
+	meta_label = _label("", 12, COL_GOLD)
+	ovbox.add_child(meta_label)
 	clue_label = _label("", 12, COL_MUTED)
 	clue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clue_label.custom_minimum_size = Vector2(300, 0)
@@ -108,6 +118,14 @@ func build(defs: RefCounted, controller: Node) -> void:
 	prompt_label = _label("", 14, COL_GOLD)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(prompt_label)
+
+	battle_panel = PanelContainer.new()
+	battle_panel.add_theme_stylebox_override("panel", _style(Color(0.12, 0.03, 0.04, 0.94), COL_GOLD, 2))
+	battle_panel.visible = false
+	column.add_child(battle_panel)
+	battle_label = _label("", 15, COL_IVORY)
+	battle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	battle_panel.add_child(battle_label)
 
 	dialogue_panel = PanelContainer.new()
 	dialogue_panel.add_theme_stylebox_override("panel", _style(Color(0.03, 0.07, 0.08, 0.94), COL_TEAL, 2))
@@ -199,7 +217,22 @@ func refresh(controller: Node) -> void:
 		var last_key: String = state.clues.keys()[state.clues.size() - 1]
 		clue_label.text = "Petunjuk: " + str(state.clues[last_key])
 	region_label.text = defs.map_name(state.map_index)
-	minimap.refresh(state)
+	minimap.refresh(state, controller)
+	var stage: RefCounted = state.stage
+	meta_label.text = "%d koin · %d tonik · %s" % [
+		int(stage.coins), int(stage.tonics), defs.map_name(int(state.map_index))
+	]
+	var side_text: String = controller.director.side_quest_objective()
+	side_label.text = side_text if side_text != "" else ""
+	side_label.visible = side_text != ""
+
+	if battle_panel != null:
+		battle_panel.visible = controller.battle_active
+		if controller.battle_active and controller.battle_controller != null:
+			var bs: RefCounted = controller.battle_controller.state
+			battle_label.text = "%s · HP musuh %d · fase %s\nA/B serang · P tangkis · panah pilih" % [
+				bs.foe_name(), maxi(int(bs.enemy_hp), 0), CombatTypes.phase_name(bs.phase)
+			]
 
 	if dialogue_panel != null:
 		dialogue_panel.visible = controller.dialogue_active
@@ -208,7 +241,9 @@ func refresh(controller: Node) -> void:
 			text_label.text = str(controller.dialogue_pages[clampi(controller.dialogue_index, 0, controller.dialogue_pages.size() - 1)])
 			hint_label.text = "E / Spasi - lanjut (%d/%d)" % [controller.dialogue_index + 1, controller.dialogue_pages.size()]
 
-	if controller.dialogue_active:
+	if controller.battle_active:
+		prompt_label.text = ""
+	elif controller.dialogue_active:
 		prompt_label.text = ""
 	elif not controller.nearest.is_empty():
 		var verb := "Bicara dengan"
@@ -218,6 +253,10 @@ func refresh(controller: Node) -> void:
 			"chest":
 				verb = "Buka"
 		prompt_label.text = "E - %s %s" % [verb, str(controller.nearest.get("name", ""))]
+		if str(controller.nearest.get("kind", "")) == "npc":
+			var pa: Dictionary = (controller.nearest.get("data", {}) as Dictionary).get("path_action", {})
+			if not pa.is_empty():
+				prompt_label.text += "  ·  P - %s" % str(pa.get("name", ""))
 	else:
 		prompt_label.text = ""
 

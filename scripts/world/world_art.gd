@@ -239,6 +239,26 @@ static func chest_texture() -> ImageTexture:
 	return _tex(img)
 
 
+static func crate_texture() -> ImageTexture:
+	var img := _img(16, 16)
+	_rect(img, 2, 3, 12, 11, Color("#7a5a30"))
+	_rect(img, 2, 3, 12, 1, Color("#a87a44"))
+	_rect(img, 3, 5, 10, 1, Color("#5a3f20"))
+	_rect(img, 3, 10, 10, 1, Color("#5a3f20"))
+	_rect(img, 7, 3, 2, 11, Color("#5a3f20"))
+	_rect(img, 2, 13, 12, 1, Color("#3f2c14"))
+	return _tex(img)
+
+
+static func plate_texture() -> ImageTexture:
+	var img := _img(16, 16)
+	_rect(img, 2, 5, 12, 7, Color("#5a5a66"))
+	_rect(img, 2, 5, 12, 1, Color("#8a8a96"))
+	_rect(img, 4, 7, 8, 3, Color("#d8b478"))
+	_rect(img, 6, 8, 4, 1, Color("#f0d8a0"))
+	return _tex(img)
+
+
 static func gate_texture() -> ImageTexture:
 	var img := _img(16, 32)
 	for i in range(4):
