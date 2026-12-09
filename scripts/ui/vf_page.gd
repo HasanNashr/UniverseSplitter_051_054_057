@@ -1,0 +1,152 @@
+class_name VfPage
+extends VBoxContainer
+## Base for every Vector Flow page: a fixed head, a scrollable detail region
+## and an action row that never leaves the screen (native layout rules).
+## Pages are built once and repainted from VfData.changed.
+
+var data: VfData
+var menu: Node
+
+var _body_column: VBoxContainer
+var _actions: HFlowContainer
+var _head_title: Label
+var _head_sub: Label
+var _member_grids: Array[GridContainer] = []
+
+
+func setup(page_data: VfData, page_menu: Node) -> void:
+	data = page_data
+	menu = page_menu
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation", 10)
+	build()
+	data.changed.connect(refresh)
+	refresh()
+
+
+func build() -> void:
+	pass
+
+
+func refresh() -> void:
+	pass
+
+
+func page_title() -> String:
+	return ""
+
+
+func add_head(icon_name: String, title: String, subtitle: String) -> void:
+	var head := VfWidgets.page_head(icon_name, title, subtitle)
+	add_child(head)
+	_head_title = head.get_child(0).get_child(1).get_child(0) as Label
+	_head_sub = head.get_child(0).get_child(1).get_child(1) as Label
+
+
+## Short landscape keeps only the essentials; subtitle and oversized title go.
+func set_compact(compact: bool) -> void:
+	if _head_sub != null:
+		_head_sub.visible = not compact
+	if _head_title != null:
+		_head_title.add_theme_font_size_override("font_size", 19 if compact else 24)
+	add_theme_constant_override("separation", 6 if compact else 10)
+	for grid in _member_grids:
+		grid.columns = 2 if compact else 4
+
+
+## Returns the scrollable column; call once after the head.
+func add_scroll_body() -> VBoxContainer:
+	var parts := VfWidgets.scroll_body()
+	var scroll: ScrollContainer = parts[0]
+	_body_column = parts[1]
+	add_child(scroll)
+	return _body_column
+
+
+func add_actions() -> HFlowContainer:
+	_actions = HFlowContainer.new()
+	_actions.add_theme_constant_override("h_separation", 10)
+	_actions.add_theme_constant_override("v_separation", 6)
+	_actions.custom_minimum_size = Vector2(0, 44)
+	add_child(_actions)
+	return _actions
+
+
+func mark_focus(control: Control, action_id: String) -> Control:
+	control.set_meta("vf_focus", true)
+	control.set_meta("vf_action", action_id)
+	return control
+
+
+## Depth-first list of focusable, visible controls that opted in with
+## mark_focus(). Used for initial focus, Esc focus restoration and tests.
+func focusables() -> Array:
+	var result: Array = []
+	_collect_focus(self, result)
+	return result
+
+
+func _collect_focus(node: Node, result: Array) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var control := child as Control
+			var disabled := control is BaseButton and (control as BaseButton).disabled
+			if control.focus_mode != Control.FOCUS_NONE and control.is_visible_in_tree() and bool(control.get_meta("vf_focus", false)) and not disabled:
+				result.append(control)
+		_collect_focus(child, result)
+
+
+## Shared character selector (Inventori/Perlengkapan/Skill & Job/Regu keep one
+## selection). Buttons carry portrait + name and are the only member control.
+func member_bar() -> GridContainer:
+	var bar := GridContainer.new()
+	bar.name = "MemberBar"
+	bar.columns = 4
+	bar.add_theme_constant_override("h_separation", 6)
+	bar.add_theme_constant_override("v_separation", 4)
+	_member_grids.append(bar)
+	for i in data.ally_count():
+		var chip := VfWidgets.chip("")
+		chip.toggle_mode = true
+		chip.custom_minimum_size = Vector2(120, 38)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.clip_text = true
+		chip.add_theme_stylebox_override("pressed", VfTheme.button_box(VfTheme.TEAL_WASH, VfTheme.TEAL))
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 8
+		row.offset_right = -8
+		row.add_theme_constant_override("separation", 6)
+		var portrait := VfWidgets.icon("status", 18, VfTheme.accent_for(i))
+		var path := data.portrait_path(i)
+		if path != "":
+			var tex := TextureRect.new()
+			tex.texture = load(path)
+			tex.custom_minimum_size = Vector2(20, 20)
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			portrait = tex
+		var name_label := VfWidgets.label(data.ally_name(i), 13, VfTheme.IVORY)
+		row.add_child(portrait)
+		row.add_child(name_label)
+		chip.add_child(row)
+		chip.button_pressed = i == data.selected_ally
+		chip.set_meta("vf_member", i)
+		chip.pressed.connect(func() -> void:
+			if menu != null:
+				menu.cue("select")
+			data.select_ally(i)
+		)
+		mark_focus(chip, "member.%d" % i)
+		bar.add_child(chip)
+	return bar
+
+
+func _sync_member_bar(bar: GridContainer) -> void:
+	for child in bar.get_children():
+		if child is Button and child.has_meta("vf_member"):
+			var button := child as Button
+			button.set_pressed_no_signal(int(button.get_meta("vf_member")) == data.selected_ally)

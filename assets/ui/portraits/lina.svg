@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 120">
+  <title>Lina, penyihir bintang dengan rambut nila</title>
+  <path fill="#36305c" d="M0 0h128v120H0z"/>
+  <path fill="#655582" d="m65 4 53 52-54 62-52-59z"/>
+  <path fill="none" stroke="#a69bca" opacity=".68" d="m66 13 44 44-46 50-44-47zM9 23h12m-6-6v12m92 1h12m-6-6v12m1 46h8m-4-4v8"/>
+  <g stroke="#222039" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#44375d" d="M37 76c-12-4-24 2-26 15-3 11 3 20-5 27 14 0 29-6 32-19l7-11zm54-2c23-6 36 6 33 19-1 8-6 15 0 23-18 1-25-4-29-20z"/>
+    <path fill="#756097" stroke="none" d="M18 91q5-11 18-8l-6 6-2 14-12 8 4-13zm78-9q20-4 23 7l-4 10 1 9-9-8-3-13z"/>
+    <path fill="#fcbd89" d="m52 76-2 16 14 13 14-12-3-16z"/>
+    <path fill="#d57e68" stroke="none" d="m54 79 20-1 2 11-13 4-12-3z"/>
+    <path fill="#4a4a77" d="m12 120 1-12 10-11 24-11 18 10 16-11 25 13 10 11 1 11z"/>
+    <path fill="#8582b0" stroke="none" d="m15 109 11-11 23-10-10 16-19 4-4 12zm70-21 17 9 10 10-14-2-15-7z"/>
+    <path fill="#e2ca9f" d="m44 87 18 9 2 24-9-9-13 3 5-12-10-8zm39-1-17 10-2 24 8-10 14 4-4-12 10-9z"/>
+    <path fill="#79d9cd" d="m64 98 6 7-6 8-6-8z"/>
+    <path fill="#575079" d="M31 61q-4-18 7-31l18-13 23 1q22 6 26 24l-5 33-13 12-12-6-19 4-17 3z"/>
+    <path fill="#ffd2a4" d="M45 46q19-24 44-8l9 8-3 20-7 12-13 10-15 1-12-6-9-14-4-11c-2-7 4-11 10-7z"/>
+    <path fill="#e99c7e" stroke="none" d="M42 53q14-13 23-18l22 4 4 9-20-4-17 12-5 10 5 17-8-8-7-16zm45 20 6-10-1 10-15 13-9 1z"/>
+    <path fill="#fff7e7" d="M49 56q11-6 19 3l-2 10q-10 4-15-4m24-6q9-8 18-3l-3 10q-9 6-15-1"/>
+    <path fill="#6ebd9f" stroke-width="1.3" d="M54 56q7-2 10 2l-1 9-6 1-3-4zm26 1q5-3 10-1l-2 9-6 2-3-4z"/>
+    <path fill="none" stroke-width="1.2" d="m68 71-2 3 4 1m-8 4q6 4 13-1m-25-28 13 1m17 0 11-3"/>
+    <path fill="#716092" d="M34 59q-6-7-2-20 5-17 23-22 17-6 30 1l13 11 5 14-5 23-4 6-2-19-10-9-4-8q-8 10-17 13l3-9-14 11-7 19-3-10-4 1z"/>
+    <path fill="#a28abb" stroke="none" d="m36 46 7-15 17-9 15-1-17 7-12 15 11-9-5 11-9 8-3 8zm48-23 13 12 3 9-6-5-10-11z"/>
+    <path fill="#ffcf77" d="m89 39 4 7 8 2-7 4-2 8-4-7-7-3 7-4z"/>
+    <path fill="#ffe296" d="m51 15 7-4 8 3-5 6-8 1zm-8 3 7 1-1 5-9 1z"/>
+  </g>
+  <path fill="#fffaf0" d="M57 57h3v3h-3zm26 0h3v3h-3z"/>
+</svg>

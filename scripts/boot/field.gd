@@ -36,6 +36,7 @@ var save_label: Label
 var prompt_label: Label
 var toast_label: Label
 var hub_layer: CanvasLayer
+var hud_ui: VfHud
 
 var _toast_timer := 0.0
 var _qa_timer := 0.0
@@ -48,8 +49,6 @@ func _ready() -> void:
 	if App.pending_load:
 		App.pending_load = false
 		_load_save()
-	_update_viewport()
-	get_viewport().size_changed.connect(_update_viewport)
 	App.mark("field_ready")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__vvReady = true;")
@@ -168,104 +167,20 @@ func _add_prop(pos: Vector2, size: Vector2, color: Color, text: String) -> void:
 # --- HUD ---------------------------------------------------------------
 
 func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "HUD"
-	add_child(layer)
-
-	var root := Control.new()
-	layer.add_child(root)
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var margin := MarginContainer.new()
-	root.add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
-
-	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(vbox)
-
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(top)
-
-	var info := VBoxContainer.new()
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(info)
-
-	zone_label = _make_label("Zona: " + str(ZONES[0]["name"]), 20, COL_IVORY)
-	info.add_child(zone_label)
-	pos_label = _make_label("pemain: 0, 0", 14, COL_MUTED)
-	info.add_child(pos_label)
-	viewport_label = _make_label("viewport: ...", 14, COL_MUTED)
-	info.add_child(viewport_label)
-	audio_label = _make_label(AudioService.status(), 14, COL_TEAL)
-	info.add_child(audio_label)
-
-	var top_spacer := Control.new()
-	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(top_spacer)
-
-	save_label = _make_label("simpan: -", 14, COL_MUTED)
-	save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(save_label)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(spacer)
-
-	prompt_label = _make_label("", 22, COL_GOLD)
-	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(prompt_label)
-
-	toast_label = _make_label("", 18, COL_TEAL)
-	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(toast_label)
-
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 10)
-	vbox.add_child(bottom)
-
-	var menu_button := _make_button("Menu (Esc)", 18)
-	menu_button.pressed.connect(_open_menu)
-	bottom.add_child(menu_button)
-
-	var save_button := _make_button("Simpan", 18)
-	save_button.pressed.connect(_save_game)
-	bottom.add_child(save_button)
-
-	var load_button := _make_button("Muat", 18)
-	load_button.pressed.connect(_load_save)
-	bottom.add_child(load_button)
-
-	var bottom_spacer := Control.new()
-	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(bottom_spacer)
-
-	var hint := _make_label("WASD/arah = gerak · E/Space = portal · K = simpan · L = muat · Esc = menu", 13, COL_MUTED)
-	bottom.add_child(hint)
-
-
-func _make_label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-
-func _make_button(text: String, font_size: int) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0, 40)
-	button.add_theme_font_size_override("font_size", font_size)
-	return button
+	var packed := load("res://scenes/ui/VectorFlowHud.tscn") as PackedScene
+	hud_ui = packed.instantiate() as VfHud
+	add_child(hud_ui)
+	hud_ui.menu_requested.connect(_open_menu)
+	hud_ui.save_requested.connect(_save_game)
+	hud_ui.load_requested.connect(_load_save)
+	zone_label = hud_ui.zone_label
+	pos_label = hud_ui.pos_label
+	viewport_label = hud_ui.viewport_label
+	audio_label = hud_ui.audio_label
+	save_label = hud_ui.save_label
+	prompt_label = hud_ui.prompt_label
+	toast_label = hud_ui.toast_label
+	zone_label.text = str(ZONES[0]["name"])
 
 
 # --- Input -------------------------------------------------------------
@@ -305,7 +220,7 @@ func _use_portal() -> void:
 	zone_index = (zone_index + 1) % ZONES.size()
 	player.position = ZONES[zone_index]["spawn"]
 	bg.color = ZONES[zone_index]["color"]
-	zone_label.text = "Zona: " + str(ZONES[zone_index]["name"])
+	zone_label.text = str(ZONES[zone_index]["name"])
 	_show_toast("Portal %d -> %d (total %d)" % [previous + 1, zone_index + 1, portal_uses])
 	_publish_qa_state()
 
@@ -332,6 +247,8 @@ func _close_menu() -> void:
 		hub_layer.queue_free()
 	hub_layer = null
 	menu_open = false
+	if hud_ui != null:
+		hud_ui.focus_menu_button()
 	_publish_qa_state()
 
 
@@ -369,7 +286,7 @@ func _load_save() -> void:
 	)
 	portal_uses = int(data.get("portal_uses", 0))
 	bg.color = ZONES[zone_index]["color"]
-	zone_label.text = "Zona: " + str(ZONES[zone_index]["name"])
+	zone_label.text = str(ZONES[zone_index]["name"])
 	save_label.text = "muat: OK · %s" % str(data.get("saved_at", "?"))
 	_show_toast("Simpanan lokal dimuat")
 	_publish_qa_state()

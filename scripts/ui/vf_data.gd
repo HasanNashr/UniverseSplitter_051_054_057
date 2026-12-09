@@ -1,0 +1,560 @@
+class_name VfData
+extends RefCounted
+## Read-only legacy contract plus the small UI session snapshot Vector Flow
+## previews run against. No gameplay rules are re-implemented here: every
+## preview number is derived from data/legacy/v1 (party, items, progression,
+## quests, maps) using rules documented in those documents.
+##
+## Session seeds are documented legacy fixtures, not invented values:
+##   HP            -> final ally_hp of traces/battle.seed7.json [77,70,120,75]
+##   JP / learned  -> accepted save_codec job_progress case "v2-valid"
+##   coins/tonics  -> supplies initial (10 coins / 1 tonic)
+
+signal changed
+
+const LEGACY_DIR := "res://data/legacy/v1/"
+const NO_JOB := 255
+const JP_PER_LEVEL := 4
+const MASTERY_THRESHOLD := 12
+
+static var _shared: VfData = null
+
+var allies: Array = []
+var jobs: Array = []
+var equipment: Array = []
+var talismans: Array = []
+var skills: Array = []
+var consumables: Array = []
+var maps: Array = []
+var quests: Dictionary = {}
+var progression: Dictionary = {}
+var supplies: Dictionary = {}
+
+# Mutable session snapshot (UI-only; persisted through SaveService).
+var hp: Array[int] = []
+var equipped: Array[int] = []
+var talisman := 0
+var jp: Array = []
+var learned: Array = []
+var secondary: Array[int] = []
+var coins := 10
+var tonics := 1
+
+var selected_ally := 0
+
+var _loaded := false
+
+
+func select_ally(index: int) -> void:
+	var next := clampi(index, 0, maxi(0, allies.size() - 1))
+	if next == selected_ally:
+		return
+	selected_ally = next
+	changed.emit()
+
+
+static func shared() -> VfData:
+	if _shared == null:
+		_shared = VfData.new()
+		_shared.load_legacy()
+	return _shared
+
+
+static func reset_shared() -> void:
+	_shared = null
+
+
+func load_legacy() -> void:
+	if _loaded:
+		return
+	var party := _load_json("party.json") as Dictionary
+	var items := _load_json("items_skills.json") as Dictionary
+	var prog := _load_json("progression.json") as Dictionary
+	var quest_doc := _load_json("quests.json") as Dictionary
+	var map_doc := _load_json("maps.json") as Dictionary
+	allies = party.get("allies", [])
+	jobs = party.get("jobs", [])
+	equipment = party.get("equipment", [])
+	talismans = party.get("talismans", [])
+	skills = items.get("skills", [])
+	consumables = items.get("consumables", [])
+	quests = quest_doc
+	progression = prog
+	maps = map_doc.get("maps", [])
+	supplies = items.get("supplies_initial", {"coins": 10, "tonics": 1})
+
+	hp.clear()
+	equipped.clear()
+	secondary.clear()
+	jp.clear()
+	learned.clear()
+	for i in allies.size():
+		hp.append(int(allies[i].get("base_stats", {}).get("max_hp", 1)))
+		equipped.append(0)
+		secondary.append(NO_JOB)
+		var job_row: Array = []
+		var learned_row: Array = []
+		for j in jobs.size():
+			job_row.append(0)
+			learned_row.append(0)
+		jp.append(job_row)
+		learned.append(learned_row)
+	coins = int(supplies.get("coins", 10))
+	tonics = int(supplies.get("tonics", 1))
+	_seed_from_legacy_fixtures()
+	_loaded = true
+
+
+func _load_json(file: String) -> Variant:
+	var path := LEGACY_DIR + file
+	if ResourceLoader.exists(path):
+		var resource: Variant = load(path)
+		if resource is JSON:
+			return (resource as JSON).data
+	var handle := FileAccess.open(path, FileAccess.READ)
+	if handle == null:
+		push_error("VfData: gagal membaca " + path)
+		return {}
+	var parsed: Variant = JSON.parse_string(handle.get_as_text())
+	handle.close()
+	return parsed if parsed != null else {}
+
+
+## Seeds documented legacy fixtures so previews exercise real rules
+## (most-injured tonic target, learned/prerequisite JP reasons).
+func _seed_from_legacy_fixtures() -> void:
+	var trace := _load_json("traces/battle.seed7.json") as Dictionary
+	var frames: Array = trace.get("frames", [])
+	if not frames.is_empty():
+		var last: Array = frames[frames.size() - 1]
+		var ally_hp: Array = last[9] if last.size() > 9 else []
+		for i in mini(ally_hp.size(), hp.size()):
+			hp[i] = clampi(int(ally_hp[i]), 1, ally_max_hp(i))
+	# save_codec job_progress accepted case "v2-valid":
+	# jp [[5,0,0,0],...] learned [[1,0,0,0],...]  (tree bit 0 costs 5 JP)
+	if jp.size() > 0 and jp[0].size() > 0:
+		jp[0][0] = 5
+		learned[0][0] = 1
+
+
+# --- Catalog helpers ---------------------------------------------------
+
+func ally_count() -> int:
+	return allies.size()
+
+
+func ally(index: int) -> Dictionary:
+	return allies[clampi(index, 0, allies.size() - 1)] if not allies.is_empty() else {}
+
+
+func ally_name(index: int) -> String:
+	return str(ally(index).get("name", "Anggota"))
+
+
+func ally_role(index: int) -> String:
+	return str(ally(index).get("role", ""))
+
+
+func ally_max_hp(index: int) -> int:
+	return int(ally(index).get("base_stats", {}).get("max_hp", 1))
+
+
+func ally_base_atk(index: int) -> int:
+	return int(ally(index).get("base_stats", {}).get("atk", 0))
+
+
+func ally_base_def(index: int) -> int:
+	return int(ally(index).get("base_stats", {}).get("def", 0))
+
+
+func ally_primary_job(index: int) -> int:
+	return int(ally(index).get("primary_job", 0))
+
+
+func job_name(job: int) -> String:
+	if job == NO_JOB or job < 0 or job >= jobs.size():
+		return "Tidak ada"
+	return str(jobs[job].get("name", "Job %d" % job))
+
+
+func job_color(job: int) -> Color:
+	if job == NO_JOB or job < 0 or job >= jobs.size():
+		return VfTheme.MUTED
+	var rgb: Array = jobs[job].get("color", [55, 205, 188])
+	return Color8(int(rgb[0]), int(rgb[1]), int(rgb[2]))
+
+
+func equipment_name(index: int) -> String:
+	return str(equipment[index].get("name", "Perlengkapan %d" % index)) if index >= 0 and index < equipment.size() else "Tanpa perlengkapan"
+
+
+func equipment_atk(index: int) -> int:
+	return int(equipment[index].get("atk_bonus", 0)) if index >= 0 and index < equipment.size() else 0
+
+
+func equipment_def(index: int) -> int:
+	return int(equipment[index].get("def_bonus", 0)) if index >= 0 and index < equipment.size() else 0
+
+
+func talisman_name(index: int) -> String:
+	return str(talismans[index].get("name", "Talisman %d" % index)) if index >= 0 and index < talismans.size() else "-"
+
+
+func talisman_effect(index: int) -> String:
+	return str(talismans[index].get("effect", "")) if index >= 0 and index < talismans.size() else ""
+
+
+func skill_by_id(stable_id: String) -> Dictionary:
+	for skill in skills:
+		if str(skill.get("stable_id", "")) == stable_id:
+			return skill
+	return {}
+
+
+func portrait_path(index: int) -> String:
+	var name := ally_name(index).to_lower()
+	for ext in ["svg", "png"]:
+		var path := "res://assets/ui/portraits/%s.%s" % [name, ext]
+		if ResourceLoader.exists(path):
+			return path
+	return ""
+
+
+# --- Party stats -------------------------------------------------------
+
+func effective_stats(index: int) -> Dictionary:
+	var item := equipped[index] if index < equipped.size() else 0
+	return {
+		"atk": ally_base_atk(index) + equipment_atk(item),
+		"def": ally_base_def(index) + equipment_def(item),
+	}
+
+
+## Mirror legacy injured_ally(): skip downed/full HP, pick the smallest
+## hp/max_hp ratio by cross multiplication; ties keep the first candidate.
+func most_injured() -> int:
+	var best := -1
+	for i in mini(hp.size(), allies.size()):
+		var max_hp := ally_max_hp(i)
+		if hp[i] <= 0 or hp[i] >= max_hp:
+			continue
+		if best < 0:
+			best = i
+			continue
+		if hp[i] * ally_max_hp(best) < hp[best] * max_hp:
+			best = i
+	return best
+
+
+# --- Inventory ---------------------------------------------------------
+
+func tonic() -> Dictionary:
+	return consumables[0] if not consumables.is_empty() else {}
+
+
+func tonic_heal() -> int:
+	return int(tonic().get("heal_amount", 20))
+
+
+func tonic_price() -> int:
+	return int(tonic().get("shop_price", 5))
+
+
+func tonic_max() -> int:
+	return int(tonic().get("max_hold", 9))
+
+
+func tonic_preview() -> Dictionary:
+	var target := most_injured()
+	var result := {
+		"target": target,
+		"target_name": ally_name(target) if target >= 0 else "",
+		"before": hp[target] if target >= 0 else 0,
+		"max": ally_max_hp(target) if target >= 0 else 0,
+		"after": 0,
+		"heal": 0,
+		"use_reason": "",
+		"buy_reason": "",
+		"rule": str(tonic().get("target_rule", "")),
+	}
+	if target >= 0:
+		result["after"] = mini(result["max"], result["before"] + tonic_heal())
+		result["heal"] = result["after"] - result["before"]
+		if tonics <= 0:
+			result["use_reason"] = "Tonik habis."
+	if tonics > tonic_max():
+		tonics = tonic_max()
+	if coins < tonic_price():
+		result["buy_reason"] = "Koin kurang: butuh %d, punya %d." % [tonic_price(), coins]
+	elif tonics >= tonic_max():
+		result["buy_reason"] = "Persediaan tonik penuh (%d)." % tonic_max()
+	return result
+
+
+func use_tonic() -> Dictionary:
+	var target := most_injured()
+	if tonics <= 0 or target < 0:
+		return {"ok": false, "reason": "Tidak ada penerima tonik."}
+	tonics -= 1
+	var before := hp[target]
+	hp[target] = mini(ally_max_hp(target), hp[target] + tonic_heal())
+	changed.emit()
+	return {"ok": true, "target": target, "heal": hp[target] - before, "after": hp[target]}
+
+
+func buy_tonic() -> Dictionary:
+	if tonics >= tonic_max():
+		return {"ok": false, "reason": "Persediaan penuh."}
+	if coins < tonic_price():
+		return {"ok": false, "reason": "Koin kurang."}
+	coins -= tonic_price()
+	tonics += 1
+	changed.emit()
+	return {"ok": true, "tonics": tonics, "coins": coins}
+
+
+# --- Equipment ---------------------------------------------------------
+
+func equip(ally_index: int, item_index: int) -> void:
+	if ally_index < 0 or ally_index >= equipped.size():
+		return
+	if item_index < 0 or item_index >= equipment.size():
+		return
+	equipped[ally_index] = item_index
+	changed.emit()
+
+
+func equipment_preview(ally_index: int, candidate: int) -> Dictionary:
+	var current: int = equipped[ally_index] if ally_index < equipped.size() else 0
+	var now := effective_stats(ally_index)
+	var base := {
+		"atk": now["atk"] - equipment_atk(current),
+		"def": now["def"] - equipment_def(current),
+	}
+	var target := candidate if candidate >= 0 and candidate < equipment.size() else current
+	var preview := {
+		"atk": base["atk"] + equipment_atk(target),
+		"def": base["def"] + equipment_def(target),
+	}
+	return {
+		"current": current,
+		"candidate": target,
+		"changed": target != current,
+		"now": now,
+		"preview": preview,
+		"delta": {"atk": preview["atk"] - now["atk"], "def": preview["def"] - now["def"]},
+		"item": equipment_name(target),
+	}
+
+
+# --- Jobs and skills ---------------------------------------------------
+
+func jp_state(ally_index: int, job: int) -> Dictionary:
+	var total := int(jp[ally_index][job]) if ally_index < jp.size() and job < jp[ally_index].size() else 0
+	var mask := int(learned[ally_index][job]) if ally_index < learned.size() and job < learned[ally_index].size() else 0
+	var spent := 0
+	var tree: Array = jobs[job].get("tree", []) if job >= 0 and job < jobs.size() else []
+	for entry in tree:
+		var index := int(entry.get("index", 0))
+		if mask & (1 << index) != 0:
+			spent += int(entry.get("jp_cost", 0))
+	return {
+		"jp": total,
+		"spent": spent,
+		"available": maxi(0, total - spent),
+		"level": 1 + total / JP_PER_LEVEL,
+		"mastery": total >= MASTERY_THRESHOLD,
+		"max": MASTERY_THRESHOLD,
+	}
+
+
+func skill_state(ally_index: int, job: int, tree_index: int) -> Dictionary:
+	var tree: Array = jobs[job].get("tree", []) if job >= 0 and job < jobs.size() else []
+	if tree_index < 0 or tree_index >= tree.size():
+		return {}
+	var entry: Dictionary = tree[tree_index]
+	var cost := int(entry.get("jp_cost", 0))
+	var requires: Variant = entry.get("requires")
+	var mask := int(learned[ally_index][job]) if ally_index < learned.size() and job < learned[ally_index].size() else 0
+	var state := jp_state(ally_index, job)
+	var is_learned := mask & (1 << tree_index) != 0
+	var prereq_ok := requires == null or (mask & (1 << int(requires))) != 0
+	var reason := "ok"
+	if is_learned:
+		reason = "learned"
+	elif not prereq_ok:
+		reason = "requires"
+	elif state["available"] < cost:
+		reason = "jp"
+	var skill := skill_by_id(str(entry.get("skill_id", "")))
+	var requires_name := ""
+	if requires != null and int(requires) < tree.size():
+		requires_name = str(skill_by_id(str(tree[int(requires)].get("skill_id", ""))).get("name", ""))
+	return {
+		"tree_index": tree_index,
+		"cost": cost,
+		"requires": requires,
+		"requires_name": requires_name,
+		"learned": is_learned,
+		"available": reason == "ok",
+		"reason": reason,
+		"reason_text": skill_reason_text({"learned": is_learned, "reason": reason, "cost": cost, "requires": requires_name}),
+		"skill": skill,
+		"name": str(skill.get("name", entry.get("skill_id", "Skill"))),
+		"kind": str(skill.get("kind", "")),
+		"power": int(skill.get("power", 0)),
+		"ap_cost": int(skill.get("ap_cost", 0)),
+	}
+
+
+## Same text ladder as the web Vector Flow pages.
+func skill_reason_text(skill: Dictionary) -> String:
+	if bool(skill.get("learned", false)):
+		return "Sudah dipelajari."
+	var reason := str(skill.get("reason", ""))
+	var cost := int(skill.get("cost", 0))
+	if reason == "requires":
+		var requires := str(skill.get("requires", ""))
+		return "Terkunci: butuh %s." % requires if requires != "" else "Terkunci: prasyarat belum dipelajari."
+	if reason == "jp":
+		return "JP kurang: butuh %d JP." % cost
+	if reason == "ok":
+		return "Siap dipelajari · %d JP." % cost
+	return "Terkunci · %d JP." % cost
+
+
+func learn_skill(ally_index: int, job: int, tree_index: int) -> Dictionary:
+	var state := skill_state(ally_index, job, tree_index)
+	if state.is_empty():
+		return {"ok": false, "reason": "Skill tidak dikenal."}
+	if bool(state["learned"]):
+		return {"ok": false, "reason": "Sudah dipelajari."}
+	if state["reason"] == "requires":
+		return {"ok": false, "reason": state["reason_text"]}
+	if state["reason"] == "jp":
+		return {"ok": false, "reason": state["reason_text"]}
+	learned[ally_index][job] = int(learned[ally_index][job]) | (1 << tree_index)
+	changed.emit()
+	return {"ok": true, "name": state["name"], "remaining": jp_state(ally_index, job)["available"]}
+
+
+func secondary_options(ally_index: int) -> Array:
+	var primary := ally_primary_job(ally_index)
+	var options: Array = []
+	for j in jobs.size():
+		options.append({
+			"index": j,
+			"name": job_name(j),
+			"label": job_name(j) + (" (utama)" if j == primary else ""),
+			"current": secondary[ally_index] == j,
+			"disabled": j == primary,
+			"reason": "Job utama tidak bisa dipakai sebagai job sekunder." if j == primary else "",
+		})
+	options.append({
+		"index": NO_JOB,
+		"name": "Tidak ada",
+		"label": "Tidak ada",
+		"current": secondary[ally_index] == NO_JOB,
+		"disabled": false,
+		"reason": "",
+	})
+	return options
+
+
+func set_secondary(ally_index: int, job: int) -> Dictionary:
+	if job != NO_JOB and job == ally_primary_job(ally_index):
+		return {"ok": false, "reason": "Job utama tidak bisa dipakai sebagai job sekunder."}
+	secondary[ally_index] = job
+	changed.emit()
+	return {"ok": true, "job": job}
+
+
+# --- Journal / quests ---------------------------------------------------
+
+func main_quest() -> Dictionary:
+	return quests.get("main_quest", {})
+
+
+func main_quest_title() -> String:
+	return str(main_quest().get("title", "Kristal di Timur"))
+
+
+## Fresh expedition: no story flags yet, so the ladder falls to the default.
+func main_quest_text() -> String:
+	var stages: Array = main_quest().get("stages", [])
+	var fallback := "Bicaralah dengan Kakek Vektor di Kampung Vektor."
+	for stage in stages:
+		if stage.get("flag", null) == null:
+			fallback = str(stage.get("text", fallback))
+	return fallback
+
+
+func side_quest() -> Dictionary:
+	return quests.get("side_quest", {})
+
+
+func puzzles() -> Array:
+	return [
+		{"id": "vector_gate", "title": "Gerbang Vektor", "detail": "Jumlahkan tiga arus lalu tulis resultan di Jurnal.", "data": quests.get("vector_gate", {})},
+		{"id": "forest_current", "title": "Arus Hutan", "detail": "Pilih dua arus di kolam rahasia Hutan Titik.", "data": quests.get("forest_current", {})},
+		{"id": "harbor_chart", "title": "Bagan Pelabuhan", "detail": "Hitung dot product dua vektor untuk Kapten Perahu.", "data": quests.get("harbor_chart", {})},
+	]
+
+
+# --- Maps --------------------------------------------------------------
+
+func map_count() -> int:
+	return maps.size()
+
+
+func map_info(index: int) -> Dictionary:
+	if index < 0 or index >= maps.size():
+		return {}
+	var map: Dictionary = maps[index]
+	return {
+		"index": index,
+		"name": str(map.get("name", "Peta %d" % index)),
+		"w": int(map.get("w", 0)),
+		"h": int(map.get("h", 0)),
+		"spawn": map.get("spawn", [0.0, 0.0]),
+		"tiles": map.get("tiles", []),
+	}
+
+
+# --- Save snapshot -----------------------------------------------------
+
+func snapshot() -> Dictionary:
+	return {
+		"hp": hp.duplicate(),
+		"equipped": equipped.duplicate(),
+		"talisman": talisman,
+		"jp": jp.duplicate(true),
+		"learned": learned.duplicate(true),
+		"secondary": secondary.duplicate(),
+		"coins": coins,
+		"tonics": tonics,
+	}
+
+
+func apply_snapshot(data: Dictionary) -> void:
+	if data.has("hp") and data["hp"] is Array:
+		for i in mini(hp.size(), data["hp"].size()):
+			hp[i] = int(data["hp"][i])
+	if data.has("equipped") and data["equipped"] is Array:
+		for i in mini(equipped.size(), data["equipped"].size()):
+			equipped[i] = int(data["equipped"][i])
+	talisman = int(data.get("talisman", talisman))
+	if data.has("jp") and data["jp"] is Array:
+		for i in mini(jp.size(), data["jp"].size()):
+			for j in mini(jp[i].size(), data["jp"][i].size()):
+				jp[i][j] = int(data["jp"][i][j])
+	if data.has("learned") and data["learned"] is Array:
+		for i in mini(learned.size(), data["learned"].size()):
+			for j in mini(learned[i].size(), data["learned"][i].size()):
+				learned[i][j] = int(data["learned"][i][j])
+	if data.has("secondary") and data["secondary"] is Array:
+		for i in mini(secondary.size(), data["secondary"].size()):
+			secondary[i] = int(data["secondary"][i])
+	coins = int(data.get("coins", coins))
+	tonics = int(data.get("tonics", tonics))
+	changed.emit()
