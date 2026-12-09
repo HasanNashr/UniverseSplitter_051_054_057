@@ -144,7 +144,7 @@ class SavePage:
 		var card := VfWidgets.card()
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 6)
-		box.add_child(VfWidgets.eyebrow("Slot simpan (stage_state)"))
+		box.add_child(VfWidgets.eyebrow("Slot simpan"))
 		_slot = VfWidgets.label("", 15, VfTheme.IVORY)
 		_slot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(_slot)

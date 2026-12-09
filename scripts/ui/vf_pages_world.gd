@@ -119,6 +119,16 @@ class JournalPage:
 		_discovery = VfWidgets.wrapped("", 12, VfTheme.MUTED)
 		body.add_child(_discovery)
 
+	## Player-facing label for the legacy side-quest stage ids.
+	func _side_stage_label(stage: String) -> String:
+		const LABELS := {
+			"none": "belum aktif",
+			"active": "aktif",
+			"boss_down": "bos tumbang",
+			"done": "selesai",
+		}
+		return str(LABELS.get(stage, stage))
+
 	func refresh() -> void:
 		if _main_text == null:
 			return
@@ -127,7 +137,7 @@ class JournalPage:
 		_main_text.text = str(main["text"])
 		_main_text.add_theme_color_override("font_color", VfTheme.TEAL if bool(main["done"]) else VfTheme.GOLD)
 		var side: Dictionary = rpg.journal.side_quest(rpg.stage)
-		_side_title.text = "%s · tahap %s" % [side["title"], side["stage_label"]]
+		_side_title.text = "%s · tahap %s" % [side["title"], _side_stage_label(str(side["stage_label"]))]
 		_side_text.text = str(side["text"])
 		for child in _puzzle_rows.get_children():
 			_puzzle_rows.remove_child(child)
