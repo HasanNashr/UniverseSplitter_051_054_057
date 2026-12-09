@@ -1,0 +1,171 @@
+extends SceneTree
+## Phase 10 data tests: cinematic script from the legacy contract, ledger
+## idempotence/persistence, and the audio manifest.
+##
+## Run:
+##   godot --headless --path . -s tests/cinematics/run_tests.gd
+
+const EastCrystal = preload("res://scripts/cinematics/east_crystal_script.gd")
+const Ledger = preload("res://scripts/cinematics/cinematic_ledger.gd")
+const AudioDirectorScript = preload("res://scripts/cinematics/audio_director.gd")
+
+const TEST_LEDGER_PATH := "user://test_phase10_ledger.json"
+
+var checks := 0
+var failures := 0
+
+
+class FakeHost:
+	var flags: Dictionary = {}
+
+	func has_flag_name(flag_name: String) -> bool:
+		return bool(flags.get(flag_name, false))
+
+	func set_flag_name(flag_name: String) -> bool:
+		if has_flag_name(flag_name):
+			return false
+		flags[flag_name] = true
+		return true
+
+
+func _init() -> void:
+	print("== Phase 10 cinematic/audio data tests ==")
+	_test_script_contract()
+	_test_ledger_once()
+	_test_ledger_host()
+	_test_ledger_roundtrip()
+	_test_audio_manifest()
+	print("== %d checks, %d failures ==" % [checks, failures])
+	quit(1 if failures > 0 else 0)
+
+
+func check(condition: bool, name: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		print("FAIL: ", name)
+
+
+func eq(actual: Variant, expected: Variant, name: String) -> void:
+	checks += 1
+	if actual != expected:
+		failures += 1
+		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+
+func near(actual: float, expected: float, tolerance: float, name: String) -> void:
+	checks += 1
+	if absf(actual - expected) > tolerance:
+		failures += 1
+		print("FAIL: %s (expected %.4f +- %.4f, got %.4f)" % [name, expected, tolerance, actual])
+
+
+# --- Cinematic script ---------------------------------------------------
+
+func _test_script_contract() -> void:
+	var script: CinematicScript = EastCrystal.build()
+	eq(script.id, "cutscene:kristal-di-timur", "script: id dari quests.json")
+	eq(script.completion_flag, "FLAG_CUTSCENE_EAST", "script: completion flag legacy")
+	eq(script.quest_id, "cutscene:kristal-di-timur", "script: quest id")
+	near(script.pan_duration, 160.0 / 60.0, 0.0001, "script: pan 160 tick = 2.667 s")
+	eq(script.pan_px, 170.0, "script: pan 170 px dari kontrak")
+	eq(script.insert_duration, 12.0, "script: insert 12 s setara legacy")
+	eq(script.return_duration, 1.5, "script: return 90 tick = 1.5 s")
+	near(script.duration(), 16.1667, 0.001, "script: total durasi")
+
+	eq(script.shots.size(), 3, "script: tiga shot")
+	if script.shots.size() == 3:
+		near(float(script.shots[0]["start"]), script.insert_start(), 0.0001, "script: shot 1 mulai saat insert")
+		near(float(script.shots[1]["start"]), script.insert_start() + 3.0, 0.0001, "script: shot 2 di 3 s")
+		near(float(script.shots[2]["start"]), script.insert_start() + 7.0, 0.0001, "script: shot 3 di 7 s")
+		near(float(script.shots[2]["end"]), script.return_start(), 0.0001, "script: shot 3 berakhir saat return")
+
+	eq(script.dialogue_pages.size(), 4, "script: empat baris Kakek dari dialogues.json")
+	eq(script.repeat_pages.size(), 2, "script: dua baris ulang Kakek")
+	eq(script.dialogue_speaker, "Kakek Vektor", "script: speaker Kakek")
+	check(script.dialogue_pages[0].contains("cahaya kristal dari timur"), "script: baris pertama asli")
+
+	eq(script.cues_of(CinematicScript.KIND_PHASE).size(), 3, "script: tiga cue fase")
+	eq(script.cues_of(CinematicScript.KIND_FLAG).size(), 1, "script: satu cue flag")
+	eq(script.cues_of(CinematicScript.KIND_CRYSTAL).size(), 4, "script: empat cue cahaya kristal")
+	eq(script.cues_of(CinematicScript.KIND_MUSIC).size(), 1, "script: satu cue musik")
+	eq(script.cues_of(CinematicScript.KIND_AMBIENCE).size(), 1, "script: satu cue ambience")
+	eq(script.subtitle_at(0.2), "Ke timur, Vektor. Lihat kristal di perbukitan itu.", "script: subtitle pan dari quests.json")
+	eq(script.shot_at(script.insert_start() + 4.0), 1, "script: shot_at 4 s = shot Vektor")
+
+
+# --- Ledger -------------------------------------------------------------
+
+func _test_ledger_once() -> void:
+	var ledger := Ledger.new()
+	eq(ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), true, "ledger: tanda pertama")
+	eq(ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger: tanda kedua ditolak")
+	eq(ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger: tanda ketiga ditolak")
+	eq(ledger.quest_mark_count("cutscene:kristal-di-timur"), 1, "ledger: quest ditandai tepat sekali")
+	check(ledger.has_flag("FLAG_CUTSCENE_EAST"), "ledger: flag tersimpan")
+	check(not ledger.has_flag("FLAG_QUEST"), "ledger: flag lain tidak ikut")
+	eq(ledger.mark_once("FLAG_QUEST", "quest:main"), true, "ledger: flag lain bisa ditandai")
+	eq(ledger.quest_mark_count("cutscene:kristal-di-timur"), 1, "ledger: quest pertama tidak berubah")
+
+
+func _test_ledger_host() -> void:
+	var host := FakeHost.new()
+	var ledger := Ledger.new()
+	ledger.host = host
+	eq(ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), true, "ledger host: tanda pertama")
+	check(host.has_flag_name("FLAG_CUTSCENE_EAST"), "ledger host: host ikut ditandai")
+	eq(ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger host: kedua ditolak")
+
+	var pre := FakeHost.new()
+	pre.flags["FLAG_CUTSCENE_EAST"] = true
+	var ledger2 := Ledger.new()
+	ledger2.host = pre
+	check(ledger2.has_flag("FLAG_CUTSCENE_EAST"), "ledger host: flag host terbaca")
+	eq(ledger2.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger host: tidak menandai ulang")
+	eq(ledger2.quest_mark_count("cutscene:kristal-di-timur"), 0, "ledger host: quest tidak bertambah")
+
+
+func _test_ledger_roundtrip() -> void:
+	var ledger := Ledger.new()
+	ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur")
+	eq(ledger.save_to(TEST_LEDGER_PATH), OK, "ledger: simpan")
+	var loaded := Ledger.new()
+	check(loaded.load_from(TEST_LEDGER_PATH), "ledger: muat")
+	check(loaded.has_flag("FLAG_CUTSCENE_EAST"), "ledger: flag bertahan")
+	eq(loaded.quest_mark_count("cutscene:kristal-di-timur"), 1, "ledger: jumlah quest bertahan")
+	eq(loaded.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger: tetap sekali setelah muat")
+	var dir := DirAccess.open("user://")
+	if dir != null:
+		dir.remove(TEST_LEDGER_PATH.get_file())
+
+
+# --- Audio manifest -----------------------------------------------------
+
+func _test_audio_manifest() -> void:
+	for id in ["field_kampung", "battle_hutan", "cinematic_east"]:
+		check(AudioDirectorScript.BGM.has(id), "audio: BGM %s terdaftar" % id)
+	for id in ["village_dawn", "forest"]:
+		check(AudioDirectorScript.AMBIENCE.has(id), "audio: ambience %s terdaftar" % id)
+	for id in ["ui_click", "crystal_chime", "wind_gust", "whoosh", "crystal_dim", "battle_hit", "footstep"]:
+		check(AudioDirectorScript.SFX.has(id), "audio: SFX %s terdaftar" % id)
+
+	var all_tables := [
+		AudioDirectorScript.BGM, AudioDirectorScript.AMBIENCE, AudioDirectorScript.SFX
+	]
+	for table in all_tables:
+		for id in table:
+			var path := "res://assets/audio/" + str(table[id])
+			check(FileAccess.file_exists(path), "audio: berkas ada %s" % path)
+			if not FileAccess.file_exists(path):
+				continue
+			var stream := load(path) as AudioStream
+			check(stream != null, "audio: bisa dimuat %s" % path)
+			if stream != null:
+				check(stream.get_length() > 0.05, "audio: durasi > 0 %s" % path)
+
+	var field := load("res://assets/audio/" + str(AudioDirectorScript.BGM["field_kampung"])) as AudioStream
+	var battle := load("res://assets/audio/" + str(AudioDirectorScript.BGM["battle_hutan"])) as AudioStream
+	if field != null:
+		near(field.get_length(), 16.0, 0.1, "audio: field BGM 16 s")
+	if battle != null:
+		near(battle.get_length(), 12.0, 0.1, "audio: battle BGM 12 s")
