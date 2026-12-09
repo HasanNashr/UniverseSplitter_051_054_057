@@ -28,6 +28,8 @@ var hint_label: Label
 var dialogue_panel: PanelContainer
 var audio_panel: PanelContainer
 var talk_button: Button
+var reset_button: Button
+var skip_note_button: Button
 var mute_check: CheckBox
 var music_slider: HSlider
 var sfx_slider: HSlider
@@ -147,6 +149,7 @@ func _build_ui() -> void:
 	reset.offset_bottom = -66
 	reset.pressed.connect(_on_reset_pressed)
 	add_child(reset)
+	reset_button = reset
 
 	var skip_note := _make_button("Lewati adegan: tombol di layar atau Esc")
 	skip_note.name = "SkipNote"
@@ -157,6 +160,7 @@ func _build_ui() -> void:
 	skip_note.offset_bottom = -18
 	skip_note.disabled = true
 	add_child(skip_note)
+	skip_note_button = skip_note
 
 	_build_audio_panel()
 	_build_dialogue_panel()
@@ -276,7 +280,7 @@ func _build_dialogue_panel() -> void:
 	text_label.name = "DialogueText"
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_label.custom_minimum_size = Vector2(1100, 70)
+	text_label.custom_minimum_size = Vector2(0, 70)
 	text_label.add_theme_font_size_override("font_size", 18)
 	text_label.add_theme_color_override("font_color", Color("#f1e9d8"))
 	box.add_child(text_label)
@@ -364,6 +368,18 @@ func _layout() -> void:
 	_player.queue_redraw()
 	audio_panel.visible = view.x >= 720 and view.y >= 620
 	status_label.size = Vector2(maxf(240, minf(760, view.x - 48)), 44)
+	# Keep the bottom bar usable in portrait: shrink and reflow the buttons.
+	var narrow := view.x < 560
+	talk_button.offset_left = 24
+	talk_button.offset_top = -118
+	talk_button.offset_right = (view.x - 150) if narrow else 324
+	talk_button.offset_bottom = -66
+	reset_button.offset_left = (view.x - 126) if narrow else 336
+	reset_button.offset_top = -118
+	reset_button.offset_right = view.x - 24
+	reset_button.offset_bottom = -66
+	skip_note_button.offset_left = 24
+	skip_note_button.offset_right = view.x - 24
 
 
 func _draw_kakek() -> void:

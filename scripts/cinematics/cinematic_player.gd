@@ -224,9 +224,15 @@ func _build_animation() -> Animation:
 		_add_camera_key(anim, cam_track, zoom_track, script_data.pan_duration,
 			_base_camera + Vector2(script_data.pan_px, 0.0), Vector2.ONE * 1.04)
 	for shot in script_data.shots:
-		var start := float(shot["start"])
+		var index := int(shot["index"])
+		# Offset by 0.01 s so a shot's first key never overwrites the previous
+		# segment's last key at the same timestamp (the fade hides the cut).
+		var start := float(shot["start"]) + 0.01
 		var end := float(shot["end"])
 		var center: Vector2 = shot["camera"]
+		if index == 0 and not reduced_motion:
+			# Shot 0 continues the legacy eastward pan instead of jumping back.
+			center = _base_camera + Vector2(script_data.pan_px, 0.0)
 		if reduced_motion:
 			_add_camera_key(anim, cam_track, zoom_track, start, center, Vector2.ONE)
 			_add_camera_key(anim, cam_track, zoom_track, end, center, Vector2.ONE)

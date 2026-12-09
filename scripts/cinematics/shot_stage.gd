@@ -107,7 +107,9 @@ func _build_panels() -> void:
 
 
 func _build_village(panel: Node2D) -> void:
-	_gradient(panel, Rect2(0, 0, PANEL.x, PANEL.y), Color("#f6d7a8"), Color("#5f9fa8"))
+	# Wider than one panel: the opening pan moves the camera east, so the
+	# village backdrop must extend past x=1280 (max view edge ~1425).
+	_gradient(panel, Rect2(0, 0, PANEL.x + 260.0, PANEL.y), Color("#f6d7a8"), Color("#5f9fa8"))
 	_circle(panel, Vector2(920, 190), 74, Color("#ffe9c4", 0.92))
 
 	_clouds = Node2D.new()
@@ -126,14 +128,14 @@ func _build_village(panel: Node2D) -> void:
 	_poly(panel, PackedVector2Array([
 		Vector2(0, 430), Vector2(180, 330), Vector2(360, 410), Vector2(560, 300),
 		Vector2(760, 400), Vector2(980, 320), Vector2(1180, 410), Vector2(1280, 380),
-		Vector2(1280, 720), Vector2(0, 720),
+		Vector2(1420, 400), Vector2(1540, 360), Vector2(1540, 720), Vector2(0, 720),
 	]), Color("#3c6b5a"))
 	_poly(panel, PackedVector2Array([
 		Vector2(0, 500), Vector2(220, 430), Vector2(430, 500), Vector2(660, 420),
 		Vector2(900, 500), Vector2(1120, 440), Vector2(1280, 500),
-		Vector2(1280, 720), Vector2(0, 720),
+		Vector2(1400, 460), Vector2(1540, 500), Vector2(1540, 720), Vector2(0, 720),
 	]), Color("#2a5247"))
-	_rect(panel, Rect2(0, 560, PANEL.x, 160), Color("#1d3b32"))
+	_rect(panel, Rect2(0, 560, PANEL.x + 260.0, 160), Color("#1d3b32"))
 
 	# Path into the village.
 	_poly(panel, PackedVector2Array([
@@ -147,9 +149,11 @@ func _build_village(panel: Node2D) -> void:
 
 	for i in 3:
 		_house(panel, Vector2(470 + i * 250, 470 + (i % 2) * 24), i)
+	_house(panel, Vector2(1290, 486), 1)
 
 	for i in 4:
 		_tree(panel, Vector2(80 + i * 360, 520 - (i % 2) * 30), 0.9 + (i % 3) * 0.15)
+	_tree(panel, Vector2(1420, 500), 1.05)
 
 	# Distant crystal glint to the east.
 	_diamond(panel, Vector2(1170, 330), 14, Color("#9fe8e0", 0.85))
@@ -320,8 +324,8 @@ func _tree(panel: Node2D, at: Vector2, scale_factor: float) -> void:
 
 
 func _letterbox_shade(panel: Node2D) -> void:
-	_rect(panel, Rect2(0, 0, PANEL.x, 76), Color("#050409", 0.85))
-	_rect(panel, Rect2(0, PANEL.y - 76, PANEL.x, 76), Color("#050409", 0.85))
+	_rect(panel, Rect2(0, 0, PANEL.x + 260.0, 76), Color("#050409", 0.85))
+	_rect(panel, Rect2(0, PANEL.y - 76, PANEL.x + 260.0, 76), Color("#050409", 0.85))
 
 
 # --- Primitives ---------------------------------------------------------
