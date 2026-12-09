@@ -1,0 +1,61 @@
+{
+  "release": "0.14.0",
+  "release_path": "deploy/v0.14.0",
+  "source_commit": "226173e979f0eff1838ee05364b08e99b036c1fc",
+  "source_branch": "phase14-deploy",
+  "godot_version": "4.7.2.stable.steam.ed1daf0bf",
+  "export_preset": "Web Release",
+  "verified_at": "2026-12-10T06:49Z",
+  "browser": {
+    "engine": "Chromium headless via browser harness",
+    "desktop": {
+      "viewport_css": [764, 429],
+      "canvas_backing": [764, 429],
+      "webgl": "webgl2",
+      "document_scroll": [764, 429],
+      "body_overflow": "hidden",
+      "page_scroll": false,
+      "console_entries": 3,
+      "console_errors": 0,
+      "title_screen_rendered": true,
+      "world_entered_by_click": true
+    },
+    "mobile": {
+      "viewport_css": [390, 844],
+      "device_pixel_ratio": 2,
+      "canvas_backing": [780, 1688],
+      "document_scroll": [390, 844],
+      "page_scroll": false,
+      "console_errors": 0
+    }
+  },
+  "http": {
+    "index.html": {"content_type": "text/html; charset=utf-8", "cache_control": "no-cache", "gzip_bytes": 2208},
+    "index.js": {"content_type": "text/javascript", "cache_control": "no-cache", "gzip_bytes": 69462},
+    "index.wasm": {"content_type": "application/wasm", "cache_control": "public, max-age=31536000, immutable", "gzip_bytes": 10241681},
+    "index.pck": {"content_type": "application/octet-stream", "cache_control": "public, max-age=31536000, immutable", "gzip_bytes": 1098908},
+    "vary": "Accept-Encoding",
+    "gzip_transfer_total_bytes": 11372259
+  },
+  "integrity": {
+    "manifest": "deploy/v0.14.0/checksums.sha256",
+    "downloaded_over_http_matches": ["index.html", "index.js", "index.wasm", "index.pck"],
+    "result": "OK"
+  },
+  "db_rehearsal": {
+    "tool": "deploy/db_rehearsal.py",
+    "source_note": "read-only disposable copy of the only game.db present in the Tubes workspace (UniverseSplitter server); no Vector Valley game.db exists in this checkout",
+    "source_sha256_before": "ca48c7cfa342e2f2f2b17d7f36a245f33e268af02e81d7568e82c6d2152a2b89",
+    "source_sha256_after": "ca48c7cfa342e2f2f2b17d7f36a245f33e268af02e81d7568e82c6d2152a2b89",
+    "source_unchanged": true,
+    "backup_integrity": "ok",
+    "tables": {"users": 7, "player_saves": 7, "extra_player_saves": 1, "sqlite_sequence": 1},
+    "damaged_copy_integrity": "malformed: database disk image is malformed",
+    "restore_matches_source": true,
+    "result": "PASSED"
+  },
+  "cutover": {
+    "production_changed": false,
+    "decision": "pending user approval"
+  }
+}

@@ -1,0 +1,55 @@
+# Header kontrak deploy/serve.py (port 3219) - 2026-12-09T23:49:50Z
+
+## GET /index.html (Accept-Encoding: gzip)
+HTTP/1.1 200 OK
+Server: SimpleHTTP/0.6 Python/3.14.9
+Content-Type: text/html; charset=utf-8
+Content-Length: 2208
+Content-Encoding: gzip
+Vary: Accept-Encoding
+Cache-Control: no-cache
+X-Content-Type-Options: nosniff
+
+## GET /index.js (Accept-Encoding: gzip)
+HTTP/1.1 200 OK
+Server: SimpleHTTP/0.6 Python/3.14.9
+Content-Type: text/javascript
+Content-Length: 69462
+Content-Encoding: gzip
+Vary: Accept-Encoding
+Cache-Control: no-cache
+X-Content-Type-Options: nosniff
+
+## GET /index.wasm (Accept-Encoding: gzip)
+HTTP/1.1 200 OK
+Server: SimpleHTTP/0.6 Python/3.14.9
+Content-Type: application/wasm
+Content-Length: 10241681
+Content-Encoding: gzip
+Vary: Accept-Encoding
+Cache-Control: public, max-age=31536000, immutable
+X-Content-Type-Options: nosniff
+
+## GET /index.pck (Accept-Encoding: gzip)
+HTTP/1.1 200 OK
+Server: SimpleHTTP/0.6 Python/3.14.9
+Content-Type: application/octet-stream
+Content-Length: 1098908
+Content-Encoding: gzip
+Vary: Accept-Encoding
+Cache-Control: public, max-age=31536000, immutable
+X-Content-Type-Options: nosniff
+
+## GET /index.wasm tanpa Accept-Encoding
+HTTP/1.1 200 OK
+Server: SimpleHTTP/0.6 Python/3.14.9
+Content-Type: application/wasm
+Content-Length: 39514754
+Cache-Control: public, max-age=31536000, immutable
+X-Content-Type-Options: nosniff
+
+## Ukuran transfer
+index.html: raw=5462 gzip=2208
+index.js: raw=279815 gzip=69462
+index.wasm: raw=39514754 gzip=10241681
+index.pck: raw=2567460 gzip=1098908

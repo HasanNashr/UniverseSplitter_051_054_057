@@ -1,0 +1,15 @@
+source      : E:\Hermes\cache\scratch\vv_p14_db_rehearsal\game-copy.db
+sha256      : ca48c7cfa342e2f2f2b17d7f36a245f33e268af02e81d7568e82c6d2152a2b89
+integrity   : ok
+  table extra_player_saves: rows=1 sha256=706627e2f38ca6acc0724f7df2db573f542544029aed016913f325fa9b2c12dc
+  table player_saves: rows=7 sha256=7f808d25b0784e819e64568adbc1d0b453b2b32f922877b5fb6399fca282e28c
+  table sqlite_sequence: rows=1 sha256=6f5d140a618e5921a7e21d704c4560618b86953853129d57deb32cd5372b47a1
+  table users: rows=7 sha256=ff7610c37b08929db19ea5ce67c48343c46b1db7fd43c647b02bf7ad697c904c
+
+backup OK   : E:\Hermes\cache\scratch\vv_p14_db_rehearsal\backup.db (28672 bytes) matches source
+
+damaged copy: integrity=malformed: database disk image is malformed (expected to differ)
+restore OK  : E:\Hermes\cache\scratch\vv_p14_db_rehearsal\restored.db matches source after restore
+
+source unchanged after rehearsal: sha256=ca48c7cfa342e2f2f2b17d7f36a245f33e268af02e81d7568e82c6d2152a2b89
+REHEARSAL PASSED
