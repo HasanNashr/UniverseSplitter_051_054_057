@@ -372,6 +372,43 @@ func path_interact() -> void:
 	_apply_events(director.path_action(nearest["data"]))
 
 
+# --- Player-facing puzzle input ------------------------------------------
+# The HUD panel calls these exactly like the QA bridge does, so both paths
+# share one rule implementation.
+
+## Which puzzle the player can work on here ("" = none).
+func puzzle_kind() -> String:
+	var c := player_center()
+	match state.map_index:
+		5:
+			if c.distance_to(Vector2(12 * 16 + 8, 3 * 16 + 8)) < 44.0:
+				return "vector_gate"
+		7:
+			var cap := director.captain_tile()
+			if c.distance_to(Vector2(cap.x * 16 + 8, cap.y * 16 + 8)) < 44.0:
+				return "harbor"
+		1:
+			if c.distance_to(Vector2(43 * 16 + 8, 20 * 16 + 8)) < 44.0:
+				return "forest"
+	return ""
+
+
+func submit_vector_gate(answer: Vector2i) -> void:
+	_apply_events(director.submit_vector_gate(answer))
+
+
+func submit_harbor_chart(answer: int) -> void:
+	_apply_events(director.submit_harbor_chart(answer))
+
+
+func toggle_forest_current(index: int) -> void:
+	_apply_events(director.toggle_forest_current(index))
+
+
+func try_forest_current() -> void:
+	_apply_events(director.try_forest_current())
+
+
 func _apply_events(events: Array) -> void:
 	for event in events:
 		if not (event is Dictionary):
@@ -876,14 +913,14 @@ func run_command(cmd: String) -> bool:
 		"vg":
 			var xy := arg.split(",")
 			if xy.size() == 2:
-				_apply_events(director.submit_vector_gate(Vector2i(int(xy[0]), int(xy[1]))))
+				submit_vector_gate(Vector2i(int(xy[0]), int(xy[1])))
 		"fc":
 			if arg == "try":
-				_apply_events(director.try_forest_current())
+				try_forest_current()
 			else:
-				_apply_events(director.toggle_forest_current(int(arg)))
+				toggle_forest_current(int(arg))
 		"chart":
-			_apply_events(director.submit_harbor_chart(int(arg)))
+			submit_harbor_chart(int(arg))
 		"report":
 			_apply_events(director.submit_harbor_report())
 		"battle":

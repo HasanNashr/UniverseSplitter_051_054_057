@@ -41,6 +41,18 @@ var session: RpgSession
 var menu_layer: CanvasLayer
 var menu_open := false
 var touch_layer: CanvasLayer
+var puzzle_layer: CanvasLayer
+var puzzle_panel: PanelContainer
+var puzzle_title: Label
+var puzzle_input: LineEdit
+var puzzle_forest_row: HBoxContainer
+var puzzle_kind := ""
+
+const PUZZLE_TITLES := {
+	"vector_gate": "Gerbang Vektor · masukkan jumlah vektor (x,y)",
+	"harbor": "Bagan Pelabuhan · masukkan hasil titik",
+	"forest": "Arus Hutan · pilih arus lalu Coba",
+}
 
 
 func _ready() -> void:
@@ -177,6 +189,13 @@ func _process(delta: float) -> void:
 # --- Menu -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F or event.physical_keycode == KEY_F):
+		if puzzle_layer != null:
+			_close_puzzle()
+		else:
+			_open_puzzle()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("menu"):
 		if menu_open:
 			close_menu()
@@ -270,6 +289,14 @@ func _build_touch_controls(force := false) -> void:
 		else:
 			open_menu())
 
+	var f := _touch_button(root, "F", 56.0)
+	_place(f, 1.0, 1.0, -164.0, -142.0)
+	f.button_down.connect(func() -> void:
+		if puzzle_layer != null:
+			_close_puzzle()
+		else:
+			_open_puzzle())
+
 
 func _touch_button(parent: Control, text: String, size_px: float) -> Button:
 	var b := Button.new()
@@ -300,6 +327,100 @@ func _press_action(action: String) -> void:
 
 func _release_action(action: String) -> void:
 	Input.action_release(action)
+
+
+# --- Puzzle panel ---------------------------------------------------------
+
+## Player-facing input for the three math puzzles (F near the puzzle).
+func _open_puzzle() -> void:
+	var kind := controller.puzzle_kind()
+	if kind == "" or puzzle_layer != null or menu_open or controller.dialogue_active:
+		return
+	puzzle_kind = kind
+	controller.set_physics_process(false)
+	puzzle_layer = CanvasLayer.new()
+	puzzle_layer.name = "PuzzleInput"
+	puzzle_layer.layer = 18
+	add_child(puzzle_layer)
+	var root := Control.new()
+	root.name = "PuzzleRoot"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	puzzle_layer.add_child(root)
+	puzzle_panel = PanelContainer.new()
+	puzzle_panel.anchor_left = 0.5
+	puzzle_panel.anchor_top = 0.5
+	puzzle_panel.anchor_right = 0.5
+	puzzle_panel.anchor_bottom = 0.5
+	puzzle_panel.offset_left = -300.0
+	puzzle_panel.offset_top = -110.0
+	puzzle_panel.offset_right = 300.0
+	puzzle_panel.offset_bottom = 110.0
+	root.add_child(puzzle_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	puzzle_panel.add_child(box)
+	puzzle_title = Label.new()
+	puzzle_title.text = str(PUZZLE_TITLES.get(kind, "Teka-teki"))
+	puzzle_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(puzzle_title)
+	puzzle_input = LineEdit.new()
+	puzzle_input.placeholder_text = "x,y" if kind == "vector_gate" else "angka"
+	puzzle_input.visible = kind != "forest"
+	puzzle_input.text_submitted.connect(func(_t: String) -> void: _submit_puzzle())
+	box.add_child(puzzle_input)
+	puzzle_forest_row = HBoxContainer.new()
+	puzzle_forest_row.visible = kind == "forest"
+	box.add_child(puzzle_forest_row)
+	if kind == "forest":
+		for i in 3:
+			var b := Button.new()
+			b.text = "Arus %d" % (i + 1)
+			b.pressed.connect(_toggle_current.bind(i))
+			puzzle_forest_row.add_child(b)
+		var try_btn := Button.new()
+		try_btn.text = "Coba"
+		try_btn.pressed.connect(func() -> void: controller.try_forest_current())
+		puzzle_forest_row.add_child(try_btn)
+	var actions := HBoxContainer.new()
+	box.add_child(actions)
+	var submit := Button.new()
+	submit.text = "Kirim"
+	submit.visible = kind != "forest"
+	submit.pressed.connect(_submit_puzzle)
+	actions.add_child(submit)
+	var close := Button.new()
+	close.text = "Tutup (F)"
+	close.pressed.connect(_close_puzzle)
+	actions.add_child(close)
+	if puzzle_input.visible:
+		puzzle_input.grab_focus()
+
+
+func _toggle_current(index: int) -> void:
+	controller.toggle_forest_current(index)
+
+
+func _submit_puzzle() -> void:
+	match puzzle_kind:
+		"vector_gate":
+			var parts := puzzle_input.text.split(",")
+			if parts.size() != 2:
+				hud.show_toast("Format jawaban: x,y")
+				return
+			controller.submit_vector_gate(Vector2i(int(parts[0].strip_edges()), int(parts[1].strip_edges())))
+		"harbor":
+			controller.submit_harbor_chart(int(puzzle_input.text.strip_edges()))
+	_close_puzzle()
+
+
+func _close_puzzle() -> void:
+	if puzzle_layer == null:
+		return
+	puzzle_layer.queue_free()
+	puzzle_layer = null
+	puzzle_kind = ""
+	controller.set_physics_process(true)
 
 
 # --- Save / load ---------------------------------------------------------

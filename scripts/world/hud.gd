@@ -144,7 +144,7 @@ func build(defs: RefCounted, controller: Node) -> void:
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	dvbox.add_child(hint_label)
 
-	help_label = _label("WASD gerak - Shift lari - E interaksi - K simpan - L muat", 12, COL_MUTED)
+	help_label = _label("WASD gerak - Shift lari - E interaksi - F teka-teki - M menu - K simpan - L muat", 12, COL_MUTED)
 	column.add_child(help_label)
 
 	toast_label = _label("", 16, COL_IVORY)
