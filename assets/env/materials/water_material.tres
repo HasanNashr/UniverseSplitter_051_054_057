@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hd2d_water.gdshader" id="1_water"]
+
+[resource]
+shader = ExtResource("1_water")
+shader_parameter/shallow_tint = Color(0.36, 0.72, 0.68, 1)
+shader_parameter/deep_tint = Color(0.05, 0.22, 0.32, 1)
+shader_parameter/foam_color = Color(0.82, 0.94, 0.9, 1)
+shader_parameter/flow_speed = 0.45
+shader_parameter/caustic_strength = 0.35
+shader_parameter/foam_strength = 0.45
+shader_parameter/wobble_pixels = 0.35
+shader_parameter/reduced_motion = false
