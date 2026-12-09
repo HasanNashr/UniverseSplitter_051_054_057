@@ -1,0 +1,98 @@
+# Phase 15 - Production Quality Upgrade (checkpoint)
+
+Baseline: `226173e` di branch `godot-engine`. Dokumen ini mencatat
+milestone yang sudah selesai dan sisa pekerjaan agar bisa dilanjutkan
+tanpa mengulang.
+
+## Selesai
+
+### A. World art (tahap awal)
+
+- `assets/world/terrain/` berisi master Aseprite asli
+  (`terrain.aseprite`, 3 layer: ground/detail/object), generator Lua
+  (`gen_terrain.lua`), atlas `terrain.png` 192x16 (12 tile x 16px), dan
+  metadata `terrain.json`.
+- 12 tile ditulis tangan lewat kode: rumput, pohon, es, angin, rumput
+  tinggi, jalan, air, bunga, reruntuhan, warung, dermaga, pasir.
+- `scripts/world/world_art.gd` memuat atlas Aseprite lebih dulu dan
+  memakai painter prosedural hanya sebagai fallback.
+- `ART_STYLE.md` dibuat (kanvas, palet, aturan bentuk, penamaan,
+  checklist penerimaan).
+- Bukti sebelum/sesudah (1280x720, build lama di 3200 vs build baru di
+  3201): `evidence/phase15/before-kampung-fair.png`,
+  `after-kampung-fair.png`, `before-hutan-fair.png`, `after-hutan-fair.png`.
+- Commit `7f5671e`, sudah di-push.
+
+Review vision atas atlas: bentuk terbaca dan palet konsisten; catatan
+terbuka: shading pohon masih dangkal, air masih didominasi noise, tile es
+kurang jelas identitasnya. Screenshot final setelah penyesuaian terakhir
+berstatus **pending review** karena vision timeout.
+
+## Sisa pekerjaan
+
+### A. World art lanjutan
+
+- [ ] Actor sheets di Aseprite: pemain 4 arah (idle/walk 2 frame),
+  NPC per varian, musuh, trainer, peti, portal.
+- [ ] Variasi rumput per wilayah, prop foreground/background, bayangan
+  pohon di tanah, animasi air (2-3 frame), atmosfer dan landmark.
+- [ ] Terapkan standar Kampung/Hutan ke 6 wilayah lain.
+- [ ] Jaga collision, koordinat, portal, dan progression (suite world
+  harus tetap 372 lulus).
+
+### B. Vector Flow UI 2.0
+
+- [ ] Mockup/storyboard dari paket master plan sebagai acuan.
+- [ ] ComfyUI TIDAK berjalan di host ini (`127.0.0.1:8188` tidak
+  merespons); artwork karakter belum dibuat. Jangan memperbesar portrait
+  piksel kecil.
+- [ ] Rombak `vf_hub.gd`, `vf_menu.gd`, `vf_theme.gd`, `vf_motion.gd`,
+  `vf_pages_data.gd`, `vf_title.gd`: komposisi asimetris, indikator
+  seleksi jelas, tipografi artistik, transisi geometris.
+- [ ] Hapus teks teknis, simbol rusak, ruang kosong berlebih.
+
+### C. Combat presentation
+
+- [ ] `battle_arena.gd`/`battle_scene.gd` menjadi battlefield RPG penuh.
+- [ ] Sprite seluruh regu dan musuh, animasi idle/serang/kena/skill/
+  Break/Boost/menang, lingkungan per wilayah.
+- [ ] Jangan ubah battle engine dan rumus damage (combat suite 154 harus
+  tetap lulus).
+
+### D. Educational experience
+
+- [x] Panel input teka-teki in-game (F) untuk gerbang vektor, arus
+  hutan, dan bagan pelabuhan (Phase 13).
+- [ ] Grid koordinat, panah vektor, komponen X/Y, visualisasi soal, dan
+  feedback kesalahan yang mendidik di dalam panel.
+- [ ] Jangan membocorkan jawaban dan jangan mengubah aturan legacy.
+
+### E. Mobile dan kenyamanan
+
+- [x] Kontrol sentuh (d-pad, A, F, P, menu) dan judul yang menyesuaikan
+  layar sempit.
+- [ ] Layout portrait dan landscape yang dirancang khusus; skala kamera,
+  area kosong, ukuran HUD, touch target, turn order, keterbacaan.
+- [ ] Playthrough kontinu Game Baru -> ending tanpa teleport/manipulasi
+  state: belum selesai. Yang terbukti kontinu: rute Kampung -> Kakek ->
+  portal -> Hutan dan dorong crate sungguhan. Bot navigasi belum
+  menangani penghalang dinamis (NPC, gerbang, musuh) di seluruh peta.
+- [ ] Verifikasi kompatibilitas save dan integrasi akun/server legacy
+  tanpa menyentuh DB produksi.
+
+### F. Workflow
+
+- [x] Aseprite CLI dan Godot CLI dipakai untuk aset dan verifikasi.
+- [ ] ComfyUI untuk artwork karakter: terblokir sampai server 8188
+  dijalankan (butuh persetujuan karena instalasi/model besar).
+- [ ] Parallel subagents: belum dipakai untuk Phase 15; ada agen lain
+  yang aktif di worktree yang sama selama sesi, jadi pekerjaan dilakukan
+  serial agar tidak saling menimpa.
+
+## Verifikasi yang sudah dijalankan
+
+- Suite Godot penuh hijau sebelum milestone art: math 199, world 372,
+  RPG core 254, combat 154, UI 117, RPG UI 67, cinematic data 93,
+  cinematic scene 77, VFX 157.
+- Setelah integrasi tileset: world 372 lulus, 0 gagal.
+- Build Web Release disajikan di port 3200; build QA di 3201.
