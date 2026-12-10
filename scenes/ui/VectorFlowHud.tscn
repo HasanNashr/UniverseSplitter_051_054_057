@@ -1,7 +1,182 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/vf_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/vf_crystal_idle.gd" id="2_crystal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scrim"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.016, 0.04, 0.06, 0.62)
 
 [node name="VectorFlowHud" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopMargin" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+
+[node name="TopPanel" type="PanelContainer" parent="Root/TopMargin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_scrim")
+
+[node name="Top" type="HBoxContainer" parent="Root/TopMargin/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Left" type="VBoxContainer" parent="Root/TopMargin/TopPanel/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="BrandRow" type="HBoxContainer" parent="Root/TopMargin/TopPanel/Top/Left"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Crystal" type="TextureRect" parent="Root/TopMargin/TopPanel/Top/Left/BrandRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("2_crystal")
+
+[node name="Brand" type="Label" parent="Root/TopMargin/TopPanel/Top/Left/BrandRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+text = "VECTOR VALLEY"
+
+[node name="ZoneLabel" type="Label" parent="Root/TopMargin/TopPanel/Top/Left/BrandRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Objective" type="Label" parent="Root/TopMargin/TopPanel/Top/Left"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="PosLabel" type="Label" parent="Root/TopMargin/TopPanel/Top/Left"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Right" type="VBoxContainer" parent="Root/TopMargin/TopPanel/Top"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Supplies" type="Label" parent="Root/TopMargin/TopPanel/Top/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 2
+
+[node name="SaveLabel" type="Label" parent="Root/TopMargin/TopPanel/Top/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+text = "simpan: -"
+
+[node name="AudioLabel" type="Label" parent="Root/TopMargin/TopPanel/Top/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+
+[node name="ViewportLabel" type="Label" parent="Root/TopMargin/TopPanel/Top/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+
+[node name="BottomMargin" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BottomPanel" type="PanelContainer" parent="Root/BottomMargin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_scrim")
+
+[node name="Bottom" type="VBoxContainer" parent="Root/BottomMargin/BottomPanel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="PromptLabel" type="Label" parent="Root/BottomMargin/BottomPanel/Bottom"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="ToastLabel" type="Label" parent="Root/BottomMargin/BottomPanel/Bottom"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="Controls" type="HBoxContainer" parent="Root/BottomMargin/BottomPanel/Bottom"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MenuButton" type="Button" parent="Root/BottomMargin/BottomPanel/Bottom/Controls"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Menu (Esc)"
+
+[node name="SaveButton" type="Button" parent="Root/BottomMargin/BottomPanel/Bottom/Controls"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Simpan (K)"
+
+[node name="LoadButton" type="Button" parent="Root/BottomMargin/BottomPanel/Bottom/Controls"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Muat (L)"
+
+[node name="Spacer" type="Control" parent="Root/BottomMargin/BottomPanel/Bottom/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="Root/BottomMargin/BottomPanel/Bottom/Controls"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2

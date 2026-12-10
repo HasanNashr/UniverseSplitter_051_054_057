@@ -3,36 +3,40 @@ extends Control
 ## Vector Flow title screen: crystal lockup, primary entry actions and the
 ## same footer language as the menu. The first button owns focus so Enter
 ## works without a pointer.
+## Layout lives in res://scenes/ui/TitleScreen.tscn; this script binds the
+## parts and keeps the responsive/data-driven updates.
 
 const TAGLINE := "Ekspedisi kristal di Lembah Sinar"
 
-var _root: Control
-var _title: Label
-var _sub: Label
-var _tagline: Label
-var _play: Button
-var _continue: Button
-var _viewport: Label
-var _crystal: VfWidgets.CrystalIdle
+@onready var _title: Label = $Margin/Row/Deck/Title
+@onready var _sub: Label = $Margin/Row/Deck/Sub
+@onready var _tagline: Label = $Margin/Row/Deck/Tagline
+@onready var _play: Button = $Margin/Row/Deck/ButtonBox/PlayButton
+@onready var _continue: Button = $Margin/Row/Deck/ButtonBox/ContinueButton
+@onready var _guide: Button = $Margin/Row/Deck/ButtonBox/GuideButton
+@onready var _crystal: VfCrystalIdle = $Margin/Row/Deck/Lockup/Crystal
+@onready var _margin: MarginContainer = $Margin
+@onready var _deck: VBoxContainer = $Margin/Row/Deck
+@onready var _lockup: HBoxContainer = $Margin/Row/Deck/Lockup
+@onready var _art_space: Control = $Margin/Row/ArtSpace
+@onready var _shade: TextureRect = $Shade
+@onready var _hint: Label = $Margin/Row/Deck/Hint
+
 var _qa_callback: Variant
 var _motion: VfMotion
-var _margin: MarginContainer
-var _deck: VBoxContainer
-var _lockup: HBoxContainer
-var _button_box: VBoxContainer
-var _shade: TextureRect
-var _hint: Label
 var _dialog: Control
-var _guide: Button
 
 
 func _ready() -> void:
-	_root = self
-	_root.theme = VfTheme.build_theme()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = VfTheme.build_theme()
 	_motion = VfMotion.new()
 	AudioService.play_title()
-	_build()
+	_continue.disabled = not _has_any_save()
+	if _continue.disabled:
+		_continue.tooltip_text = "Belum ada simpanan lokal."
+	_play.pressed.connect(_on_play)
+	_continue.pressed.connect(_on_continue)
+	_guide.pressed.connect(_open_guide)
 	get_viewport().size_changed.connect(_apply_layout)
 	_apply_layout()
 	_play.grab_focus()
@@ -41,83 +45,6 @@ func _ready() -> void:
 	App.mark("title_ready")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__vvReady = true;")
-
-
-func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = load("res://assets/ui/title/valley-dawn.png")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_shade = TextureRect.new()
-	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_shade)
-	_margin = MarginContainer.new()
-	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_margin)
-	var row := HBoxContainer.new()
-	_margin.add_child(row)
-	_deck = VBoxContainer.new()
-	_deck.alignment = BoxContainer.ALIGNMENT_CENTER
-	_deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck.add_theme_constant_override("separation", 10)
-	row.add_child(_deck)
-	var spacer := Control.new()
-	spacer.name = "ArtSpace"
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-	_lockup = HBoxContainer.new()
-	_lockup.add_theme_constant_override("separation", 10)
-	_crystal = VfWidgets.CrystalIdle.new(30)
-	_lockup.add_child(_crystal)
-	_lockup.add_child(VfWidgets.label("K R I S T A L   D I   T I M U R", 13, VfTheme.GOLD))
-	_deck.add_child(_lockup)
-	_title = VfWidgets.label("VECTOR\nVALLEY", 76, VfTheme.IVORY)
-	_title.add_theme_constant_override("line_spacing", -10)
-	_title.add_theme_color_override("font_shadow_color", Color("#030b11e0"))
-	_title.add_theme_constant_override("shadow_offset_x", 3)
-	_title.add_theme_constant_override("shadow_offset_y", 3)
-	_deck.add_child(_title)
-	_sub = VfWidgets.label("V E C T O R   F L O W", 14, VfTheme.TEAL)
-	_deck.add_child(_sub)
-	_tagline = VfWidgets.wrapped("Temukan arahmu. Ungkap rahasia Lembah Sinar.", 15, VfTheme.IVORY)
-	_deck.add_child(_tagline)
-	_deck.add_child(VfWidgets.rule(Color(VfTheme.GOLD, 0.65), 2))
-	_button_box = VBoxContainer.new()
-	_button_box.add_theme_constant_override("separation", 7)
-	_deck.add_child(_button_box)
-	_play = _action_button("Mulai petualangan")
-	_play.pressed.connect(_on_play)
-	_button_box.add_child(_play)
-	_continue = _action_button("Lanjutkan perjalanan")
-	_continue.disabled = not _has_any_save()
-	if _continue.disabled:
-		_continue.tooltip_text = "Belum ada simpanan lokal."
-	_continue.pressed.connect(_on_continue)
-	_button_box.add_child(_continue)
-	_guide = _action_button("Panduan bermain")
-	_guide.pressed.connect(_open_guide)
-	_button_box.add_child(_guide)
-	_hint = VfWidgets.wrapped("Enter / Spasi untuk memilih · Panah untuk berpindah", 12, VfTheme.IVORY)
-	_deck.add_child(_hint)
-	_viewport = VfWidgets.label("", 11, VfTheme.MUTED)
-	_viewport.hide()
-	add_child(_viewport)
-
-
-func _action_button(text: String) -> Button:
-	var button := VfWidgets.button(text, true, 48)
-	button.custom_minimum_size = Vector2(320, 48)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_size_override("font_size", 17)
-	return button
 
 
 func _has_any_save() -> bool:
@@ -177,8 +104,7 @@ func _apply_layout() -> void:
 		_margin.add_theme_constant_override("margin_" + side, 22 if narrow else 64)
 	for side in ["top", "bottom"]:
 		_margin.add_theme_constant_override("margin_" + side, 12 if short else 30)
-	var art_space := _deck.get_parent().get_node("ArtSpace") as Control
-	art_space.visible = not narrow
+	_art_space.visible = not narrow
 	_deck.size_flags_stretch_ratio = 0.9
 	_deck.add_theme_constant_override("separation", 5 if short else 10)
 	_title.text = "VECTOR VALLEY" if short else "VECTOR\nVALLEY"

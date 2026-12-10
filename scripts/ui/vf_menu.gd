@@ -63,7 +63,7 @@ var _brand_sub: Label
 var _meta_location: Label
 var _meta_slot: Label
 var _meta_supplies: Label
-var _crystal: VfWidgets.CrystalIdle
+var _crystal: VfCrystalIdle
 
 var _nav_buttons: Array[Button] = []
 var _pages: Dictionary = {}
@@ -106,131 +106,45 @@ func _ready() -> void:
 # --- Construction ------------------------------------------------------
 
 func _build() -> void:
-	_root = Control.new()
-	_root.name = "VectorFlow"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root = $VectorFlow
 	_root.theme = VfTheme.build_theme()
-	add_child(_root)
+	_shell = $VectorFlow/Shell
+	_wipe = $VectorFlow/Wipe
+	_header_margin = $VectorFlow/Shell/Layout/HeaderMargin
+	_header = $VectorFlow/Shell/Layout/HeaderMargin/Header
+	_crystal = $VectorFlow/Shell/Layout/HeaderMargin/Header/Crystal
+	_brand_title = $VectorFlow/Shell/Layout/HeaderMargin/Header/Brand/BrandTitle
+	_brand_sub = $VectorFlow/Shell/Layout/HeaderMargin/Header/Brand/BrandSub
+	_meta_location = $VectorFlow/Shell/Layout/HeaderMargin/Header/MetaLocation
+	_meta_slot = $VectorFlow/Shell/Layout/HeaderMargin/Header/MetaSlot
+	_meta_supplies = $VectorFlow/Shell/Layout/HeaderMargin/Header/MetaSupplies
+	_body = $VectorFlow/Shell/Layout/Body
+	_rail = $VectorFlow/Shell/Layout/Body/Rail
+	_rail_title = $VectorFlow/Shell/Layout/Body/Rail/RailBox/RailTitle
+	_nav_scroll = $VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll
+	_nav_grid = $VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid
+	_main = $VectorFlow/Shell/Layout/Body/Main
+	_hub = $VectorFlow/Shell/Layout/Body/Main/Hub
+	_page_host = $VectorFlow/Shell/Layout/Body/Main/PageHost
+	_footer_margin = $VectorFlow/Shell/Layout/FooterMargin
+	_footer = $VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer
+	_back_button = $VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer/BackButton
+	_hints = $VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer/Hints
+	_status_label = $VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer/StatusLabel
+	_status_timer = $StatusTimer
 
-	var dim := ColorRect.new()
-	dim.color = Color("#02060b", 0.9)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(dim)
+	_back_button.pressed.connect(_on_back_pressed)
+	_status_timer.timeout.connect(func() -> void: _status_label.text = "")
 
-	_shell = Control.new()
-	_shell.name = "Shell"
-	_shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(_shell)
-
-	var bg := TextureRect.new()
-	bg.texture = _gradient_texture(
-		[VfTheme.NAVY, Color("#0b1d2c"), VfTheme.SURFACE],
-		Vector2(0.1, 0.0), Vector2(0.9, 1.0)
-	)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shell.add_child(bg)
-
-	var layout := VBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation", 0)
-	_shell.add_child(layout)
-
-	_build_header(layout)
-	_build_body(layout)
-	_build_footer(layout)
-
-	_wipe = VfWipe.new()
-	_wipe.name = "Wipe"
-	_wipe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_wipe.visible = false
-	_root.add_child(_wipe)
+	_build_nav()
+	_hub.setup(data, self)
+	_build_pages()
 
 
-func _build_header(parent: VBoxContainer) -> void:
-	_header_margin = MarginContainer.new()
-	_header_margin.add_theme_constant_override("margin_left", 18)
-	_header_margin.add_theme_constant_override("margin_right", 18)
-	_header_margin.add_theme_constant_override("margin_top", 8)
-	_header_margin.add_theme_constant_override("margin_bottom", 8)
-	parent.add_child(_header_margin)
-
-	_header = HBoxContainer.new()
-	_header.add_theme_constant_override("separation", 12)
-	_header.custom_minimum_size = Vector2(0, 40)
-	_header_margin.add_child(_header)
-
-	_crystal = VfWidgets.CrystalIdle.new(26)
-	_header.add_child(_crystal)
-
-	var brand := VBoxContainer.new()
-	brand.add_theme_constant_override("separation", -2)
-	_brand_title = VfWidgets.label("VECTOR VALLEY", 18, VfTheme.IVORY)
-	_brand_title.add_theme_font_size_override("font_size", 18)
-	brand.add_child(_brand_title)
-	_brand_sub = VfWidgets.label("VECTOR FLOW", 10, VfTheme.TEAL)
-	brand.add_child(_brand_sub)
-	_header.add_child(brand)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_header.add_child(spacer)
-
-	_meta_location = VfWidgets.label("", 12, VfTheme.IVORY)
-	_meta_slot = VfWidgets.label("Slot 1", 12, VfTheme.MUTED)
-	_meta_supplies = VfWidgets.label("", 12, VfTheme.GOLD)
-	for meta in [_meta_location, _meta_slot, _meta_supplies]:
-		meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_header.add_child(meta)
-
-	_header_margin.add_child(VfWidgets.rule(VfTheme.BORDER_GOLD))
 
 
-func _build_body(parent: VBoxContainer) -> void:
-	_body = GridContainer.new()
-	_body.name = "Body"
-	_body.columns = 2
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(_body)
 
-	_rail = PanelContainer.new()
-	_rail.name = "Rail"
-	_rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_rail.custom_minimum_size = Vector2(210, 0)
-	var rail_style := StyleBoxFlat.new()
-	rail_style.bg_color = Color("#081725a8")
-	rail_style.border_color = VfTheme.BORDER_SOFT
-	rail_style.border_width_right = 1
-	rail_style.content_margin_left = 10
-	rail_style.content_margin_right = 10
-	rail_style.content_margin_top = 10
-	rail_style.content_margin_bottom = 10
-	_rail.add_theme_stylebox_override("panel", rail_style)
-	_body.add_child(_rail)
-
-	var rail_box := VBoxContainer.new()
-	rail_box.add_theme_constant_override("separation", 6)
-	_rail.add_child(rail_box)
-	_rail_title = VfWidgets.section("Ekspedisi", 12)
-	rail_box.add_child(_rail_title)
-
-	var nav_scroll := ScrollContainer.new()
-	nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rail_box.add_child(nav_scroll)
-	_nav_scroll = nav_scroll
-	_nav_grid = GridContainer.new()
-	_nav_grid.columns = 1
-	_nav_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_nav_grid.add_theme_constant_override("h_separation", 3)
-	_nav_grid.add_theme_constant_override("v_separation", 3)
-	nav_scroll.add_child(_nav_grid)
-
+func _build_nav() -> void:
 	for page_name in PAGE_ORDER:
 		var button := VfWidgets.nav_button(PAGE_LABELS[page_name], PAGE_ICONS[page_name])
 		button.set_meta("page", page_name)
@@ -240,24 +154,8 @@ func _build_body(parent: VBoxContainer) -> void:
 		_nav_buttons.append(button)
 	VfWidgets.set_focus_ring(_nav_buttons)
 
-	_main = Control.new()
-	_main.name = "Main"
-	_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_main.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(_main)
 
-	_hub = VfHub.new()
-	_hub.name = "Hub"
-	_hub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_main.add_child(_hub)
-	_hub.setup(data, self)
-
-	_page_host = Control.new()
-	_page_host.name = "PageHost"
-	_page_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_page_host.visible = false
-	_main.add_child(_page_host)
-
+func _build_pages() -> void:
 	_pages["journal"] = VfPagesWorld.JournalPage.new()
 	_pages["map"] = VfPagesWorld.MapPage.new()
 	_pages["inventory"] = VfPagesData.InventoryPage.new()
@@ -279,60 +177,10 @@ func _build_body(parent: VBoxContainer) -> void:
 		page.setup(data, self)
 
 
-func _build_footer(parent: VBoxContainer) -> void:
-	_footer_margin = MarginContainer.new()
-	_footer_margin.add_theme_constant_override("margin_left", 18)
-	_footer_margin.add_theme_constant_override("margin_right", 18)
-	_footer_margin.add_theme_constant_override("margin_top", 5)
-	_footer_margin.add_theme_constant_override("margin_bottom", 5)
-	parent.add_child(_footer_margin)
-
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 0)
-	_footer_margin.add_child(stack)
-	stack.add_child(VfWidgets.rule(VfTheme.BORDER_SOFT))
-
-	_footer = HBoxContainer.new()
-	_footer.add_theme_constant_override("separation", 12)
-	_footer.custom_minimum_size = Vector2(0, 34)
-	stack.add_child(_footer)
-
-	_back_button = VfWidgets.button("Tutup (Esc)", false, 32)
-	_back_button.add_theme_font_size_override("font_size", 13)
-	_back_button.pressed.connect(_on_back_pressed)
-	_footer.add_child(_back_button)
-
-	_hints = VfWidgets.label("", 12, VfTheme.MUTED)
-	_hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hints.clip_text = true
-	_footer.add_child(_hints)
-
-	_status_label = VfWidgets.label("", 12, VfTheme.TEAL, HORIZONTAL_ALIGNMENT_RIGHT)
-	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_status_label.custom_minimum_size = Vector2(160, 0)
-	_footer.add_child(_status_label)
-	_status_timer = Timer.new()
-	_status_timer.one_shot = true
-	_status_timer.wait_time = 2.6
-	_status_timer.process_mode = Node.PROCESS_MODE_ALWAYS
-	_status_timer.timeout.connect(func() -> void: _status_label.text = "")
-	add_child(_status_timer)
 
 
-func _gradient_texture(colors: Array, from: Vector2, to: Vector2) -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.set_color(0, colors[0])
-	gradient.set_color(1, colors[colors.size() - 1])
-	for i in range(1, colors.size() - 1):
-		gradient.add_point(float(i) / float(colors.size() - 1), colors[i])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.width = 256
-	texture.height = 256
-	texture.fill = GradientTexture2D.FILL_LINEAR
-	texture.fill_from = from
-	texture.fill_to = to
-	return texture
+
+
 
 
 # --- Lifecycle ---------------------------------------------------------

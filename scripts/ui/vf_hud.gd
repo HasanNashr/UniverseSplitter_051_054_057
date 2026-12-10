@@ -3,142 +3,47 @@ extends CanvasLayer
 ## Vector Flow field HUD: location/objective on the left, supplies and save
 ## state on the right, contextual prompt + toast above one bottom control row.
 ## Everything except the buttons is click-through.
+## Layout lives in res://scenes/ui/VectorFlowHud.tscn; this script binds the
+## parts and keeps the data-driven text and state updates.
 
 signal menu_requested
 signal save_requested
 signal load_requested
 
-var zone_label: Label
-var pos_label: Label
-var viewport_label: Label
-var audio_label: Label
-var save_label: Label
-var prompt_label: Label
-var toast_label: Label
+@onready var zone_label: Label = $Root/TopMargin/TopPanel/Top/Left/BrandRow/ZoneLabel
+@onready var pos_label: Label = $Root/TopMargin/TopPanel/Top/Left/PosLabel
+@onready var viewport_label: Label = $Root/TopMargin/TopPanel/Top/Right/ViewportLabel
+@onready var audio_label: Label = $Root/TopMargin/TopPanel/Top/Right/AudioLabel
+@onready var save_label: Label = $Root/TopMargin/TopPanel/Top/Right/SaveLabel
+@onready var prompt_label: Label = $Root/BottomMargin/BottomPanel/Bottom/PromptLabel
+@onready var toast_label: Label = $Root/BottomMargin/BottomPanel/Bottom/ToastLabel
 
-var _root: Control
-var _top_margin: MarginContainer
-var _bottom_margin: MarginContainer
-var _objective: Label
-var _supplies: Label
-var _hint: Label
-var _menu_button: Button
-var _save_button: Button
-var _load_button: Button
-var _brand: Label
+@onready var _root: Control = $Root
+@onready var _top_margin: MarginContainer = $Root/TopMargin
+@onready var _bottom_margin: MarginContainer = $Root/BottomMargin
+@onready var _objective: Label = $Root/TopMargin/TopPanel/Top/Left/Objective
+@onready var _supplies: Label = $Root/TopMargin/TopPanel/Top/Right/Supplies
+@onready var _hint: Label = $Root/BottomMargin/BottomPanel/Bottom/Controls/Hint
+@onready var _menu_button: Button = $Root/BottomMargin/BottomPanel/Bottom/Controls/MenuButton
+@onready var _save_button: Button = $Root/BottomMargin/BottomPanel/Bottom/Controls/SaveButton
+@onready var _load_button: Button = $Root/BottomMargin/BottomPanel/Bottom/Controls/LoadButton
+@onready var _brand: Label = $Root/TopMargin/TopPanel/Top/Left/BrandRow/Brand
+
 var _qa_callback: Variant
 
 
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build()
+	audio_label.text = AudioService.status()
+	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	_save_button.pressed.connect(func() -> void: save_requested.emit())
+	_load_button.pressed.connect(func() -> void: load_requested.emit())
 	get_viewport().size_changed.connect(_apply_layout)
 	_apply_layout()
 	VfData.shared().changed.connect(_refresh_supplies)
 	_refresh_supplies()
 	_qa_setup()
-
-
-func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
-
-	# --- top bar ---
-	_top_margin = MarginContainer.new()
-	_top_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_root.add_child(_top_margin)
-	var top_panel := PanelContainer.new()
-	top_panel.add_theme_stylebox_override("panel", _scrim())
-	_top_margin.add_child(top_panel)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
-	top_panel.add_child(top)
-
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 0)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(left)
-
-	var brand_row := HBoxContainer.new()
-	brand_row.add_theme_constant_override("separation", 6)
-	left.add_child(brand_row)
-	brand_row.add_child(VfWidgets.CrystalIdle.new(18))
-	_brand = VfWidgets.label("VECTOR VALLEY", 12, VfTheme.GOLD)
-	brand_row.add_child(_brand)
-	zone_label = VfWidgets.label("", 16, VfTheme.IVORY)
-	brand_row.add_child(zone_label)
-	_objective = VfWidgets.label("", 12, VfTheme.MUTED)
-	left.add_child(_objective)
-	pos_label = VfWidgets.label("", 11, VfTheme.MUTED)
-	left.add_child(pos_label)
-
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 0)
-	top.add_child(right)
-	_supplies = VfWidgets.label("", 12, VfTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	right.add_child(_supplies)
-	save_label = VfWidgets.label("simpan: -", 11, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	right.add_child(save_label)
-	audio_label = VfWidgets.label(AudioService.status(), 11, VfTheme.TEAL, HORIZONTAL_ALIGNMENT_RIGHT)
-	right.add_child(audio_label)
-	viewport_label = VfWidgets.label("", 11, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	right.add_child(viewport_label)
-
-	# --- bottom bar ---
-	_bottom_margin = MarginContainer.new()
-	_bottom_margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_root.add_child(_bottom_margin)
-	var bottom_panel := PanelContainer.new()
-	bottom_panel.add_theme_stylebox_override("panel", _scrim())
-	_bottom_margin.add_child(bottom_panel)
-	var bottom := VBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 2)
-	bottom_panel.add_child(bottom)
-
-	prompt_label = VfWidgets.label("", 18, VfTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	bottom.add_child(prompt_label)
-	toast_label = VfWidgets.label("", 14, VfTheme.TEAL, HORIZONTAL_ALIGNMENT_CENTER)
-	bottom.add_child(toast_label)
-
-	var controls := HBoxContainer.new()
-	controls.add_theme_constant_override("separation", 6)
-	bottom.add_child(controls)
-	_menu_button = _control_button("Menu (Esc)")
-	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
-	controls.add_child(_menu_button)
-	_save_button = _control_button("Simpan (K)")
-	_save_button.pressed.connect(func() -> void: save_requested.emit())
-	controls.add_child(_save_button)
-	_load_button = _control_button("Muat (L)")
-	_load_button.pressed.connect(func() -> void: load_requested.emit())
-	controls.add_child(_load_button)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	controls.add_child(spacer)
-	_hint = VfWidgets.label("", 11, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	controls.add_child(_hint)
-
-
-func _control_button(text: String) -> Button:
-	var button := VfWidgets.button(text, false, 32)
-	button.add_theme_font_size_override("font_size", 12)
-	button.focus_mode = Control.FOCUS_ALL
-	return button
-
-
-func _scrim() -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.016, 0.04, 0.06, 0.62)
-	box.content_margin_left = 10
-	box.content_margin_right = 10
-	box.content_margin_top = 4
-	box.content_margin_bottom = 4
-	return box
 
 
 func focus_menu_button() -> void:

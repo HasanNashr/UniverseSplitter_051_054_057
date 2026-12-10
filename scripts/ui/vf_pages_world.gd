@@ -70,6 +70,8 @@ class MapPreview:
 class JournalPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/JournalPage.tscn")
+
 	var _main_title: Label
 	var _main_text: Label
 	var _side_title: Label
@@ -77,48 +79,31 @@ class JournalPage:
 	var _puzzle_rows: VBoxContainer
 	var _bestiary_rows: VBoxContainer
 	var _discovery: Label
+	var _layout: VBoxContainer
 
 	func page_title() -> String:
 		return "Jurnal"
 
 	func build() -> void:
+		_layout = LAYOUT.instantiate() as VBoxContainer
+		add_child(_layout)
+		bind_layout(_layout)
 		add_head("journal", "Jurnal", "Misi, teka-teki, dan bestiary.")
 		var body := add_scroll_body()
+		_main_title = body.get_node("MainCard/MainBox/MainTitle") as Label
+		_main_text = body.get_node("MainCard/MainBox/MainText") as Label
+		_side_title = body.get_node("SideCard/SideBox/SideTitle") as Label
+		_side_text = body.get_node("SideCard/SideBox/SideText") as Label
+		_puzzle_rows = body.get_node("PuzzleRows") as VBoxContainer
+		_bestiary_rows = body.get_node("BestiaryRows") as VBoxContainer
+		_discovery = body.get_node("Discovery") as Label
 
-		var main_card := VfWidgets.card()
-		var main_box := VBoxContainer.new()
-		main_box.add_theme_constant_override("separation", 6)
-		main_box.add_child(VfWidgets.eyebrow("Misi utama"))
-		_main_title = VfWidgets.label("", 21, VfTheme.IVORY)
-		main_box.add_child(_main_title)
-		_main_text = VfWidgets.wrapped("", 14, VfTheme.GOLD)
-		main_box.add_child(_main_text)
-		main_card.add_child(main_box)
-		body.add_child(main_card)
-
-		var side_card := VfWidgets.card(Color("#0d2537cc"))
-		var side_box := VBoxContainer.new()
-		side_box.add_theme_constant_override("separation", 6)
-		side_box.add_child(VfWidgets.eyebrow("Misi sampingan"))
-		_side_title = VfWidgets.label("", 18, VfTheme.IVORY)
-		side_box.add_child(_side_title)
-		_side_text = VfWidgets.wrapped("", 13, VfTheme.MUTED)
-		side_box.add_child(_side_text)
-		side_card.add_child(side_box)
-		body.add_child(side_card)
-
-		body.add_child(VfWidgets.section("Teka-teki", 13))
-		_puzzle_rows = VBoxContainer.new()
-		_puzzle_rows.add_theme_constant_override("separation", 4)
-		body.add_child(_puzzle_rows)
-
-		body.add_child(VfWidgets.section("Bestiary", 13))
-		_bestiary_rows = VBoxContainer.new()
-		_bestiary_rows.add_theme_constant_override("separation", 3)
-		body.add_child(_bestiary_rows)
-
-		_discovery = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		body.add_child(_discovery)
+	## The scene root owns the gap between head and body, so mirror the page's
+	## compact separation onto it (VfPage.set_compact only changes the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _layout != null:
+			_layout.add_theme_constant_override("separation", 6 if compact else 10)
 
 	## Player-facing label for the legacy side-quest stage ids.
 	func _side_stage_label(stage: String) -> String:
@@ -212,26 +197,29 @@ class RegionMap:
 class MapPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/MapPage.tscn")
+
 	var _preview: MapPreview
 	var _detail: Label
 	var _name: Label
 	var _chips: HFlowContainer
 	var _selected := 0
 	var _route_map: RegionMap
+	var _layout: VBoxContainer
 
 	func page_title() -> String:
 		return "Peta"
 
 	func build() -> void:
+		_layout = LAYOUT.instantiate() as VBoxContainer
+		add_child(_layout)
+		bind_layout(_layout)
 		add_head("map", "Peta Lembah Sinar", "Jelajahi jalur yang menghubungkan delapan wilayah.")
 		_selected = rpg.stage.map_id
 		var body := add_scroll_body()
 		_route_map = RegionMap.new()
-		body.add_child(_route_map)
-		_chips = HFlowContainer.new()
-		_chips.add_theme_constant_override("h_separation", 5)
-		_chips.add_theme_constant_override("v_separation", 4)
-		body.add_child(_chips)
+		body.get_node("RouteSlot").add_child(_route_map)
+		_chips = body.get_node("Chips") as HFlowContainer
 		for i in rpg.catalog.map_count():
 			var chip := VfWidgets.chip(rpg.catalog.map_name(i))
 			chip.toggle_mode = true
@@ -246,19 +234,19 @@ class MapPage:
 			chip.set_meta("vf_map", i)
 			_chips.add_child(chip)
 
-		var card := VfWidgets.card(Color("#0b1d2ccc"))
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 6)
-		_name = VfWidgets.label("", 18, VfTheme.IVORY)
-		box.add_child(_name)
+		_name = body.get_node("DetailCard/DetailBox/Name") as Label
 		_preview = MapPreview.new()
 		_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_preview.custom_minimum_size = Vector2(0, 190)
-		box.add_child(_preview)
-		_detail = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		box.add_child(_detail)
-		card.add_child(box)
-		body.add_child(card)
+		body.get_node("DetailCard/DetailBox/PreviewSlot").add_child(_preview)
+		_detail = body.get_node("DetailCard/DetailBox/Detail") as Label
+
+	## The scene root owns the gap between head and body, so mirror the page's
+	## compact separation onto it (VfPage.set_compact only changes the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _layout != null:
+			_layout.add_theme_constant_override("separation", 6 if compact else 10)
 
 	func refresh() -> void:
 		if _preview == null:
@@ -299,6 +287,8 @@ class MapPage:
 class PartyPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/PartyPage.tscn")
+
 	var _member_bar: GridContainer
 	var _portrait: TextureRect
 	var _name: Label
@@ -308,48 +298,35 @@ class PartyPage:
 	var _stats: VBoxContainer
 	var _skills: Label
 	var _progress: Label
+	var _layout: VBoxContainer
 
 	func page_title() -> String:
 		return "Regu"
 
 	func build() -> void:
+		_layout = LAYOUT.instantiate() as VBoxContainer
+		add_child(_layout)
+		bind_layout(_layout)
 		add_head("status", "Regu", "Empat pengembara, satu ekspedisi.")
 		_member_bar = member_bar()
-		add_child(_member_bar)
+		place_member_bar(_member_bar)
 		var body := add_scroll_body()
-		var card := VfWidgets.card()
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_portrait = TextureRect.new()
-		_portrait.custom_minimum_size = Vector2(96, 96)
-		_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(_portrait)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 4)
-		_name = VfWidgets.label("", 22, VfTheme.IVORY)
-		info.add_child(_name)
-		_meta = VfWidgets.label("", 12, VfTheme.MUTED)
-		info.add_child(_meta)
-		_hp = VfWidgets.hp_bar(0, 1, VfTheme.TEAL, 7)
-		info.add_child(_hp)
-		_hp_text = VfWidgets.label("", 12, VfTheme.TEAL)
-		info.add_child(_hp_text)
-		row.add_child(info)
-		card.add_child(row)
-		body.add_child(card)
+		_portrait = body.get_node("DetailCard/Row/Portrait") as TextureRect
+		_name = body.get_node("DetailCard/Row/Info/Name") as Label
+		_meta = body.get_node("DetailCard/Row/Info/Meta") as Label
+		_hp = body.get_node("DetailCard/Row/Info/HpBar") as ProgressBar
+		_hp_text = body.get_node("DetailCard/Row/Info/HpText") as Label
+		_stats = body.get_node("Stats") as VBoxContainer
+		_skills = body.get_node("Skills") as Label
+		_progress = body.get_node("Progress") as Label
 
-		body.add_child(VfWidgets.section("Statistik", 13))
-		_stats = VBoxContainer.new()
-		_stats.add_theme_constant_override("separation", 3)
-		body.add_child(_stats)
-
-		body.add_child(VfWidgets.section("Skill aktif", 13))
-		_skills = VfWidgets.wrapped("", 13, VfTheme.MUTED)
-		body.add_child(_skills)
-		_progress = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		body.add_child(_progress)
+	## The scene root owns the gap between head, member bar and body, so mirror
+	## the page's compact separation onto it (VfPage.set_compact only changes
+	## the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _layout != null:
+			_layout.add_theme_constant_override("separation", 6 if compact else 10)
 
 	func refresh() -> void:
 		if _name == null:

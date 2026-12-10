@@ -1,6 +1,56 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/vf_title.gd" id="1_title"]
+[ext_resource type="Script" path="res://scripts/ui/vf_crystal_idle.gd" id="2_crystal"]
+[ext_resource type="Texture2D" path="res://assets/ui/title/valley-dawn.png" id="3_dawn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.141176)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.239216)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_pressed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.321569)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -10,3 +60,160 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
+
+[node name="Background" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_dawn")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Row" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+
+[node name="Deck" type="VBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Lockup" type="HBoxContainer" parent="Margin/Row/Deck"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Crystal" type="TextureRect" parent="Margin/Row/Deck/Lockup"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("2_crystal")
+
+[node name="LockupLabel" type="Label" parent="Margin/Row/Deck/Lockup"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 13
+text = "K R I S T A L   D I   T I M U R"
+
+[node name="Title" type="Label" parent="Margin/Row/Deck"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_colors/font_shadow_color = Color(0.011765, 0.043137, 0.066667, 0.878431)
+theme_override_constants/line_spacing = -10
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 76
+text = "VECTOR\nVALLEY"
+
+[node name="Sub" type="Label" parent="Margin/Row/Deck"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "V E C T O R   F L O W"
+
+[node name="Tagline" type="Label" parent="Margin/Row/Deck"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 15
+text = "Temukan arahmu. Ungkap rahasia Lembah Sinar."
+autowrap_mode = 3
+
+[node name="Rule" type="ColorRect" parent="Margin/Row/Deck"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.65)
+
+[node name="ButtonBox" type="VBoxContainer" parent="Margin/Row/Deck"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="PlayButton" type="Button" parent="Margin/Row/Deck/ButtonBox"]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Mulai petualangan"
+alignment = 0
+
+[node name="ContinueButton" type="Button" parent="Margin/Row/Deck/ButtonBox"]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Lanjutkan perjalanan"
+alignment = 0
+
+[node name="GuideButton" type="Button" parent="Margin/Row/Deck/ButtonBox"]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Panduan bermain"
+alignment = 0
+
+[node name="Hint" type="Label" parent="Margin/Row/Deck"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 12
+text = "Enter / Spasi untuk memilih · Panah untuk berpindah"
+autowrap_mode = 3
+
+[node name="ArtSpace" type="Control" parent="Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ViewportLabel" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11

@@ -1,0 +1,221 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/vf_backdrop.gd" id="1_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/jobs.png" id="2_jobs"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.027451, 0.090196, 0.145098, 0.929412)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="JobsLayout" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Head" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleRow" type="HBoxContainer" parent="Head"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Head/TitleRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+modulate = Color(0.215686, 0.803922, 0.737255, 1)
+texture = ExtResource("2_jobs")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBox" type="VBoxContainer" parent="Head/TitleRow"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="HeadTitle" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 24
+text = "Skill & Job"
+
+[node name="HeadSub" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Pohon skill, JP, dan job sekunder."
+
+[node name="HeadRule" type="ColorRect" parent="Head"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+
+[node name="MemberSlot" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="BodyArea" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 15
+
+[node name="BodyScroll" type="ScrollContainer" parent="BodyArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.7
+horizontal_scroll_mode = 0
+
+[node name="BodyColumn" type="VBoxContainer" parent="BodyArea/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Summary" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="SecondaryLabel" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Mastery" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="TreeSection" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "POHON SKILL"
+
+[node name="JobViewChips" type="HFlowContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 4
+
+[node name="Skills" type="VBoxContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SkillDetail" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="JobSection" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "JOB SEKUNDER"
+
+[node name="JobOptions" type="HFlowContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 4
+
+[node name="JobActions" type="HBoxContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JobHint" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="CharacterStage" type="Control" parent="BodyArea"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Backdrop" type="Control" parent="BodyArea/CharacterStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_backdrop")
+
+[node name="Art" type="TextureRect" parent="BodyArea/CharacterStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -82.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Plate" type="PanelContainer" parent="BodyArea/CharacterStage"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -100.0
+offset_right = -12.0
+offset_bottom = -11.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_plate")
+
+[node name="Words" type="VBoxContainer" parent="BodyArea/CharacterStage/Plate"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="CharName" type="Label" parent="BodyArea/CharacterStage/Plate/Words"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="CharStats" type="Label" parent="BodyArea/CharacterStage/Plate/Words"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="."]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6

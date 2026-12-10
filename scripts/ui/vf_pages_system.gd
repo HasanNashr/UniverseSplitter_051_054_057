@@ -7,6 +7,8 @@ extends RefCounted
 class SettingsPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/SettingsPage.tscn")
+
 	var _reduced: CheckButton
 	var _audio: CheckButton
 	var _scale_chips: Array[Button] = []
@@ -15,11 +17,21 @@ class SettingsPage:
 	func page_title() -> String:
 		return "Setelan"
 
-	func build() -> void:
-		add_head("settings", "Setelan", "Atur kenyamanan perjalananmu.")
-		var body := add_scroll_body()
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _scene is Control:
+			(_scene as Control).add_theme_constant_override("separation", 6 if compact else 10)
 
-		body.add_child(VfWidgets.section("Aksesibilitas", 13))
+	func build() -> void:
+		var layout := LAYOUT.instantiate()
+		add_child(layout)
+		bind_layout(layout)
+		add_head("settings", "Setelan", "Atur kenyamanan perjalananmu.")
+		add_scroll_body()
+		var a11y := _part("BodyArea/BodyScroll/BodyColumn/A11yRows") as VBoxContainer
+		var sound := _part("BodyArea/BodyScroll/BodyColumn/SoundRows") as VBoxContainer
+		_info = _part("BodyArea/BodyScroll/BodyColumn/Info") as Label
+
 		_reduced = CheckButton.new()
 		_reduced.text = "Kurangi animasi dan efek gerak"
 		_reduced.button_pressed = menu.motion.reduced
@@ -30,7 +42,7 @@ class SettingsPage:
 				menu.cue("select")
 		)
 		mark_focus(_reduced, "settings.reduced_motion")
-		body.add_child(_reduced)
+		a11y.add_child(_reduced)
 
 		var scale_row := HBoxContainer.new()
 		scale_row.add_theme_constant_override("separation", 6)
@@ -50,7 +62,7 @@ class SettingsPage:
 			mark_focus(chip, "settings.text_scale.%d" % option)
 			_scale_chips.append(chip)
 			scale_row.add_child(chip)
-		body.add_child(scale_row)
+		a11y.add_child(scale_row)
 
 		_audio = CheckButton.new()
 		_audio.text = "Cue audio menu"
@@ -62,27 +74,19 @@ class SettingsPage:
 				menu.cue("confirm")
 		)
 		mark_focus(_audio, "settings.audio")
-		body.add_child(_audio)
-		body.add_child(VfWidgets.section("Suara", 13))
+		a11y.add_child(_audio)
+
+		sound.visible = AudioService.director != null
 		if AudioService.director != null:
 			var audio := AudioService.director
-			_add_volume(body, "Musik", audio.music_db, func(value: float) -> void: audio.set_music_volume(value))
-			_add_volume(body, "Efek suara", audio.sfx_db, func(value: float) -> void: audio.set_sfx_volume(value))
+			_add_volume(sound, "Musik", audio.music_db, func(value: float) -> void: audio.set_music_volume(value))
+			_add_volume(sound, "Efek suara", audio.sfx_db, func(value: float) -> void: audio.set_sfx_volume(value))
 			var mute := CheckButton.new()
 			mute.text = "Bisukan semua suara"
 			mute.button_pressed = audio.muted
 			mute.toggled.connect(audio.set_muted)
 			mark_focus(mute, "settings.mute")
-			body.add_child(mute)
-		body.add_child(VfWidgets.section("Input", 13))
-		body.add_child(VfWidgets.wrapped(
-			"Keyboard: WASD/arah navigasi · Enter/Space pilih · Esc kembali satu tingkat. Gamepad: D-pad/analog + tombol selatan. Sentuh: ketuk tombol.",
-			13, VfTheme.MUTED
-		))
-
-		body.add_child(VfWidgets.section("Tentang", 13))
-		_info = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		body.add_child(_info)
+			sound.add_child(mute)
 
 	func _add_volume(body: VBoxContainer, title: String, value: float, callback: Callable) -> void:
 		var row := HBoxContainer.new()
@@ -113,6 +117,7 @@ class SavePage:
 
 	const SLOT_MIN := 1
 	const SLOT_MAX := 3
+	const LAYOUT := preload("res://scenes/ui/pages/SavePage.tscn")
 
 	var _profile: LineEdit
 	var _profile_apply: Button
@@ -128,13 +133,19 @@ class SavePage:
 	func page_title() -> String:
 		return "Simpan"
 
-	func build() -> void:
-		add_head("save", "Simpan perjalanan", "Tiga slot independen untuk perjalananmu.")
-		var body := add_scroll_body()
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _scene is Control:
+			(_scene as Control).add_theme_constant_override("separation", 6 if compact else 10)
 
-		var profile_row := HBoxContainer.new()
-		profile_row.add_theme_constant_override("separation", 8)
-		profile_row.add_child(VfWidgets.label("Profil", 14, VfTheme.MUTED))
+	func build() -> void:
+		var layout := LAYOUT.instantiate()
+		add_child(layout)
+		bind_layout(layout)
+		add_head("save", "Simpan perjalanan", "Tiga slot independen untuk perjalananmu.")
+		add_scroll_body()
+
+		var profile_row := _part("BodyArea/BodyScroll/BodyColumn/ProfileRow") as HBoxContainer
 		_profile = LineEdit.new()
 		_profile.text = rpg.profile_ref
 		_profile.placeholder_text = "nama profil lokal"
@@ -145,12 +156,8 @@ class SavePage:
 		mark_focus(_profile_apply, "save.profile")
 		_profile_apply.pressed.connect(_on_profile)
 		profile_row.add_child(_profile_apply)
-		body.add_child(profile_row)
 
-		_slot_chips = HFlowContainer.new()
-		_slot_chips.add_theme_constant_override("h_separation", 6)
-		_slot_chips.add_theme_constant_override("v_separation", 4)
-		body.add_child(_slot_chips)
+		_slot_chips = _part("BodyArea/BodyScroll/BodyColumn/SlotChips") as HFlowContainer
 		for slot in range(SLOT_MIN, SLOT_MAX + 1):
 			var chip := VfWidgets.chip("Slot %d" % slot)
 			var index := slot
@@ -164,22 +171,8 @@ class SavePage:
 			chip.set_meta("vf_slot", slot)
 			_slot_chips.add_child(chip)
 
-		var card := VfWidgets.card()
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 6)
-		box.add_child(VfWidgets.eyebrow("Slot simpan"))
-		_slot = VfWidgets.label("", 15, VfTheme.IVORY)
-		_slot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(_slot)
-		box.add_child(VfWidgets.eyebrow("Catatan perjalanan"))
-		_local = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		box.add_child(_local)
-		box.add_child(VfWidgets.wrapped(
-			"Simpan posisi, persediaan, regu, perlengkapan, kemampuan dan catatan eksplorasimu pada slot pilihan. Slot lain tidak berubah.",
-			12, VfTheme.MUTED
-		))
-		card.add_child(box)
-		body.add_child(card)
+		_slot = _part("BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox/SlotLine") as Label
+		_local = _part("BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox/LocalLine") as Label
 
 		var actions := add_actions()
 		_save = VfWidgets.button("Simpan", true)

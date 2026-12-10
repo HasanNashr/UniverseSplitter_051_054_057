@@ -1,0 +1,147 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot_card"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="SaveLayout" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Head" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleRow" type="HBoxContainer" parent="Head"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Head/TitleRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+modulate = Color(0.215686, 0.803922, 0.737255, 1)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBox" type="VBoxContainer" parent="Head/TitleRow"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="HeadTitle" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 24
+text = "Simpan perjalanan"
+
+[node name="HeadSub" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tiga slot independen untuk perjalananmu."
+
+[node name="Rule" type="ColorRect" parent="Head"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+
+[node name="BodyArea" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="BodyScroll" type="ScrollContainer" parent="BodyArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyColumn" type="VBoxContainer" parent="BodyArea/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ProfileRow" type="HBoxContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ProfileLabel" type="Label" parent="BodyArea/BodyScroll/BodyColumn/ProfileRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 14
+text = "Profil"
+
+[node name="SlotChips" type="HFlowContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="SlotCard" type="PanelContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot_card")
+
+[node name="CardBox" type="VBoxContainer" parent="BodyArea/BodyScroll/BodyColumn/SlotCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SlotEyebrow" type="Label" parent="BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 11
+text = "SLOT SIMPAN"
+
+[node name="SlotLine" type="Label" parent="BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="LocalEyebrow" type="Label" parent="BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 11
+text = "CATATAN PERJALANAN"
+
+[node name="LocalLine" type="Label" parent="BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="SlotHelp" type="Label" parent="BodyArea/BodyScroll/BodyColumn/SlotCard/CardBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Simpan posisi, persediaan, regu, perlengkapan, kemampuan dan catatan eksplorasimu pada slot pilihan. Slot lain tidak berubah."
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="."]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6

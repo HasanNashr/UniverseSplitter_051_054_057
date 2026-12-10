@@ -2,175 +2,44 @@ class_name VfHub
 extends VBoxContainer
 ## Hub ekspedisi: portrait stage + objective + roster. No actions besides the
 ## roster selection; Esc closes the menu from here (handled by VfMenu).
+## Layout lives in res://scenes/ui/VectorFlowHub.tscn; this script only binds
+## data and the parts that are rebuilt per member.
 
 var data: VfData
 var menu: Node
 
-var _columns: HBoxContainer
-var _art: Control
-var _copy: VBoxContainer
-var _portrait: TextureRect
-var _ghost: TextureRect
-var _objective: Label
-var _roster: VBoxContainer
-var _roster_scroll: ScrollContainer
-var _quick_section: Label
-var _quick: HFlowContainer
-var _title_label: Label
-var _eyebrow_row: HBoxContainer
-var _nameplate: Label
-var _roleplate: Label
-var _hero_backdrop: VfBackdrop
-var _crystal: VfWidgets.CrystalIdle
+@onready var _columns: HBoxContainer = $Columns
+@onready var _art: Control = $Columns/Art
+@onready var _copy: VBoxContainer = $Columns/Copy
+@onready var _portrait: TextureRect = $Columns/Art/Stage/ArtMargin/PortraitBox/Portrait
+@onready var _ghost: TextureRect = $Columns/Art/Stage/ArtMargin/PortraitBox/Ghost
+@onready var _objective: Label = $Columns/Copy/ObjectivePanel/Objective
+@onready var _roster: VBoxContainer = $Columns/Copy/RosterScroll/Roster
+@onready var _roster_scroll: ScrollContainer = $Columns/Copy/RosterScroll
+@onready var _quick_section: Label = $Columns/Copy/QuickSection
+@onready var _quick: HFlowContainer = $Columns/Copy/Quick
+@onready var _title_label: Label = $Columns/Copy/HubTitle
+@onready var _eyebrow_row: HBoxContainer = $Columns/Copy/EyebrowRow
+@onready var _nameplate: Label = $Columns/Art/Stage/ArtMargin/PortraitBox/Plate/Identity/Nameplate
+@onready var _roleplate: Label = $Columns/Art/Stage/ArtMargin/PortraitBox/Plate/Identity/Roleplate
+@onready var _hero_backdrop: VfBackdrop = $Columns/Art/HeroBackdrop
+@onready var _crystal: VfCrystalIdle = $Columns/Copy/EyebrowRow/Crystal
 var _last_selected := -1
 
 
 func setup(hub_data: VfData, hub_menu: Node) -> void:
 	data = hub_data
 	menu = hub_menu
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 0)
-	_build()
 	resized.connect(_apply_layout)
 	_apply_layout()
+	_build_quick()
 	data.changed.connect(_refresh)
 	_refresh()
 
 
-func _build() -> void:
-	_columns = HBoxContainer.new()
-	_columns.add_theme_constant_override("separation", 20)
-	_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(_columns)
-
-	# --- art stage ---
-	_art = Control.new()
-	_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_art.custom_minimum_size = Vector2(280, 220)
-	_art.size_flags_stretch_ratio = 1.25
-	var backdrop := VfBackdrop.new()
-	_hero_backdrop = backdrop
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_art.add_child(backdrop)
-
-	var stage := Control.new()
-	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art.add_child(stage)
-
-	var art_margin := MarginContainer.new()
-	art_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "top", "right", "bottom"]:
-		art_margin.add_theme_constant_override("margin_" + side, 10)
-	stage.add_child(art_margin)
-
-	var portrait_box := Control.new()
-	portrait_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	portrait_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	portrait_box.clip_contents = true
-	art_margin.add_child(portrait_box)
-
-	_portrait = TextureRect.new()
-	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait_box.add_child(_portrait)
-
-	_ghost = TextureRect.new()
-	_ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ghost.modulate = Color(1, 1, 1, 0)
-	portrait_box.add_child(_ghost)
-
-	var plate := PanelContainer.new()
-	plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	plate.offset_left = 10
-	plate.offset_right = -10
-	plate.offset_top = -94
-	plate.offset_bottom = -8
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var plate_style := StyleBoxFlat.new()
-	plate_style.bg_color = Color("#081725ec")
-	plate_style.border_color = VfTheme.BORDER_GOLD
-	plate_style.border_width_top = 2
-	plate_style.content_margin_left = 10
-	plate_style.content_margin_right = 10
-	plate_style.content_margin_top = 4
-	plate_style.content_margin_bottom = 4
-	plate.add_theme_stylebox_override("panel", plate_style)
-	var identity := VBoxContainer.new()
-	identity.add_theme_constant_override("separation", 1)
-	_nameplate = VfWidgets.label("", 34, VfTheme.IVORY)
-	_roleplate = VfWidgets.label("", 15, VfTheme.GOLD)
-	identity.add_child(_nameplate)
-	identity.add_child(_roleplate)
-	plate.add_child(identity)
-	portrait_box.add_child(plate)
-
-	_columns.add_child(_art)
-
-	# --- copy column ---
-	_copy = VBoxContainer.new()
-	_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_copy.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_copy.add_theme_constant_override("separation", 10)
-	_columns.add_child(_copy)
-
-	var eyebrow_row := HBoxContainer.new()
-	eyebrow_row.add_theme_constant_override("separation", 8)
-	_crystal = VfWidgets.CrystalIdle.new(22)
-	eyebrow_row.add_child(_crystal)
-	eyebrow_row.add_child(VfWidgets.eyebrow("Catatan ekspedisi"))
-	_copy.add_child(eyebrow_row)
-	_eyebrow_row = eyebrow_row
-
-	var title := VfWidgets.heading("Ekspedisi", 33)
-	_title_label = title
-	title.name = "HubTitle"
-	title.focus_mode = Control.FOCUS_ALL
-	title.set_meta("vf_focus", true)
-	title.set_meta("vf_action", "hub.title")
-	_copy.add_child(title)
-
-	var objective_panel := PanelContainer.new()
-	var objective_style := StyleBoxFlat.new()
-	objective_style.bg_color = Color("#10283bb3")
-	objective_style.border_color = VfTheme.GOLD
-	objective_style.border_width_left = 2
-	objective_style.content_margin_left = 12
-	objective_style.content_margin_right = 12
-	objective_style.content_margin_top = 8
-	objective_style.content_margin_bottom = 8
-	objective_panel.add_theme_stylebox_override("panel", objective_style)
-	_objective = VfWidgets.label("", 14, VfTheme.IVORY)
-	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objective_panel.add_child(_objective)
-	_copy.add_child(objective_panel)
-
-	_copy.add_child(VfWidgets.section("Regu", 13))
-
-	var roster_scroll := ScrollContainer.new()
-	roster_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	roster_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_roster = VBoxContainer.new()
-	_roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_roster.add_theme_constant_override("separation", 5)
-	roster_scroll.add_child(_roster)
-	_copy.add_child(roster_scroll)
-	_roster_scroll = roster_scroll
-
-	_quick_section = VfWidgets.section("Aksi cepat", 13)
-	_copy.add_child(_quick_section)
-	var quick := HFlowContainer.new()
-	quick.add_theme_constant_override("h_separation", 6)
-	quick.add_theme_constant_override("v_separation", 4)
+## The three shortcut chips are small and data-bound, so they stay code-built;
+## everything around them is editable in the scene.
+func _build_quick() -> void:
 	for pair in [["Inventori", "inventory"], ["Perlengkapan", "gear"], ["Skill & Job", "jobs"]]:
 		var target: String = str(pair[1])
 		var chip := VfWidgets.chip(str(pair[0]))
@@ -181,9 +50,7 @@ func _build() -> void:
 			if menu != null:
 				menu.goto_page(target)
 		)
-		quick.add_child(chip)
-	_copy.add_child(quick)
-	_quick = quick
+		_quick.add_child(chip)
 
 
 func _refresh() -> void:

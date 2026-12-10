@@ -1,7 +1,266 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/vf_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/ui/vf_wipe.gd" id="2_wipe"]
+[ext_resource type="Script" path="res://scripts/ui/vf_crystal_idle.gd" id="3_crystal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/VectorFlowHub.tscn" id="4_hub"]
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.0313725, 0.0901961, 0.145098, 1, 0.0431373, 0.113725, 0.172549, 1, 0.0627451, 0.156863, 0.231373, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+width = 256
+height = 256
+fill_from = Vector2(0.1, 0)
+fill_to = Vector2(0.9, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rail"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.0313725, 0.0901961, 0.145098, 0.658824)
+border_width_right = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
 
 [node name="VectorFlowMenu" type="CanvasLayer"]
 layer = 20
 script = ExtResource("1_menu")
+
+[node name="VectorFlow" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="VectorFlow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.00784314, 0.0235294, 0.0431373, 0.9)
+
+[node name="Shell" type="Control" parent="VectorFlow"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Bg" type="TextureRect" parent="VectorFlow/Shell"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Layout" type="VBoxContainer" parent="VectorFlow/Shell"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="HeaderMargin" type="MarginContainer" parent="VectorFlow/Shell/Layout"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 8
+
+[node name="Header" type="HBoxContainer" parent="VectorFlow/Shell/Layout/HeaderMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+theme_override_constants/separation = 12
+
+[node name="Crystal" type="TextureRect" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3_crystal")
+
+[node name="Brand" type="VBoxContainer" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+layout_mode = 2
+theme_override_constants/separation = -2
+
+[node name="BrandTitle" type="Label" parent="VectorFlow/Shell/Layout/HeaderMargin/Header/Brand"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 18
+text = "VECTOR VALLEY"
+
+[node name="BrandSub" type="Label" parent="VectorFlow/Shell/Layout/HeaderMargin/Header/Brand"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 10
+text = "VECTOR FLOW"
+
+[node name="Spacer" type="Control" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MetaLocation" type="Label" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="MetaSlot" type="Label" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Slot 1"
+
+[node name="MetaSupplies" type="Label" parent="VectorFlow/Shell/Layout/HeaderMargin/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="HeaderRule" type="ColorRect" parent="VectorFlow/Shell/Layout/HeaderMargin"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+
+[node name="Body" type="GridContainer" parent="VectorFlow/Shell/Layout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 2
+
+[node name="Rail" type="PanelContainer" parent="VectorFlow/Shell/Layout/Body"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
+
+[node name="RailBox" type="VBoxContainer" parent="VectorFlow/Shell/Layout/Body/Rail"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RailTitle" type="Label" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 12
+text = "EKSPEDISI"
+
+[node name="NavScroll" type="ScrollContainer" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="NavGrid" type="GridContainer" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 1
+
+[node name="Main" type="Control" parent="VectorFlow/Shell/Layout/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Hub" parent="VectorFlow/Shell/Layout/Body/Main" instance=ExtResource("4_hub")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PageHost" type="Control" parent="VectorFlow/Shell/Layout/Body/Main"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FooterMargin" type="MarginContainer" parent="VectorFlow/Shell/Layout"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 5
+
+[node name="FooterStack" type="VBoxContainer" parent="VectorFlow/Shell/Layout/FooterMargin"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="FooterRule" type="ColorRect" parent="VectorFlow/Shell/Layout/FooterMargin/FooterStack"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+
+[node name="Footer" type="HBoxContainer" parent="VectorFlow/Shell/Layout/FooterMargin/FooterStack"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 34)
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Tutup (Esc)"
+
+[node name="Hints" type="Label" parent="VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+clip_text = true
+
+[node name="StatusLabel" type="Label" parent="VectorFlow/Shell/Layout/FooterMargin/FooterStack/Footer"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Wipe" type="Control" parent="VectorFlow"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_wipe")
+
+[node name="StatusTimer" type="Timer" parent="."]
+process_mode = 3
+wait_time = 2.6
+one_shot = true

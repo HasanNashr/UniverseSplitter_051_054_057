@@ -9,6 +9,8 @@ extends RefCounted
 class InventoryPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/InventoryPage.tscn")
+
 	var _member_bar: GridContainer
 	var _purse: Label
 	var _target: Label
@@ -24,59 +26,33 @@ class InventoryPage:
 	func page_title() -> String:
 		return "Inventori"
 
+	## The scene root owns the gap between head and body, so mirror the page's
+	## compact separation onto it (VfPage.set_compact only changes the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _scene is Control:
+			(_scene as Control).add_theme_constant_override("separation", 6 if compact else 10)
+
 	func build() -> void:
+		var layout := LAYOUT.instantiate()
+		add_child(layout)
+		bind_layout(layout)
 		add_head("inventory", "Inventori", "Gunakan persediaan untuk memulihkan regu.")
 		_member_bar = member_bar()
-		add_child(_member_bar)
-		var body := add_scroll_body()
+		place_member_bar(_member_bar)
+		add_scroll_body()
 
-		var card := VfWidgets.card()
-		var card_box := VBoxContainer.new()
-		card_box.add_theme_constant_override("separation", 6)
-		var item_row := HBoxContainer.new()
-		item_row.add_theme_constant_override("separation", 8)
-		item_row.add_child(VfWidgets.icon("inventory", 22, VfTheme.TEAL))
-		_count = VfWidgets.label("Tonik ×0", 20, VfTheme.IVORY)
-		item_row.add_child(_count)
-		var price := VfWidgets.label("%d koin" % rpg.catalog.tonic_price(), 13, VfTheme.GOLD)
-		price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		item_row.add_child(price)
-		card_box.add_child(item_row)
-		card_box.add_child(VfWidgets.wrapped(
-			"Memulihkan %d HP anggota yang paling terluka." % rpg.catalog.tonic_heal(), 14, VfTheme.MUTED
-		))
-		_purse = VfWidgets.label("", 13, VfTheme.TEAL)
-		card_box.add_child(_purse)
-		card.add_child(card_box)
-		body.add_child(card)
-
-		var target_card := VfWidgets.card(Color("#0d2537cc"))
-		var target_box := VBoxContainer.new()
-		target_box.add_theme_constant_override("separation", 6)
-		target_box.add_child(VfWidgets.section("Penerima otomatis", 13))
-		_target = VfWidgets.label("", 15, VfTheme.IVORY)
-		target_box.add_child(_target)
-		_target_bar = VfWidgets.hp_bar(0, 1, VfTheme.TEAL, 8)
-		target_box.add_child(_target_bar)
-		_rule = VfWidgets.wrapped("", 11, VfTheme.MUTED)
-		target_box.add_child(_rule)
-		target_card.add_child(target_box)
-		body.add_child(target_card)
-
-		var shop_card := VfWidgets.card(Color("#0d2537cc"))
-		var shop_box := VBoxContainer.new()
-		shop_box.add_theme_constant_override("separation", 6)
-		shop_box.add_child(VfWidgets.section("Toko Pedagang Titik", 13))
-		_shop = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		shop_box.add_child(_shop)
-		shop_card.add_child(shop_box)
-		body.add_child(shop_card)
-
-		body.add_child(VfWidgets.section("Kondisi regu", 13))
-		_party_rows = VBoxContainer.new()
-		_party_rows.add_theme_constant_override("separation", 3)
-		body.add_child(_party_rows)
+		_count = _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/ItemRow/Count") as Label
+		var price := _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/ItemRow/Price") as Label
+		price.text = "%d koin" % rpg.catalog.tonic_price()
+		var heal_note := _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/HealNote") as Label
+		heal_note.text = "Memulihkan %d HP anggota yang paling terluka." % rpg.catalog.tonic_heal()
+		_purse = _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/Purse") as Label
+		_target = _part("BodyArea/BodyScroll/BodyColumn/TargetCard/TargetBox/Target") as Label
+		_target_bar = _part("BodyArea/BodyScroll/BodyColumn/TargetCard/TargetBox/TargetBar") as ProgressBar
+		_rule = _part("BodyArea/BodyScroll/BodyColumn/TargetCard/TargetBox/Rule") as Label
+		_shop = _part("BodyArea/BodyScroll/BodyColumn/ShopCard/ShopBox/Shop") as Label
+		_party_rows = _part("BodyArea/BodyScroll/BodyColumn/PartyRows") as VBoxContainer
 
 		var actions := add_actions()
 		_use = VfWidgets.button("Pakai tonik", true)
@@ -169,6 +145,8 @@ class InventoryPage:
 class GearPage:
 	extends VfPage
 
+	const LAYOUT := preload("res://scenes/ui/pages/GearPage.tscn")
+
 	var _member_bar: GridContainer
 	var _current: Label
 	var _options: VBoxContainer
@@ -187,17 +165,23 @@ class GearPage:
 	func page_title() -> String:
 		return "Perlengkapan"
 
+	## The scene root owns the gap between head and body, so mirror the page's
+	## compact separation onto it (VfPage.set_compact only changes the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _scene is Control:
+			(_scene as Control).add_theme_constant_override("separation", 6 if compact else 10)
+
 	func build() -> void:
+		var layout := LAYOUT.instantiate()
+		add_child(layout)
+		bind_layout(layout)
 		add_head("gear", "Perlengkapan", "Bandingkan stat sebelum memasang.")
 		_member_bar = member_bar()
-		add_child(_member_bar)
-		var body := add_scroll_body()
-		_current = VfWidgets.label("", 14, VfTheme.IVORY)
-		body.add_child(_current)
-		body.add_child(VfWidgets.section("Pilih perlengkapan", 13))
-		_options = VBoxContainer.new()
-		_options.add_theme_constant_override("separation", 4)
-		body.add_child(_options)
+		place_member_bar(_member_bar)
+		add_scroll_body()
+		_current = _part("BodyArea/BodyScroll/BodyColumn/Current") as Label
+		_options = _part("BodyArea/BodyScroll/BodyColumn/Options") as VBoxContainer
 		for i in rpg.catalog.equipment_count():
 			var option := VfWidgets.button("", false, 38)
 			option.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -212,24 +196,10 @@ class GearPage:
 			mark_focus(option, "gear.item.%d" % i)
 			option.set_meta("vf_item", i)
 			_options.add_child(option)
-		var preview_card := VfWidgets.card(Color("#0d2537cc"))
-		_preview = VfWidgets.label("", 15, VfTheme.TEAL)
-		_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		preview_card.add_child(_preview)
-		body.add_child(preview_card)
-
-		body.add_child(VfWidgets.section("Perbandingan atribut", 13))
-		_compare = VBoxContainer.new()
-		_compare.add_theme_constant_override("separation", 3)
-		body.add_child(_compare)
-
-		body.add_child(VfWidgets.section("Talisman", 13))
-		_talisman = VfWidgets.wrapped("", 13, VfTheme.IVORY)
-		body.add_child(_talisman)
-		_talisman_options = HFlowContainer.new()
-		_talisman_options.add_theme_constant_override("h_separation", 5)
-		_talisman_options.add_theme_constant_override("v_separation", 4)
-		body.add_child(_talisman_options)
+		_preview = _part("BodyArea/BodyScroll/BodyColumn/PreviewCard/Preview") as Label
+		_compare = _part("BodyArea/BodyScroll/BodyColumn/Compare") as VBoxContainer
+		_talisman = _part("BodyArea/BodyScroll/BodyColumn/Talisman") as Label
+		_talisman_options = _part("BodyArea/BodyScroll/BodyColumn/TalismanOptions") as HFlowContainer
 		for i in rpg.catalog.talisman_count():
 			var chip := VfWidgets.chip(str(rpg.catalog.talisman_entry(i).get("name", "Talisman %d" % i)))
 			var index := i
@@ -242,8 +212,7 @@ class GearPage:
 			mark_focus(chip, "gear.talisman.%d" % i)
 			chip.set_meta("vf_talisman", i)
 			_talisman_options.add_child(chip)
-		_talisman_preview = VfWidgets.wrapped("", 12, VfTheme.MUTED)
-		body.add_child(_talisman_preview)
+		_talisman_preview = _part("BodyArea/BodyScroll/BodyColumn/TalismanPreview") as Label
 
 		var actions := add_actions()
 		_confirm = VfWidgets.button("Pasang", true)
@@ -365,6 +334,7 @@ class JobsPage:
 	extends VfPage
 
 	const NO_JOB := 255
+	const LAYOUT := preload("res://scenes/ui/pages/JobsPage.tscn")
 
 	var _member_bar: GridContainer
 	var _summary: Label
@@ -385,49 +355,40 @@ class JobsPage:
 	func page_title() -> String:
 		return "Skill & Job"
 
+	## The scene root owns the gap between head and body, so mirror the page's
+	## compact separation onto it (VfPage.set_compact only changes the page).
+	func set_compact(compact: bool) -> void:
+		super.set_compact(compact)
+		if _scene is Control:
+			(_scene as Control).add_theme_constant_override("separation", 6 if compact else 10)
+
 	func build() -> void:
+		var layout := LAYOUT.instantiate()
+		add_child(layout)
+		bind_layout(layout)
 		add_head("jobs", "Skill & Job", "Pohon skill, JP, dan job sekunder.")
 		_member_bar = member_bar()
-		add_child(_member_bar)
-		var body := add_scroll_body()
-		_summary = VfWidgets.label("", 15, VfTheme.IVORY)
-		_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_child(_summary)
-		_secondary_label = VfWidgets.label("", 14, VfTheme.MUTED)
-		body.add_child(_secondary_label)
-		_mastery = VfWidgets.wrapped("", 12, VfTheme.GOLD)
-		body.add_child(_mastery)
-
-		body.add_child(VfWidgets.section("Pohon skill", 13))
-		_job_view_chips = HFlowContainer.new()
-		_job_view_chips.add_theme_constant_override("h_separation", 5)
-		_job_view_chips.add_theme_constant_override("v_separation", 4)
-		body.add_child(_job_view_chips)
-		_skills = VBoxContainer.new()
-		_skills.add_theme_constant_override("separation", 4)
-		body.add_child(_skills)
-		_skill_detail = VfWidgets.wrapped("", 13, VfTheme.TEAL)
-		body.add_child(_skill_detail)
+		place_member_bar(_member_bar)
+		add_scroll_body()
+		_summary = _part("BodyArea/BodyScroll/BodyColumn/Summary") as Label
+		_secondary_label = _part("BodyArea/BodyScroll/BodyColumn/SecondaryLabel") as Label
+		_mastery = _part("BodyArea/BodyScroll/BodyColumn/Mastery") as Label
+		_job_view_chips = _part("BodyArea/BodyScroll/BodyColumn/JobViewChips") as HFlowContainer
+		_skills = _part("BodyArea/BodyScroll/BodyColumn/Skills") as VBoxContainer
+		_skill_detail = _part("BodyArea/BodyScroll/BodyColumn/SkillDetail") as Label
 		var actions := add_actions()
 		_learn = VfWidgets.button("Pelajari skill", true)
 		mark_focus(_learn, "jobs.learn")
 		_learn.pressed.connect(_on_learn)
 		actions.add_child(_learn)
 
-		body.add_child(VfWidgets.section("Job sekunder", 13))
-		_job_options = HFlowContainer.new()
-		_job_options.add_theme_constant_override("h_separation", 5)
-		_job_options.add_theme_constant_override("v_separation", 4)
-		body.add_child(_job_options)
-		var job_actions := HBoxContainer.new()
-		job_actions.add_theme_constant_override("separation", 8)
+		_job_options = _part("BodyArea/BodyScroll/BodyColumn/JobOptions") as HFlowContainer
+		var job_actions := _part("BodyArea/BodyScroll/BodyColumn/JobActions") as HBoxContainer
 		_job_confirm = VfWidgets.button("Pasang job sekunder", true)
 		mark_focus(_job_confirm, "jobs.job_confirm")
 		_job_confirm.pressed.connect(_on_job_confirm)
 		job_actions.add_child(_job_confirm)
-		body.add_child(job_actions)
-		_job_hint = VfWidgets.label("", 12, VfTheme.MUTED)
-		body.add_child(_job_hint)
+		_job_hint = _part("BodyArea/BodyScroll/BodyColumn/JobHint") as Label
 
 	func refresh() -> void:
 		if _learn == null:

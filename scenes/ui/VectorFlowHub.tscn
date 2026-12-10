@@ -1,0 +1,206 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/vf_hub.gd" id="1_hub"]
+[ext_resource type="Script" path="res://scripts/ui/vf_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/vf_crystal_idle.gd" id="3_crystal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0313725, 0.0901961, 0.145098, 0.92549)
+border_width_top = 2
+border_color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objective"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0627451, 0.156863, 0.231373, 0.701961)
+border_width_left = 2
+border_color = Color(0.847059, 0.705882, 0.470588, 1)
+
+[node name="VfHub" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+script = ExtResource("1_hub")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Art" type="Control" parent="Columns"]
+custom_minimum_size = Vector2(280, 220)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.25
+
+[node name="HeroBackdrop" type="Control" parent="Columns/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_backdrop")
+
+[node name="Stage" type="Control" parent="Columns/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ArtMargin" type="MarginContainer" parent="Columns/Art/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="PortraitBox" type="Control" parent="Columns/Art/Stage/ArtMargin"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Portrait" type="TextureRect" parent="Columns/Art/Stage/ArtMargin/PortraitBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Ghost" type="TextureRect" parent="Columns/Art/Stage/ArtMargin/PortraitBox"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Plate" type="PanelContainer" parent="Columns/Art/Stage/ArtMargin/PortraitBox"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -94.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_plate")
+
+[node name="Identity" type="VBoxContainer" parent="Columns/Art/Stage/ArtMargin/PortraitBox/Plate"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Nameplate" type="Label" parent="Columns/Art/Stage/ArtMargin/PortraitBox/Plate/Identity"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 34
+
+[node name="Roleplate" type="Label" parent="Columns/Art/Stage/ArtMargin/PortraitBox/Plate/Identity"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Copy" type="VBoxContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="EyebrowRow" type="HBoxContainer" parent="Columns/Copy"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Crystal" type="TextureRect" parent="Columns/Copy/EyebrowRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("3_crystal")
+
+[node name="Eyebrow" type="Label" parent="Columns/Copy/EyebrowRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 11
+text = "CATATAN EKSPEDISI"
+
+[node name="HubTitle" type="Label" parent="Columns/Copy"]
+focus_mode = 2
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 33
+text = "Ekspedisi"
+
+[node name="ObjectivePanel" type="PanelContainer" parent="Columns/Copy"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_objective")
+
+[node name="Objective" type="Label" parent="Columns/Copy/ObjectivePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="SectionRegu" type="Label" parent="Columns/Copy"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "REGU"
+
+[node name="RosterScroll" type="ScrollContainer" parent="Columns/Copy"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Roster" type="VBoxContainer" parent="Columns/Copy/RosterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="QuickSection" type="Label" parent="Columns/Copy"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "AKSI CEPAT"
+
+[node name="Quick" type="HFlowContainer" parent="Columns/Copy"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4

@@ -22,6 +22,27 @@ var _character_backdrop: VfBackdrop
 var _character_name: Label
 var _character_stats: Label
 var _stage_compact := false
+## Optional editable layout scene. When set, the head/body/actions nodes are
+## bound from it instead of being constructed in code.
+var _scene: Node = null
+
+
+func bind_layout(root: Node) -> void:
+	_scene = root
+
+
+func _part(path: String) -> Node:
+	if _scene != null:
+		return _scene.get_node_or_null(path)
+	return get_node_or_null(path)
+
+
+func place_member_bar(bar: Control) -> void:
+	var slot := _part("MemberSlot")
+	if slot != null:
+		slot.add_child(bar)
+	else:
+		add_child(bar)
 
 
 func setup(page_data: VfData, page_menu: Node) -> void:
@@ -61,6 +82,19 @@ func page_title() -> String:
 
 
 func add_head(icon_name: String, title: String, subtitle: String) -> void:
+	if _part("Head") != null:
+		var icon := _part("Head/TitleRow/Icon") as TextureRect
+		if icon != null:
+			var icon_path := VfWidgets.ICON_DIR + icon_name + ".png"
+			if ResourceLoader.exists(icon_path):
+				icon.texture = load(icon_path)
+		_head_title = _part("Head/TitleRow/TitleBox/HeadTitle") as Label
+		_head_sub = _part("Head/TitleRow/TitleBox/HeadSub") as Label
+		if _head_title != null:
+			_head_title.text = title
+		if _head_sub != null:
+			_head_sub.text = subtitle
+		return
 	var head := VfWidgets.page_head(icon_name, title, subtitle)
 	add_child(head)
 	_head_title = head.get_child(0).get_child(1).get_child(0) as Label
@@ -82,6 +116,12 @@ func set_compact(compact: bool) -> void:
 
 ## Returns the scrollable column; call once after the head.
 func add_scroll_body() -> VBoxContainer:
+	if _part("BodyArea/BodyScroll/BodyColumn") != null:
+		_body_column = _part("BodyArea/BodyScroll/BodyColumn") as VBoxContainer
+		var stage := _part("BodyArea/CharacterStage") as Control
+		if stage != null:
+			_bind_character_stage(stage)
+		return _body_column
 	var parts := VfWidgets.scroll_body()
 	var scroll: ScrollContainer = parts[0]
 	_body_column = parts[1]
@@ -140,8 +180,18 @@ func _build_character_stage() -> Control:
 	return stage
 
 
+func _bind_character_stage(stage: Control) -> void:
+	_character_stage = stage
+	_character_backdrop = stage.get_node_or_null("Backdrop") as VfBackdrop
+	_character_art = stage.get_node_or_null("Art") as TextureRect
+	_character_name = stage.get_node_or_null("Plate/Words/CharName") as Label
+	_character_stats = stage.get_node_or_null("Plate/Words/CharStats") as Label
+
+
 func _refresh_character_stage() -> void:
 	if _character_stage == null or data == null or rpg == null:
+		return
+	if _character_art == null or _character_backdrop == null or _character_name == null or _character_stats == null:
 		return
 	var index := clampi(data.selected_ally, 0, maxi(0, data.ally_count() - 1))
 	_character_art.texture = data.hero_art(index)
@@ -159,6 +209,10 @@ func _layout_character_stage() -> void:
 
 
 func add_actions() -> HFlowContainer:
+	var row := _part("Actions")
+	if row != null:
+		_actions = row as HFlowContainer
+		return _actions
 	_actions = HFlowContainer.new()
 	_actions.add_theme_constant_override("h_separation", 10)
 	_actions.add_theme_constant_override("v_separation", 6)

@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[node name="SettingsLayout" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Head" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleRow" type="HBoxContainer" parent="Head"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Head/TitleRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+modulate = Color(0.215686, 0.803922, 0.737255, 1)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBox" type="VBoxContainer" parent="Head/TitleRow"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="HeadTitle" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 24
+text = "Setelan"
+
+[node name="HeadSub" type="Label" parent="Head/TitleRow/TitleBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Atur kenyamanan perjalananmu."
+
+[node name="Rule" type="ColorRect" parent="Head"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+
+[node name="BodyArea" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="BodyScroll" type="ScrollContainer" parent="BodyArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyColumn" type="VBoxContainer" parent="BodyArea/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="SectionA11y" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "AKSESIBILITAS"
+
+[node name="A11yRows" type="VBoxContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionSound" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "SUARA"
+
+[node name="SoundRows" type="VBoxContainer" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionInput" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "INPUT"
+
+[node name="InputHelp" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 13
+text = "Keyboard: WASD/arah navigasi · Enter/Space pilih · Esc kembali satu tingkat. Gamepad: D-pad/analog + tombol selatan. Sentuh: ketuk tombol."
+autowrap_mode = 3
+
+[node name="SectionAbout" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+text = "TENTANG"
+
+[node name="Info" type="Label" parent="BodyArea/BodyScroll/BodyColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
