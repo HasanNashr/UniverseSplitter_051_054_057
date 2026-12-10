@@ -152,8 +152,8 @@ func _test_scenes() -> void:
 	var title: Node = title_scene.instantiate()
 	get_tree().root.add_child(title)
 	check(title is VfTitle, "title scene has VfTitle")
-	var play_button := _find_button(title, "Mainkan")
-	check(play_button != null, "title has Mainkan button")
+	var play_button := _find_button(title, "Mulai petualangan")
+	check(play_button != null, "title has real New Game button")
 	title.queue_free()
 
 	var hud_scene := load("res://scenes/ui/VectorFlowHud.tscn") as PackedScene

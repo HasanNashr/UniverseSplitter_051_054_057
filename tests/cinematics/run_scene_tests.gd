@@ -180,7 +180,9 @@ func _test_natural_finish_and_replay() -> void:
 
 
 func _test_audio_director() -> void:
+	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
 	var director := AudioDirector.new()
+	if test_root != "": director.settings_path = test_root.path_join("audio_scene_test.cfg")
 	add_child(director)
 	await get_tree().process_frame
 	for bus_name in [AudioDirector.MUSIC_BUS, AudioDirector.SFX_BUS, AudioDirector.AMBIENCE_BUS]:
@@ -215,6 +217,7 @@ func _test_audio_director() -> void:
 
 	# Web autoplay gate: playback waits for the first gesture.
 	var gated := AudioDirector.new()
+	gated.settings_path = director.settings_path
 	gated.require_gesture = true
 	gated.unlocked = false
 	add_child(gated)
@@ -234,6 +237,7 @@ func _test_audio_director() -> void:
 	director.set_sfx_volume(-7.0)
 	director.set_muted(true)
 	var reloaded := AudioDirector.new()
+	reloaded.settings_path = director.settings_path
 	add_child(reloaded)
 	await get_tree().process_frame
 	check(reloaded.load_settings(), "audio: setelan dimuat")

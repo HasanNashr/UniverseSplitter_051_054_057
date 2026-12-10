@@ -442,7 +442,8 @@ func _test_save_store() -> void:
 # --- file backend (real user:// path) ----------------------------------
 
 func _test_file_backend() -> void:
-	var root_dir := "user://phase8_test_%d" % Time.get_ticks_usec()
+	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
+	var root_dir := (test_root if test_root != "" else "user://").path_join("phase8_test_%d" % Time.get_ticks_usec())
 	var store := SaveStoreScript.new(root_dir)
 	store.set_profile("profil uji")
 	var stage := StageScript.new(catalog)

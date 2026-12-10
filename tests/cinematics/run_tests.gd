@@ -126,17 +126,17 @@ func _test_ledger_host() -> void:
 
 
 func _test_ledger_roundtrip() -> void:
+	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
+	var path := test_root.path_join("ledger_qa_test.json") if test_root != "" else TEST_LEDGER_PATH
 	var ledger := Ledger.new()
 	ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur")
-	eq(ledger.save_to(TEST_LEDGER_PATH), OK, "ledger: simpan")
+	eq(ledger.save_to(path), OK, "ledger: simpan")
 	var loaded := Ledger.new()
-	check(loaded.load_from(TEST_LEDGER_PATH), "ledger: muat")
+	check(loaded.load_from(path), "ledger: muat")
 	check(loaded.has_flag("FLAG_CUTSCENE_EAST"), "ledger: flag bertahan")
 	eq(loaded.quest_mark_count("cutscene:kristal-di-timur"), 1, "ledger: jumlah quest bertahan")
 	eq(loaded.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur"), false, "ledger: tetap sekali setelah muat")
-	var dir := DirAccess.open("user://")
-	if dir != null:
-		dir.remove(TEST_LEDGER_PATH.get_file())
+	DirAccess.remove_absolute(path)
 
 
 # --- Audio manifest -----------------------------------------------------
