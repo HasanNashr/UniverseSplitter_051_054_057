@@ -27,6 +27,32 @@ const IVORY := Color("#f1e9d8")
 const TEAL := Color("#37cdbc")
 const GOLD := Color("#d8b478")
 
+# Authored Aseprite sheets. They are additive: when a sheet is missing the
+# procedural painters below still produce the old art, so stripped builds and
+# tests keep working. Layouts mirror the Aseprite tags in each sheet's JSON.
+const ACTOR_DIR := "res://assets/world/actors/"
+const HERO_SHEET := ACTOR_DIR + "hero_pixel.png"
+const NPC_SHEET := ACTOR_DIR + "npc_pixel.png"
+const ENEMY_SHEET := ACTOR_DIR + "enemy_pixel.png"
+const TRAINER_SHEET := ACTOR_DIR + "trainer_pixel.png"
+const CHEST_SHEET := ACTOR_DIR + "chest_pixel.png"
+const PORTAL_SHEET := ACTOR_DIR + "portal_pixel.png"
+const PROPS_SHEET := "res://assets/world/props/forest_props.png"
+const SHEET_FRAME := 32
+const HERO_COLS := 3
+const NPC_COLS := 12
+const ENEMY_COLS := 3
+const TRAINER_COLS := 3
+const CHEST_COLS := 2
+const PORTAL_COLS := 3
+const PROPS_COLS := 4
+const PROP_COUNT := 12
+## Water animation frames live after the 12 base columns of terrain-v2.png.
+const WATER_FRAMES := 3
+const TERRAIN_V2_COLS := 12 + WATER_FRAMES
+
+static var _sheets: Dictionary = {}
+
 
 static func _hash(x: int, y: int) -> int:
 	var h := x * 374761393 + y * 668265263
@@ -64,6 +90,52 @@ static func _ellipse(img: Image, cx: float, cy: float, rx: float, ry: float, c: 
 
 static func _tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
+
+
+# --- Authored sheet lookup ------------------------------------------------
+
+static func _sheet(path: String) -> Texture2D:
+	if _sheets.has(path):
+		return _sheets[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_sheets[path] = tex
+	return tex
+
+
+static func _frame(path: String, cols: int, col: int, row: int, fw := SHEET_FRAME, fh := SHEET_FRAME) -> Texture2D:
+	var key := "%s|%d|%d|%d|%d|%d" % [path, cols, col, row, fw, fh]
+	if _sheets.has(key):
+		return _sheets[key]
+	var tex := _sheet(path)
+	var out: Texture2D = null
+	if tex != null:
+		var region := Rect2(posmod(col, cols) * fw, row * fh, fw, fh)
+		if region.end.x <= tex.get_width() and region.end.y <= tex.get_height():
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = region
+			at.filter_clip = true
+			out = at
+	_sheets[key] = out
+	return out
+
+
+## Row order shared by every actor sheet: 0 down, 1 left, 2 right, 3 up.
+static func dir_row(facing: Vector2) -> int:
+	if facing.y < -0.5:
+		return 3
+	if facing.x < -0.5:
+		return 1
+	if facing.x > 0.5:
+		return 2
+	return 0
+
+
+## Column of the first animated water frame in terrain-v2.png.
+static func water_column(frame: int) -> int:
+	return (TERRAIN_V2_COLS - WATER_FRAMES) + posmod(frame, WATER_FRAMES)
 
 
 # --- Terrain atlas -------------------------------------------------------
@@ -168,6 +240,18 @@ static func shadow_texture() -> ImageTexture:
 	return _tex(img)
 
 
+## Small world props from the Aseprite prop sheet (0 canopy shadow, 1 bush,
+## 2 fern, 3 rock, 4 mushroom, 5 flowers, 6 stump, 7 log, 8 tall grass,
+## 9 vines, 10 crystal, 11 lantern).
+static func prop_texture(index: int) -> Texture2D:
+	var i := clampi(index, 0, PROP_COUNT - 1)
+	return _frame(PROPS_SHEET, PROPS_COLS, i % PROPS_COLS, floori(float(i) / float(PROPS_COLS)))
+
+
+static func canopy_shadow_texture() -> Texture2D:
+	return prop_texture(0)
+
+
 static func _actor(skin: Color, hair: Color, cloth: Color, accent: Color, facing: Vector2, hat: bool) -> ImageTexture:
 	var img := _img(16, 16)
 	# Legs.
@@ -205,7 +289,10 @@ static func _actor(skin: Color, hair: Color, cloth: Color, accent: Color, facing
 	return _tex(img)
 
 
-static func player_texture(facing: Vector2) -> ImageTexture:
+static func player_texture(facing: Vector2, frame := 0) -> Texture2D:
+	var art := _frame(HERO_SHEET, HERO_COLS, frame, dir_row(facing))
+	if art != null:
+		return art
 	return _actor(SKIN, HAIR, TEAL, GOLD, facing, false)
 
 
@@ -218,12 +305,18 @@ const NPC_PALETTES: Array[Dictionary] = [
 ]
 
 
-static func npc_texture(variant: int, facing := Vector2.DOWN) -> ImageTexture:
+static func npc_texture(variant: int, facing := Vector2.DOWN, frame := 0) -> Texture2D:
+	var art := _frame(NPC_SHEET, NPC_COLS, dir_row(facing) * 3 + frame, posmod(variant, 8))
+	if art != null:
+		return art
 	var pal: Dictionary = NPC_PALETTES[posmod(variant, NPC_PALETTES.size())]
 	return _actor(pal["skin"], pal["hair"], pal["cloth"], pal["accent"], facing, false)
 
 
-static func enemy_texture() -> ImageTexture:
+static func enemy_texture(kind := 0, frame := 0) -> Texture2D:
+	var art := _frame(ENEMY_SHEET, ENEMY_COLS, frame, posmod(kind, 4))
+	if art != null:
+		return art
 	var img := _img(16, 16)
 	_ellipse(img, 8.0, 9.0, 6.0, 5.5, Color("#4a8a3a"))
 	_ellipse(img, 8.0, 7.0, 4.5, 3.5, Color("#5aa04a"))
@@ -233,7 +326,10 @@ static func enemy_texture() -> ImageTexture:
 	return _tex(img)
 
 
-static func trainer_texture() -> ImageTexture:
+static func trainer_texture(facing := Vector2.DOWN, frame := 0) -> Texture2D:
+	var art := _frame(TRAINER_SHEET, TRAINER_COLS, frame, dir_row(facing))
+	if art != null:
+		return art
 	var img := _img(16, 16)
 	_rect(img, 4, 8, 8, 6, Color("#a03a3a"))
 	_rect(img, 4, 2, 8, 6, SKIN)
@@ -246,7 +342,10 @@ static func trainer_texture() -> ImageTexture:
 	return _tex(img)
 
 
-static func chest_texture() -> ImageTexture:
+static func chest_texture(opened := false) -> Texture2D:
+	var art := _frame(CHEST_SHEET, CHEST_COLS, 1 if opened else 0, 0)
+	if art != null:
+		return art
 	var img := _img(16, 16)
 	_rect(img, 2, 6, 12, 2, Color("#4a3020"))
 	_rect(img, 2, 8, 12, 6, Color("#8a5a30"))
@@ -287,7 +386,10 @@ static func gate_texture() -> ImageTexture:
 	return _tex(img)
 
 
-static func portal_texture() -> ImageTexture:
+static func portal_texture(frame := 0) -> Texture2D:
+	var art := _frame(PORTAL_SHEET, PORTAL_COLS, frame, 0, 32, 48)
+	if art != null:
+		return art
 	var img := _img(32, 24)
 	_ellipse(img, 16.0, 14.0, 14.0, 8.0, Color("#1a4a5a"))
 	_ellipse(img, 16.0, 14.0, 11.0, 6.0, Color("#2a7a8a"))

@@ -66,6 +66,8 @@ var _gate_nodes: Dictionary = {}
 var _enemy_nodes: Dictionary = {}
 var _trainer_nodes: Dictionary = {}
 var _crate_node: Node2D = null
+var _water_cells: Array[Vector3i] = []
+var _water_frame := -1
 var _time := 0.0
 
 
@@ -161,7 +163,7 @@ func _make_tileset() -> TileSet:
 		src.texture = load(Visuals.TERRAIN)
 		src.texture_region_size = Vector2i(32, 32)
 		for y in 64:
-			for x in WorldArt.ATLAS_COLS:
+			for x in WorldArt.TERRAIN_V2_COLS:
 				src.create_tile(Vector2i(x, y))
 		terrain.scale = Vector2.ONE / ART_SCALE
 		water.scale = Vector2.ONE / ART_SCALE
@@ -197,6 +199,8 @@ func _rebuild_map() -> void:
 	water.tile_set = ts
 	terrain.clear()
 	water.clear()
+	_water_cells.clear()
+	_water_frame = -1
 	_clear_children(props)
 	_clear_children(foreground)
 	_portal_nodes.clear()
@@ -219,7 +223,11 @@ func _rebuild_map() -> void:
 			var id := int(tiles[ty * w + tx])
 			var row: int = int(state.map_index) * 8 + posmod(hash(Vector2i(tx, ty)), 8) if _modern_terrain else 0
 			if id == 6:
-				water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, row))
+				if _modern_terrain:
+					water.set_cell(Vector2i(tx, ty), 0, Vector2i(WorldArt.water_column(0), row))
+					_water_cells.append(Vector3i(tx, ty, row))
+				else:
+					water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, 0))
 			else:
 				terrain.set_cell(Vector2i(tx, ty), 0, Vector2i(id, row))
 
@@ -245,6 +253,7 @@ func _build_props() -> void:
 		spr.texture = WorldArt.portal_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
+		_fit_actor(spr, spr.texture, 24.0)
 		spr.offset = Vector2(0, -4)
 		node.add_child(spr)
 		props.add_child(node)
@@ -270,7 +279,7 @@ func _build_props() -> void:
 		spr.texture = WorldArt.chest_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
-		spr.offset = Vector2(0, -8)
+		_fit_actor(spr, spr.texture, 16.0)
 		node.add_child(spr)
 		props.add_child(node)
 		_chest_nodes[str(c["stable_id"])] = node
@@ -414,13 +423,13 @@ func _rebuild_player_texture(force := false) -> void:
 		return
 	var moved: bool = state.player_pos.distance_squared_to(_last_player_pos) > 0.0001
 	_last_player_pos = state.player_pos
-	var frame := int(_time * (10.0 if state.sprinting else 7.0)) % 2 if moved else 0
+	var frame := int(_time * (10.0 if state.sprinting else 7.0)) % 3 if moved else 0
 	if not force and state.facing == _player_facing and frame == _last_walk_frame:
 		return
 	_player_facing = state.facing
 	_last_walk_frame = frame
-	var art := Visuals.hero(state.facing, frame == 1)
-	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(state.facing), 26.0 if art != null else 16.0)
+	var art := Visuals.hero(state.facing, frame != 0)
+	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(state.facing, frame), 26.0 if art != null else 16.0)
 
 
 func _build_canopy() -> void:
@@ -488,6 +497,13 @@ func _update_scenery(force := false) -> void:
 			var offset := Vector2(posmod(hash(Vector2i(x,y)), 5) - 2, posmod(hash(Vector2i(y,x)), 5) - 2)
 			var node := _actor_node(Vector2(x * TILE + 8, y * TILE + 8) + offset, texture, float(desc[1]))
 			node.name = "Scenery_%d_%d" % [x, y]
+			if int(desc[0]) in [0, 1]:
+				var ground_shadow := node.get_child(0) as Sprite2D
+				var canopy := WorldArt.canopy_shadow_texture()
+				if ground_shadow != null and canopy != null:
+					ground_shadow.texture = canopy
+					ground_shadow.scale = Vector2(1.7, 1.0)
+					ground_shadow.offset = Vector2(0, -2)
 			if int(desc[0]) in [4, 5, 7]:
 				var glow := Sprite2D.new()
 				glow.texture = _glow_texture
@@ -512,6 +528,13 @@ func sync(delta: float) -> void:
 	var map_switched: bool = built_map != int(state.map_index)
 	if map_switched:
 		_rebuild_map()
+	if not _water_cells.is_empty():
+		var wf := int(_time * 3.0) % WorldArt.WATER_FRAMES
+		if wf != _water_frame:
+			_water_frame = wf
+			var wcol := WorldArt.water_column(wf)
+			for cell in _water_cells:
+				water.set_cell(Vector2i(cell.x, cell.y), 0, Vector2i(wcol, cell.z))
 	var center: Vector2 = controller.player_center()
 	if player_node != null:
 		player_node.position = Vector2(center.x, center.y + 8.0)
@@ -542,6 +565,9 @@ func sync(delta: float) -> void:
 		var glow := _portal_nodes[i].get_child(0) as Sprite2D
 		if glow != null:
 			glow.modulate.a = 0.18 + 0.07 * sin(_time * 2.2 + float(i))
+		var orb := _portal_nodes[i].get_child(1) as Sprite2D
+		if orb != null:
+			orb.texture = WorldArt.portal_texture(int(_time * 5.0) + i)
 	for sid in _chest_nodes.keys():
 		var node: Node2D = _chest_nodes[sid]
 		node.visible = not state.chest_taken.has(sid)
