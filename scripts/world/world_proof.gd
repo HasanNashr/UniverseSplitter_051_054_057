@@ -59,21 +59,16 @@ func _ready() -> void:
 	session.slot_loaded.connect(_on_slot_loaded)
 	defs = WorldDefs.new()
 	state = WorldState.new(session.catalog, session.stage, session.party)
-	controller = WorldController.new()
-	controller.name = "WorldController"
-	add_child(controller)
+	controller = _part(self, "WorldController", WorldController.new()) as WorldController
 	controller.setup(defs, state)
 	controller.reset_world()
 
 	_build_display()
 
-	view = WorldView.new()
-	sub_viewport.add_child(view)
+	view = _part(sub_viewport, "WorldView", WorldView.new()) as WorldView
 	view.build(defs, controller)
 
-	hud = Hud.new()
-	hud.name = "HUD"
-	add_child(hud)
+	hud = _part(self, "HUD", Hud.new()) as Hud
 	hud.build(defs, controller)
 	_build_touch_controls()
 
@@ -90,20 +85,35 @@ func _ready() -> void:
 
 
 func _build_display() -> void:
-	sub_viewport = SubViewport.new()
-	sub_viewport.name = "WorldViewport"
+	sub_viewport = _part(self, "WorldViewport", SubViewport.new()) as SubViewport
 	sub_viewport.size = Vector2i(LOGICAL_SIZE) * WORLD_RENDER_SCALE
 	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	sub_viewport.gui_disable_input = true
-	add_child(sub_viewport)
 
-	display = TextureRect.new()
-	display.name = "WorldDisplay"
+	display = _part(self, "WorldDisplay", TextureRect.new()) as TextureRect
 	display.texture = sub_viewport.get_texture()
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	display.stretch_mode = TextureRect.STRETCH_SCALE
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(display)
+
+
+## Stable scene parts are bound when present; a bare WorldProof node (tests,
+## tools) still builds the same subtree in code.
+func _part(parent: Node, part_name: String, fallback: Node) -> Node:
+	var node := parent.get_node_or_null(part_name)
+	if node != null:
+		fallback.free()
+		return node
+	fallback.name = part_name
+	parent.add_child(fallback)
+	return fallback
+
+
+## Container for a layer that is still created on demand (menu, puzzle,
+## battle, cinematic, touch), so the scene owns its place in the tree.
+func _slot(slot_name: String) -> Node:
+	var layers := _part(self, "Layers", Node.new())
+	return _part(layers, slot_name, Node.new())
 
 
 func _layout() -> void:
@@ -261,7 +271,7 @@ func open_menu() -> void:
 	get_tree().paused = true
 	var hub_scene := load("res://scenes/boot/MenuHub.tscn") as PackedScene
 	menu_layer = hub_scene.instantiate()
-	add_child(menu_layer)
+	_slot("MenuSlot").add_child(menu_layer)
 	menu_layer.closed.connect(close_menu)
 
 
@@ -290,7 +300,7 @@ func _build_touch_controls(force := false) -> void:
 	touch_layer = CanvasLayer.new()
 	touch_layer.name = "TouchControls"
 	touch_layer.layer = 19
-	add_child(touch_layer)
+	_slot("TouchSlot").add_child(touch_layer)
 	var root := Control.new()
 	root.name = "TouchRoot"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -384,7 +394,7 @@ func _on_story_dialogue_opened(speaker: String, _pages: Array, _id: String) -> v
 	cinematic_layer = CanvasLayer.new()
 	cinematic_layer.name = "StoryCinematic"
 	cinematic_layer.layer = 50
-	add_child(cinematic_layer)
+	_slot("CinematicSlot").add_child(cinematic_layer)
 	cinematic = preload("res://scenes/cinematics/KristalTimur.tscn").instantiate() as CinematicPlayer
 	cinematic_layer.add_child(cinematic)
 	cinematic.audio = AudioService.director
@@ -418,7 +428,7 @@ func _open_battle_scene(info: Dictionary) -> void:
 	battle_layer = CanvasLayer.new()
 	battle_layer.name = "IntegratedBattle"
 	battle_layer.layer = 40
-	add_child(battle_layer)
+	_slot("BattleSlot").add_child(battle_layer)
 	battle_scene = preload("res://scenes/battle/BattleScene.tscn").instantiate() as BattleScene
 	battle_scene.attach_world(controller, state.map_index)
 	battle_layer.add_child(battle_scene)
@@ -468,7 +478,7 @@ func _open_puzzle() -> void:
 	puzzle_layer.name = "PuzzleInput"
 	puzzle_layer.layer = 30
 	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	add_child(puzzle_layer)
+	_slot("PuzzleSlot").add_child(puzzle_layer)
 	var puzzle := VectorPuzzle.new()
 	puzzle_layer.add_child(puzzle)
 	puzzle.setup(controller, kind)

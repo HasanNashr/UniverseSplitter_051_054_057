@@ -1,6 +1,83 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_phase9.gd" id="1_phase9"]
+[ext_resource type="Script" path="res://scripts/world/world_controller.gd" id="2_controller"]
+[ext_resource type="Script" path="res://scripts/world/world_view.gd" id="3_view"]
+[ext_resource type="Script" path="res://scripts/world/hud.gd" id="4_hud"]
 
 [node name="WorldPhase9" type="Node"]
 script = ExtResource("1_phase9")
+
+[node name="WorldController" type="Node" parent="."]
+script = ExtResource("2_controller")
+
+[node name="WorldViewport" type="SubViewport" parent="."]
+size = Vector2i(480, 320)
+render_target_update_mode = 4
+gui_disable_input = true
+
+[node name="WorldView" type="Node2D" parent="WorldViewport"]
+script = ExtResource("3_view")
+
+[node name="Terrain" type="TileMapLayer" parent="WorldViewport/WorldView"]
+texture_filter = 1
+
+[node name="Water" type="TileMapLayer" parent="WorldViewport/WorldView"]
+z_index = 1
+texture_filter = 1
+
+[node name="PropsYSort" type="Node2D" parent="WorldViewport/WorldView"]
+y_sort_enabled = true
+z_index = 2
+
+[node name="Actors" type="Node2D" parent="WorldViewport/WorldView"]
+y_sort_enabled = true
+z_index = 3
+
+[node name="Player" type="Node2D" parent="WorldViewport/WorldView/Actors"]
+
+[node name="Shadow" type="Sprite2D" parent="WorldViewport/WorldView/Actors/Player"]
+texture_filter = 1
+offset = Vector2(0, -1)
+
+[node name="Sprite" type="Sprite2D" parent="WorldViewport/WorldView/Actors/Player"]
+texture_filter = 1
+offset = Vector2(0, -8)
+
+[node name="Foreground" type="Node2D" parent="WorldViewport/WorldView"]
+z_index = 10
+
+[node name="Atmosphere" type="CanvasLayer" parent="WorldViewport/WorldView"]
+layer = 11
+
+[node name="Grade" type="ColorRect" parent="WorldViewport/WorldView/Atmosphere"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Camera" type="Camera2D" parent="WorldViewport/WorldView"]
+zoom = Vector2(2, 2)
+
+[node name="WorldDisplay" type="TextureRect" parent="."]
+texture_filter = 1
+stretch_mode = 0
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("4_hud")
+
+[node name="Layers" type="Node" parent="."]
+
+[node name="TouchSlot" type="Node" parent="Layers"]
+
+[node name="MenuSlot" type="Node" parent="Layers"]
+
+[node name="PuzzleSlot" type="Node" parent="Layers"]
+
+[node name="BattleSlot" type="Node" parent="Layers"]
+
+[node name="CinematicSlot" type="Node" parent="Layers"]

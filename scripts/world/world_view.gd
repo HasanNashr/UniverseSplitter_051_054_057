@@ -35,6 +35,7 @@ var _tileset_cache: TileSet
 var _shadow_texture: Texture2D
 var _glow_texture: Texture2D
 var _atmosphere: ShaderMaterial
+var _atmosphere_layer: CanvasLayer
 
 const CANOPY_SPOTS := {
 	0: [Vector2(104, 136), Vector2(232, 104), Vector2(296, 168), Vector2(72, 232)],
@@ -75,33 +76,38 @@ func build(p_defs: RefCounted, p_controller: Node) -> void:
 	name = "WorldView"
 	_shadow_texture = WorldArt.shadow_texture()
 	_glow_texture = WorldArt.light_gradient()
-	_build_layers()
-	_build_atmosphere()
-	camera = Camera2D.new()
-	camera.name = "Camera"
-	camera.enabled = true
-	camera.zoom = Vector2(ART_SCALE, ART_SCALE)
-	add_child(camera)
-	_build_player()
+	_bind_layers()
+	_bind_atmosphere()
+	_bind_camera()
+	_bind_player()
+	_ensure_layer_order()
 	_rebuild_map()
 	cam_pos = PlayerMover.camera_target(controller.player_center(), Vector2(defs.map_pixel_size(state.map_index)))
 	camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
 
 
-func _build_layers() -> void:
-	terrain = TileMapLayer.new()
-	terrain.name = "Terrain"
+## Editable scene parts are bound when present; a bare WorldView.new()
+## (tests, tools) still builds the same tree in code.
+func _part(parent: Node, part_name: String, fallback: Node) -> Node:
+	var node := parent.get_node_or_null(part_name)
+	if node != null:
+		fallback.free()
+		return node
+	fallback.name = part_name
+	parent.add_child(fallback)
+	return fallback
+
+
+func _bind_layers() -> void:
+	terrain = _part(self, "Terrain", TileMapLayer.new()) as TileMapLayer
 	terrain.z_index = 0
 	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	terrain.scale = Vector2.ONE / ART_SCALE
-	add_child(terrain)
 
-	water = TileMapLayer.new()
-	water.name = "Water"
+	water = _part(self, "Water", TileMapLayer.new()) as TileMapLayer
 	water.z_index = 1
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	water.scale = Vector2.ONE / ART_SCALE
-	add_child(water)
 	var water_style := ShaderMaterial.new()
 	water_style.shader = preload("res://assets/shaders/hd2d_water.gdshader")
 	water_style.set_shader_parameter("wobble_pixels", 0.0)
@@ -110,38 +116,38 @@ func _build_layers() -> void:
 	water_style.set_shader_parameter("reduced_motion", VfMotion.prefers_reduced_motion())
 	water.material = water_style
 
-	props = Node2D.new()
-	props.name = "PropsYSort"
+	props = _part(self, "PropsYSort", Node2D.new()) as Node2D
 	props.y_sort_enabled = true
 	props.z_index = 2
-	add_child(props)
 
-	actors = Node2D.new()
-	actors.name = "Actors"
+	actors = _part(self, "Actors", Node2D.new()) as Node2D
 	actors.y_sort_enabled = true
 	actors.z_index = 3
-	add_child(actors)
 
-	foreground = Node2D.new()
-	foreground.name = "Foreground"
+	foreground = _part(self, "Foreground", Node2D.new()) as Node2D
 	foreground.z_index = 10
-	add_child(foreground)
 
 
-func _build_atmosphere() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 11
-	add_child(layer)
-	var grade := ColorRect.new()
+func _bind_atmosphere() -> void:
+	_atmosphere_layer = _part(self, "Atmosphere", CanvasLayer.new()) as CanvasLayer
+	_atmosphere_layer.layer = 11
+	var grade := _part(_atmosphere_layer, "Grade", ColorRect.new()) as ColorRect
 	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_atmosphere = ShaderMaterial.new()
-	_atmosphere.shader = preload("res://assets/shaders/hd2d_atmosphere.gdshader")
+	_atmosphere = grade.material as ShaderMaterial
+	if _atmosphere == null:
+		_atmosphere = ShaderMaterial.new()
+		_atmosphere.shader = preload("res://assets/shaders/hd2d_atmosphere.gdshader")
+		grade.material = _atmosphere
 	_atmosphere.set_shader_parameter("tint_strength", 0.055)
 	_atmosphere.set_shader_parameter("vignette_strength", 0.28)
 	_atmosphere.set_shader_parameter("dither_strength", 0.0)
-	grade.material = _atmosphere
-	layer.add_child(grade)
+
+
+func _bind_camera() -> void:
+	camera = _part(self, "Camera", Camera2D.new()) as Camera2D
+	camera.enabled = true
+	camera.zoom = Vector2(ART_SCALE, ART_SCALE)
 
 
 func _make_tileset() -> TileSet:
@@ -372,22 +378,35 @@ func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
 	sprite.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 
-func _build_player() -> void:
-	player_node = Node2D.new()
-	player_node.name = "Player"
-	var shadow := Sprite2D.new()
+func _bind_player() -> void:
+	player_node = _part(actors, "Player", Node2D.new()) as Node2D
+	var shadow := _part(player_node, "Shadow", Sprite2D.new()) as Sprite2D
 	shadow.texture = _shadow_texture
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.centered = true
 	shadow.offset = Vector2(0, -1)
-	player_node.add_child(shadow)
-	player_sprite = Sprite2D.new()
+	player_sprite = _part(player_node, "Sprite", Sprite2D.new()) as Sprite2D
 	player_sprite.texture = WorldArt.player_texture(Vector2.DOWN)
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	player_sprite.centered = true
 	player_sprite.offset = Vector2(0, -8)
-	player_node.add_child(player_sprite)
-	actors.add_child(player_node)
+
+
+## Keep the legacy draw order even if the editable scene reorders the layers.
+func _ensure_layer_order() -> void:
+	var ordered: Array[Node] = [terrain, water, props, actors, foreground]
+	if _atmosphere_layer != null:
+		ordered.append(_atmosphere_layer)
+	if camera != null:
+		ordered.append(camera)
+	var index := 0
+	for node in ordered:
+		if node.get_parent() != self:
+			continue
+		move_child(node, index)
+		index += 1
+	if player_node != null and player_node.get_parent() == actors:
+		actors.move_child(player_node, 0)
 
 
 func _rebuild_player_texture(force := false) -> void:
