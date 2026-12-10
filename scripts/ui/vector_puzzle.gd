@@ -2,6 +2,8 @@ extends Control
 ## Responsive, modal Vector Flow puzzle panel. Math decisions remain in StoryDirector.
 signal closed
 const Diagram = preload("res://scripts/ui/vector_diagram.gd")
+const MathRules = preload("res://core/math_model/math_rules.gd")
+const AnswerCheck = preload("res://core/math_model/answer_check.gd")
 const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan"}
 var controller: Node
 var kind: String
@@ -16,12 +18,15 @@ var content: VBoxContainer
 var panel: PanelContainer
 var feedback: Label
 var submit: Button
+var report_button: Button
 var x_input: LineEdit
 var y_input: LineEdit
 var choices: Array[Button] = []
+var readout: Label
 var solved := false
 var _closing := false
 var _submitted := false
+var _hint_lines: Array[String] = []
 
 func setup(world: Node, puzzle: String) -> void:
 	controller = world
@@ -100,6 +105,12 @@ func setup(world: Node, puzzle: String) -> void:
 		y_input = _field(fields, "Komponen Y")
 	elif kind == "harbor":
 		x_input = _field(fields, "Hasil perkalian titik")
+	readout = VfWidgets.wrapped("", 13, VfTheme.MUTED)
+	info.add_child(readout)
+	if x_input != null:
+		x_input.text_changed.connect(_on_input_changed)
+	if y_input != null:
+		y_input.text_changed.connect(_on_input_changed)
 	feedback = VfWidgets.wrapped("", 15, VfTheme.IVORY)
 	feedback.custom_minimum_size.y = 44
 	box.add_child(feedback)
@@ -109,6 +120,10 @@ func setup(world: Node, puzzle: String) -> void:
 	submit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	submit.pressed.connect(_submit)
 	actions.add_child(submit)
+	if kind == "harbor":
+		report_button = VfWidgets.button("Lapor bagan", false, 44)
+		report_button.pressed.connect(_report)
+		actions.add_child(report_button)
 	var dismiss := VfWidgets.button("Tutup (Esc)", false, 44)
 	dismiss.pressed.connect(_close)
 	actions.add_child(dismiss)
@@ -162,6 +177,8 @@ func _layout() -> void:
 	instruction.add_theme_font_size_override("font_size", 13 if short else 14)
 	feedback.custom_minimum_size.y = 28 if short else 44
 	grid.custom_minimum_size = Vector2(0 if form.vertical else 210, 152 if short else (220 if form.vertical else 242))
+	if readout != null:
+		readout.add_theme_font_size_override("font_size", 12 if short else 13)
 	for child in legend.get_children():
 		if child is Label:
 			child.add_theme_font_size_override("font_size", 13 if short else 16)
@@ -179,6 +196,10 @@ func _refresh() -> void:
 	else:
 		solved = bool(controller.state.stage.chart)
 	grid.set_terms(terms, active, kind == "forest")
+	grid.set_problem(kind)
+	_sync_diagram_preview()
+	_update_readout()
+	_update_answer_arrow()
 	submit.disabled = solved
 	if x_input != null:
 		x_input.editable = not solved
@@ -188,6 +209,16 @@ func _refresh() -> void:
 		submit.text = "Selesai"
 		feedback.text = "Tantangan selesai. Kamu dapat melanjutkan perjalanan."
 		feedback.add_theme_color_override("font_color", VfTheme.TEAL)
+	if report_button != null:
+		# Hand the chart in only after it is solved and not yet reported; the
+		# captain's rule (guard defeated) stays in the StoryDirector.
+		report_button.visible = bool(controller.state.stage.chart) and not bool(controller.state.stage.report)
+
+
+func _report() -> void:
+	controller.submit_harbor_report()
+	_show_feedback()
+	_refresh()
 
 func _toggle(index: int) -> void:
 	controller.toggle_forest_current(index)
@@ -203,10 +234,14 @@ func _submit() -> void:
 			feedback.add_theme_color_override("font_color", VfTheme.GOLD)
 			return
 	_submitted = true
+	var parsed := _parse_answer()
+	var answer: Vector2i = parsed["value"]
 	match kind:
-		"vector_gate": controller.submit_vector_gate(Vector2i(int(x_input.text), int(y_input.text)))
-		"harbor": controller.submit_harbor_chart(int(x_input.text))
+		"vector_gate": controller.submit_vector_gate(answer)
+		"harbor": controller.submit_harbor_chart(answer.x)
 		"forest": controller.try_forest_current()
+	# Hints are advisory only: acceptance still happens in StoryDirector.
+	_hint_lines = _educative_hints(answer)
 	_show_feedback()
 	_refresh()
 	_submitted = false
@@ -216,8 +251,157 @@ func _show_feedback() -> void:
 	for event in controller.director.last_events:
 		if str(event.get("type", "")) == "toast":
 			messages.append(str(event.get("text", "")))
+	for line in _hint_lines:
+		messages.append(line)
+	_hint_lines.clear()
 	feedback.text = "\n".join(messages)
 	feedback.add_theme_color_override("font_color", VfTheme.GOLD)
+
+## Extra coaching after a submission. It compares the typed values with the
+## same pure math model the StoryDirector uses, but only ever returns words:
+## the expected number is never rendered.
+func _educative_hints(answer: Vector2i) -> Array[String]:
+	var lines: Array[String] = []
+	match kind:
+		"vector_gate":
+			var status := AnswerCheck.check_vector_sum(terms, answer)
+			_mark_fields(str(status["x"]), str(status["y"]))
+			if bool(controller.state.stage.vg):
+				return lines
+			var expected_vec := MathRules.add_terms(terms)
+			if str(status["x"]) == AnswerCheck.STATUS_CORRECT and str(status["y"]) == AnswerCheck.STATUS_CORRECT:
+				lines.append("X dan Y sudah cocok, tetapi gerbang belum terbuka: dekati papan Menara Prisma lalu kirim lagi.")
+				return lines
+			if str(status["x"]) == AnswerCheck.STATUS_WRONG:
+				lines.append("X: %s. Jumlahkan komponen X semua panah; panah ke kiri bernilai negatif." % _direction_word(answer.x, expected_vec.x))
+			if str(status["y"]) == AnswerCheck.STATUS_WRONG:
+				lines.append("Y: %s. Jumlahkan komponen Y semua panah; panah ke bawah bernilai negatif." % _direction_word(answer.y, expected_vec.y))
+		"harbor":
+			if terms.size() < 2:
+				_clear_field_marks()
+				return lines
+			if bool(controller.state.stage.chart):
+				_mark_fields(AnswerCheck.STATUS_CORRECT, "")
+				return lines
+			var expected_scalar := MathRules.dot_i(terms[0], terms[1])
+			if answer.x == expected_scalar:
+				_mark_fields(AnswerCheck.STATUS_CORRECT, "")
+				lines.append("Nilaimu sudah cocok, tetapi bagan belum diterima: temui Kapten Perahu lalu kirim lagi.")
+			else:
+				_mark_fields(AnswerCheck.STATUS_WRONG, "")
+				lines.append("Hasil titik: %s. Hitung X.X + Y.Y dari kedua panah lalu bandingkan." % _direction_word(answer.x, expected_scalar))
+		"forest":
+			_clear_field_marks()
+			if int(controller.state.stage.fc) < 2:
+				lines.append("Pilih dua arus, lalu bandingkan jumlah X/Y pilihan dengan patok arus. Coba pasangan lain bila belum cocok.")
+	return lines
+
+func _direction_word(value: int, expected: int) -> String:
+	if value < expected:
+		return "coba angka yang lebih besar"
+	if value > expected:
+		return "coba angka yang lebih kecil"
+	return "periksa tanda + / -"
+
+func _mark_fields(x_status: String, y_status: String) -> void:
+	if x_input != null:
+		_style_field(x_input, x_status)
+	if y_input != null:
+		_style_field(y_input, y_status)
+
+func _style_field(field: LineEdit, status: String) -> void:
+	var color := Color.TRANSPARENT
+	if status == AnswerCheck.STATUS_WRONG:
+		color = VfTheme.DANGER
+	elif status == AnswerCheck.STATUS_CORRECT:
+		color = VfTheme.TEAL
+	if color.a == 0.0:
+		field.remove_theme_stylebox_override("normal")
+		field.remove_theme_stylebox_override("focus")
+		return
+	field.add_theme_stylebox_override("normal", VfTheme.button_box(Color("#0a1c2a"), color))
+	field.add_theme_stylebox_override("focus", VfTheme.focus_box(color))
+
+func _clear_field_marks() -> void:
+	if x_input != null:
+		_style_field(x_input, "")
+	if y_input != null:
+		_style_field(y_input, "")
+
+func _parse_answer() -> Dictionary:
+	if kind == "vector_gate":
+		if x_input == null or y_input == null:
+			return {"valid": false, "value": Vector2i.ZERO}
+		var px := AnswerCheck.parse_int(x_input.text)
+		var py := AnswerCheck.parse_int(y_input.text)
+		return {"valid": bool(px["valid"]) and bool(py["valid"]), "value": Vector2i(int(px["value"]), int(py["value"]))}
+	if x_input != null:
+		var value := AnswerCheck.parse_int(x_input.text)
+		return {"valid": bool(value["valid"]), "value": Vector2i(int(value["value"]), 0)}
+	return {"valid": false, "value": Vector2i.ZERO}
+
+func _on_input_changed() -> void:
+	_clear_field_marks()
+	_update_readout()
+	_update_answer_arrow()
+
+## Component readout: the typed X/Y for the forms, or the sum of the currents
+## the player picked in the forest puzzle.
+func _update_readout() -> void:
+	if readout == null:
+		return
+	if kind == "forest":
+		var active: Array = controller.director.forest_current.selected_indices()
+		if active.size() == 2:
+			var total := Vector2i.ZERO
+			for index in active:
+				total += terms[index]
+			readout.text = "Pilihan %s + %s = (%d, %d)" % [_letter(active[0]), _letter(active[1]), total.x, total.y]
+			readout.add_theme_color_override("font_color", VfTheme.IVORY)
+		elif active.size() == 1:
+			readout.text = "Pilihan %s. Pilih satu arus lagi untuk melihat jumlahnya." % _letter(active[0])
+			readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		else:
+			readout.text = "Pilih dua arus untuk melihat jumlah X dan Y."
+			readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		return
+	var parsed := _parse_answer()
+	if not bool(parsed["valid"]):
+		readout.text = "Baca input: isi %s (bilangan bulat)." % ("X dan Y" if kind == "vector_gate" else "hasil titik")
+		readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		return
+	var value: Vector2i = parsed["value"]
+	if kind == "vector_gate":
+		readout.text = "Baca input: X = %d   Y = %d   ->   (%d, %d)" % [value.x, value.y, value.x, value.y]
+	else:
+		readout.text = "Baca input: hasil titik = %d" % value.x
+	readout.add_theme_color_override("font_color", VfTheme.IVORY)
+
+## Draw the typed vector as a dashed ivory arrow (vector gate only). It shows
+## the player's own answer, never the expected one.
+func _update_answer_arrow() -> void:
+	if grid == null or kind != "vector_gate":
+		return
+	var parsed := _parse_answer()
+	grid.set_answer(parsed["value"], bool(parsed["valid"]) and not solved)
+
+func _sync_diagram_preview() -> void:
+	if grid == null:
+		return
+	if kind != "forest":
+		grid.set_preview(Vector2i.ZERO, false)
+		return
+	var data: Dictionary = controller.director.forest_current.diagram()
+	var pond: Array = data.get("pond_tile", [])
+	var tile: Array = data.get("preview_tile", [])
+	var visible := pond.size() == 2 and tile.size() == 2 and not solved
+	var delta := Vector2i.ZERO
+	if visible:
+		delta = Vector2i(int(tile[0]) - int(pond[0]), int(tile[1]) - int(pond[1]))
+	grid.set_preview(delta, visible)
+
+func _letter(index: int) -> String:
+	return Diagram.LETTERS[index] if index < Diagram.LETTERS.size() else str(index + 1)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
