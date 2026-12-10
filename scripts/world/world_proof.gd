@@ -275,6 +275,7 @@ func open_menu() -> void:
 	menu_open = true
 	if touch_layer != null:
 		touch_layer.hide()
+	hud.hide()
 	# The menu is a pause menu (PROCESS_MODE_WHEN_PAUSED): pause the world so
 	# its input and simulation stop while it is open.
 	get_tree().paused = true
@@ -290,6 +291,7 @@ func close_menu() -> void:
 		menu_layer.queue_free()
 	menu_layer = null
 	get_tree().paused = false
+	hud.show()
 	if touch_layer != null:
 		touch_layer.visible = _touch_enabled()
 

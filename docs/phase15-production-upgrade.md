@@ -39,6 +39,13 @@ berstatus **pending review** karena vision timeout.
 - [ ] Terapkan standar Kampung/Hutan ke 6 wilayah lain.
 - [ ] Jaga collision, koordinat, portal, dan progression (suite world
   harus tetap 372 lulus).
+- [x] Prasyarat tile terrain editable: TileSet tersimpan di
+  `assets/world/terrain/terrain_tileset.tres` (regenerasi dengan
+  `godot --headless --path . -s tools/build_terrain_tileset.gd`), layer
+  air sudah terpisah (`Water` TileMapLayer), dan penjaga drift di
+  `tests/world/run_terrain_tileset_tests.gd` (13 pemeriksaan: atlas vs
+  konstanta `WorldArt` vs id tile `maps.json`). Baking tile ke scene
+  tetap belum dilakukan karena sumber kebenaran masih `maps.json`.
 
 ### B. Vector Flow UI 2.0
 
@@ -73,10 +80,13 @@ berstatus **pending review** karena vision timeout.
   layar sempit.
 - [ ] Layout portrait dan landscape yang dirancang khusus; skala kamera,
   area kosong, ukuran HUD, touch target, turn order, keterbacaan.
-- [ ] Playthrough kontinu Game Baru -> ending tanpa teleport/manipulasi
-  state: belum selesai. Yang terbukti kontinu: rute Kampung -> Kakek ->
-  portal -> Hutan dan dorong crate sungguhan. Bot navigasi belum
-  menangani penghalang dinamis (NPC, gerbang, musuh) di seluruh peta.
+- [x] HUD dunia disembunyikan saat menu pause terbuka (sebelumnya panel
+  misi, minimap, dan petunjuk kontrol menimpa menu) dan dipulihkan saat
+  menu ditutup.
+- [x] Playthrough kontinu Game Baru -> ending tanpa teleport/manipulasi
+  state via `res://tests/world/PlaythroughRunner.tscn`: `--plan=main`
+  (3411 tick) dan `--plan=full` (9218 tick; 8 wilayah, semua puzzle,
+  side quest/boss) PASS "no teleport or state writes", ending tercapai.
 - [ ] Verifikasi kompatibilitas save dan integrasi akun/server legacy
   tanpa menyentuh DB produksi.
 
@@ -96,3 +106,16 @@ berstatus **pending review** karena vision timeout.
   cinematic scene 77, VFX 157.
 - Setelah integrasi tileset: world 372 lulus, 0 gagal.
 - Build Web Release disajikan di port 3200; build QA di 3201.
+- Verifikasi ulang penuh (10 Des 2026): import bersih; math 199, RPG core
+  254, world 372, region layout 671, UI 117, combat 154, RPG UI 67, VFX
+  157, cinematic scene 77, Phase15 26, modern battle 34, modern save 14,
+  modern story 9, save continuity 174, perf 76; playthrough main dan full
+  PASS. Menu Vector Flow direview visual pada 1280x720, 844x390, dan
+  390x844.
+- Setelah TileSet tersimpan dipakai runtime: world 372 dan region layout
+  671 tetap lulus, playthrough main tetap 3411 tick (identik).
+- Web QA segar di Chromium headless (localhost, WASM tanpa kompresi):
+  kanvas siap 735 ms; frame p50/p95 5,6/5,6 ms (400 frame, maks 5,9);
+  boot pertama tanpa error konsol; tanpa overflow pada 1280x720,
+  844x390, dan 390x844; mulai game, gerak, buka/tutup menu berjalan.
+  Headless bukan benchmark perangkat nyata, jadi ini baseline.
