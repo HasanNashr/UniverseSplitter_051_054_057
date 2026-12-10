@@ -1,0 +1,41 @@
+# Vector Valley v0.14.0 - header cache (Netlify / Cloudflare Pages style).
+# Letakkan berkas ini di root direktori yang dipublikasikan (deploy/v0.14.0).
+# Path berlaku relatif terhadap root tersebut.
+
+/index.html
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/index.js
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/index.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+
+/index.pck
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+
+/index.audio.worklet.js
+  Content-Type: text/javascript
+  Cache-Control: no-cache
+
+/index.audio.position.worklet.js
+  Content-Type: text/javascript
+  Cache-Control: no-cache
+
+/index.icon.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/index.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/index.apple-touch-icon.png
+  Cache-Control: public, max-age=31536000, immutable
+
+# Build single-thread: jangan tambahkan Cross-Origin-Opener-Policy /
+# Cross-Origin-Embedder-Policy kecuali kelak memakai ekspor threaded.

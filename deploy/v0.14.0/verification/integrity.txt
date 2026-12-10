@@ -1,0 +1,5 @@
+# Integritas end-to-end: byte yang diunduh lewat server == checksums.sha256 - 2026-12-09T23:49:51Z
+OK   index.html  df7902985241c969e8f0b91c7ec98d62fefaa2b030593440c7dbb701a3f2ef78
+OK   index.js  33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba
+OK   index.wasm  fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0
+OK   index.pck  5b8152ad651c323770cdc9509062a0d259b4246d9b4d782406779c70da2987b9
