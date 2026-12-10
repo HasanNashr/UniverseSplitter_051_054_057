@@ -354,6 +354,12 @@ func _center_of(rec: Dictionary) -> Vector2:
 	if rec.has("position"):
 		var p: Array = rec["position"]
 		return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
+	if rec.has("patrol"):
+		# Trainers carry only their patrol segment: the actor stands at "a"
+		# (the view and minimap draw it there too), so encounters must use it
+		# rather than falling back to the map origin.
+		var a: Array = (rec["patrol"] as Dictionary).get("a", [0, 0])
+		return Vector2(float(a[0]) + 8.0, float(a[1]) + 8.0)
 	return Vector2.ZERO
 
 
@@ -404,6 +410,12 @@ func submit_vector_gate(answer: Vector2i) -> void:
 
 func submit_harbor_chart(answer: int) -> void:
 	_apply_events(director.submit_harbor_chart(answer))
+
+
+## Player-facing harbor report. The F panel near Kapten Perahu calls this, so a
+## real player can hand the chart in (previously only the QA bridge could).
+func submit_harbor_report() -> void:
+	_apply_events(director.submit_harbor_report())
 
 
 func toggle_forest_current(index: int) -> void:
@@ -963,7 +975,7 @@ func run_command(cmd: String) -> bool:
 		"chart":
 			submit_harbor_chart(int(arg))
 		"report":
-			_apply_events(director.submit_harbor_report())
+			submit_harbor_report()
 		"battle":
 			if arg == "auto":
 				resolve_battle_auto()
