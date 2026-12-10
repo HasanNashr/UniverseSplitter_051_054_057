@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[node name="GuaProyeksi" type="Node2D"]
+metadata/region_map = 3
+metadata/region_name = "Gua Proyeksi"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_03-gua-proyeksi_00-penjaga-kristal" type="Marker2D" parent="NPCs"]
+position = Vector2(208, 120)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:03-gua-proyeksi:00-penjaga-kristal"
+metadata/entity_name = "Penjaga Kristal"
+
+[node name="npc_03-gua-proyeksi_01-penambang-hilang" type="Marker2D" parent="NPCs"]
+position = Vector2(944, 864)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:03-gua-proyeksi:01-penambang-hilang"
+metadata/entity_name = "Penambang Hilang"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_03-gua-proyeksi_00" type="Marker2D" parent="Signs"]
+position = Vector2(40, 72)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:03-gua-proyeksi:00"
+
+[node name="sign_03-gua-proyeksi_01" type="Marker2D" parent="Signs"]
+position = Vector2(1064, 408)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:03-gua-proyeksi:01"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_03-gua-proyeksi_00" type="Marker2D" parent="Portals"]
+position = Vector2(8, 48)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:03-gua-proyeksi:00"
+
+[node name="portal_03-gua-proyeksi_01" type="Marker2D" parent="Portals"]
+position = Vector2(216, 72)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:03-gua-proyeksi:01"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="enemy_03-gua-proyeksi_00" type="Marker2D" parent="Enemies"]
+position = Vector2(152, 120)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:03-gua-proyeksi:00"
+
+[node name="enemy_03-gua-proyeksi_01" type="Marker2D" parent="Enemies"]
+position = Vector2(592, 432)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:03-gua-proyeksi:01"
+
+[node name="enemy_03-gua-proyeksi_02" type="Marker2D" parent="Enemies"]
+position = Vector2(368, 592)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:03-gua-proyeksi:02"
+
+[node name="enemy_03-gua-proyeksi_03" type="Marker2D" parent="Enemies"]
+position = Vector2(528, 1024)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:03-gua-proyeksi:03"
+
+[node name="enemy_03-gua-proyeksi_04" type="Marker2D" parent="Enemies"]
+position = Vector2(1232, 1120)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:03-gua-proyeksi:04"
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="trainer_03-gua-proyeksi_00" type="Marker2D" parent="Trainers"]
+position = Vector2(104, 88)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:03-gua-proyeksi:00"
+
+[node name="trainer_03-gua-proyeksi_01" type="Marker2D" parent="Trainers"]
+position = Vector2(800, 1024)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:03-gua-proyeksi:01"
+
+[node name="Plates" type="Node2D" parent="."]

@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[node name="MenaraPrisma" type="Node2D"]
+metadata/region_map = 5
+metadata/region_name = "Menara Prisma"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_05-menara-prisma_00-murid-prisma" type="Marker2D" parent="NPCs"]
+position = Vector2(864, 416)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:05-menara-prisma:00-murid-prisma"
+metadata/entity_name = "Murid Prisma"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_05-menara-prisma_00" type="Marker2D" parent="Signs"]
+position = Vector2(40, 72)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:05-menara-prisma:00"
+
+[node name="sign_05-menara-prisma_01" type="Marker2D" parent="Signs"]
+position = Vector2(200, 56)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:05-menara-prisma:01"
+
+[node name="sign_05-menara-prisma_02" type="Marker2D" parent="Signs"]
+position = Vector2(216, 24)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:05-menara-prisma:02"
+
+[node name="sign_05-menara-prisma_03" type="Marker2D" parent="Signs"]
+position = Vector2(920, 1208)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:05-menara-prisma:03"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_05-menara-prisma_00" type="Marker2D" parent="Portals"]
+position = Vector2(8, 88)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:05-menara-prisma:00"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="gate_05-menara-prisma_3" type="Marker2D" parent="Gates"]
+position = Vector2(216, 64)
+metadata/entity_kind = "gates"
+metadata/entity_id = "gate:05-menara-prisma:3"
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="enemy_05-menara-prisma_00" type="Marker2D" parent="Enemies"]
+position = Vector2(216, 88)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:05-menara-prisma:00"
+
+[node name="enemy_05-menara-prisma_01" type="Marker2D" parent="Enemies"]
+position = Vector2(368, 272)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:05-menara-prisma:01"
+
+[node name="enemy_05-menara-prisma_02" type="Marker2D" parent="Enemies"]
+position = Vector2(1024, 880)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:05-menara-prisma:02"
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="trainer_05-menara-prisma_00" type="Marker2D" parent="Trainers"]
+position = Vector2(656, 1088)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:05-menara-prisma:00"
+
+[node name="Plates" type="Node2D" parent="."]

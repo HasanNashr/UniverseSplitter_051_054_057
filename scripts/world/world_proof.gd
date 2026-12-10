@@ -10,6 +10,7 @@ const WorldDefs = preload("res://scripts/world/world_defs.gd")
 const WorldState = preload("res://scripts/world/world_state.gd")
 const WorldController = preload("res://scripts/world/world_controller.gd")
 const WorldView = preload("res://scripts/world/world_view.gd")
+const RegionLayout = preload("res://scripts/world/region_layout.gd")
 const Hud = preload("res://scripts/world/hud.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
 const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
@@ -58,10 +59,18 @@ func _ready() -> void:
 	session.reset_new()
 	session.slot_loaded.connect(_on_slot_loaded)
 	defs = WorldDefs.new()
+	# Authored region scenes supply entity placement; a region without one
+	# keeps the legacy contract tables (bind-if-present).
+	var region_layout := RegionLayout.new()
+	region_layout.load_all()
+	defs.set_region_layout(region_layout)
 	state = WorldState.new(session.catalog, session.stage, session.party)
 	controller = _part(self, "WorldController", WorldController.new()) as WorldController
 	controller.setup(defs, state)
 	controller.reset_world()
+	# Any save from the menu captures the live world, not a snapshot taken
+	# when the menu opened (position, chests, clues, visited, ticks).
+	session.field_snapshot_source = Callable(controller, "save_payload")
 
 	_build_display()
 
@@ -497,12 +506,48 @@ func _close_puzzle() -> void:
 
 # --- Save / load ---------------------------------------------------------
 
+## Full quick-save payload: the world snapshot plus the session bits the
+## world payload does not carry (journal, slot bookkeeping, exact position).
+func quick_save_payload() -> Dictionary:
+	return {
+		"world": controller.save_payload(),
+		"session": {
+			"position": [session.position.x, session.position.y],
+			"spotted_count": session.spotted_count,
+			"slot": session.current_slot,
+			"revision": session.revision,
+			"journal": session.journal.to_dict(),
+		},
+	}
+
+
+## Applies a quick-save payload. Old payloads that only contain "world" are
+## still accepted (the session block is an additive extension).
+func apply_quick_save(data: Dictionary) -> bool:
+	if data.is_empty() or not (data.get("world") is Dictionary):
+		return false
+	if not controller.load_payload(data["world"]):
+		return false
+	var rpg: Dictionary = data.get("session", {})
+	if not rpg.is_empty():
+		session.journal.from_dict(rpg.get("journal", {}))
+		var pos: Array = rpg.get("position", [])
+		if pos.size() == 2:
+			session.position = Vector2(float(pos[0]), float(pos[1]))
+		session.spotted_count = int(rpg.get("spotted_count", session.spotted_count))
+		session.current_slot = int(rpg.get("slot", session.current_slot))
+		session.revision = int(rpg.get("revision", session.revision))
+	session.field_snapshot = controller.save_payload()
+	session.sync_context()
+	return true
+
+
 func save_world() -> void:
 	var ss := get_node_or_null("/root/SaveService")
 	if ss == null:
 		hud.show_toast("SaveService tidak tersedia.")
 		return
-	var err: int = ss.save_game({"world": controller.save_payload()})
+	var err: int = ss.save_game(quick_save_payload())
 	if err == OK:
 		hud.show_toast("Dunia tersimpan (K).")
 	else:
@@ -518,7 +563,7 @@ func load_world() -> void:
 	if data.is_empty() or not data.has("world"):
 		hud.show_toast("Belum ada simpanan dunia.")
 		return
-	if controller.load_payload(data["world"]):
+	if apply_quick_save(data):
 		hud.show_toast("Dunia dimuat (L).")
 	else:
 		hud.show_toast("Simpanan dunia tidak valid.")

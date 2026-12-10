@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[node name="Kampung" type="Node2D"]
+metadata/region_map = 0
+metadata/region_name = "Kampung Vektor"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_00-kampung-vektor_00-kakek-vektor" type="Marker2D" parent="NPCs"]
+position = Vector2(72, 72)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:00-kakek-vektor"
+metadata/entity_name = "Kakek Vektor"
+
+[node name="npc_00-kampung-vektor_01-anak-vektor" type="Marker2D" parent="NPCs"]
+position = Vector2(168, 104)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:01-anak-vektor"
+metadata/entity_name = "Anak Vektor"
+
+[node name="npc_00-kampung-vektor_02-penginapan-vektor" type="Marker2D" parent="NPCs"]
+position = Vector2(120, 72)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:02-penginapan-vektor"
+metadata/entity_name = "Penginapan Vektor"
+
+[node name="npc_00-kampung-vektor_03-penjaga-gerbang" type="Marker2D" parent="NPCs"]
+position = Vector2(200, 712)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:03-penjaga-gerbang"
+metadata/entity_name = "Penjaga Gerbang"
+
+[node name="npc_00-kampung-vektor_04-petani-kebun" type="Marker2D" parent="NPCs"]
+position = Vector2(360, 680)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:04-petani-kebun"
+metadata/entity_name = "Petani Kebun"
+
+[node name="npc_00-kampung-vektor_05-ibu-pasar" type="Marker2D" parent="NPCs"]
+position = Vector2(360, 40)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:05-ibu-pasar"
+metadata/entity_name = "Ibu Pasar"
+
+[node name="npc_00-kampung-vektor_06-anak-alun" type="Marker2D" parent="NPCs"]
+position = Vector2(184, 440)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:06-anak-alun"
+metadata/entity_name = "Anak Alun"
+
+[node name="npc_00-kampung-vektor_07-tukang-kayu" type="Marker2D" parent="NPCs"]
+position = Vector2(488, 328)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:07-tukang-kayu"
+metadata/entity_name = "Tukang Kayu"
+
+[node name="npc_00-kampung-vektor_08-musafir" type="Marker2D" parent="NPCs"]
+position = Vector2(808, 88)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:08-musafir"
+metadata/entity_name = "Musafir"
+
+[node name="npc_00-kampung-vektor_09-pengelola-kolam" type="Marker2D" parent="NPCs"]
+position = Vector2(728, 504)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:00-kampung-vektor:09-pengelola-kolam"
+metadata/entity_name = "Pengelola Kolam"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_00-kampung-vektor_00" type="Marker2D" parent="Signs"]
+position = Vector2(88, 120)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:00-kampung-vektor:00"
+
+[node name="sign_00-kampung-vektor_01" type="Marker2D" parent="Signs"]
+position = Vector2(280, 88)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:00-kampung-vektor:01"
+
+[node name="sign_00-kampung-vektor_02" type="Marker2D" parent="Signs"]
+position = Vector2(200, 456)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:00-kampung-vektor:02"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_00-kampung-vektor_00" type="Marker2D" parent="Portals"]
+position = Vector2(176, 760)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:00-kampung-vektor:00"
+metadata/entity_name = "Portal Hutan Titik"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Trainers" type="Node2D" parent="."]

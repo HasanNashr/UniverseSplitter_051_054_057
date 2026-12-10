@@ -34,6 +34,10 @@ const ENTITY_KINDS: Array[String] = [
 var maps: Array = []
 var entities: Dictionary = {}
 var minimap_encoding: Dictionary = {}
+## Optional authored placement (scripts/world/region_layout.gd). When set,
+## entity records resolve through the region scene markers; records without a
+## marker keep the legacy contract values.
+var region_layout: RefCounted = null
 
 var _dialogues: Dictionary = {}
 var _main_quest: Dictionary = {}
@@ -42,6 +46,8 @@ var _flags: Dictionary = {}
 var _flag_bits: Dictionary = {}
 var _by_map: Dictionary = {}
 var _map_by_stable: Dictionary = {}
+var _resolved: Dictionary = {}
+var _resolved_all: Dictionary = {}
 
 
 func _init() -> void:
@@ -72,16 +78,147 @@ func _load_doc(path: String) -> Dictionary:
 
 
 func _index_entities() -> void:
+	_by_map = {}
+	_resolved = {}
+	_resolved_all = {}
 	for kind in ENTITY_KINDS:
 		var per_map: Dictionary = {}
+		var resolved_all: Array = []
 		for rec in entities.get(kind, []):
 			if not (rec is Dictionary):
 				continue
-			var m := int(rec.get("map", -1))
+			var resolved := _resolve_record(kind, rec)
+			var m := int(resolved.get("map", -1))
 			if not per_map.has(m):
 				per_map[m] = []
-			(per_map[m] as Array).append(rec)
+			(per_map[m] as Array).append(resolved)
+			resolved_all.append(resolved)
+			var stable_id := str(resolved.get("stable_id", ""))
+			if stable_id != "":
+				_resolved[stable_id] = resolved
 		_by_map[kind] = per_map
+		_resolved_all[kind] = resolved_all
+
+
+## Replaces entity placement with the authored region scenes (if any).
+## Records without a scene marker keep the legacy contract values.
+func set_region_layout(layout: RefCounted) -> void:
+	region_layout = layout
+	_index_entities()
+
+
+func _resolve_record(kind: String, rec: Dictionary) -> Dictionary:
+	if region_layout == null:
+		return rec
+	var stable_id := str(rec.get("stable_id", ""))
+	if stable_id == "":
+		return rec
+	var anchor: Variant = region_layout.anchor(int(rec.get("map", -1)), kind, stable_id)
+	if not (anchor is Vector2):
+		return rec
+	if (anchor as Vector2).is_equal_approx(_record_anchor(kind, rec)):
+		return rec
+	var out := rec.duplicate(true)
+	_apply_anchor(kind, out, anchor)
+	return out
+
+
+## The anchor a record already sits at, mirroring region_layout.gd. Kept
+## separate from the scene reader so an unchanged marker returns the legacy
+## record untouched (same reference, no coordinate drift).
+func _record_anchor(kind: String, rec: Dictionary) -> Vector2:
+	match kind:
+		"npcs":
+			var p: Array = rec.get("position", [0, 0])
+			return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
+		"signs", "chests", "plates":
+			var t: Array = rec.get("tile", [0, 0])
+			return Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 8.0)
+		"portals":
+			var r: Array = rec.get("rect", [0, 0, 0, 0])
+			return Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
+		"gates":
+			var g: Array = rec.get("rect_px", [0, 0, 0, 0])
+			return Vector2(float(g[0]) + float(g[2]) * 0.5, float(g[1]) + float(g[3]))
+		"enemies":
+			var c: Array = rec.get("center", [0, 0])
+			return Vector2(float(c[0]), float(c[1]))
+		"trainers":
+			var a: Array = (rec.get("patrol", {}) as Dictionary).get("a", [0, 0])
+			return Vector2(float(a[0]) + 8.0, float(a[1]) + 8.0)
+	return Vector2.ZERO
+
+
+## Moves every field a consumer reads by the marker delta instead of
+## recomputing it, so legacy quirks (an NPC tile that is not exactly
+## floor(position / 16), portal center_tile, trainer patrol length) survive an
+## unmoved marker byte for byte and shift coherently when one is moved.
+func _apply_anchor(kind: String, rec: Dictionary, anchor: Vector2) -> void:
+	var delta := anchor - _record_anchor(kind, rec)
+	if delta == Vector2.ZERO:
+		return
+	match kind:
+		"npcs":
+			_shift_pair(rec, "position", delta)
+			_shift_pair(rec, "center", delta)
+			_shift_tile(rec, "tile", delta)
+		"signs", "chests", "plates":
+			_shift_pair(rec, "center", delta)
+			_shift_tile(rec, "tile", delta)
+		"portals":
+			_shift_rect(rec, "rect", delta)
+			_shift_tile(rec, "center_tile", delta)
+		"gates":
+			_shift_rect(rec, "rect_px", delta)
+		"enemies":
+			_shift_pair(rec, "center", delta)
+			_shift_pair(rec, "position", delta)
+		"trainers":
+			var patrol: Dictionary = rec.get("patrol", {})
+			_shift_pair(patrol, "a", delta)
+			_shift_pair(patrol, "b", delta)
+			rec["patrol"] = patrol
+
+
+func _keep_number(original: Variant, value: float) -> Variant:
+	if original is int and is_equal_approx(value, roundf(value)):
+		return int(roundf(value))
+	return value
+
+
+func _shift_pair(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if not rec.has(key):
+		return
+	var pair: Array = rec[key]
+	if pair.size() < 2:
+		return
+	rec[key] = [
+		_keep_number(pair[0], float(pair[0]) + delta.x),
+		_keep_number(pair[1], float(pair[1]) + delta.y),
+	]
+
+
+## Tile coordinates follow the entity centre, so half-tile moves still land
+## on a valid tile and an unmoved marker keeps the exact legacy tile.
+func _shift_tile(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if not rec.has(key):
+		return
+	var tile: Array = rec[key]
+	var center := Vector2(float(tile[0]) * TILE + 8.0, float(tile[1]) * TILE + 8.0) + delta
+	rec[key] = [floori(center.x / TILE), floori(center.y / TILE)]
+
+
+## Only the origin moves; size (w, h) and any extra fields stay as authored.
+func _shift_rect(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if not rec.has(key):
+		return
+	var rect: Array = rec[key]
+	if rect.size() < 2:
+		return
+	var out := rect.duplicate()
+	out[0] = _keep_number(rect[0], float(rect[0]) + delta.x)
+	out[1] = _keep_number(rect[1], float(rect[1]) + delta.y)
+	rec[key] = out
 
 
 # --- Map geometry --------------------------------------------------------
@@ -194,7 +331,7 @@ func flag_bit(name: String) -> int:
 
 
 func npc_by_stable_id(stable_id: String) -> Dictionary:
-	for n in entities.get("npcs", []):
+	for n in all_entities("npcs"):
 		if str(n.get("stable_id", "")) == stable_id:
 			return n
 	return {}
@@ -247,14 +384,12 @@ func map_index_by_stable_id(stable_id: String) -> int:
 
 
 func all_entities(kind: String) -> Array:
-	var out: Array = []
-	for rec in entities.get(kind, []):
-		if rec is Dictionary:
-			out.append(rec)
-	return out
+	return _resolved_all.get(kind, [])
 
 
 func entity_by_stable_id(kind: String, stable_id: String) -> Dictionary:
+	if _resolved.has(stable_id):
+		return _resolved[stable_id]
 	for rec in all_entities(kind):
 		if str(rec.get("stable_id", "")) == stable_id:
 			return rec

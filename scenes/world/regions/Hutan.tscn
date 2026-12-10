@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[node name="Hutan" type="Node2D"]
+metadata/region_map = 1
+metadata/region_name = "Hutan Titik"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_01-hutan-titik_00-penebang-rimba" type="Marker2D" parent="NPCs"]
+position = Vector2(2048, 624)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:01-hutan-titik:00-penebang-rimba"
+metadata/entity_name = "Penebang Rimba"
+
+[node name="npc_01-hutan-titik_01-pengembara-daun" type="Marker2D" parent="NPCs"]
+position = Vector2(752, 2064)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:01-hutan-titik:01-pengembara-daun"
+metadata/entity_name = "Pengembara Daun"
+
+[node name="npc_01-hutan-titik_02-penjaga-arus" type="Marker2D" parent="NPCs"]
+position = Vector2(696, 312)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:01-hutan-titik:02-penjaga-arus"
+metadata/entity_name = "Penjaga Arus"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_01-hutan-titik_00" type="Marker2D" parent="Signs"]
+position = Vector2(184, 72)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:01-hutan-titik:00"
+
+[node name="sign_01-hutan-titik_01" type="Marker2D" parent="Signs"]
+position = Vector2(1240, 392)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:01-hutan-titik:01"
+
+[node name="sign_01-hutan-titik_02" type="Marker2D" parent="Signs"]
+position = Vector2(648, 344)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:01-hutan-titik:02"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="chest_01-hutan-titik_00" type="Marker2D" parent="Chests"]
+position = Vector2(40, 120)
+metadata/entity_kind = "chests"
+metadata/entity_id = "chest:01-hutan-titik:00"
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_01-hutan-titik_00" type="Marker2D" parent="Portals"]
+position = Vector2(112, 8)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:01-hutan-titik:00"
+
+[node name="portal_01-hutan-titik_01" type="Marker2D" parent="Portals"]
+position = Vector2(232, 128)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:01-hutan-titik:01"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="gate_01-hutan-titik_1" type="Marker2D" parent="Gates"]
+position = Vector2(216, 144)
+metadata/entity_kind = "gates"
+metadata/entity_id = "gate:01-hutan-titik:1"
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="enemy_01-hutan-titik_00" type="Marker2D" parent="Enemies"]
+position = Vector2(136, 88)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:01-hutan-titik:00"
+
+[node name="enemy_01-hutan-titik_01" type="Marker2D" parent="Enemies"]
+position = Vector2(368, 352)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:01-hutan-titik:01"
+
+[node name="enemy_01-hutan-titik_02" type="Marker2D" parent="Enemies"]
+position = Vector2(656, 368)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:01-hutan-titik:02"
+
+[node name="enemy_01-hutan-titik_03" type="Marker2D" parent="Enemies"]
+position = Vector2(976, 1040)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:01-hutan-titik:03"
+
+[node name="enemy_01-hutan-titik_04" type="Marker2D" parent="Enemies"]
+position = Vector2(80, 1392)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:01-hutan-titik:04"
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="trainer_01-hutan-titik_00" type="Marker2D" parent="Trainers"]
+position = Vector2(72, 72)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:01-hutan-titik:00"
+
+[node name="trainer_01-hutan-titik_01" type="Marker2D" parent="Trainers"]
+position = Vector2(184, 40)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:01-hutan-titik:01"
+
+[node name="trainer_01-hutan-titik_02" type="Marker2D" parent="Trainers"]
+position = Vector2(1760, 1184)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:01-hutan-titik:02"
+
+[node name="Plates" type="Node2D" parent="."]

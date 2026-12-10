@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[node name="Pelabuhan" type="Node2D"]
+metadata/region_map = 7
+metadata/region_name = "Pelabuhan Titik"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_07-pelabuhan-titik_00-penginapan-pelabuhan" type="Marker2D" parent="NPCs"]
+position = Vector2(40, 72)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:00-penginapan-pelabuhan"
+metadata/entity_name = "Penginapan Pelabuhan"
+
+[node name="npc_07-pelabuhan-titik_01-nelayan-tua" type="Marker2D" parent="NPCs"]
+position = Vector2(72, 136)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:01-nelayan-tua"
+metadata/entity_name = "Nelayan Tua"
+
+[node name="npc_07-pelabuhan-titik_02-juru-catat-pelabuhan" type="Marker2D" parent="NPCs"]
+position = Vector2(152, 104)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:02-juru-catat-pelabuhan"
+metadata/entity_name = "Juru Catat Pelabuhan"
+
+[node name="npc_07-pelabuhan-titik_03-anak-dermaga" type="Marker2D" parent="NPCs"]
+position = Vector2(216, 120)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:03-anak-dermaga"
+metadata/entity_name = "Anak Dermaga"
+
+[node name="npc_07-pelabuhan-titik_04-kapten-perahu" type="Marker2D" parent="NPCs"]
+position = Vector2(104, 40)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:04-kapten-perahu"
+metadata/entity_name = "Kapten Perahu"
+
+[node name="npc_07-pelabuhan-titik_05-penjaga-mercusuar" type="Marker2D" parent="NPCs"]
+position = Vector2(72, 104)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:05-penjaga-mercusuar"
+metadata/entity_name = "Penjaga Mercusuar"
+
+[node name="npc_07-pelabuhan-titik_06-juru-peta-laut" type="Marker2D" parent="NPCs"]
+position = Vector2(896, 592)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:06-juru-peta-laut"
+metadata/entity_name = "Juru Peta Laut"
+
+[node name="npc_07-pelabuhan-titik_07-syabandar" type="Marker2D" parent="NPCs"]
+position = Vector2(896, 688)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:07-pelabuhan-titik:07-syabandar"
+metadata/entity_name = "Syabandar"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_07-pelabuhan-titik_00" type="Marker2D" parent="Signs"]
+position = Vector2(88, 88)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:07-pelabuhan-titik:00"
+
+[node name="sign_07-pelabuhan-titik_01" type="Marker2D" parent="Signs"]
+position = Vector2(600, 1080)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:07-pelabuhan-titik:01"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="chest_07-pelabuhan-titik_00" type="Marker2D" parent="Chests"]
+position = Vector2(200, 56)
+metadata/entity_kind = "chests"
+metadata/entity_id = "chest:07-pelabuhan-titik:00"
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_07-pelabuhan-titik_00" type="Marker2D" parent="Portals"]
+position = Vector2(112, 8)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:07-pelabuhan-titik:00"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="gate_07-pelabuhan-titik_1" type="Marker2D" parent="Gates"]
+position = Vector2(200, 96)
+metadata/entity_kind = "gates"
+metadata/entity_id = "gate:07-pelabuhan-titik:1"
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="enemy_07-pelabuhan-titik_00" type="Marker2D" parent="Enemies"]
+position = Vector2(192, 136)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:07-pelabuhan-titik:00"
+
+[node name="enemy_07-pelabuhan-titik_01" type="Marker2D" parent="Enemies"]
+position = Vector2(200, 72)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:07-pelabuhan-titik:01"
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="Plates" type="Node2D" parent="."]

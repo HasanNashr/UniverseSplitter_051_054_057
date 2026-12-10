@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[node name="Pasar" type="Node2D"]
+metadata/region_map = 6
+metadata/region_name = "Pasar Titik"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_06-pasar-titik_00-penginapan-pasar" type="Marker2D" parent="NPCs"]
+position = Vector2(40, 72)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:00-penginapan-pasar"
+metadata/entity_name = "Penginapan Pasar"
+
+[node name="npc_06-pasar-titik_01-pedagang-titik" type="Marker2D" parent="NPCs"]
+position = Vector2(200, 120)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:01-pedagang-titik"
+metadata/entity_name = "Pedagang Titik"
+
+[node name="npc_06-pasar-titik_02-anak-pasar" type="Marker2D" parent="NPCs"]
+position = Vector2(152, 120)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:02-anak-pasar"
+metadata/entity_name = "Anak Pasar"
+
+[node name="npc_06-pasar-titik_03-musafir" type="Marker2D" parent="NPCs"]
+position = Vector2(72, 136)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:03-musafir"
+metadata/entity_name = "Musafir"
+
+[node name="npc_06-pasar-titik_04-pedagang-kain" type="Marker2D" parent="NPCs"]
+position = Vector2(960, 688)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:04-pedagang-kain"
+metadata/entity_name = "Pedagang Kain"
+
+[node name="npc_06-pasar-titik_05-penjual-rempah" type="Marker2D" parent="NPCs"]
+position = Vector2(1024, 944)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:06-pasar-titik:05-penjual-rempah"
+metadata/entity_name = "Penjual Rempah"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_06-pasar-titik_00" type="Marker2D" parent="Signs"]
+position = Vector2(72, 88)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:06-pasar-titik:00"
+
+[node name="sign_06-pasar-titik_01" type="Marker2D" parent="Signs"]
+position = Vector2(792, 248)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:06-pasar-titik:01"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="chest_06-pasar-titik_00" type="Marker2D" parent="Chests"]
+position = Vector2(216, 136)
+metadata/entity_kind = "chests"
+metadata/entity_id = "chest:06-pasar-titik:00"
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_06-pasar-titik_00" type="Marker2D" parent="Portals"]
+position = Vector2(112, 8)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:06-pasar-titik:00"
+
+[node name="portal_06-pasar-titik_01" type="Marker2D" parent="Portals"]
+position = Vector2(176, 152)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:06-pasar-titik:01"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="Plates" type="Node2D" parent="."]

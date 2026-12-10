@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[node name="Reruntuhan" type="Node2D"]
+metadata/region_map = 4
+metadata/region_name = "Reruntuhan Resonansi"
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="npc_04-reruntuhan-resonansi_00-juru-gema" type="Marker2D" parent="NPCs"]
+position = Vector2(40, 56)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:04-reruntuhan-resonansi:00-juru-gema"
+metadata/entity_name = "Juru Gema"
+
+[node name="npc_04-reruntuhan-resonansi_01-arkeolog-gema" type="Marker2D" parent="NPCs"]
+position = Vector2(1088, 928)
+metadata/entity_kind = "npcs"
+metadata/entity_id = "npc:04-reruntuhan-resonansi:01-arkeolog-gema"
+metadata/entity_name = "Arkeolog Gema"
+
+[node name="Signs" type="Node2D" parent="."]
+
+[node name="sign_04-reruntuhan-resonansi_00" type="Marker2D" parent="Signs"]
+position = Vector2(1048, 760)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:04-reruntuhan-resonansi:00"
+
+[node name="sign_04-reruntuhan-resonansi_01" type="Marker2D" parent="Signs"]
+position = Vector2(120, 1272)
+metadata/entity_kind = "signs"
+metadata/entity_id = "sign:04-reruntuhan-resonansi:01"
+
+[node name="Chests" type="Node2D" parent="."]
+
+[node name="chest_04-reruntuhan-resonansi_00" type="Marker2D" parent="Chests"]
+position = Vector2(200, 40)
+metadata/entity_kind = "chests"
+metadata/entity_id = "chest:04-reruntuhan-resonansi:00"
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="portal_04-reruntuhan-resonansi_00" type="Marker2D" parent="Portals"]
+position = Vector2(8, 88)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:04-reruntuhan-resonansi:00"
+
+[node name="portal_04-reruntuhan-resonansi_01" type="Marker2D" parent="Portals"]
+position = Vector2(232, 88)
+metadata/entity_kind = "portals"
+metadata/entity_id = "portal:04-reruntuhan-resonansi:01"
+
+[node name="Gates" type="Node2D" parent="."]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="enemy_04-reruntuhan-resonansi_00" type="Marker2D" parent="Enemies"]
+position = Vector2(32, 136)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:04-reruntuhan-resonansi:00"
+
+[node name="enemy_04-reruntuhan-resonansi_01" type="Marker2D" parent="Enemies"]
+position = Vector2(216, 136)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:04-reruntuhan-resonansi:01"
+
+[node name="enemy_04-reruntuhan-resonansi_02" type="Marker2D" parent="Enemies"]
+position = Vector2(1376, 352)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:04-reruntuhan-resonansi:02"
+
+[node name="enemy_04-reruntuhan-resonansi_03" type="Marker2D" parent="Enemies"]
+position = Vector2(720, 1008)
+metadata/entity_kind = "enemies"
+metadata/entity_id = "enemy:04-reruntuhan-resonansi:03"
+
+[node name="Trainers" type="Node2D" parent="."]
+
+[node name="trainer_04-reruntuhan-resonansi_00" type="Marker2D" parent="Trainers"]
+position = Vector2(560, 928)
+metadata/entity_kind = "trainers"
+metadata/entity_id = "trainer:04-reruntuhan-resonansi:00"
+
+[node name="Plates" type="Node2D" parent="."]
