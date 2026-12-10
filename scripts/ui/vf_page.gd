@@ -132,7 +132,7 @@ func member_bar() -> GridContainer:
 		row.offset_left = 8
 		row.offset_right = -8
 		row.add_theme_constant_override("separation", 6)
-		var portrait := VfWidgets.icon("status", 18, VfTheme.accent_for(i))
+		var portrait: Control
 		var path := data.portrait_path(i)
 		if path != "":
 			var tex := TextureRect.new()
@@ -142,6 +142,8 @@ func member_bar() -> GridContainer:
 			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			portrait = tex
+		else:
+			portrait = VfWidgets.icon("status", 18, VfTheme.accent_for(i))
 		var name_label := VfWidgets.label(data.ally_name(i), 13, VfTheme.IVORY)
 		row.add_child(portrait)
 		row.add_child(name_label)
