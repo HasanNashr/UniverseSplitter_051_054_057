@@ -50,6 +50,8 @@ const PROP_COUNT := 12
 ## Water animation frames live after the 12 base columns of terrain-v2.png.
 const WATER_FRAMES := 3
 const TERRAIN_V2_COLS := 12 + WATER_FRAMES
+## 8 shade variants per map for the 8 regions.
+const TERRAIN_V2_ROWS := 64
 
 static var _sheets: Dictionary = {}
 

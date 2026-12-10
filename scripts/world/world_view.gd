@@ -14,6 +14,9 @@ const TILE := 16
 const ART_SCALE := 2.0
 const Visuals = preload("res://scripts/world/world_visuals.gd")
 const CombatArt = preload("res://scripts/battle/combat_art.gd")
+## Saved TileSet for editing terrain in the Godot editor; world tests guard it
+## against drift from the atlas and maps.json.
+const TERRAIN_TILESET_PATH := "res://assets/world/terrain/terrain_tileset.tres"
 # Landmark anchors chosen from actual solid cells. The footprints/collision are unchanged.
 const LANDMARKS := {
 	0: [[12,4,2,42], [13,10,2,40], [4,13,2,42]],
@@ -155,28 +158,52 @@ func _bind_camera() -> void:
 func _make_tileset() -> TileSet:
 	if _tileset_cache != null:
 		return _tileset_cache
+	_modern_terrain = ResourceLoader.exists(Visuals.TERRAIN)
+	if _modern_terrain:
+		terrain.scale = Vector2.ONE / ART_SCALE
+		water.scale = Vector2.ONE / ART_SCALE
+		var saved := _load_saved_tileset()
+		if saved != null:
+			_tileset_cache = saved
+			return saved
+	else:
+		terrain.scale = Vector2.ONE
+		water.scale = Vector2.ONE
 	var ts := TileSet.new()
 	var src := TileSetAtlasSource.new()
-	_modern_terrain = ResourceLoader.exists(Visuals.TERRAIN)
 	if _modern_terrain:
 		ts.tile_size = Vector2i(32, 32)
 		src.texture = load(Visuals.TERRAIN)
 		src.texture_region_size = Vector2i(32, 32)
-		for y in 64:
+		for y in WorldArt.TERRAIN_V2_ROWS:
 			for x in WorldArt.TERRAIN_V2_COLS:
 				src.create_tile(Vector2i(x, y))
-		terrain.scale = Vector2.ONE / ART_SCALE
-		water.scale = Vector2.ONE / ART_SCALE
 	else:
 		ts.tile_size = Vector2i(TILE, TILE)
 		src.texture = WorldArt.tile_atlas()
 		src.texture_region_size = Vector2i(TILE, TILE)
 		for i in range(WorldArt.ATLAS_COLS):
 			src.create_tile(Vector2i(i, 0))
-		terrain.scale = Vector2.ONE
-		water.scale = Vector2.ONE
 	ts.add_source(src, 0)
 	_tileset_cache = ts
+	return ts
+
+
+## The saved TileSet is only used while it still matches the runtime constants;
+## otherwise the code path above rebuilds it (same fallback pattern as scenes).
+func _load_saved_tileset() -> TileSet:
+	if not ResourceLoader.exists(TERRAIN_TILESET_PATH):
+		return null
+	var ts := load(TERRAIN_TILESET_PATH) as TileSet
+	if ts == null or ts.tile_size != Vector2i(32, 32) or ts.get_source_count() != 1:
+		return null
+	var src := ts.get_source(0) as TileSetAtlasSource
+	if src == null or src.texture == null or src.texture.resource_path != Visuals.TERRAIN:
+		return null
+	if src.texture_region_size != Vector2i(32, 32):
+		return null
+	if src.get_atlas_grid_size() != Vector2i(WorldArt.TERRAIN_V2_COLS, WorldArt.TERRAIN_V2_ROWS):
+		return null
 	return ts
 
 
