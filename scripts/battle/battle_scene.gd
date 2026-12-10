@@ -10,6 +10,12 @@ extends Control
 ##
 ## The screen is presentation only. All rules, HP, AP/BP/Boost, Break, status,
 ## timing windows and rewards live in core/combat.
+##
+## The stable skeleton (layers, panels, labels, containers, static styling)
+## lives in res://scenes/battle/BattleScene.tscn. This script binds it with
+## get_node and keeps only runtime-driven parts in code: enemy/ally placement,
+## animation, damage numbers, timing strip drawing, effects, break pips, skill
+## buttons, responsive layout and every state-fed value.
 
 signal battle_finished(result: Dictionary)
 
@@ -17,6 +23,9 @@ const TICK_SECONDS := 1.0 / 60.0
 const MAX_TICKS_PER_FRAME := 5
 const DEMO_KIND := 4
 const DEMO_HP := 120
+const PARTY_NAMES := ["Vektor", "Lina", "Bram", "Sari"]
+const PARTY_ROLES := ["Penebas", "Penyihir", "Penjaga", "Penyembuh"]
+const HINT_TEXT := "A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
 
 var controller: BattleController
 var world_source: Node
@@ -77,7 +86,8 @@ func _ready() -> void:
 	theme = VfTheme.build_theme()
 	VfTheme.sync_window_scale(get_window())
 	get_window().size_changed.connect(func() -> void: VfTheme.sync_window_scale(get_window()))
-	_build()
+	_bind_ui()
+	_wire_ui()
 	resized.connect(_apply_responsive)
 	_apply_responsive()
 	if world_source == null:
@@ -248,175 +258,437 @@ func _ally_hp() -> Array:
 	return out
 
 
-# --- Layout -------------------------------------------------------------
+# --- Scene binding ------------------------------------------------------
 
-func _build() -> void:
+## Resolve the editable skeleton from BattleScene.tscn. A node the scene does
+## not provide (standalone BattleScene.new()) is built by its factory instead,
+## so the script never depends on a particular .tscn being present.
+func _bind_ui() -> void:
+	var background := _ensure(self, "Background", _make_background)
+	if background.get_index() != 0:
+		move_child(background, 0)
+	_margin = _ensure(self, "Margin", _make_margin) as MarginContainer
+	_column = _ensure(_margin, "Column", _make_column) as VBoxContainer
+	_bind_header()
+	arena = _ensure(_column, "Arena", _make_arena) as BattleArena
+	_bind_resources()
+	_lower_deck = _ensure(_column, "LowerDeck", _make_lower_deck) as BoxContainer
+	_bind_command_deck()
+	_bind_party()
+	_hint = _ensure(_column, "Hint", _make_hint) as Label
+	_bind_overlay()
+
+
+func _ensure(parent: Node, node_name: String, factory: Callable) -> Node:
+	var existing := parent.get_node_or_null(node_name)
+	if existing != null:
+		return existing
+	var created: Node = factory.call()
+	created.name = node_name
+	parent.add_child(created)
+	return created
+
+
+func _wire_ui() -> void:
+	var commands := ["quick", "guard", "down", "up"]
+	for i in mini(_command_buttons.size(), commands.size()):
+		var command: String = commands[i]
+		_connect_command(_command_buttons[i] as Button, command)
+	_connect_command(_timing_button, "timing")
+	_connect_command(_parry_button, "parry")
+	_connect_command(_dodge_button, "dodge")
+	_overlay_button.pressed.connect(_on_overlay_continue)
+
+
+func _connect_command(button: Button, command: String) -> void:
+	button.pressed.connect(func() -> void: activate_command(command))
+
+
+# --- Scene factories (fallback when the .tscn does not provide a node) ---
+
+func _make_background() -> ColorRect:
 	var background := ColorRect.new()
 	background.color = VfTheme.NAVY
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return background
 
-	_margin = MarginContainer.new()
-	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _make_margin() -> MarginContainer:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
-		_margin.add_theme_constant_override("margin_" + side, 22)
+		margin.add_theme_constant_override("margin_" + side, 22)
 	for side in ["top", "bottom"]:
-		_margin.add_theme_constant_override("margin_" + side, 16)
-	add_child(_margin)
+		margin.add_theme_constant_override("margin_" + side, 16)
+	return margin
 
+
+func _make_column() -> VBoxContainer:
 	var column := VBoxContainer.new()
-	_column = column
 	column.add_theme_constant_override("separation", 8)
-	_margin.add_child(column)
-
-	column.add_child(_build_header())
-	arena = BattleArena.new()
-	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	arena.custom_minimum_size = Vector2(0, 96)
-	column.add_child(arena)
-	column.add_child(_build_resources())
-	_lower_deck = BoxContainer.new()
-	_lower_deck.add_theme_constant_override("separation", 8)
-	column.add_child(_lower_deck)
-	var command_deck := VBoxContainer.new()
-	command_deck.add_theme_constant_override("separation", 4)
-	command_deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	command_deck.size_flags_stretch_ratio = 1.12
-	_lower_deck.add_child(command_deck)
-	_command_panel = _build_commands()
-	command_deck.add_child(_command_panel)
-	_timing_panel = _build_timing()
-	command_deck.add_child(_timing_panel)
-	_message = VfWidgets.wrapped("", 14, VfTheme.IVORY)
-	_message.custom_minimum_size = Vector2(0, 20)
-	command_deck.add_child(_message)
-	var party_display := _build_party_row()
-	party_display.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lower_deck.add_child(party_display)
-	_hint = VfWidgets.muted(
-		"A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol",
-		11
-	)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_hint)
-
-	_build_overlay()
+	return column
 
 
-func _build_header() -> Control:
+func _make_header() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-
-	var foe_box := VBoxContainer.new()
-	foe_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foe_box.add_theme_constant_override("separation", 2)
-	foe_box.add_child(VfWidgets.eyebrow("Pertarungan"))
-	_foe_label = VfWidgets.heading("Penjaga Prisma", 22)
-	_foe_label.add_theme_color_override("font_color", VfTheme.GOLD)
-	foe_box.add_child(_foe_label)
-	var meta := HBoxContainer.new()
-	meta.add_theme_constant_override("separation", 10)
-	_weak_label = VfWidgets.muted("Lemah: ?", 12)
-	meta.add_child(_weak_label)
-	_break_row = HBoxContainer.new()
-	_break_row.add_theme_constant_override("separation", 4)
-	meta.add_child(_break_row)
-	_break_word = VfWidgets.label("", 12, VfTheme.GOLD)
-	meta.add_child(_break_word)
-	foe_box.add_child(meta)
-	row.add_child(foe_box)
-
-	var hp_box := VBoxContainer.new()
-	_hp_box = hp_box
-	hp_box.custom_minimum_size = Vector2(210, 0)
-	hp_box.size_flags_horizontal = Control.SIZE_SHRINK_END
-	hp_box.add_theme_constant_override("separation", 4)
-	_enemy_hp_label = VfWidgets.muted("HP 120/120", 12)
-	_enemy_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hp_box.add_child(_enemy_hp_label)
-	_enemy_hp_bar = VfWidgets.hp_bar(120, 120, VfTheme.GOLD, 9)
-	hp_box.add_child(_enemy_hp_bar)
-	row.add_child(hp_box)
 	return row
 
 
-func _build_party_row() -> Control:
-	var row := GridContainer.new()
-	_party_grid = row
-	row.columns = 4
-	row.add_theme_constant_override("h_separation", 8)
-	row.add_theme_constant_override("v_separation", 6)
+func _make_foe_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 2)
+	return box
+
+
+func _make_eyebrow() -> Label:
+	return VfWidgets.eyebrow("Pertarungan")
+
+
+func _make_foe_name() -> Label:
+	var label := VfWidgets.heading("Penjaga Prisma", 22)
+	label.add_theme_color_override("font_color", VfTheme.GOLD)
+	return label
+
+
+func _make_meta() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	return row
+
+
+func _make_weak() -> Label:
+	return VfWidgets.muted("Lemah: ?", 12)
+
+
+func _make_break_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	return row
+
+
+func _make_break_word() -> Label:
+	return VfWidgets.label("", 12, VfTheme.GOLD)
+
+
+func _make_hp_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(210, 0)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_END
+	box.add_theme_constant_override("separation", 4)
+	return box
+
+
+func _make_enemy_hp_label() -> Label:
+	var label := VfWidgets.muted("HP 120/120", 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return label
+
+
+func _make_enemy_hp_bar() -> ProgressBar:
+	return VfWidgets.hp_bar(120, 120, VfTheme.GOLD, 9)
+
+
+func _make_arena() -> BattleArena:
+	var node := BattleArena.new()
+	node.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	node.custom_minimum_size = Vector2(0, 96)
+	return node
+
+
+func _make_resources() -> BoxContainer:
+	var box := BoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	return box
+
+
+func _make_chips() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_theme_constant_override("separation", 8)
+	return row
+
+
+func _make_ap_chip() -> Label:
+	return _chip("AP 3", VfTheme.TEAL)
+
+
+func _make_bp_chip() -> Label:
+	return _chip("BP 1", VfTheme.GOLD)
+
+
+func _make_boost_chip() -> Label:
+	return _chip("Boost x0", VfTheme.IVORY)
+
+
+func _make_turn_label() -> Label:
+	var label := VfWidgets.muted("", 12)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+func _make_lower_deck() -> BoxContainer:
+	var deck := BoxContainer.new()
+	deck.add_theme_constant_override("separation", 8)
+	return deck
+
+
+func _make_command_deck() -> VBoxContainer:
+	var deck := VBoxContainer.new()
+	deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	deck.size_flags_stretch_ratio = 1.12
+	deck.add_theme_constant_override("separation", 4)
+	return deck
+
+
+func _make_command_panel() -> PanelContainer:
+	return VfWidgets.card(Color("#0c2133e6"))
+
+
+func _make_command_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	return box
+
+
+func _make_action_flow() -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	return flow
+
+
+func _make_timing_panel() -> PanelContainer:
+	var panel := VfWidgets.card(Color("#101f2fe6"))
+	panel.visible = false
+	return panel
+
+
+func _make_timing_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	return box
+
+
+func _make_timing_strip() -> TimingStrip:
+	return TimingStrip.new()
+
+
+func _make_timing_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	return row
+
+
+func _make_message() -> Label:
+	var label := VfWidgets.wrapped("", 14, VfTheme.IVORY)
+	label.custom_minimum_size = Vector2(0, 20)
+	return label
+
+
+func _make_party_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	return grid
+
+
+func _make_party_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := VfTheme.panel_box(Color("#0c2133cc"))
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	card.add_theme_stylebox_override("panel", style)
+	return card
+
+
+func _make_party_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	return box
+
+
+func _make_party_head() -> HBoxContainer:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	return head
+
+
+func _make_portrait() -> TextureRect:
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(30, 30)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return portrait
+
+
+func _make_name_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	return box
+
+
+func _make_hint() -> Label:
+	var label := VfWidgets.muted(HINT_TEXT, 11)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _make_overlay() -> Control:
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.visible = false
+	return overlay
+
+
+func _make_dim() -> ColorRect:
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.03, 0.06, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return dim
+
+
+func _make_center() -> CenterContainer:
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return center
+
+
+func _make_overlay_panel() -> PanelContainer:
+	var panel := VfWidgets.card(Color("#0c2133f5"))
+	panel.custom_minimum_size = Vector2(360, 0)
+	return panel
+
+
+func _make_overlay_box() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	return box
+
+
+# --- Bound sections -----------------------------------------------------
+
+func _bind_header() -> void:
+	var header := _ensure(_column, "Header", _make_header) as HBoxContainer
+	var foe_box := _ensure(header, "Foe", _make_foe_box) as VBoxContainer
+	_ensure(foe_box, "Eyebrow", _make_eyebrow)
+	_foe_label = _ensure(foe_box, "FoeName", _make_foe_name) as Label
+	var meta := _ensure(foe_box, "Meta", _make_meta) as HBoxContainer
+	_weak_label = _ensure(meta, "Weak", _make_weak) as Label
+	_break_row = _ensure(meta, "BreakRow", _make_break_row) as HBoxContainer
+	_break_word = _ensure(meta, "BreakWord", _make_break_word) as Label
+	_hp_box = _ensure(header, "Hp", _make_hp_box) as VBoxContainer
+	_enemy_hp_label = _ensure(_hp_box, "EnemyHpLabel", _make_enemy_hp_label) as Label
+	_enemy_hp_bar = _ensure(_hp_box, "EnemyHpBar", _make_enemy_hp_bar) as ProgressBar
+
+
+func _bind_resources() -> void:
+	_resources_layout = _ensure(_column, "Resources", _make_resources) as BoxContainer
+	var chips := _ensure(_resources_layout, "Chips", _make_chips) as HBoxContainer
+	_ap_label = _ensure(chips, "ApChip", _make_ap_chip) as Label
+	_bp_label = _ensure(chips, "BpChip", _make_bp_chip) as Label
+	_boost_label = _ensure(chips, "BoostChip", _make_boost_chip) as Label
+	_turn_label = _ensure(_resources_layout, "TurnLabel", _make_turn_label) as Label
+
+
+func _bind_command_deck() -> void:
+	var deck := _ensure(_lower_deck, "CommandDeck", _make_command_deck) as VBoxContainer
+	_command_panel = _ensure(deck, "CommandPanel", _make_command_panel) as PanelContainer
+	var command_box := _ensure(_command_panel, "CommandBox", _make_command_box) as VBoxContainer
+	_skills_flow = _ensure(command_box, "SkillsFlow", _make_action_flow) as HFlowContainer
+	_actions_flow = _ensure(command_box, "ActionsFlow", _make_action_flow) as HFlowContainer
+	_command_buttons.clear()
+	_command_buttons.append(_ensure_button(_actions_flow, "QuickButton", "Serang Cepat (B)", false, 40.0, "battle_quick"))
+	_command_buttons.append(_ensure_button(_actions_flow, "GuardButton", "Tangkis (P)", false, 40.0, "battle_guard"))
+	_command_buttons.append(_ensure_button(_actions_flow, "BoostDownButton", "Boost -", false, 40.0, "battle_boost_down"))
+	_command_buttons.append(_ensure_button(_actions_flow, "BoostUpButton", "Boost +", false, 40.0, "battle_boost_up"))
+	_timing_panel = _ensure(deck, "TimingPanel", _make_timing_panel) as PanelContainer
+	var timing_box := _ensure(_timing_panel, "TimingBox", _make_timing_box) as VBoxContainer
+	_timing_prompt = _ensure_label(timing_box, "TimingPrompt", "", 14, VfTheme.IVORY, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_timing_strip = _ensure(timing_box, "TimingStrip", _make_timing_strip) as TimingStrip
+	var timing_row := _ensure(timing_box, "TimingRow", _make_timing_row) as HBoxContainer
+	_timing_button = _ensure_button(timing_row, "TimingButton", "TEKAN (A)", true, 40.0, "battle_timing")
+	_parry_button = _ensure_button(timing_row, "ParryButton", "Parry (P)", false, 40.0, "battle_parry")
+	_dodge_button = _ensure_button(timing_row, "DodgeButton", "Elak (B)", false, 40.0, "battle_dodge")
+	_message = _ensure(deck, "Message", _make_message) as Label
+
+
+func _bind_party() -> void:
+	_party_grid = _ensure(_lower_deck, "Party", _make_party_grid) as GridContainer
 	_party_cards.clear()
 	_party_hp_bars.clear()
 	_party_hp_labels.clear()
 	_party_portraits.clear()
-	var names := ["Vektor", "Lina", "Bram", "Sari"]
-	var roles := ["Penebas", "Penyihir", "Penjaga", "Penyembuh"]
+	_role_labels.clear()
 	for i in 4:
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var card_style := VfTheme.panel_box(Color("#0c2133cc"))
-		card_style.content_margin_left = 10
-		card_style.content_margin_right = 10
-		card_style.content_margin_top = 7
-		card_style.content_margin_bottom = 7
-		card.add_theme_stylebox_override("panel", card_style)
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 3)
-		card.add_child(box)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 6)
-		var portrait_path := "res://assets/ui/portraits/%s.svg" % names[i].to_lower()
-		if ResourceLoader.exists(portrait_path):
-			var portrait := TextureRect.new()
-			portrait.texture = load(portrait_path)
-			portrait.custom_minimum_size = Vector2(30, 30)
-			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			head.add_child(portrait)
-			_party_portraits.append(portrait)
-		var name_box := VBoxContainer.new()
-		name_box.add_theme_constant_override("separation", 0)
-		var name_label := VfWidgets.label(names[i], 13, VfTheme.IVORY)
-		name_label.add_theme_color_override("font_color", VfTheme.accent_for(i).lightened(0.25))
-		name_box.add_child(name_label)
-		var role_label := VfWidgets.muted(roles[i], 9)
-		_role_labels.append(role_label)
-		name_box.add_child(role_label)
-		head.add_child(name_box)
-		box.add_child(head)
-		var bar := VfWidgets.hp_bar(90, 90, VfTheme.accent_for(i), 5)
-		box.add_child(bar)
-		var hp_label := VfWidgets.muted("90/90", 10)
-		hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		box.add_child(hp_label)
-		row.add_child(card)
+		var index := i
+		var member_name: String = PARTY_NAMES[index]
+		var member_role: String = PARTY_ROLES[index]
+		var card := _ensure(_party_grid, "Card%d" % index, _make_party_card) as PanelContainer
 		_party_cards.append(card)
+		var box := _ensure(card, "Box", _make_party_box) as VBoxContainer
+		var head := _ensure(box, "Head", _make_party_head) as HBoxContainer
+		var portrait := _ensure(head, "Portrait", _make_portrait) as TextureRect
+		var portrait_path := "res://assets/ui/portraits/%s.svg" % member_name.to_lower()
+		if ResourceLoader.exists(portrait_path):
+			portrait.texture = load(portrait_path)
+		_party_portraits.append(portrait)
+		var name_box := _ensure(head, "NameBox", _make_name_box) as VBoxContainer
+		var name_label := _ensure_label(name_box, "MemberName", member_name, 13, VfTheme.IVORY)
+		name_label.add_theme_color_override("font_color", VfTheme.accent_for(index).lightened(0.25))
+		_role_labels.append(_ensure_label(name_box, "Role", member_role, 9, VfTheme.MUTED))
+		var bar := _ensure(box, "HpBar", _make_party_bar.bind(index)) as ProgressBar
 		_party_hp_bars.append(bar)
-		_party_hp_labels.append(hp_label)
-	return row
+		_party_hp_labels.append(_ensure_label(box, "HpLabel", "90/90", 10, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 
 
-func _build_resources() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_ap_label = _chip("AP 3", VfTheme.TEAL)
-	_bp_label = _chip("BP 1", VfTheme.GOLD)
-	_boost_label = _chip("Boost x0", VfTheme.IVORY)
-	row.add_child(_ap_label)
-	row.add_child(_bp_label)
-	row.add_child(_boost_label)
-	var resources := BoxContainer.new()
-	_resources_layout = resources
-	resources.add_theme_constant_override("separation", 8)
-	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	resources.add_child(row)
-	_turn_label = VfWidgets.muted("", 12)
-	_turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	resources.add_child(_turn_label)
-	return resources
+func _bind_overlay() -> void:
+	_overlay = _ensure(self, "Overlay", _make_overlay) as Control
+	_ensure(_overlay, "Dim", _make_dim)
+	var center := _ensure(_overlay, "Center", _make_center) as CenterContainer
+	var panel := _ensure(center, "Panel", _make_overlay_panel) as PanelContainer
+	var box := _ensure(panel, "Box", _make_overlay_box) as VBoxContainer
+	_overlay_title = _ensure_label(box, "OverlayTitle", "KEMENANGAN", 28, VfTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_overlay_body = _ensure_label(box, "OverlayBody", "", 15, VfTheme.IVORY, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_overlay_button = _ensure_button(box, "OverlayButton", "Lanjut", true, 44.0, "battle_continue")
+
+
+# --- Small factories ----------------------------------------------------
+
+func _ensure_label(parent: Node, node_name: String, text: String, font_size: int, color: Color,
+		align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap := false) -> Label:
+	return _ensure(parent, node_name, _make_label.bind(text, font_size, color, align, wrap)) as Label
+
+
+func _make_label(text: String, font_size: int, color: Color, align: int, wrap: bool) -> Label:
+	var label := VfWidgets.label(text, font_size, color, align)
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _ensure_button(parent: Node, node_name: String, text: String, primary := false,
+		min_height := 40.0, action := "") -> Button:
+	return _ensure(parent, node_name, _make_button.bind(text, primary, min_height, action)) as Button
+
+
+func _make_button(text: String, primary: bool, min_height: float, action: String) -> Button:
+	var button := VfWidgets.button(text, primary, min_height)
+	if action != "":
+		button.set_meta("vf_action", action)
+	return button
+
+
+func _make_party_bar(index: int) -> ProgressBar:
+	return VfWidgets.hp_bar(90, 90, VfTheme.accent_for(index), 5)
 
 
 func _chip(text: String, color: Color) -> Label:
@@ -434,105 +706,6 @@ func _chip(text: String, color: Color) -> Label:
 	box.content_margin_bottom = 3
 	label.add_theme_stylebox_override("normal", box)
 	return label
-
-
-func _build_commands() -> PanelContainer:
-	var panel := VfWidgets.card(Color("#0c2133e6"))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	panel.add_child(box)
-	_skills_flow = HFlowContainer.new()
-	_skills_flow.add_theme_constant_override("h_separation", 6)
-	_skills_flow.add_theme_constant_override("v_separation", 6)
-	box.add_child(_skills_flow)
-	var actions := HFlowContainer.new()
-	_actions_flow = actions
-	actions.add_theme_constant_override("h_separation", 6)
-	actions.add_theme_constant_override("v_separation", 6)
-	var quick := _command_button("Serang Cepat (B)", "battle_quick")
-	quick.pressed.connect(func() -> void: activate_command("quick"))
-	actions.add_child(quick)
-	var guard := _command_button("Tangkis (P)", "battle_guard")
-	guard.pressed.connect(func() -> void: activate_command("guard"))
-	actions.add_child(guard)
-	var boost_down := _command_button("Boost -", "battle_boost_down")
-	boost_down.pressed.connect(func() -> void: activate_command("down"))
-	actions.add_child(boost_down)
-	var boost_up := _command_button("Boost +", "battle_boost_up")
-	boost_up.pressed.connect(func() -> void: activate_command("up"))
-	actions.add_child(boost_up)
-	box.add_child(actions)
-	return panel
-
-
-func _action_button(text: String, action_id: String, primary := false) -> Button:
-	var button := VfWidgets.button(text, primary, 40)
-	button.set_meta("vf_action", action_id)
-	button.focus_mode = Control.FOCUS_ALL
-	return button
-
-
-func _command_button(text: String, action_id: String) -> Button:
-	var button := _action_button(text, action_id)
-	_command_buttons.append(button)
-	return button
-
-
-func _build_timing() -> PanelContainer:
-	var panel := VfWidgets.card(Color("#101f2fe6"))
-	panel.visible = false
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	panel.add_child(box)
-	_timing_prompt = VfWidgets.label("", 14, VfTheme.IVORY)
-	_timing_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_timing_prompt)
-	_timing_strip = TimingStrip.new()
-	box.add_child(_timing_strip)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	_timing_button = _action_button("TEKAN (A)", "battle_timing", true)
-	_timing_button.pressed.connect(func() -> void: activate_command("timing"))
-	row.add_child(_timing_button)
-	_parry_button = _action_button("Parry (P)", "battle_parry")
-	_parry_button.pressed.connect(func() -> void: activate_command("parry"))
-	row.add_child(_parry_button)
-	_dodge_button = _action_button("Elak (B)", "battle_dodge")
-	_dodge_button.pressed.connect(func() -> void: activate_command("dodge"))
-	row.add_child(_dodge_button)
-	box.add_child(row)
-	return panel
-
-
-func _build_overlay() -> void:
-	_overlay = Control.new()
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.visible = false
-	add_child(_overlay)
-	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.03, 0.06, 0.78)
-	_overlay.add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.add_child(center)
-	var panel := VfWidgets.card(Color("#0c2133f5"))
-	panel.custom_minimum_size = Vector2(360, 0)
-	center.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
-	_overlay_title = VfWidgets.heading("KEMENANGAN", 28)
-	_overlay_title.add_theme_color_override("font_color", VfTheme.GOLD)
-	_overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_overlay_title)
-	_overlay_body = VfWidgets.wrapped("", 15, VfTheme.IVORY)
-	_overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_overlay_body)
-	_overlay_button = VfWidgets.button("Lanjut", true, 44)
-	_overlay_button.set_meta("vf_action", "battle_continue")
-	_overlay_button.pressed.connect(_on_overlay_continue)
-	box.add_child(_overlay_button)
 
 
 func _on_overlay_continue() -> void:

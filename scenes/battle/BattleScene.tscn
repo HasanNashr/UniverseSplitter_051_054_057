@@ -1,11 +1,828 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_scene.gd" id="1_battle"]
+[ext_resource type="Script" path="res://scripts/battle/battle_arena.gd" id="2_arena"]
+[ext_resource type="Script" path="res://scripts/battle/timing_strip.gd" id="3_timing"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_command_panel"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.901961)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_timing_panel"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.062745, 0.121569, 0.184314, 0.901961)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay_panel"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.960784)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_ap"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.039216, 0.109804, 0.164706, 0.533333)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 0.35)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_bp"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.039216, 0.109804, 0.164706, 0.533333)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.35)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_boost"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.039216, 0.109804, 0.164706, 0.533333)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.945098, 0.913725, 0.847059, 0.35)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_back"]
+bg_color = Color(0.019608, 0.062745, 0.101961, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_gold"]
+bg_color = Color(0.847059, 0.705882, 0.470588, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_vektor"]
+bg_color = Color(0.905882, 0.360784, 0.270588, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_lina"]
+bg_color = Color(0.560784, 0.498039, 0.831373, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bram"]
+bg_color = Color(0.815686, 0.705882, 0.45098, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_sari"]
+bg_color = Color(0.501961, 0.686275, 0.552941, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card0"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card1"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card2"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card3"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.047059, 0.129412, 0.2, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.141176)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.239216)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_pressed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.321569)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="BattleScene" type="Control"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_battle")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.031373, 0.090196, 0.145098, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 16
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Foe" type="VBoxContainer" parent="Margin/Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Eyebrow" type="Label" parent="Margin/Column/Header/Foe"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 11
+text = "PERTARUNGAN"
+
+[node name="FoeName" type="Label" parent="Margin/Column/Header/Foe"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 22
+text = "Penjaga Prisma"
+
+[node name="Meta" type="HBoxContainer" parent="Margin/Column/Header/Foe"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Weak" type="Label" parent="Margin/Column/Header/Foe/Meta"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "Lemah: ?"
+
+[node name="BreakRow" type="HBoxContainer" parent="Margin/Column/Header/Foe/Meta"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BreakWord" type="Label" parent="Margin/Column/Header/Foe/Meta"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Hp" type="VBoxContainer" parent="Margin/Column/Header"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_constants/separation = 4
+
+[node name="EnemyHpLabel" type="Label" parent="Margin/Column/Header/Hp"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "HP 120/120"
+horizontal_alignment = 2
+
+[node name="EnemyHpBar" type="ProgressBar" parent="Margin/Column/Header/Hp"]
+custom_minimum_size = Vector2(0, 9)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_gold")
+max_value = 120.0
+value = 120.0
+show_percentage = false
+
+[node name="Arena" type="Control" parent="Margin/Column"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_arena")
+
+[node name="Resources" type="BoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Chips" type="HBoxContainer" parent="Margin/Column/Resources"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 8
+
+[node name="ApChip" type="Label" parent="Margin/Column/Resources/Chips"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_ap")
+text = "AP 3"
+horizontal_alignment = 1
+
+[node name="BpChip" type="Label" parent="Margin/Column/Resources/Chips"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_bp")
+text = "BP 1"
+horizontal_alignment = 1
+
+[node name="BoostChip" type="Label" parent="Margin/Column/Resources/Chips"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_boost")
+text = "Boost x0"
+horizontal_alignment = 1
+
+[node name="TurnLabel" type="Label" parent="Margin/Column/Resources"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="LowerDeck" type="BoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CommandDeck" type="VBoxContainer" parent="Margin/Column/LowerDeck"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.12
+theme_override_constants/separation = 4
+
+[node name="CommandPanel" type="PanelContainer" parent="Margin/Column/LowerDeck/CommandDeck"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_command_panel")
+
+[node name="CommandBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SkillsFlow" type="HFlowContainer" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="ActionsFlow" type="HFlowContainer" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="QuickButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox/ActionsFlow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Serang Cepat (B)"
+metadata/vf_action = "battle_quick"
+
+[node name="GuardButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox/ActionsFlow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Tangkis (P)"
+metadata/vf_action = "battle_guard"
+
+[node name="BoostDownButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox/ActionsFlow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Boost -"
+metadata/vf_action = "battle_boost_down"
+
+[node name="BoostUpButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/CommandPanel/CommandBox/ActionsFlow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Boost +"
+metadata/vf_action = "battle_boost_up"
+
+[node name="TimingPanel" type="PanelContainer" parent="Margin/Column/LowerDeck/CommandDeck"]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_timing_panel")
+
+[node name="TimingBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TimingPrompt" type="Label" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="TimingStrip" type="Control" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox"]
+layout_mode = 2
+script = ExtResource("3_timing")
+
+[node name="TimingRow" type="HBoxContainer" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TimingButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox/TimingRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "TEKAN (A)"
+metadata/vf_action = "battle_timing"
+
+[node name="ParryButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox/TimingRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Parry (P)"
+metadata/vf_action = "battle_parry"
+
+[node name="DodgeButton" type="Button" parent="Margin/Column/LowerDeck/CommandDeck/TimingPanel/TimingBox/TimingRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Elak (B)"
+metadata/vf_action = "battle_dodge"
+
+[node name="Message" type="Label" parent="Margin/Column/LowerDeck/CommandDeck"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Party" type="GridContainer" parent="Margin/Column/LowerDeck"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="Card0" type="PanelContainer" parent="Margin/Column/LowerDeck/Party"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card0")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card0"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Head" type="HBoxContainer" parent="Margin/Column/LowerDeck/Party/Card0/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Portrait" type="TextureRect" parent="Margin/Column/LowerDeck/Party/Card0/Box/Head"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card0/Box/Head"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="MemberName" type="Label" parent="Margin/Column/LowerDeck/Party/Card0/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Vektor"
+
+[node name="Role" type="Label" parent="Margin/Column/LowerDeck/Party/Card0/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 9
+text = "Penebas"
+
+[node name="HpBar" type="ProgressBar" parent="Margin/Column/LowerDeck/Party/Card0/Box"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_vektor")
+max_value = 90.0
+value = 90.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="Margin/Column/LowerDeck/Party/Card0/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 10
+text = "90/90"
+horizontal_alignment = 2
+
+[node name="Card1" type="PanelContainer" parent="Margin/Column/LowerDeck/Party"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card1")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card1"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Head" type="HBoxContainer" parent="Margin/Column/LowerDeck/Party/Card1/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Portrait" type="TextureRect" parent="Margin/Column/LowerDeck/Party/Card1/Box/Head"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card1/Box/Head"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="MemberName" type="Label" parent="Margin/Column/LowerDeck/Party/Card1/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Lina"
+
+[node name="Role" type="Label" parent="Margin/Column/LowerDeck/Party/Card1/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 9
+text = "Penyihir"
+
+[node name="HpBar" type="ProgressBar" parent="Margin/Column/LowerDeck/Party/Card1/Box"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_lina")
+max_value = 90.0
+value = 90.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="Margin/Column/LowerDeck/Party/Card1/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 10
+text = "90/90"
+horizontal_alignment = 2
+
+[node name="Card2" type="PanelContainer" parent="Margin/Column/LowerDeck/Party"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card2")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card2"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Head" type="HBoxContainer" parent="Margin/Column/LowerDeck/Party/Card2/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Portrait" type="TextureRect" parent="Margin/Column/LowerDeck/Party/Card2/Box/Head"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card2/Box/Head"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="MemberName" type="Label" parent="Margin/Column/LowerDeck/Party/Card2/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Bram"
+
+[node name="Role" type="Label" parent="Margin/Column/LowerDeck/Party/Card2/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 9
+text = "Penjaga"
+
+[node name="HpBar" type="ProgressBar" parent="Margin/Column/LowerDeck/Party/Card2/Box"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_bram")
+max_value = 90.0
+value = 90.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="Margin/Column/LowerDeck/Party/Card2/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 10
+text = "90/90"
+horizontal_alignment = 2
+
+[node name="Card3" type="PanelContainer" parent="Margin/Column/LowerDeck/Party"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card3")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card3"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Head" type="HBoxContainer" parent="Margin/Column/LowerDeck/Party/Card3/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Portrait" type="TextureRect" parent="Margin/Column/LowerDeck/Party/Card3/Box/Head"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBox" type="VBoxContainer" parent="Margin/Column/LowerDeck/Party/Card3/Box/Head"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="MemberName" type="Label" parent="Margin/Column/LowerDeck/Party/Card3/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Sari"
+
+[node name="Role" type="Label" parent="Margin/Column/LowerDeck/Party/Card3/Box/Head/NameBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 9
+text = "Penyembuh"
+
+[node name="HpBar" type="ProgressBar" parent="Margin/Column/LowerDeck/Party/Card3/Box"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_sari")
+max_value = 90.0
+value = 90.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="Margin/Column/LowerDeck/Party/Card3/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 10
+text = "90/90"
+horizontal_alignment = 2
+
+[node name="Hint" type="Label" parent="Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.611765, 0.713725, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+text = "A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
+autowrap_mode = 3
+
+[node name="Overlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.06, 0.78)
+
+[node name="Center" type="CenterContainer" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Overlay/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay_panel")
+
+[node name="Box" type="VBoxContainer" parent="Overlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OverlayTitle" type="Label" parent="Overlay/Center/Panel/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 28
+text = "KEMENANGAN"
+horizontal_alignment = 1
+
+[node name="OverlayBody" type="Label" parent="Overlay/Center/Panel/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="OverlayButton" type="Button" parent="Overlay/Center/Panel/Box"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Lanjut"
+metadata/vf_action = "battle_continue"
