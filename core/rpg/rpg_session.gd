@@ -27,6 +27,10 @@ var position := Vector2(32.0, 112.0)
 var spotted_count := 0
 var legacy_raw := ""
 var field_snapshot: Dictionary = {}
+## Live world hook: refreshed right before a save so the stored snapshot is
+## never older than the run it describes. Bound to the world's save_payload;
+## the Callable becomes invalid once that world is freed.
+var field_snapshot_source: Callable = Callable()
 var merchant_override := -1
 
 var _in_battle := false
@@ -137,6 +141,12 @@ func save_slot(target_slot: int = -1, overwrite_confirmed := false) -> Dictionar
 	# Single sync point: the slot string is the only persisted coin/tonic truth.
 	stage.coins = inventory.coins
 	stage.tonics = inventory.tonics
+	# The world owns position/chests/clues; refresh them at save time so a
+	# snapshot captured when the menu opened cannot persist stale world data.
+	if field_snapshot_source.is_valid():
+		field_snapshot = field_snapshot_source.call()
+		if field_snapshot.has("player_x") and field_snapshot.has("player_y"):
+			position = Vector2(float(field_snapshot["player_x"]), float(field_snapshot["player_y"]))
 	var existing := store.read_slot(slot)
 	var exists := bool(existing.get("ok", false))
 	if not exists and bool(store.backend.exists(store.slot_path(slot))):
