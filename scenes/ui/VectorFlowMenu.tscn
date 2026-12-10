@@ -1,9 +1,17 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/vf_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://scripts/ui/vf_wipe.gd" id="2_wipe"]
 [ext_resource type="Script" path="res://scripts/ui/vf_crystal_idle.gd" id="3_crystal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/VectorFlowHub.tscn" id="4_hub"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/journal.png" id="5_journal"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/map.png" id="6_map"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/inventory.png" id="7_inventory"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/gear.png" id="8_gear"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/jobs.png" id="9_jobs"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/status.png" id="10_party"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/settings.png" id="11_settings"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/save.png" id="12_save"]
 
 [sub_resource type="Gradient" id="Gradient_bg"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -24,6 +32,66 @@ content_margin_bottom = 10.0
 bg_color = Color(0.0313725, 0.0901961, 0.145098, 0.658824)
 border_width_right = 1
 border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0392157, 0.109804, 0.164706, 0.4)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0627451, 0.156863, 0.231373, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_pressed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.188235)
+border_width_left = 3
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="VectorFlowMenu" type="CanvasLayer"]
 layer = 20
@@ -181,6 +249,158 @@ size_flags_horizontal = 3
 theme_override_constants/h_separation = 3
 theme_override_constants/v_separation = 3
 columns = 1
+
+[node name="NavJournal" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Jurnal"
+icon = ExtResource("5_journal")
+alignment = 0
+metadata/page = "journal"
+metadata/vf_action = "nav.journal"
+
+[node name="NavMap" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Peta"
+icon = ExtResource("6_map")
+alignment = 0
+metadata/page = "map"
+metadata/vf_action = "nav.map"
+
+[node name="NavInventory" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Inventori"
+icon = ExtResource("7_inventory")
+alignment = 0
+metadata/page = "inventory"
+metadata/vf_action = "nav.inventory"
+
+[node name="NavGear" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Perlengkapan"
+icon = ExtResource("8_gear")
+alignment = 0
+metadata/page = "gear"
+metadata/vf_action = "nav.gear"
+
+[node name="NavJobs" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Skill & Job"
+icon = ExtResource("9_jobs")
+alignment = 0
+metadata/page = "jobs"
+metadata/vf_action = "nav.jobs"
+
+[node name="NavParty" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Regu"
+icon = ExtResource("10_party")
+alignment = 0
+metadata/page = "party"
+metadata/vf_action = "nav.party"
+
+[node name="NavSettings" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Setelan"
+icon = ExtResource("11_settings")
+alignment = 0
+metadata/page = "settings"
+metadata/vf_action = "nav.settings"
+
+[node name="NavSave" type="Button" parent="VectorFlow/Shell/Layout/Body/Rail/RailBox/NavScroll/NavGrid"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.823529, 0.811765, 1)
+theme_override_colors/font_pressed_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxFlat_nav_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nav_pressed")
+toggle_mode = true
+text = "Simpan"
+icon = ExtResource("12_save")
+alignment = 0
+metadata/page = "save"
+metadata/vf_action = "nav.save"
 
 [node name="Main" type="Control" parent="VectorFlow/Shell/Layout/Body"]
 layout_mode = 2

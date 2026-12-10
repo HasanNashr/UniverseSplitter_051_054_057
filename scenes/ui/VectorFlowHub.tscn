@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/vf_hub.gd" id="1_hub"]
 [ext_resource type="Script" path="res://scripts/ui/vf_backdrop.gd" id="2_backdrop"]
@@ -21,6 +21,66 @@ content_margin_bottom = 8.0
 bg_color = Color(0.0627451, 0.156863, 0.231373, 0.701961)
 border_width_left = 2
 border_color = Color(0.847059, 0.705882, 0.470588, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0392157, 0.109804, 0.164706, 0.4)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.14902)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0627451, 0.156863, 0.231373, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.847059, 0.705882, 0.470588, 0.333333)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_pressed"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.215686, 0.803922, 0.737255, 0.141176)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.215686, 0.803922, 0.737255, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="VfHub" type="VBoxContainer"]
 size_flags_horizontal = 3
@@ -204,3 +264,48 @@ text = "AKSI CEPAT"
 layout_mode = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 4
+
+[node name="QuickInventory" type="Button" parent="Columns/Copy/Quick"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/focus = SubResource("StyleBoxFlat_chip_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_chip_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_chip_pressed")
+toggle_mode = true
+text = "Inventori"
+metadata/page = "inventory"
+metadata/vf_action = "hub.quick.inventory"
+metadata/vf_focus = true
+
+[node name="QuickGear" type="Button" parent="Columns/Copy/Quick"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/focus = SubResource("StyleBoxFlat_chip_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_chip_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_chip_pressed")
+toggle_mode = true
+text = "Perlengkapan"
+metadata/page = "gear"
+metadata/vf_action = "hub.quick.gear"
+metadata/vf_focus = true
+
+[node name="QuickJobs" type="Button" parent="Columns/Copy/Quick"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/focus = SubResource("StyleBoxFlat_chip_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_chip_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_chip_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_chip_pressed")
+toggle_mode = true
+text = "Skill & Job"
+metadata/page = "jobs"
+metadata/vf_action = "hub.quick.jobs"
+metadata/vf_focus = true

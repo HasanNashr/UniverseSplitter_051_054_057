@@ -145,14 +145,26 @@ func _build() -> void:
 
 
 func _build_nav() -> void:
+	_nav_buttons.clear()
 	for page_name in PAGE_ORDER:
-		var button := VfWidgets.nav_button(PAGE_LABELS[page_name], PAGE_ICONS[page_name])
-		button.set_meta("page", page_name)
-		button.set_meta("vf_action", "nav." + page_name)
+		var button := _nav_button_node(page_name)
+		if button == null:
+			button = VfWidgets.nav_button(PAGE_LABELS[page_name], PAGE_ICONS[page_name])
+			button.set_meta("page", page_name)
+			button.set_meta("vf_action", "nav." + page_name)
+			_nav_grid.add_child(button)
 		button.pressed.connect(_on_nav_pressed.bind(page_name))
-		_nav_grid.add_child(button)
 		_nav_buttons.append(button)
 	VfWidgets.set_focus_ring(_nav_buttons)
+
+
+## The eight rail buttons are authored in VectorFlowMenu.tscn; resolve them by
+## their page metadata so _nav_buttons keeps the PAGE_ORDER contract.
+func _nav_button_node(page_name: String) -> Button:
+	for child in _nav_grid.get_children():
+		if child is Button and str(child.get_meta("page", "")) == page_name:
+			return child as Button
+	return null
 
 
 func _build_pages() -> void:

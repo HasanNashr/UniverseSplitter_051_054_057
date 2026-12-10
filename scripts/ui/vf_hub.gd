@@ -25,6 +25,7 @@ var menu: Node
 @onready var _hero_backdrop: VfBackdrop = $Columns/Art/HeroBackdrop
 @onready var _crystal: VfCrystalIdle = $Columns/Copy/EyebrowRow/Crystal
 var _last_selected := -1
+var _quick_bound := false
 
 
 func setup(hub_data: VfData, hub_menu: Node) -> void:
@@ -37,20 +38,35 @@ func setup(hub_data: VfData, hub_menu: Node) -> void:
 	_refresh()
 
 
-## The three shortcut chips are small and data-bound, so they stay code-built;
-## everything around them is editable in the scene.
+## The three shortcut chips are scene nodes (VectorFlowHub.tscn > Quick); this
+## binds each one to its page. Only the roster rows stay code-built.
 func _build_quick() -> void:
-	for pair in [["Inventori", "inventory"], ["Perlengkapan", "gear"], ["Skill & Job", "jobs"]]:
-		var target: String = str(pair[1])
-		var chip := VfWidgets.chip(str(pair[0]))
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.set_meta("vf_focus", true)
-		chip.set_meta("vf_action", "hub.quick." + target)
-		chip.pressed.connect(func() -> void:
-			if menu != null:
-				menu.goto_page(target)
-		)
-		_quick.add_child(chip)
+	if _quick_bound:
+		return
+	_quick_bound = true
+	var chips: Array[Button] = []
+	for child in _quick.get_children():
+		if child is Button:
+			chips.append(child as Button)
+	if chips.is_empty():
+		for pair in [["Inventori", "inventory"], ["Perlengkapan", "gear"], ["Skill & Job", "jobs"]]:
+			var target: String = str(pair[1])
+			var chip := VfWidgets.chip(str(pair[0]))
+			chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			chip.set_meta("page", target)
+			chip.set_meta("vf_focus", true)
+			chip.set_meta("vf_action", "hub.quick." + target)
+			_quick.add_child(chip)
+			chips.append(chip)
+	for chip in chips:
+		var target := str(chip.get_meta("page", ""))
+		if target != "":
+			chip.pressed.connect(_on_quick_pressed.bind(target))
+
+
+func _on_quick_pressed(target: String) -> void:
+	if menu != null:
+		menu.goto_page(target)
 
 
 func _refresh() -> void:
