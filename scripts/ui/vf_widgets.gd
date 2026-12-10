@@ -40,7 +40,7 @@ static func muted(text: String, size: int = 13) -> Label:
 
 ## "◇ Regu" style section marker.
 static func section(text: String, size: int = 15) -> Label:
-	return label("◇ " + text.to_upper(), size, VfTheme.TEAL)
+	return label(text.to_upper(), size, VfTheme.TEAL)
 
 
 static func rule(color: Color = VfTheme.BORDER_SOFT, height: int = 1) -> ColorRect:

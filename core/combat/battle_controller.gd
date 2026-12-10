@@ -31,6 +31,16 @@ func start_trainer(trainer_index := 0, ally_hp: Array = []) -> void:
 ## Advance one frame and settle any pending reward through the ledger.
 func tick(mask: int) -> Dictionary:
 	state.step(mask)
+	return _settle()
+
+
+## Discrete pointer command shares the same reward ledger as fixed ticks.
+func press(button: String) -> Dictionary:
+	state.press(button)
+	return _settle()
+
+
+func _settle() -> Dictionary:
 	var reward := state.take_reward()
 	if not reward.is_empty():
 		var claim := ledger.claim(reward)

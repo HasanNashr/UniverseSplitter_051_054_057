@@ -52,6 +52,7 @@ const SFX := {
 	"footstep": "sfx_footstep.wav",
 }
 
+var settings_path := SETTINGS_PATH
 var music_db := -4.0
 var sfx_db := -2.0
 var muted := false
@@ -237,7 +238,8 @@ func background_track_id() -> String:
 	return current_bgm
 
 
-func save_settings(path: String = SETTINGS_PATH) -> Error:
+func save_settings(path: String = "") -> Error:
+	if path == "": path = settings_path
 	var config := ConfigFile.new()
 	config.set_value("audio", "music_db", music_db)
 	config.set_value("audio", "sfx_db", sfx_db)
@@ -245,7 +247,8 @@ func save_settings(path: String = SETTINGS_PATH) -> Error:
 	return config.save(path)
 
 
-func load_settings(path: String = SETTINGS_PATH) -> bool:
+func load_settings(path: String = "") -> bool:
+	if path == "": path = settings_path
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return false

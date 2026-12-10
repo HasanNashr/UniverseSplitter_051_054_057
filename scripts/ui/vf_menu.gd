@@ -95,6 +95,8 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_root.resized.connect(_apply_layout)
 	data.changed.connect(_refresh_meta)
+	RpgSession.shared().changed.connect(func() -> void: _sync_live_rpg.call_deferred())
+	_sync_live_rpg()
 	_apply_layout.call_deferred()
 	_qa_setup()
 	if auto_open:
@@ -766,8 +768,25 @@ func _publish() -> void:
 	JavaScriptBridge.eval("window.__vvMenuState = %s;" % JSON.stringify(state))
 
 
+func _sync_live_rpg() -> void:
+	if data == null:
+		return
+	var rpg := RpgSession.shared()
+	data.hp.assign(rpg.party.hp)
+	data.equipped.assign(rpg.party.equipped)
+	data.talisman = rpg.party.talisman
+	data.jp = rpg.party.jobs.jp.duplicate(true)
+	data.learned = rpg.party.jobs.learned.duplicate(true)
+	data.secondary.assign(rpg.party.secondary)
+	data.coins = rpg.inventory.coins
+	data.tonics = rpg.inventory.tonics
+	data.changed.emit()
+
+
 func _refresh_meta() -> void:
 	if _meta_location == null:
 		return
-	_meta_location.text = "Lokasi · " + str(data.map_info(0).get("name", "Vector Valley"))
-	_meta_supplies.text = "%d koin · %d tonik" % [data.coins, data.tonics]
+	var rpg := RpgSession.shared()
+	_meta_location.text = "Lokasi · " + rpg.catalog.map_name(rpg.stage.map_id)
+	_meta_slot.text = "Slot %d" % rpg.current_slot
+	_meta_supplies.text = "%d koin · %d tonik" % [rpg.inventory.coins, rpg.inventory.tonics]

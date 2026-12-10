@@ -65,6 +65,7 @@ func build(defs: RefCounted, controller: Node) -> void:
 	var objective_panel := PanelContainer.new()
 	objective_panel.add_theme_stylebox_override("panel", _style(Color(0.03, 0.08, 0.09, 0.88), COL_GOLD))
 	objective_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	objective_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(objective_panel)
 	var ovbox := VBoxContainer.new()
 	ovbox.add_theme_constant_override("separation", 2)
@@ -144,7 +145,7 @@ func build(defs: RefCounted, controller: Node) -> void:
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	dvbox.add_child(hint_label)
 
-	help_label = _label("WASD gerak - Shift lari - E interaksi - F teka-teki - M menu - K simpan - L muat", 12, COL_MUTED)
+	help_label = _label("WASD gerak  ·  Shift lari  ·  E interaksi  ·  F teka-teki  ·  M menu", 12, COL_MUTED)
 	column.add_child(help_label)
 
 	toast_label = _label("", 16, COL_IVORY)
@@ -208,23 +209,28 @@ func refresh(controller: Node) -> void:
 	if not target.is_empty() and str(target.get("label", "")) != "":
 		var arrow := _arrow_toward(target, state, controller)
 		var where: String = defs.map_name(int(target.get("map", state.map_index)))
-		direction_label.text = "%s %s (%s)" % [arrow, str(target["label"]), where]
+		var target_map := int(target.get("map", -1))
+		if target_map == int(state.map_index):
+			var distance: float = controller.player_center().distance_to(Vector2(target.get("pos", Vector2.ZERO)))
+			direction_label.text = "%s · %d petak %s" % [str(target["label"]), maxi(1, roundi(distance / 16.0)), arrow.to_lower()]
+		else:
+			direction_label.text = "%s · %s" % [str(target["label"]), where]
 	else:
 		direction_label.text = ""
 	if state.clues.is_empty():
-		clue_label.text = "Petunjuk: belum ada. Baca papan di jalan."
+		clue_label.text = ""
+		clue_label.hide()
 	else:
 		var last_key: String = state.clues.keys()[state.clues.size() - 1]
 		clue_label.text = "Petunjuk: " + str(state.clues[last_key])
+		clue_label.show()
 	region_label.text = defs.map_name(state.map_index)
 	minimap.refresh(state, controller)
 	var stage: RefCounted = state.stage
-	meta_label.text = "%d koin · %d tonik · %s" % [
-		int(stage.coins), int(stage.tonics), defs.map_name(int(state.map_index))
-	]
+	meta_label.text = "%d koin · %d tonik" % [int(stage.coins), int(stage.tonics)]
 	var side_text: String = controller.director.side_quest_objective()
 	side_label.text = side_text if side_text != "" else ""
-	side_label.visible = side_text != ""
+	side_label.visible = side_text != "" and int(stage.sq) > 0 and int(stage.sq) < 3
 
 	if battle_panel != null:
 		battle_panel.visible = controller.battle_active
@@ -261,13 +267,26 @@ func refresh(controller: Node) -> void:
 		prompt_label.text = ""
 
 
+func apply_layout(view_size: Vector2) -> void:
+	var compact := view_size.x < 600.0
+	var width := minf(300.0, view_size.x * 0.49) if compact else 300.0
+	for label in [objective_label, direction_label, side_label, meta_label, clue_label]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = width
+	region_label.add_theme_font_size_override("font_size", 10 if compact else 12)
+	region_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective_label.add_theme_font_size_override("font_size", 13 if compact else 14)
+	help_label.visible = not compact
+	minimap.set_compact(compact)
+
+
 func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:
 	if int(target.get("map", -1)) != state.map_index:
 		return ">>"
 	var to: Vector2 = (target.get("pos", Vector2.ZERO) as Vector2) - controller.player_center()
 	if to.length() < 8.0:
-		return "o"
+		return "di dekatmu"
 	var angle := to.angle()
 	var octant := int(round(angle / (PI / 4.0)))
-	var arrows := ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
+	var arrows := ["Timur", "Tenggara", "Selatan", "Barat daya", "Barat", "Barat laut", "Utara", "Timur laut"]
 	return arrows[posmod(octant, 8)]

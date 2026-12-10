@@ -178,12 +178,17 @@ func read_mask() -> int:
 		m |= PlayerMover.BTN_RIGHT
 	if _sprint_held():
 		m |= PlayerMover.BTN_SPRINT
-	if Input.is_action_pressed("interact"):
+	if Input.is_action_pressed("interact") or (battle_active and Input.is_action_pressed("ui_accept")):
 		m |= PlayerMover.BTN_A
-	if Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_J):
+	if Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_J) or (battle_active and (Input.is_key_pressed(KEY_B) or Input.is_key_pressed(KEY_Q))):
 		m |= PlayerMover.BTN_B
-	if Input.is_key_pressed(KEY_P):
+	if Input.is_key_pressed(KEY_P) or (battle_active and Input.is_key_pressed(KEY_G)):
 		m |= PlayerMover.BTN_P
+	if battle_active:
+		if Input.is_action_pressed("ui_up"): m |= PlayerMover.BTN_UP
+		if Input.is_action_pressed("ui_down"): m |= PlayerMover.BTN_DOWN
+		if Input.is_action_pressed("ui_left"): m |= PlayerMover.BTN_LEFT
+		if Input.is_action_pressed("ui_right"): m |= PlayerMover.BTN_RIGHT
 	return m
 
 
@@ -551,6 +556,14 @@ func start_battle(info: Dictionary) -> void:
 		return
 	battle_info = info.duplicate()
 	battle_controller = BattleController.new()
+	# One authoritative party: load chosen equipment, jobs, learned skills and talisman before AP/BP initialization.
+	var combat_state := battle_controller.state
+	combat_state.equipment.assign(state.party.equipped)
+	combat_state.secondary_jobs.assign(state.party.secondary)
+	combat_state.talisman = state.party.talisman
+	combat_state.job_progress = state.party.jobs.jp.duplicate(true)
+	combat_state.job_learned = state.party.jobs.learned.duplicate(true)
+	state.party.in_battle = true
 	var ally_hp: Array = []
 	for hp in state.party.hp:
 		ally_hp.append(int(hp))
@@ -570,6 +583,31 @@ func _battle_tick(mask: int) -> void:
 		return
 	var result := battle_controller.tick(mask)
 	battle_elapsed += 1
+	_sync_battle(result)
+
+
+## Mouse/touch commands share the same active controller and reward ledger.
+func battle_ui_command(command: String) -> void:
+	if not battle_active or battle_controller == null:
+		return
+	var s := battle_controller.state
+	var button := ""
+	if command.begins_with("skill:"):
+		if s.phase != CombatTypes.Phase.MENU:
+			return
+		var index := int(command.get_slice(":", 1))
+		var skills := s.skills_for(s.active_ally())
+		if index < 0 or index >= skills.size() or int(skills[index].cost) > s.ap:
+			return
+		s.menu = index
+		button = "a"
+	else:
+		button = str({"confirm": "a", "timing": "a", "quick": "b", "guard": "p", "parry": "p", "dodge": "b", "left": "left", "right": "right", "up": "up", "down": "down"}.get(command, ""))
+	if button != "":
+		_sync_battle(battle_controller.press(button))
+
+
+func _sync_battle(result: Dictionary) -> void:
 	for i in mini(state.party.hp.size(), battle_controller.state.allies.size()):
 		state.party.hp[i] = int((battle_controller.state.allies[i] as BattleState.AllyState).hp)
 	if battle_controller.state.ended:
@@ -578,6 +616,9 @@ func _battle_tick(mask: int) -> void:
 
 func _finish_battle(result: Dictionary) -> void:
 	battle_active = false
+	state.party.in_battle = false
+	state.party.jobs.jp = battle_controller.state.job_progress.duplicate(true)
+	state.party.jobs.learned = battle_controller.state.job_learned.duplicate(true)
 	var outcome := str(result.get("outcome", battle_controller.state.outcome))
 	if outcome == "won":
 		var reward: Dictionary = result.get("reward", {})

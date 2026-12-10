@@ -81,6 +81,32 @@ static func validate_slot(envelope: Dictionary) -> Dictionary:
 		return RpgResult.fail("Bagian world simpanan tidak ada.")
 	if not ((world as Dictionary).get("stage_state") is String):
 		return RpgResult.fail("stage_state simpanan tidak ada.")
+	# Modern slot extensions are optional for older saves, but malformed
+	# embedded payloads must be rejected before any live state is mutated.
+	if envelope.has("party") != envelope.has("journal"):
+		return RpgResult.fail("Data regu/jurnal slot tidak lengkap.")
+	if envelope.has("party"):
+		if not (envelope["party"] is Dictionary) or not (envelope["journal"] is Dictionary):
+			return RpgResult.fail("Data regu/jurnal slot tidak valid.")
+		var party: Dictionary = envelope["party"]
+		for key in ["hp", "equipped", "secondary"]:
+			if not (party.get(key) is Array):
+				return RpgResult.fail("Data regu slot tidak valid.")
+		if not (party.get("job_progress") is Dictionary):
+			return RpgResult.fail("Data skill slot tidak valid.")
+		var journal: Dictionary = envelope["journal"]
+		if not (journal.get("discovered_maps") is Array):
+			return RpgResult.fail("Peta jurnal slot tidak valid.")
+		for key in ["bestiary_seen", "bestiary_defeated", "granted_rewards"]:
+			if not (journal.get(key) is Dictionary):
+				return RpgResult.fail("Jurnal slot tidak valid.")
+	if envelope.has("field_snapshot"):
+		if not (envelope["field_snapshot"] is Dictionary):
+			return RpgResult.fail("Data eksplorasi slot tidak valid.")
+		var snapshot: Dictionary = envelope["field_snapshot"]
+		for key in ["chest_taken", "visited", "talked"]:
+			if not (snapshot.get(key, []) is Array):
+				return RpgResult.fail("Data eksplorasi slot tidak valid.")
 	return RpgResult.ok()
 
 

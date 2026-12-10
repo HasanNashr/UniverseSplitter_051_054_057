@@ -15,6 +15,7 @@ const PlayerMover = preload("res://scripts/world/player_mover.gd")
 const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
 
 const LOGICAL_SIZE := Vector2(240.0, 160.0)
+const WORLD_RENDER_SCALE := 2
 
 var defs: WorldDefs
 var state: WorldState
@@ -41,23 +42,21 @@ var session: RpgSession
 var menu_layer: CanvasLayer
 var menu_open := false
 var touch_layer: CanvasLayer
+var battle_layer: CanvasLayer
+var battle_scene: BattleScene
+var cinematic_layer: CanvasLayer
+var cinematic: CinematicPlayer
+var _footstep_time := 0.0
+var _audio_position := Vector2.ZERO
 var puzzle_layer: CanvasLayer
-var puzzle_panel: PanelContainer
-var puzzle_title: Label
-var puzzle_input: LineEdit
-var puzzle_forest_row: HBoxContainer
-var puzzle_kind := ""
-
-const PUZZLE_TITLES := {
-	"vector_gate": "Gerbang Vektor · masukkan jumlah vektor (x,y)",
-	"harbor": "Bagan Pelabuhan · masukkan hasil titik",
-	"forest": "Arus Hutan · pilih arus lalu Coba",
-}
+const VectorPuzzle = preload("res://scripts/ui/vector_puzzle.gd")
 
 
 func _ready() -> void:
 	# One authoritative RPG state shared with the Vector Flow menu pages.
 	session = RpgSessionScript.shared()
+	session.reset_new()
+	session.slot_loaded.connect(_on_slot_loaded)
 	defs = WorldDefs.new()
 	state = WorldState.new(session.catalog, session.stage, session.party)
 	controller = WorldController.new()
@@ -79,6 +78,8 @@ func _ready() -> void:
 	_build_touch_controls()
 
 	_connect_signals()
+	AudioService.play_field(state.map_index)
+	_audio_position = state.player_pos
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	_parse_cmdline()
@@ -91,7 +92,7 @@ func _ready() -> void:
 func _build_display() -> void:
 	sub_viewport = SubViewport.new()
 	sub_viewport.name = "WorldViewport"
-	sub_viewport.size = Vector2i(int(LOGICAL_SIZE.x), int(LOGICAL_SIZE.y))
+	sub_viewport.size = Vector2i(LOGICAL_SIZE) * WORLD_RENDER_SCALE
 	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	sub_viewport.gui_disable_input = true
 	add_child(sub_viewport)
@@ -106,21 +107,39 @@ func _build_display() -> void:
 
 
 func _layout() -> void:
+	VfTheme.sync_window_scale(get_window())
 	var vp := get_viewport().get_visible_rect().size
-	var rect := PlayerMover.fit_rect(vp, LOGICAL_SIZE)
+	var logical := LOGICAL_SIZE
+	if vp.x < vp.y and vp.x > 0.0:
+		# Portrait framing is visual-only; game rules and collision keep 16px tiles.
+		logical = Vector2(160, clampf(roundf(160.0 * vp.y / vp.x), 160, 350))
+	elif vp.y > 0.0:
+		logical = Vector2(clampf(roundf(160.0 * vp.x / vp.y), 240, 360), 160)
+	sub_viewport.size = Vector2i(logical) * WORLD_RENDER_SCALE
+	var rect := PlayerMover.fit_rect(vp, logical)
 	display.position = rect.position.round()
 	display.size = rect.size.round()
+	if hud != null:
+		hud.apply_layout(vp)
+	if touch_layer == null and _touch_enabled():
+		_build_touch_controls()
+	if touch_layer != null:
+		touch_layer.visible = _touch_enabled() and not menu_open and puzzle_layer == null and battle_layer == null
 
 
 func _connect_signals() -> void:
 	controller.toast.connect(func(text: String) -> void: hud.show_toast(text))
 	controller.map_changed.connect(_on_map_changed)
+	controller.coins_changed.connect(func(_coins: int) -> void: session.sync_supplies_from_stage())
 	controller.clue_added.connect(func(_id: String, text: String) -> void: hud.show_toast("Petunjuk baru: " + text))
 	controller.portal_used.connect(func(from_map: int, to_map: int) -> void:
 		hud.show_toast("Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]))
 	controller.save_requested.connect(save_world)
 	controller.load_requested.connect(load_world)
+	controller.battle_started.connect(_open_battle_scene)
+	controller.battle_ended.connect(_battle_result_ready)
 	controller.route_stage_changed.connect(_on_route_stage)
+	controller.dialogue_opened.connect(_on_story_dialogue_opened)
 	controller.dialogue_opened.connect(func(_s: String, _p: Array, _id: String) -> void:
 		if _auto_shots:
 			var sid := _id.get_slice(":", 1)
@@ -136,6 +155,10 @@ func _request_shot(key: String) -> void:
 
 
 func _on_map_changed(index: int) -> void:
+	session.set_map(index)
+	session.sync_supplies_from_stage()
+	AudioService.play_field(index)
+	_audio_position = state.player_pos
 	hud.show_toast(defs.map_name(index))
 	if debug_log:
 		print("[WORLD] map=%d %s" % [index, defs.map_name(index)])
@@ -162,6 +185,12 @@ func _on_route_stage(stage: String) -> void:
 
 func _process(delta: float) -> void:
 	_poll_commands()
+	_footstep_time = maxf(0.0, _footstep_time - delta)
+	if state != null:
+		if not controller.battle_active and not controller.dialogue_active and not menu_open and state.player_pos.distance_squared_to(_audio_position) > 0.01 and _footstep_time <= 0.0:
+			AudioService.sfx("footstep", -13.0, 1.12 if state.sprinting else 0.94)
+			_footstep_time = 0.21 if state.sprinting else 0.31
+		_audio_position = state.player_pos
 	if view != null:
 		view.sync(delta)
 	if hud != null:
@@ -189,6 +218,8 @@ func _process(delta: float) -> void:
 # --- Menu -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if battle_layer != null:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F or event.physical_keycode == KEY_F):
 		if puzzle_layer != null:
 			_close_puzzle()
@@ -205,7 +236,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open_menu() -> void:
-	if menu_open or controller.battle_active or controller.dialogue_active:
+	if menu_open or battle_layer != null or controller.battle_active or controller.dialogue_active:
 		return
 	# The menu renders VfData; refresh its display snapshot from the live world.
 	var vf := VfData.shared()
@@ -218,7 +249,13 @@ func open_menu() -> void:
 	# Slot saves from the menu capture the same position/map as the world.
 	session.position = state.player_pos
 	session.set_map(state.map_index)
+	session.sync_supplies_from_stage()
+	session.field_snapshot = controller.save_payload()
+	session.merchant_override = 1 if controller.nearest.get("kind", "") == "npc" and "pedagang" in str(controller.nearest.get("name", "")).to_lower() else 0
+	session.sync_context()
 	menu_open = true
+	if touch_layer != null:
+		touch_layer.hide()
 	# The menu is a pause menu (PROCESS_MODE_WHEN_PAUSED): pause the world so
 	# its input and simulation stop while it is open.
 	get_tree().paused = true
@@ -234,23 +271,25 @@ func close_menu() -> void:
 		menu_layer.queue_free()
 	menu_layer = null
 	get_tree().paused = false
+	if touch_layer != null:
+		touch_layer.visible = _touch_enabled()
 
 
 # --- Touch controls -------------------------------------------------------
 
 func _touch_enabled() -> bool:
-	return DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 600.0
+	return DisplayServer.is_touchscreen_available() or DisplayServer.window_get_size().x < 600
 
 
 ## On-screen d-pad and action buttons for touch devices (Web mobile).
 ## Movement drives the InputMap actions; A/P call the controller's public
 ## press methods so field edges work exactly like the keyboard.
 func _build_touch_controls(force := false) -> void:
-	if not force and not _touch_enabled():
+	if touch_layer != null or (not force and not _touch_enabled()):
 		return
 	touch_layer = CanvasLayer.new()
 	touch_layer.name = "TouchControls"
-	touch_layer.layer = 15
+	touch_layer.layer = 19
 	add_child(touch_layer)
 	var root := Control.new()
 	root.name = "TouchRoot"
@@ -259,14 +298,15 @@ func _build_touch_controls(force := false) -> void:
 	touch_layer.add_child(root)
 
 	var dpad := [
-		["▲", "move_up", 0], ["◀", "move_left", 1], ["▼", "move_down", 2], ["▶", "move_right", 3],
+		["UP", "move_up", 0], ["LEFT", "move_left", 1], ["DOWN", "move_down", 2], ["RIGHT", "move_right", 3],
 	]
 	for entry in dpad:
 		var b := _touch_button(root, str(entry[0]), 56.0)
+		b.add_theme_font_size_override("font_size", 12)
 		# up/left on top row, down/right on bottom row
-		var col := int(entry[2]) % 2
-		var row := 0 if int(entry[2]) < 2 else 1
-		_place(b, 0.0, 1.0, 20.0 + col * 60.0, -176.0 + row * 60.0)
+		var positions := [Vector2(64, -218), Vector2(8, -158), Vector2(64, -98), Vector2(120, -158)]
+		var pos: Vector2 = positions[int(entry[2])]
+		_place(b, 0.0, 1.0, pos.x, pos.y)
 		b.button_down.connect(_press_action.bind(str(entry[1])))
 		b.button_up.connect(_release_action.bind(str(entry[1])))
 
@@ -281,7 +321,7 @@ func _build_touch_controls(force := false) -> void:
 	_place(p, 1.0, 1.0, -96.0, -86.0)
 	p.button_down.connect(func() -> void: controller.press_path())
 
-	var m := _touch_button(root, "☰", 56.0)
+	var m := _touch_button(root, "M", 56.0)
 	_place(m, 1.0, 1.0, -180.0, -86.0)
 	m.button_down.connect(func() -> void:
 		if menu_open:
@@ -303,7 +343,9 @@ func _touch_button(parent: Control, text: String, size_px: float) -> Button:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(size_px, size_px)
-	b.modulate = Color(1, 1, 1, 0.82)
+	b.modulate = Color(1, 1, 1, 0.90)
+	b.add_theme_stylebox_override("normal", VfTheme.button_box(Color("#071925cc"), VfTheme.BORDER_GOLD))
+	b.add_theme_stylebox_override("pressed", VfTheme.button_box(VfTheme.TEAL_WASH, VfTheme.TEAL))
 	b.add_theme_font_size_override("font_size", 22)
 	parent.add_child(b)
 	return b
@@ -329,89 +371,108 @@ func _release_action(action: String) -> void:
 	Input.action_release(action)
 
 
+# --- Actual story cinematic, once per save --------------------------------
+func _on_story_dialogue_opened(speaker: String, _pages: Array, _id: String) -> void:
+	if cinematic_layer != null or state.map_index != 0 or not speaker.to_lower().contains("kakek"):
+		return
+	if state.has_flag_name("FLAG_CUTSCENE_EAST") or state.has_flag_name("FLAG_QUEST"):
+		return
+	# The dialogue is already open in the real controller. The cinematic
+	# pauses it, then restores the same dialogue; no quest state is skipped.
+	if touch_layer != null: touch_layer.hide()
+	hud.hide()
+	cinematic_layer = CanvasLayer.new()
+	cinematic_layer.name = "StoryCinematic"
+	cinematic_layer.layer = 50
+	add_child(cinematic_layer)
+	cinematic = preload("res://scenes/cinematics/KristalTimur.tscn").instantiate() as CinematicPlayer
+	cinematic_layer.add_child(cinematic)
+	cinematic.audio = AudioService.director
+	cinematic.reduced_motion = VfMotion.prefers_reduced_motion()
+	var ledger := CinematicLedger.new()
+	ledger.host = state
+	cinematic.finished.connect(_on_story_cinematic_finished)
+	cinematic.play(EastCrystalScript.build(), ledger)
+
+
+func _on_story_cinematic_finished(_did_skip: bool, _first_time: bool) -> void:
+	if cinematic_layer != null: cinematic_layer.queue_free()
+	cinematic_layer = null
+	cinematic = null
+	hud.show()
+	AudioService.play_field(state.map_index)
+	if touch_layer != null: touch_layer.visible = _touch_enabled()
+
+
+# --- Integrated battle presentation (world owns the one simulation) -------
+func _open_battle_scene(info: Dictionary) -> void:
+	if battle_layer != null:
+		return
+	session.set_in_battle(true)
+	AudioService.play_battle()
+	session.journal.mark_enemy_seen(str(info.get("stable_id", "")))
+	if touch_layer != null:
+		touch_layer.hide()
+	hud.hide()
+	controller.set_process_unhandled_input(false)
+	battle_layer = CanvasLayer.new()
+	battle_layer.name = "IntegratedBattle"
+	battle_layer.layer = 40
+	add_child(battle_layer)
+	battle_scene = preload("res://scenes/battle/BattleScene.tscn").instantiate() as BattleScene
+	battle_scene.attach_world(controller, state.map_index)
+	battle_layer.add_child(battle_scene)
+	battle_scene.battle_finished.connect(_close_battle_scene)
+
+
+func _battle_result_ready(_result: Dictionary) -> void:
+	session.set_in_battle(false)
+	session.journal.sync_from_stage(session.stage)
+	session.sync_supplies_from_stage()
+	if str(_result.get("outcome", "")) == "won": AudioService.sfx("crystal_chime", -3.0)
+	# Hold the world until the player dismisses the result overlay.
+	if battle_layer != null:
+		controller.set_physics_process(false)
+
+
+func _close_battle_scene(_result: Dictionary) -> void:
+	if battle_layer == null:
+		return
+	battle_layer.queue_free()
+	battle_layer = null
+	battle_scene = null
+	for action in ["move_up", "move_down", "move_left", "move_right", "interact", "ui_accept"]:
+		Input.action_release(action)
+	controller.set_physics_process(true)
+	controller.set_process_unhandled_input(true)
+	hud.show()
+	AudioService.play_field(state.map_index)
+	if touch_layer != null:
+		touch_layer.visible = _touch_enabled()
+
+
 # --- Puzzle panel ---------------------------------------------------------
 
 ## Player-facing input for the three math puzzles (F near the puzzle).
 func _open_puzzle() -> void:
 	var kind := controller.puzzle_kind()
-	if kind == "" or puzzle_layer != null or menu_open or controller.dialogue_active:
+	if kind == "" or puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active or controller.battle_active:
 		return
-	puzzle_kind = kind
-	controller.set_physics_process(false)
+	# The modal owns input and the world cannot move, battle or save underneath it.
+	for action in ["move_up", "move_down", "move_left", "move_right", "interact"]:
+		Input.action_release(action)
+	get_tree().paused = true
+	if touch_layer != null:
+		touch_layer.hide()
 	puzzle_layer = CanvasLayer.new()
 	puzzle_layer.name = "PuzzleInput"
-	puzzle_layer.layer = 18
+	puzzle_layer.layer = 30
+	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	add_child(puzzle_layer)
-	var root := Control.new()
-	root.name = "PuzzleRoot"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	puzzle_layer.add_child(root)
-	puzzle_panel = PanelContainer.new()
-	puzzle_panel.anchor_left = 0.5
-	puzzle_panel.anchor_top = 0.5
-	puzzle_panel.anchor_right = 0.5
-	puzzle_panel.anchor_bottom = 0.5
-	puzzle_panel.offset_left = -300.0
-	puzzle_panel.offset_top = -110.0
-	puzzle_panel.offset_right = 300.0
-	puzzle_panel.offset_bottom = 110.0
-	root.add_child(puzzle_panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	puzzle_panel.add_child(box)
-	puzzle_title = Label.new()
-	puzzle_title.text = str(PUZZLE_TITLES.get(kind, "Teka-teki"))
-	puzzle_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(puzzle_title)
-	puzzle_input = LineEdit.new()
-	puzzle_input.placeholder_text = "x,y" if kind == "vector_gate" else "angka"
-	puzzle_input.visible = kind != "forest"
-	puzzle_input.text_submitted.connect(func(_t: String) -> void: _submit_puzzle())
-	box.add_child(puzzle_input)
-	puzzle_forest_row = HBoxContainer.new()
-	puzzle_forest_row.visible = kind == "forest"
-	box.add_child(puzzle_forest_row)
-	if kind == "forest":
-		for i in 3:
-			var b := Button.new()
-			b.text = "Arus %d" % (i + 1)
-			b.pressed.connect(_toggle_current.bind(i))
-			puzzle_forest_row.add_child(b)
-		var try_btn := Button.new()
-		try_btn.text = "Coba"
-		try_btn.pressed.connect(func() -> void: controller.try_forest_current())
-		puzzle_forest_row.add_child(try_btn)
-	var actions := HBoxContainer.new()
-	box.add_child(actions)
-	var submit := Button.new()
-	submit.text = "Kirim"
-	submit.visible = kind != "forest"
-	submit.pressed.connect(_submit_puzzle)
-	actions.add_child(submit)
-	var close := Button.new()
-	close.text = "Tutup (F)"
-	close.pressed.connect(_close_puzzle)
-	actions.add_child(close)
-	if puzzle_input.visible:
-		puzzle_input.grab_focus()
-
-
-func _toggle_current(index: int) -> void:
-	controller.toggle_forest_current(index)
-
-
-func _submit_puzzle() -> void:
-	match puzzle_kind:
-		"vector_gate":
-			var parts := puzzle_input.text.split(",")
-			if parts.size() != 2:
-				hud.show_toast("Format jawaban: x,y")
-				return
-			controller.submit_vector_gate(Vector2i(int(parts[0].strip_edges()), int(parts[1].strip_edges())))
-		"harbor":
-			controller.submit_harbor_chart(int(puzzle_input.text.strip_edges()))
-	_close_puzzle()
+	var puzzle := VectorPuzzle.new()
+	puzzle_layer.add_child(puzzle)
+	puzzle.setup(controller, kind)
+	puzzle.closed.connect(_close_puzzle)
 
 
 func _close_puzzle() -> void:
@@ -419,8 +480,9 @@ func _close_puzzle() -> void:
 		return
 	puzzle_layer.queue_free()
 	puzzle_layer = null
-	puzzle_kind = ""
-	controller.set_physics_process(true)
+	get_tree().paused = false
+	if touch_layer != null:
+		touch_layer.visible = _touch_enabled()
 
 
 # --- Save / load ---------------------------------------------------------
@@ -454,27 +516,42 @@ func load_world() -> void:
 
 ## Continue from the title: prefer the world quick-save, then the RPG slot.
 func _load_pending_save() -> void:
-	if SaveService.has_save():
+	var slot := App.pending_slot
+	App.pending_slot = -1
+	if slot <= 0 and SaveService.has_save():
 		load_world()
 		return
-	var result: Dictionary = session.load_slot(1)
-	if not bool(result.get("ok", false)):
-		return
-	state.map_index = clampi(int(session.stage.map_id), 0, maxi(0, defs.maps.size() - 1))
-	state.player_pos = session.position
-	state.mark_visited(state.map_index)
-	state.stage.set_map(state.map_index)
-	controller.director.sync_from_stage()
-	controller.map_changed.emit(state.map_index)
-	controller.coins_changed.emit(state.stage.coins)
-	controller.objective_changed.emit(controller.objective_text())
+	if slot <= 0:
+		for row in session.slot_summaries():
+			if bool(row.get("ok", false)):
+				slot = int(row.get("slot", 1))
+				break
+	if slot > 0:
+		var result := session.load_slot(slot)
+		if not bool(result.get("ok", false)):
+			hud.show_toast("Simpanan tidak dapat dimuat.")
+
+
+func _on_slot_loaded(_slot: int) -> void:
+	var copy := session.field_snapshot.duplicate(true)
+	copy["map_index"] = clampi(int(session.stage.map_id), 0, maxi(0, defs.maps.size() - 1))
+	copy["player_x"] = session.position.x
+	copy["player_y"] = session.position.y
+	copy["stage"] = session.stage.to_dict()
+	copy["party"] = session.party.to_dict()
+	if not copy.has("visited"):
+		copy["visited"] = [copy["map_index"]]
+	controller.load_payload(copy)
+	session.sync_supplies_from_stage()
 	hud.show_toast("Simpanan dimuat.")
+	if menu_open:
+		close_menu.call_deferred()
 
 
 # --- QA bridge -----------------------------------------------------------
 
 func _qa_init() -> void:
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
 		JavaScriptBridge.eval("window.__vvReady = false;")
 		JavaScriptBridge.eval("window.__vvCmd = function(c){ (window.__vvCmdQueue = window.__vvCmdQueue || []).push(String(c)); };")
 		JavaScriptBridge.eval("window.__vvState = {};")
@@ -482,7 +559,7 @@ func _qa_init() -> void:
 
 
 func _poll_commands() -> void:
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
 		while true:
 			var raw := str(JavaScriptBridge.eval(
 				"window.__vvCmdQueue && window.__vvCmdQueue.length ? window.__vvCmdQueue.shift() : ''"))
@@ -519,7 +596,7 @@ func _run_command(cmd: String) -> void:
 
 
 func _publish_state() -> void:
-	if not OS.has_feature("web"):
+	if not (OS.has_feature("web") and OS.has_feature("qa_bridge")):
 		return
 	var st := controller.get_state()
 	st["viewport_w"] = get_viewport().get_visible_rect().size.x
@@ -552,7 +629,7 @@ func _capture_shot(key: String) -> void:
 		return
 	if debug_log:
 		print("[SHOT] key=%s size=%s web=%s dir=%s" % [key, str(img.get_size()), str(OS.has_feature("web")), _native_shot_dir])
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
 		var b64 := Marshalls.raw_to_base64(img.save_png_to_buffer())
 		JavaScriptBridge.eval("window.__vvShots['%s'] = 'data:image/png;base64,%s'; window.__vvShotKeys.push('%s');" % [key, b64, key])
 	elif _native_shot_dir != "":

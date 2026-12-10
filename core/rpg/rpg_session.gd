@@ -9,6 +9,7 @@ extends RefCounted
 ## Inventory and stage coins are synchronised only at the save/load edge.
 
 signal changed
+signal slot_loaded(slot: int)
 
 static var _shared: RpgSession = null
 
@@ -25,6 +26,7 @@ var revision := 0
 var position := Vector2(32.0, 112.0)
 var spotted_count := 0
 var legacy_raw := ""
+var field_snapshot: Dictionary = {}
 var merchant_override := -1
 
 var _in_battle := false
@@ -67,6 +69,9 @@ func reset_new() -> void:
 	position = Vector2(32.0, 112.0)
 	spotted_count = 0
 	legacy_raw = ""
+	field_snapshot.clear()
+	merchant_override = -1
+	_in_battle = false
 	journal.visit_map(0)
 	sync_context()
 	notify()
@@ -113,20 +118,58 @@ func set_profile(name: String) -> void:
 
 # --- Persistence -------------------------------------------------------
 
-func save_slot(target_slot: int = -1) -> Dictionary:
+## Field rewards mutate stage; menus mutate inventory. Both are synchronized
+## at the mutation boundary, so the player never loses earned currency.
+func sync_supplies_from_stage() -> void:
+	inventory.from_dict({"coins": stage.coins, "tonics": stage.tonics})
+	sync_context()
+
+
+func _sync_stage_supplies() -> void:
+	stage.coins = inventory.coins
+	stage.tonics = inventory.tonics
+
+
+func save_slot(target_slot: int = -1, overwrite_confirmed := false) -> Dictionary:
 	var slot := target_slot if target_slot > 0 else current_slot
 	if slot < RpgSaveStore.SLOT_MIN or slot > RpgSaveStore.SLOT_MAX:
 		return RpgResult.fail("Slot simpan tidak valid (1-3).")
 	# Single sync point: the slot string is the only persisted coin/tonic truth.
 	stage.coins = inventory.coins
 	stage.tonics = inventory.tonics
-	var envelope := RpgSaveProfile.build_slot(profile_ref, slot, revision + 1, stage, position, spotted_count, legacy_raw)
-	var expected := revision if revision > 0 else -1
+	var existing := store.read_slot(slot)
+	var exists := bool(existing.get("ok", false))
+	if not exists and bool(store.backend.exists(store.slot_path(slot))):
+		return RpgResult.fail("Slot ini rusak. Gunakan slot lain agar data lama tetap aman.")
+	var expected := -1
+	var next_revision := 1
+	if exists:
+		var found: int = int(existing["envelope"].get("revision", 0))
+		if slot == current_slot and revision > 0:
+			expected = revision
+		elif overwrite_confirmed:
+			expected = found
+		else:
+			return RpgResult.fail("Slot %d sudah berisi progres. Konfirmasi sebelum mengganti." % slot, {"needs_confirmation": true})
+		next_revision = expected + 1
+	var envelope := RpgSaveProfile.build_slot(profile_ref, slot, next_revision, stage, position, spotted_count, legacy_raw)
+	# New saves embed complete per-slot progress. Older v2 files still load
+	# their old profile-local data through the fallback below.
+	envelope["party"] = party.to_dict()
+	envelope["journal"] = journal.to_dict()
+	if not field_snapshot.is_empty():
+		var full := field_snapshot.duplicate(true)
+		full["stage"] = stage.to_dict()
+		full["party"] = party.to_dict()
+		full["map_index"] = stage.map_id
+		full["player_x"] = position.x
+		full["player_y"] = position.y
+		envelope["field_snapshot"] = full
 	var written := store.write_slot(slot, envelope, expected)
 	if not bool(written["ok"]):
 		return written
 	current_slot = slot
-	revision += 1
+	revision = next_revision
 	var local := save_local()
 	if not bool(local["ok"]):
 		return RpgResult.fail("Slot tersimpan, tetapi data lokal gagal: " + str(local["reason"]), {"slot_saved": true, "revision": revision})
@@ -158,7 +201,12 @@ func load_slot(target_slot: int = -1) -> Dictionary:
 		return decoded
 	var local_note := ""
 	var local_read := store.read_local()
-	if bool(local_read["ok"]):
+	if envelope.has("party") and envelope.has("journal"):
+		party.reset()
+		journal.reset()
+		party.from_dict(envelope["party"])
+		journal.from_dict(envelope["journal"])
+	elif bool(local_read["ok"]):
 		var local_envelope: Dictionary = local_read["envelope"]
 		var local_valid := RpgSaveProfile.validate_local(local_envelope)
 		if bool(local_valid["ok"]):
@@ -177,8 +225,10 @@ func load_slot(target_slot: int = -1) -> Dictionary:
 	legacy_raw = str((envelope.get("legacy_raw", {}) as Dictionary).get("stage_state", ""))
 	current_slot = slot
 	revision = int(envelope.get("revision", 0))
+	field_snapshot = (envelope.get("field_snapshot", {}) as Dictionary).duplicate(true)
 	sync_context()
 	notify()
+	slot_loaded.emit(slot)
 	return RpgResult.ok({"slot": slot, "revision": revision, "local_note": local_note})
 
 
@@ -236,6 +286,7 @@ func import_legacy(stage_text: String, map_id: int, job_text: String = "", in_ba
 func use_tonic() -> Dictionary:
 	var result := inventory.use_tonic(party)
 	if bool(result.get("ok", false)):
+		_sync_stage_supplies()
 		notify()
 	return result
 
@@ -243,6 +294,7 @@ func use_tonic() -> Dictionary:
 func buy_tonic() -> Dictionary:
 	var result := inventory.buy_tonic()
 	if bool(result.get("ok", false)):
+		_sync_stage_supplies()
 		notify()
 	return result
 
@@ -283,6 +335,7 @@ func grant_battle_jp() -> Array:
 
 func grant_reward(reward_id: String) -> Dictionary:
 	var result := journal.grant_reward(reward_id, inventory)
+	_sync_stage_supplies()
 	notify()
 	return result
 

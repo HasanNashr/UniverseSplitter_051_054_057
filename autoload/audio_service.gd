@@ -1,49 +1,46 @@
 extends Node
-## AudioService: click cue generated in code (no art/audio assets yet).
-## The first button click is the user gesture that unlocks WebAudio.
-
-const SAMPLE_RATE := 22050
-
-var _player: AudioStreamPlayer
-var _click_stream: AudioStreamWAV
+## One game-wide audio director. Original tracks and cues are shared by title,
+## exploration, combat and cinematics, with a browser gesture gate.
+var director: AudioDirector
 var unlocked := false
 var click_count := 0
 
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_player = AudioStreamPlayer.new()
-	_player.name = "ClickPlayer"
-	add_child(_player)
-	_click_stream = _make_click_stream()
-
+	director = AudioDirector.new()
+	director.name = "GameAudioDirector"
+	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
+	if test_root != "": director.settings_path = test_root.path_join("game_audio_qa.cfg")
+	add_child(director)
+	director.audio_unlocked.connect(func() -> void: unlocked = true)
+	unlocked = director.is_unlocked()
 
 func click() -> void:
 	click_count += 1
-	unlocked = true
-	_player.stream = _click_stream
-	_player.play()
+	if director == null: return
+	director.unlock()
+	unlocked = director.is_unlocked()
+	director.play_sfx("ui_click", -6.0)
 
+func play_title() -> void:
+	if director == null: return
+	director.stop_ambience()
+	director.play_bgm("field_kampung")
+
+func play_field(region: int) -> void:
+	if director == null: return
+	director.play_bgm("field_kampung")
+	if region in [0,6,7]: director.play_ambience("village_dawn")
+	elif region in [1,2]: director.play_ambience("forest")
+	else: director.stop_ambience()
+
+func play_battle() -> void:
+	if director == null: return
+	director.stop_ambience()
+	director.play_bgm("battle_hutan")
+
+func sfx(id: String, volume_db := 0.0, pitch := 1.0) -> void:
+	if director != null: director.play_sfx(id, volume_db, pitch)
 
 func status() -> String:
-	if unlocked:
-		return "audio: unlocked (%d klik)" % click_count
-	return "audio: belum unlock - klik tombol"
-
-
-func _make_click_stream() -> AudioStreamWAV:
-	var duration := 0.09
-	var count := int(SAMPLE_RATE * duration)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i in count:
-		var t := float(i) / float(SAMPLE_RATE)
-		var env := 1.0 - float(i) / float(count)
-		var sample := sin(TAU * 660.0 * t) * env * 0.35
-		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = SAMPLE_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
+	return "audio: unlocked (%d klik)" % click_count if unlocked else "audio: belum unlock - klik tombol"

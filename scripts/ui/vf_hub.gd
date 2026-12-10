@@ -19,6 +19,8 @@ var _quick: HFlowContainer
 var _title_label: Label
 var _eyebrow_row: HBoxContainer
 var _nameplate: Label
+var _roleplate: Label
+var _hero_backdrop: VfBackdrop
 var _crystal: VfWidgets.CrystalIdle
 var _last_selected := -1
 
@@ -46,8 +48,10 @@ func _build() -> void:
 	_art = Control.new()
 	_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_art.custom_minimum_size = Vector2(240, 220)
+	_art.custom_minimum_size = Vector2(280, 220)
+	_art.size_flags_stretch_ratio = 1.25
 	var backdrop := VfBackdrop.new()
+	_hero_backdrop = backdrop
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_art.add_child(backdrop)
 
@@ -59,7 +63,7 @@ func _build() -> void:
 	var art_margin := MarginContainer.new()
 	art_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
-		art_margin.add_theme_constant_override("margin_" + side, 18)
+		art_margin.add_theme_constant_override("margin_" + side, 10)
 	stage.add_child(art_margin)
 
 	var portrait_box := Control.new()
@@ -71,6 +75,7 @@ func _build() -> void:
 	_portrait = TextureRect.new()
 	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_box.add_child(_portrait)
@@ -78,6 +83,7 @@ func _build() -> void:
 	_ghost = TextureRect.new()
 	_ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ghost.modulate = Color(1, 1, 1, 0)
@@ -87,20 +93,25 @@ func _build() -> void:
 	plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	plate.offset_left = 10
 	plate.offset_right = -10
-	plate.offset_top = -42
+	plate.offset_top = -94
 	plate.offset_bottom = -8
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var plate_style := StyleBoxFlat.new()
-	plate_style.bg_color = Color("#081725d9")
+	plate_style.bg_color = Color("#081725ec")
 	plate_style.border_color = VfTheme.BORDER_GOLD
-	plate_style.border_width_top = 1
+	plate_style.border_width_top = 2
 	plate_style.content_margin_left = 10
 	plate_style.content_margin_right = 10
 	plate_style.content_margin_top = 4
 	plate_style.content_margin_bottom = 4
 	plate.add_theme_stylebox_override("panel", plate_style)
-	_nameplate = VfWidgets.label("", 13, VfTheme.IVORY, HORIZONTAL_ALIGNMENT_CENTER)
-	plate.add_child(_nameplate)
+	var identity := VBoxContainer.new()
+	identity.add_theme_constant_override("separation", 1)
+	_nameplate = VfWidgets.label("", 34, VfTheme.IVORY)
+	_roleplate = VfWidgets.label("", 15, VfTheme.GOLD)
+	identity.add_child(_nameplate)
+	identity.add_child(_roleplate)
+	plate.add_child(identity)
 	portrait_box.add_child(plate)
 
 	_columns.add_child(_art)
@@ -120,7 +131,7 @@ func _build() -> void:
 	_copy.add_child(eyebrow_row)
 	_eyebrow_row = eyebrow_row
 
-	var title := VfWidgets.heading("Hub ekspedisi", 26)
+	var title := VfWidgets.heading("Ekspedisi", 33)
 	_title_label = title
 	title.name = "HubTitle"
 	title.focus_mode = Control.FOCUS_ALL
@@ -189,7 +200,7 @@ func _refresh() -> void:
 
 func _member_row(index: int) -> Button:
 	var row := Button.new()
-	row.custom_minimum_size = Vector2(0, 46)
+	row.custom_minimum_size = Vector2(0, 56)
 	row.toggle_mode = true
 	row.button_pressed = index == data.selected_ally
 	row.add_theme_stylebox_override("normal", VfTheme.button_box(Color("#10283bcc"), VfTheme.BORDER_SOFT))
@@ -210,7 +221,7 @@ func _member_row(index: int) -> Button:
 	var path := data.portrait_path(index)
 	if path != "":
 		portrait.texture = load(path)
-	portrait.custom_minimum_size = Vector2(28, 28)
+	portrait.custom_minimum_size = Vector2(38, 38)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -247,9 +258,12 @@ func _select_member(index: int, animate: bool) -> void:
 	var job := int(data.ally_primary_job(index))
 	var level := int(data.jp_state(index, job)["level"])
 	if _nameplate != null:
-		_nameplate.text = "%s · %s · Lv %d" % [data.ally_name(index), data.ally_role(index), level]
-	var path := data.portrait_path(index)
-	var next: Texture2D = load(path) if path != "" else null
+		_nameplate.text = data.ally_name(index).to_upper()
+		_roleplate.text = "%s  /  LV %02d" % [data.ally_role(index), level]
+	if _hero_backdrop != null:
+		_hero_backdrop.accent = VfTheme.accent_for(index)
+		_hero_backdrop.queue_redraw()
+	var next: Texture2D = data.hero_art(index)
 	if _portrait.texture == next:
 		return
 	var previous := _portrait.texture
@@ -294,8 +308,8 @@ func _apply_layout() -> void:
 	_quick_section.visible = not short
 	_quick.visible = not short
 	_eyebrow_row.visible = not short
-	_title_label.add_theme_font_size_override("font_size", 20 if short else 26)
-	var row_height := 36 if short else 46
+	_title_label.add_theme_font_size_override("font_size", 20 if short else 33)
+	var row_height := 36 if short else 56
 	for row in _roster.get_children():
 		if row is Control:
 			(row as Control).custom_minimum_size = Vector2(0, row_height)

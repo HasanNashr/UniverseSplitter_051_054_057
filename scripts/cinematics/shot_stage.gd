@@ -34,6 +34,7 @@ var _leaves: Array[Node2D] = []
 var _sparkles: Array[Polygon2D] = []
 var _time := 0.0
 var _cloud_home: Array[Vector2] = []
+var _modern_crystal: Sprite2D
 
 
 func _ready() -> void:
@@ -82,6 +83,8 @@ func _apply_visibility() -> void:
 
 func _apply_light() -> void:
 	var level := clampf(crystal_light, 0.0, 1.0)
+	if _modern_crystal != null:
+		_modern_crystal.modulate = Color(0.65 + 0.35 * level, 0.72 + 0.28 * level, 0.82 + 0.18 * level)
 	if crystal_glow != null:
 		var pulse := 0.9 if not motion_enabled else 0.85 + 0.15 * sin(_time * 1.4)
 		crystal_glow.modulate.a = level * pulse
@@ -104,6 +107,38 @@ func _build_panels() -> void:
 	_build_village(shots[0])
 	_build_vektor(shots[1])
 	_build_crystal(shots[2])
+	_upgrade_cinematic_art()
+
+
+## Replace primitive presentation with original key art; the existing timeline,
+## animation marks and story logic still drive the shot sequence.
+func _upgrade_cinematic_art() -> void:
+	const VALLEY := "res://assets/ui/title/valley-dawn.png"
+	const MENTOR := "res://assets/cinematics/mentor-east.png"
+	if not ResourceLoader.exists(VALLEY) or not ResourceLoader.exists(MENTOR):
+		return
+	var valley := load(VALLEY) as Texture2D
+	var mentor := load(MENTOR) as Texture2D
+	for panel in shots:
+		for child in panel.get_children():
+			if child is CanvasItem: child.hide()
+		var sprite := Sprite2D.new()
+		sprite.name = "OriginalKeyArt"
+		sprite.centered = false
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var index := shots.find(panel)
+		sprite.texture = mentor if index == 1 else valley
+		if index == 2:
+			# Close-up on the eastern observatory from the same establishing art.
+			var close := AtlasTexture.new()
+			close.atlas = valley
+			close.region = Rect2(valley.get_width() * 0.44, 0, valley.get_width() * 0.56, valley.get_height() * 0.63)
+			close.filter_clip = true
+			sprite.texture = close
+			_modern_crystal = sprite
+		var factor := maxf(1540.0 / sprite.texture.get_width(), 720.0 / sprite.texture.get_height())
+		sprite.scale = Vector2.ONE * factor
+		panel.add_child(sprite)
 
 
 func _build_village(panel: Node2D) -> void:

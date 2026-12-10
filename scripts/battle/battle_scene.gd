@@ -19,6 +19,9 @@ const DEMO_KIND := 4
 const DEMO_HP := 120
 
 var controller: BattleController
+var world_source: Node
+var world_region := 0
+var _presentation_closed := false
 var state: BattleState
 var auto_tick := true
 
@@ -64,6 +67,9 @@ var _column: VBoxContainer
 var _actions_flow: HFlowContainer
 var _party_grid: GridContainer
 var _role_labels: Array = []
+var _lower_deck: BoxContainer
+var _resources_layout: BoxContainer
+var _turn_order: Label
 
 
 func _ready() -> void:
@@ -74,9 +80,23 @@ func _ready() -> void:
 	_build()
 	resized.connect(_apply_responsive)
 	_apply_responsive()
-	start_demo()
+	if world_source == null:
+		start_demo()
+	else:
+		controller = world_source.battle_controller
+		state = controller.state
+		arena.region_index = world_region
+		arena.bind(state)
+		_refresh(true)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__vvReady = true;")
+
+
+## Configure before the scene enters the tree; the field owns the combat clock.
+func attach_world(source: Node, region: int) -> void:
+	world_source = source
+	world_region = region
+	auto_tick = false
 
 
 ## Default encounter used by the standalone scene and the Web smoke build.
@@ -108,6 +128,8 @@ func _process(delta: float) -> void:
 	if state == null:
 		return
 	if not auto_tick:
+		if world_source != null:
+			_after_step()
 		return
 	_accum += delta
 	if _accum > TICK_SECONDS * MAX_TICKS_PER_FRAME:
@@ -120,6 +142,17 @@ func _process(delta: float) -> void:
 		ticks += 1
 	if ticks > 0:
 		_after_step()
+
+
+## Keyboard/gamepad action polling is authoritative, not focused button activation.
+func _input(event: InputEvent) -> void:
+	if state == null or state.ended:
+		return
+	if event is InputEventKey or event is InputEventJoypadButton:
+		for action in ["ui_accept", "ui_up", "ui_down", "ui_left", "ui_right"]:
+			if event.is_action(action):
+				get_viewport().set_input_as_handled()
+				return
 
 
 func _keyboard_mask() -> int:
@@ -143,7 +176,11 @@ func _keyboard_mask() -> int:
 
 ## Every mouse/touch/button command funnels through here. One call = one press.
 func activate_command(command: String) -> void:
-	if state == null:
+	if state == null or state.ended:
+		return
+	if world_source != null:
+		world_source.battle_ui_command(command)
+		_after_step()
 		return
 	if command.begins_with("skill:"):
 		var index := int(command.get_slice(":", 1))
@@ -238,15 +275,25 @@ func _build() -> void:
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.custom_minimum_size = Vector2(0, 96)
 	column.add_child(arena)
-	column.add_child(_build_party_row())
 	column.add_child(_build_resources())
+	_lower_deck = BoxContainer.new()
+	_lower_deck.add_theme_constant_override("separation", 8)
+	column.add_child(_lower_deck)
+	var command_deck := VBoxContainer.new()
+	command_deck.add_theme_constant_override("separation", 4)
+	command_deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_deck.size_flags_stretch_ratio = 1.12
+	_lower_deck.add_child(command_deck)
 	_command_panel = _build_commands()
-	column.add_child(_command_panel)
+	command_deck.add_child(_command_panel)
 	_timing_panel = _build_timing()
-	column.add_child(_timing_panel)
+	command_deck.add_child(_timing_panel)
 	_message = VfWidgets.wrapped("", 14, VfTheme.IVORY)
 	_message.custom_minimum_size = Vector2(0, 20)
-	column.add_child(_message)
+	command_deck.add_child(_message)
+	var party_display := _build_party_row()
+	party_display.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lower_deck.add_child(party_display)
 	_hint = VfWidgets.muted(
 		"A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol",
 		11
@@ -309,7 +356,12 @@ func _build_party_row() -> Control:
 	for i in 4:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", VfTheme.panel_box(Color("#0c2133cc")))
+		var card_style := VfTheme.panel_box(Color("#0c2133cc"))
+		card_style.content_margin_left = 10
+		card_style.content_margin_right = 10
+		card_style.content_margin_top = 7
+		card_style.content_margin_bottom = 7
+		card.add_theme_stylebox_override("panel", card_style)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 3)
 		card.add_child(box)
@@ -355,12 +407,16 @@ func _build_resources() -> Control:
 	row.add_child(_ap_label)
 	row.add_child(_bp_label)
 	row.add_child(_boost_label)
-	var filler := Control.new()
-	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(filler)
-	_turn_label = VfWidgets.muted("", 11)
-	row.add_child(_turn_label)
-	return row
+	var resources := BoxContainer.new()
+	_resources_layout = resources
+	resources.add_theme_constant_override("separation", 8)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	resources.add_child(row)
+	_turn_label = VfWidgets.muted("", 12)
+	_turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resources.add_child(_turn_label)
+	return resources
 
 
 func _chip(text: String, color: Color) -> Label:
@@ -481,9 +537,14 @@ func _build_overlay() -> void:
 
 func _on_overlay_continue() -> void:
 	AudioService.click()
+	if _presentation_closed:
+		return
+	_presentation_closed = true
 	var result := controller.last_result.duplicate(true)
 	battle_finished.emit(result)
-	start_demo()
+	if world_source == null:
+		_presentation_closed = false
+		start_demo()
 
 
 # --- Refresh ------------------------------------------------------------
@@ -491,7 +552,6 @@ func _on_overlay_continue() -> void:
 func _refresh(force := false) -> void:
 	if state == null:
 		return
-	var snap := state.snapshot()
 	_foe_label.text = state.foe_name()
 	_weak_label.text = "Lemah: " + BattleRules.weakness_text(state.weak, state.revealed)
 	_enemy_hp_bar.max_value = maxi(state.enemy_max, 1)
@@ -531,7 +591,7 @@ func _order_text() -> String:
 			names.append(state.foe_name())
 		else:
 			names.append(state.allies[int(entry)].name)
-	return "Urutan: " + " · ".join(names)
+	return "Giliran: " + "  >  ".join(names.slice(0, 4))
 
 
 func _update_party() -> void:
@@ -542,11 +602,15 @@ func _update_party() -> void:
 		bar.max_value = maxi(ally.max_hp, 1)
 		bar.value = ally.hp
 		var label: Label = _party_hp_labels[i]
-		label.text = "%d/%d%s" % [ally.hp, ally.max_hp, " · DOWN" if ally.downed else ""]
+		label.text = "%d/%d%s" % [ally.hp, ally.max_hp, " · KO" if ally.downed else ""]
 		var card: PanelContainer = _party_cards[i]
 		var border := VfTheme.TEAL if i == acting else VfTheme.BORDER_SOFT
 		var fill := Color("#123047dd") if i == acting else Color("#0c2133cc")
-		card.add_theme_stylebox_override("panel", VfTheme.panel_box(fill))
+		var style := card.get_theme_stylebox("panel") as StyleBoxFlat
+		if style != null:
+			style.bg_color = fill
+			style.border_color = border
+			style.border_width_left = 3 if i == acting else 1
 		card.modulate = Color(0.55, 0.55, 0.55, 1.0) if ally.downed else Color.WHITE
 
 
@@ -560,6 +624,7 @@ func _update_skills(force: bool) -> void:
 	if force or signature != _last_skill_signature:
 		_last_skill_signature = signature
 		for button in _skill_buttons:
+			_skills_flow.remove_child(button)
 			button.queue_free()
 		_skill_buttons.clear()
 		for i in skills.size():
@@ -649,8 +714,8 @@ func _show_overlay() -> void:
 	else:
 		_overlay_title.text = "PARTY PINGSAN"
 		_overlay_title.add_theme_color_override("font_color", VfTheme.DANGER)
-		_overlay_body.text = "Seluruh regu tumbang. HP dipulihkan dan pertarungan diulang."
-		_overlay_button.text = "Pulih & Ulangi"
+		_overlay_body.text = "Seluruh regu tumbang. HP dipulihkan di pintu masuk wilayah."
+		_overlay_button.text = "Kembali ke wilayah" if world_source != null else "Pulih & Ulangi"
 	_overlay_button.grab_focus()
 
 
@@ -677,20 +742,24 @@ func _apply_responsive() -> void:
 		_foe_label.add_theme_font_size_override("font_size", 18 if compact else 22)
 	if _hp_box != null:
 		_hp_box.custom_minimum_size = Vector2(130, 0) if compact else Vector2(210, 0)
+	if _lower_deck != null:
+		_lower_deck.vertical = size.x < 680
+	if _resources_layout != null:
+		_resources_layout.vertical = size.x < 680
 	if _party_grid != null:
-		_party_grid.columns = 2 if size.x < 560 else 4
+		_party_grid.columns = 2
 	if _turn_label != null:
 		_turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if arena != null:
-		arena.custom_minimum_size = Vector2(0, 48 if short else 96)
+		arena.custom_minimum_size = Vector2(0, 88 if short else 150)
 	for portrait in _party_portraits:
 		(portrait as TextureRect).visible = not compact
 	for role_label in _role_labels:
 		(role_label as Label).visible = not compact
 	for hp_label in _party_hp_labels:
-		(hp_label as Label).visible = not compact
+		(hp_label as Label).visible = not short
 	for button in _command_buttons:
 		(button as Button).custom_minimum_size = Vector2(0, 32 if short else 40)
 	for button in _skill_buttons:

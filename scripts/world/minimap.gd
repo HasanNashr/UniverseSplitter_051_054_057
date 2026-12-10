@@ -25,7 +25,8 @@ var state: RefCounted
 var controller: Object
 var map_index := -1
 var _texture: ImageTexture
-var _cell_scale := 2
+var _cell_scale := 2.0
+var _compact := false
 
 
 func setup(p_defs: RefCounted) -> void:
@@ -43,7 +44,7 @@ func set_map(index: int) -> void:
 
 func _rebuild() -> void:
 	var tiles: Vector2i = defs.map_size_tiles(map_index)
-	_cell_scale = 2 if maxi(tiles.x, tiles.y) * 2 <= 180 else 1
+	_cell_scale = minf(1.0, 92.0 / maxi(tiles.x, tiles.y)) if _compact else (2.0 if maxi(tiles.x, tiles.y) * 2 <= 180 else 1.0)
 	var img := Image.create(tiles.x, tiles.y, false, Image.FORMAT_RGBA8)
 	for y in range(tiles.y):
 		for x in range(tiles.x):
@@ -58,6 +59,14 @@ func _rebuild() -> void:
 	custom_minimum_size = Vector2(tiles) * float(_cell_scale)
 	size = custom_minimum_size
 	queue_redraw()
+
+
+func set_compact(enabled: bool) -> void:
+	if _compact == enabled:
+		return
+	_compact = enabled
+	if map_index >= 0:
+		_rebuild()
 
 
 func refresh(p_state: RefCounted, p_controller: Object = null) -> void:

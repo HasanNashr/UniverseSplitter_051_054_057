@@ -8,6 +8,7 @@ const FIELD_SCENE := "res://scenes/world/WorldPhase9.tscn"
 var container: Node = null
 var current_scene: Node = null
 var pending_load := false
+var pending_slot := -1
 var last_mark := ""
 
 
@@ -56,8 +57,9 @@ func go_title() -> void:
 	goto(TITLE_SCENE)
 
 
-func go_field(load_save: bool = false) -> void:
+func go_field(load_save: bool = false, slot: int = -1) -> void:
 	pending_load = load_save
+	pending_slot = slot
 	goto(FIELD_SCENE)
 
 

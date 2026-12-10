@@ -33,7 +33,7 @@ static func sanitize_profile(raw: String) -> String:
 			clean += c
 		else:
 			clean += "_"
-	return clean if clean != "" else "lokal"
+	return clean if clean != "" and clean not in [".", ".."] else "lokal"
 
 
 func profile_dir() -> String:
@@ -183,10 +183,18 @@ class FileBackend:
 			return "Tidak bisa menulis simpanan: %s" % error_string(FileAccess.get_open_error())
 		handle.store_string(text)
 		handle.close()
-		if exists(path):
-			DirAccess.remove_absolute(path)
+		var backup := path + ".bak"
+		var had_original := exists(path)
+		if had_original:
+			if exists(backup):
+				DirAccess.remove_absolute(backup)
+			error = DirAccess.rename_absolute(path, backup)
+			if error != OK:
+				return "Tidak bisa membuat cadangan simpanan: %s" % error_string(error)
 		error = DirAccess.rename_absolute(temp, path)
 		if error != OK:
+			if had_original and not exists(path):
+				DirAccess.rename_absolute(backup, path)
 			return "Tidak bisa memindahkan simpanan: %s" % error_string(error)
 		return ""
 

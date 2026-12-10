@@ -16,12 +16,12 @@ class SettingsPage:
 		return "Setelan"
 
 	func build() -> void:
-		add_head("settings", "Setelan", "Gerak, teks, dan cue audio.")
+		add_head("settings", "Setelan", "Atur kenyamanan perjalananmu.")
 		var body := add_scroll_body()
 
 		body.add_child(VfWidgets.section("Aksesibilitas", 13))
 		_reduced = CheckButton.new()
-		_reduced.text = "Reduced motion (fade ≤ 80 ms, tanpa wipe)"
+		_reduced.text = "Kurangi animasi dan efek gerak"
 		_reduced.button_pressed = menu.motion.reduced
 		_reduced.add_theme_font_size_override("font_size", 15)
 		_reduced.toggled.connect(func(value: bool) -> void:
@@ -63,7 +63,17 @@ class SettingsPage:
 		)
 		mark_focus(_audio, "settings.audio")
 		body.add_child(_audio)
-
+		body.add_child(VfWidgets.section("Suara", 13))
+		if AudioService.director != null:
+			var audio := AudioService.director
+			_add_volume(body, "Musik", audio.music_db, func(value: float) -> void: audio.set_music_volume(value))
+			_add_volume(body, "Efek suara", audio.sfx_db, func(value: float) -> void: audio.set_sfx_volume(value))
+			var mute := CheckButton.new()
+			mute.text = "Bisukan semua suara"
+			mute.button_pressed = audio.muted
+			mute.toggled.connect(audio.set_muted)
+			mark_focus(mute, "settings.mute")
+			body.add_child(mute)
 		body.add_child(VfWidgets.section("Input", 13))
 		body.add_child(VfWidgets.wrapped(
 			"Keyboard: WASD/arah navigasi · Enter/Space pilih · Esc kembali satu tingkat. Gamepad: D-pad/analog + tombol selatan. Sentuh: ketuk tombol.",
@@ -74,15 +84,28 @@ class SettingsPage:
 		_info = VfWidgets.wrapped("", 12, VfTheme.MUTED)
 		body.add_child(_info)
 
+	func _add_volume(body: VBoxContainer, title: String, value: float, callback: Callable) -> void:
+		var row := HBoxContainer.new()
+		var label := VfWidgets.label(title, 14, VfTheme.IVORY)
+		label.custom_minimum_size.x = 110
+		row.add_child(label)
+		var slider := HSlider.new()
+		slider.min_value = -40
+		slider.max_value = 0
+		slider.step = 1
+		slider.value = clampf(value, -40, 0)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size.y = 42
+		slider.value_changed.connect(callback)
+		mark_focus(slider, "settings.volume." + title)
+		row.add_child(slider)
+		body.add_child(row)
+
 	func refresh() -> void:
 		if _info == null:
 			return
 		var viewport := get_viewport().get_visible_rect().size
-		_info.text = "Vector Valley · Godot %s · renderer %s · viewport %d×%d · kontrak legacy v1" % [
-			str(Engine.get_version_info().get("string", "?")),
-			RenderingServer.get_current_rendering_method(),
-			int(viewport.x), int(viewport.y),
-		]
+		_info.text = "Vector Valley · Ekspedisi Kristal di Timur"
 
 
 class SavePage:
@@ -106,7 +129,7 @@ class SavePage:
 		return "Simpan"
 
 	func build() -> void:
-		add_head("save", "Simpan", "Slot profil dan data lokal terpisah.")
+		add_head("save", "Simpan perjalanan", "Tiga slot independen untuk perjalananmu.")
 		var body := add_scroll_body()
 
 		var profile_row := HBoxContainer.new()
@@ -148,11 +171,11 @@ class SavePage:
 		_slot = VfWidgets.label("", 15, VfTheme.IVORY)
 		_slot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(_slot)
-		box.add_child(VfWidgets.eyebrow("Data lokal profil (perlengkapan, jurnal, bestiary)"))
+		box.add_child(VfWidgets.eyebrow("Catatan perjalanan"))
 		_local = VfWidgets.wrapped("", 12, VfTheme.MUTED)
 		box.add_child(_local)
 		box.add_child(VfWidgets.wrapped(
-			"Slot menyimpan posisi dan stage_state (koin/tonik ikut di dalamnya). Perlengkapan, talisman, job progress, jurnal, dan bestiary disimpan terpisah per profil; menimpa slot tidak menghapus data lokal.",
+			"Simpan posisi, persediaan, regu, perlengkapan, kemampuan dan catatan eksplorasimu pada slot pilihan. Slot lain tidak berubah.",
 			12, VfTheme.MUTED
 		))
 		card.add_child(box)
@@ -187,10 +210,9 @@ class SavePage:
 		var row := _slot_row(_selected_slot)
 		if bool(row.get("exists", false)) and bool(row.get("ok", false)):
 			var summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", "")))
-			_slot.text = "Slot %d · revisi %d · %s · peta %s · koin %d · tonik %d · flag %d · sq %d · vg %d · fc %d" % [
-				_selected_slot, int(row.get("revision", 0)), str(row.get("saved_at", "?")),
-				summary.get("map_name", "?"), int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
-				int(summary.get("flags", 0)), int(summary.get("sq", 0)), int(summary.get("vg", 0)), int(summary.get("fc", 0)),
+			_slot.text = "Slot %d  |  %s\n%s  ·  %d koin  ·  %d tonik" % [
+				_selected_slot, str(row.get("saved_at", "?")), summary.get("map_name", "?"),
+				int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
 			]
 			_slot.add_theme_color_override("font_color", VfTheme.IVORY)
 		elif bool(row.get("exists", false)):
@@ -204,11 +226,8 @@ class SavePage:
 			var envelope: Dictionary = local["envelope"]
 			var party: Dictionary = envelope.get("party", {})
 			var journal: Dictionary = envelope.get("journal", {})
-			_local.text = "Tersimpan %s · HP %d anggota · perlengkapan %s · talisman %s · peta dikunjungi %d · bestiary %d entri." % [
-				str(envelope.get("saved_at", "?")), (party.get("hp", []) as Array).size(),
-				str(party.get("equipped", [])), str(party.get("talisman", 0)),
-				(journal.get("discovered_maps", []) as Array).count(true),
-				(journal.get("bestiary_seen", {}) as Dictionary).size(),
+			_local.text = "Catatan terakhir · %d anggota · %d wilayah ditemukan" % [
+				(party.get("hp", []) as Array).size(), (journal.get("discovered_maps", []) as Array).count(true),
 			]
 		else:
 			_local.text = str(local.get("reason", "Belum ada data lokal."))
@@ -232,6 +251,15 @@ class SavePage:
 		if menu != null:
 			menu.cue("confirm")
 		var result: Dictionary = rpg.save_slot(_selected_slot)
+		if bool(result.get("needs_confirmation", false)):
+			var selected := _selected_slot
+			_ask("Ganti simpanan?", "Progres Slot %d akan diganti dengan perjalanan sekarang. Slot lain tetap aman." % selected, func() -> void:
+				_report_save(rpg.save_slot(selected, true))
+			)
+			return
+		_report_save(result)
+
+	func _report_save(result: Dictionary) -> void:
 		if bool(result.get("ok", false)):
 			_status.text = "Tersimpan · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
 			_status.add_theme_color_override("font_color", VfTheme.TEAL)
@@ -259,9 +287,29 @@ class SavePage:
 		refresh()
 
 	func _on_clear() -> void:
+		var selected := _selected_slot
+		_ask("Hapus simpanan?", "Slot %d akan dihapus. Tindakan ini tidak mengubah slot lain." % selected, func() -> void:
+			_clear_confirmed(selected)
+		)
+
+	func _ask(title: String, message: String, action: Callable) -> void:
+		var dialog := ConfirmationDialog.new()
+		dialog.title = title
+		dialog.dialog_text = message
+		dialog.ok_button_text = "Konfirmasi"
+		dialog.cancel_button_text = "Batal"
+		dialog.confirmed.connect(func() -> void:
+			action.call()
+			dialog.queue_free()
+		)
+		dialog.canceled.connect(dialog.queue_free)
+		add_child(dialog)
+		dialog.popup_centered(Vector2i(320, 180))
+
+	func _clear_confirmed(slot: int) -> void:
 		if menu != null:
 			menu.cue("back")
-		var result: Dictionary = rpg.clear_slot(_selected_slot)
+		var result: Dictionary = rpg.clear_slot(slot)
 		if bool(result.get("ok", false)):
 			_status.text = "Slot %d dihapus." % _selected_slot
 			_status.add_theme_color_override("font_color", VfTheme.MUTED)

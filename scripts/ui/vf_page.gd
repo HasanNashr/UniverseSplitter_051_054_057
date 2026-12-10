@@ -16,6 +16,12 @@ var _actions: HFlowContainer
 var _head_title: Label
 var _head_sub: Label
 var _member_grids: Array[GridContainer] = []
+var _character_stage: Control
+var _character_art: TextureRect
+var _character_backdrop: VfBackdrop
+var _character_name: Label
+var _character_stats: Label
+var _stage_compact := false
 
 
 func setup(page_data: VfData, page_menu: Node) -> void:
@@ -27,6 +33,9 @@ func setup(page_data: VfData, page_menu: Node) -> void:
 	add_theme_constant_override("separation", 10)
 	build()
 	data.changed.connect(refresh)
+	data.changed.connect(_refresh_character_stage)
+	resized.connect(_layout_character_stage)
+	_refresh_character_stage()
 	if not rpg.changed.is_connected(_on_rpg_changed):
 		rpg.changed.connect(_on_rpg_changed)
 	refresh()
@@ -36,6 +45,7 @@ func setup(page_data: VfData, page_menu: Node) -> void:
 ## frame later so controls are never freed inside their own signal.
 func _on_rpg_changed() -> void:
 	refresh.call_deferred()
+	_refresh_character_stage.call_deferred()
 
 
 func build() -> void:
@@ -66,6 +76,8 @@ func set_compact(compact: bool) -> void:
 	add_theme_constant_override("separation", 6 if compact else 10)
 	for grid in _member_grids:
 		grid.columns = 2 if compact else 4
+	_stage_compact = compact
+	_layout_character_stage()
 
 
 ## Returns the scrollable column; call once after the head.
@@ -73,8 +85,77 @@ func add_scroll_body() -> VBoxContainer:
 	var parts := VfWidgets.scroll_body()
 	var scroll: ScrollContainer = parts[0]
 	_body_column = parts[1]
-	add_child(scroll)
+	if _member_grids.is_empty():
+		add_child(scroll)
+	else:
+		var split := HBoxContainer.new()
+		split.add_theme_constant_override("separation", 15)
+		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_stretch_ratio = 1.7
+		split.add_child(scroll)
+		_character_stage = _build_character_stage()
+		split.add_child(_character_stage)
+		add_child(split)
 	return _body_column
+
+
+func _build_character_stage() -> Control:
+	var stage := Control.new()
+	stage.name = "CharacterStage"
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.custom_minimum_size = Vector2(240, 0)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_character_backdrop = VfBackdrop.new()
+	_character_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(_character_backdrop)
+	_character_art = TextureRect.new()
+	_character_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_character_art.offset_bottom = -82
+	_character_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_character_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_character_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_character_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(_character_art)
+	var plate := PanelContainer.new()
+	plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	plate.offset_left = 12
+	plate.offset_right = -12
+	plate.offset_top = -100
+	plate.offset_bottom = -11
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := VfTheme.panel_box(Color("#071725ed"))
+	style.border_color = VfTheme.GOLD
+	style.border_width_top = 2
+	plate.add_theme_stylebox_override("panel", style)
+	stage.add_child(plate)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 3)
+	plate.add_child(words)
+	_character_name = VfWidgets.heading("", 24)
+	words.add_child(_character_name)
+	_character_stats = VfWidgets.wrapped("", 12, VfTheme.GOLD)
+	words.add_child(_character_stats)
+	return stage
+
+
+func _refresh_character_stage() -> void:
+	if _character_stage == null or data == null or rpg == null:
+		return
+	var index := clampi(data.selected_ally, 0, maxi(0, data.ally_count() - 1))
+	_character_art.texture = data.hero_art(index)
+	_character_backdrop.accent = VfTheme.accent_for(index)
+	_character_backdrop.queue_redraw()
+	_character_name.text = data.ally_name(index).to_upper()
+	var stats := rpg.party.effective_stats(index)
+	_character_stats.text = "%s  |  HP %d/%d\nATK %d  /  DEF %d" % [data.ally_role(index), int(rpg.party.hp[index]), int(stats.get("max_hp", 1)), int(stats.get("atk", 0)), int(stats.get("def", 0))]
+	_layout_character_stage()
+
+
+func _layout_character_stage() -> void:
+	if _character_stage != null:
+		_character_stage.visible = not _stage_compact and size.x >= 730.0 and size.y >= 370.0
 
 
 func add_actions() -> HFlowContainer:

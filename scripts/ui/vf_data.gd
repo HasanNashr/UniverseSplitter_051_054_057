@@ -18,6 +18,7 @@ const JP_PER_LEVEL := 4
 const MASTERY_THRESHOLD := 12
 
 static var _shared: VfData = null
+static var _hero_textures: Array[Texture2D] = []
 
 var allies: Array = []
 var jobs: Array = []
@@ -218,6 +219,23 @@ func portrait_path(index: int) -> String:
 		if ResourceLoader.exists(path):
 			return path
 	return ""
+
+
+## High-resolution, original artwork is separate from the small pixel portraits.
+func hero_art(index: int) -> Texture2D:
+	if _hero_textures.is_empty():
+		var atlas: Texture2D = load("res://assets/ui/art/party-atlas-v2.png")
+		if atlas != null:
+			for region in [Rect2(0, 0, 631, 604), Rect2(631, 0, 631, 604), Rect2(0, 604, 631, 642), Rect2(631, 604, 631, 642)]:
+				var tile := AtlasTexture.new()
+				tile.atlas = atlas
+				tile.region = region
+				tile.filter_clip = true
+				_hero_textures.append(tile)
+	if index >= 0 and index < _hero_textures.size():
+		return _hero_textures[index]
+	var path := portrait_path(index)
+	return load(path) if path != "" else null
 
 
 # --- Party stats -------------------------------------------------------

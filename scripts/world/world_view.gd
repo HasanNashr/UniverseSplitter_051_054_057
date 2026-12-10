@@ -11,6 +11,30 @@ const WorldArt = preload("res://scripts/world/world_art.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
 
 const TILE := 16
+const ART_SCALE := 2.0
+const Visuals = preload("res://scripts/world/world_visuals.gd")
+const CombatArt = preload("res://scripts/battle/combat_art.gd")
+# Landmark anchors chosen from actual solid cells. The footprints/collision are unchanged.
+const LANDMARKS := {
+	0: [[12,4,2,42], [13,10,2,40], [4,13,2,42]],
+	1: [[10,3,0,42], [6,7,3,32]],
+	2: [[3,9,4,32]],
+	3: [[5,5,4,44]],
+	4: [[4,10,3,44]],
+	5: [[4,2,7,40], [4,9,7,44]],
+	6: [[3,3,6,38], [11,3,2,42]],
+	7: [[11,2,5,44], [3,3,6,36]],
+}
+var _modern_terrain := false
+var _scenery: Dictionary = {}
+var _scenery_chunk := Vector2i(-9999, -9999)
+var _last_player_pos := Vector2(-9999, -9999)
+var _last_walk_frame := -1
+var _scenery_near: Array[Node2D] = []
+var _tileset_cache: TileSet
+var _shadow_texture: Texture2D
+var _glow_texture: Texture2D
+var _atmosphere: ShaderMaterial
 
 const CANOPY_SPOTS := {
 	0: [Vector2(104, 136), Vector2(232, 104), Vector2(296, 168), Vector2(72, 232)],
@@ -49,10 +73,14 @@ func build(p_defs: RefCounted, p_controller: Node) -> void:
 	controller = p_controller
 	state = p_controller.state
 	name = "WorldView"
+	_shadow_texture = WorldArt.shadow_texture()
+	_glow_texture = WorldArt.light_gradient()
 	_build_layers()
+	_build_atmosphere()
 	camera = Camera2D.new()
 	camera.name = "Camera"
 	camera.enabled = true
+	camera.zoom = Vector2(ART_SCALE, ART_SCALE)
 	add_child(camera)
 	_build_player()
 	_rebuild_map()
@@ -65,13 +93,22 @@ func _build_layers() -> void:
 	terrain.name = "Terrain"
 	terrain.z_index = 0
 	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	terrain.scale = Vector2.ONE / ART_SCALE
 	add_child(terrain)
 
 	water = TileMapLayer.new()
 	water.name = "Water"
 	water.z_index = 1
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	water.scale = Vector2.ONE / ART_SCALE
 	add_child(water)
+	var water_style := ShaderMaterial.new()
+	water_style.shader = preload("res://assets/shaders/hd2d_water.gdshader")
+	water_style.set_shader_parameter("wobble_pixels", 0.0)
+	water_style.set_shader_parameter("foam_strength", 0.0)
+	water_style.set_shader_parameter("caustic_strength", 0.14)
+	water_style.set_shader_parameter("reduced_motion", VfMotion.prefers_reduced_motion())
+	water.material = water_style
 
 	props = Node2D.new()
 	props.name = "PropsYSort"
@@ -91,15 +128,47 @@ func _build_layers() -> void:
 	add_child(foreground)
 
 
+func _build_atmosphere() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 11
+	add_child(layer)
+	var grade := ColorRect.new()
+	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_atmosphere = ShaderMaterial.new()
+	_atmosphere.shader = preload("res://assets/shaders/hd2d_atmosphere.gdshader")
+	_atmosphere.set_shader_parameter("tint_strength", 0.055)
+	_atmosphere.set_shader_parameter("vignette_strength", 0.28)
+	_atmosphere.set_shader_parameter("dither_strength", 0.0)
+	grade.material = _atmosphere
+	layer.add_child(grade)
+
+
 func _make_tileset() -> TileSet:
+	if _tileset_cache != null:
+		return _tileset_cache
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE, TILE)
 	var src := TileSetAtlasSource.new()
-	src.texture = WorldArt.tile_atlas()
-	src.texture_region_size = Vector2i(TILE, TILE)
-	for i in range(WorldArt.ATLAS_COLS):
-		src.create_tile(Vector2i(i, 0))
+	_modern_terrain = ResourceLoader.exists(Visuals.TERRAIN)
+	if _modern_terrain:
+		ts.tile_size = Vector2i(32, 32)
+		src.texture = load(Visuals.TERRAIN)
+		src.texture_region_size = Vector2i(32, 32)
+		for y in 64:
+			for x in WorldArt.ATLAS_COLS:
+				src.create_tile(Vector2i(x, y))
+		terrain.scale = Vector2.ONE / ART_SCALE
+		water.scale = Vector2.ONE / ART_SCALE
+	else:
+		ts.tile_size = Vector2i(TILE, TILE)
+		src.texture = WorldArt.tile_atlas()
+		src.texture_region_size = Vector2i(TILE, TILE)
+		for i in range(WorldArt.ATLAS_COLS):
+			src.create_tile(Vector2i(i, 0))
+		terrain.scale = Vector2.ONE
+		water.scale = Vector2.ONE
 	ts.add_source(src, 0)
+	_tileset_cache = ts
 	return ts
 
 
@@ -113,6 +182,10 @@ func _clear_children(node: Node, keep: Node = null) -> void:
 
 func _rebuild_map() -> void:
 	built_map = state.map_index
+	if _atmosphere != null:
+		var tones := [Color("#c7d7a2"), Color("#79b994"), Color("#74c6db"), Color("#6b69bf"), Color("#bcac91"), Color("#d0ac6b"), Color("#d8b889"), Color("#60a7b9")]
+		_atmosphere.set_shader_parameter("top_tint", tones[clampi(built_map, 0, 7)])
+		_atmosphere.set_shader_parameter("bottom_tint", Color("#122b36"))
 	var ts := _make_tileset()
 	terrain.tile_set = ts
 	water.tile_set = ts
@@ -127,6 +200,9 @@ func _rebuild_map() -> void:
 	_enemy_nodes.clear()
 	_trainer_nodes.clear()
 	_crate_node = null
+	_scenery.clear()
+	_scenery_near.clear()
+	_scenery_chunk = Vector2i(-9999, -9999)
 
 	var d: Dictionary = defs.map_def(state.map_index)
 	var w := int(d.get("w", 0))
@@ -135,14 +211,16 @@ func _rebuild_map() -> void:
 	for ty in range(h):
 		for tx in range(w):
 			var id := int(tiles[ty * w + tx])
+			var row: int = int(state.map_index) * 8 + posmod(hash(Vector2i(tx, ty)), 8) if _modern_terrain else 0
 			if id == 6:
-				water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, 0))
+				water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, row))
 			else:
-				terrain.set_cell(Vector2i(tx, ty), 0, Vector2i(id, 0))
+				terrain.set_cell(Vector2i(tx, ty), 0, Vector2i(id, row))
 
 	_build_props()
 	_build_actors()
 	_build_canopy()
+	_update_scenery(true)
 	_rebuild_player_texture(true)
 
 
@@ -152,7 +230,7 @@ func _build_props() -> void:
 		var node := Node2D.new()
 		node.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
 		var glow := Sprite2D.new()
-		glow.texture = WorldArt.light_gradient()
+		glow.texture = _glow_texture
 		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		glow.modulate = Color(0.2, 0.9, 0.8, 0.22)
 		glow.scale = Vector2(1.2, 0.8)
@@ -234,18 +312,21 @@ func _build_actors() -> void:
 	for npc in defs.npcs_on(state.map_index):
 		var center := _center_of(npc)
 		var variant := int(npc.get("variant", 0))
-		var node := _actor_node(center, WorldArt.npc_texture(variant, Vector2.DOWN))
+		var art := Visuals.npc(npc)
+		var node := _actor_node(center, art if art != null else WorldArt.npc_texture(variant, Vector2.DOWN), 24.0 if art != null else 16.0)
 		node.name = str(npc["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 	for enemy in defs.enemies_on(state.map_index):
 		var boss: bool = controller.director.is_boss(enemy) if controller != null and controller.director != null else false
-		var node := _actor_node(_center_of(enemy), WorldArt.crystal_texture() if boss else WorldArt.enemy_texture())
+		var art := CombatArt.foe(int(enemy.get("visual_kind", 0)), boss)
+		var node := _actor_node(_center_of(enemy), art if art != null else (WorldArt.crystal_texture() if boss else WorldArt.enemy_texture()), 28.0 if boss else (23.0 if art != null else 16.0))
 		node.name = str(enemy["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 		_enemy_nodes[str(enemy["stable_id"])] = {"node": node, "data": enemy}
 	for tr in defs.trainers_on(state.map_index):
 		var patrol: Array = tr["patrol"]["a"]
-		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), WorldArt.trainer_texture())
+		var art := CombatArt.foe(3)
+		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), art if art != null else WorldArt.trainer_texture(), 25.0 if art != null else 16.0)
 		node.name = str(tr["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 		_trainer_nodes[str(tr["stable_id"])] = {"node": node, "data": tr}
@@ -264,29 +345,38 @@ func _center_of(rec: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
-func _actor_node(center: Vector2, texture: Texture2D) -> Node2D:
+func _actor_node(center: Vector2, texture: Texture2D, height := 16.0) -> Node2D:
 	var node := Node2D.new()
 	node.position = Vector2(center.x, center.y + 8.0)
 	var shadow := Sprite2D.new()
-	shadow.texture = WorldArt.shadow_texture()
+	shadow.texture = _shadow_texture
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.centered = true
 	shadow.offset = Vector2(0, -1)
+	shadow.scale = Vector2(maxf(1.0, height / 18.0), maxf(1.0, height / 24.0))
 	node.add_child(shadow)
 	var spr := Sprite2D.new()
 	spr.texture = texture
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.centered = true
-	spr.offset = Vector2(0, -8)
+	_fit_actor(spr, texture, height)
 	node.add_child(spr)
 	return node
+
+
+func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
+	if texture == null:
+		return
+	sprite.texture = texture
+	sprite.scale = Vector2.ONE * height / maxf(1.0, float(texture.get_height()))
+	sprite.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 
 func _build_player() -> void:
 	player_node = Node2D.new()
 	player_node.name = "Player"
 	var shadow := Sprite2D.new()
-	shadow.texture = WorldArt.shadow_texture()
+	shadow.texture = _shadow_texture
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.centered = true
 	shadow.offset = Vector2(0, -1)
@@ -303,13 +393,21 @@ func _build_player() -> void:
 func _rebuild_player_texture(force := false) -> void:
 	if player_sprite == null:
 		return
-	if not force and state.facing == _player_facing:
+	var moved: bool = state.player_pos.distance_squared_to(_last_player_pos) > 0.0001
+	_last_player_pos = state.player_pos
+	var frame := int(_time * (10.0 if state.sprinting else 7.0)) % 2 if moved else 0
+	if not force and state.facing == _player_facing and frame == _last_walk_frame:
 		return
 	_player_facing = state.facing
-	player_sprite.texture = WorldArt.player_texture(state.facing)
+	_last_walk_frame = frame
+	var art := Visuals.hero(state.facing, frame == 1)
+	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(state.facing), 26.0 if art != null else 16.0)
 
 
 func _build_canopy() -> void:
+	if _modern_terrain:
+		# Modern scenery is streamed around the camera and y-sorted below.
+		return
 	for pos in CANOPY_SPOTS.get(state.map_index, []):
 		var spr := Sprite2D.new()
 		spr.texture = WorldArt.canopy_texture()
@@ -318,6 +416,74 @@ func _build_canopy() -> void:
 		spr.position = pos
 		foreground.add_child(spr)
 		_canopy.append(spr)
+
+
+# --- Streamed regional landmarks / trees --------------------------------
+func _scenery_for(tile: Vector2i, map_id: int) -> Array:
+	for marker in LANDMARKS.get(map_id, []):
+		if tile == Vector2i(marker[0], marker[1]):
+			return [int(marker[2]), float(marker[3])]
+		# Reserve adjacent solid anchors so the landmark is never duplicated.
+		if tile.distance_to(Vector2i(marker[0], marker[1])) < 2.0:
+			return []
+	if defs.tile_at(map_id, tile.x, tile.y) != 1:
+		return []
+	var adjacent := 0
+	for offset in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
+		if defs.tile_at(map_id, tile.x + offset.x, tile.y + offset.y) != 1:
+			adjacent += 1
+	# Sparse anchor lattice keeps forests varied and avoids thousands of nodes.
+	if adjacent < 3 and not (tile.x % 2 == 0 and tile.y % 2 == 0):
+		if adjacent == 0 or posmod(tile.x + tile.y, 2) != 0:
+			return []
+	var seed := posmod(tile.x * 19 + tile.y * 37, 4)
+	var kind := 0 if seed != 1 else 1
+	if map_id == 2 or map_id == 3: kind = 4
+	elif map_id == 4: kind = 3 if seed == 0 else 4
+	elif map_id == 5: kind = 7 if seed == 0 else 4
+	elif map_id == 6: kind = 6 if seed == 0 else 0
+	elif map_id == 7: kind = 4 if seed == 0 else 1
+	return [kind, 29.0 + float(seed) * 2.5]
+
+
+func _update_scenery(force := false) -> void:
+	if not _modern_terrain:
+		return
+	var map_id: int = state.map_index
+	var center := Vector2i(floori(state.player_pos.x / 64.0), floori(state.player_pos.y / 64.0))
+	if not force and center == _scenery_chunk:
+		return
+	_scenery_chunk = center
+	var steps := center * 4
+	var dimensions: Vector2i = defs.map_size_tiles(map_id)
+	var required: Dictionary = {}
+	for y in range(maxi(0, steps.y - 15), mini(dimensions.y, steps.y + 19)):
+		for x in range(maxi(0, steps.x - 13), mini(dimensions.x, steps.x + 17)):
+			var key := Vector2i(x, y)
+			var desc := _scenery_for(key, map_id)
+			if desc.is_empty(): continue
+			required[key] = true
+			if _scenery.has(key): continue
+			var texture := Visuals.prop(int(desc[0]))
+			if texture == null: continue
+			var offset := Vector2(posmod(hash(Vector2i(x,y)), 5) - 2, posmod(hash(Vector2i(y,x)), 5) - 2)
+			var node := _actor_node(Vector2(x * TILE + 8, y * TILE + 8) + offset, texture, float(desc[1]))
+			node.name = "Scenery_%d_%d" % [x, y]
+			if int(desc[0]) in [4, 5, 7]:
+				var glow := Sprite2D.new()
+				glow.texture = _glow_texture
+				glow.position = Vector2(0, -float(desc[1]) * 0.48)
+				glow.scale = Vector2.ONE * 0.58
+				glow.modulate = Color(0.32, 0.90, 0.94, 0.11) if int(desc[0]) != 7 else Color(1.0,0.72,0.33,0.12)
+				node.add_child(glow)
+			actors.add_child(node)
+			_scenery[key] = node
+	for key in _scenery.keys():
+		if required.has(key): continue
+		var node: Node2D = _scenery[key]
+		actors.remove_child(node)
+		node.queue_free()
+		_scenery.erase(key)
 
 
 # --- Per-frame sync ------------------------------------------------------
@@ -332,17 +498,27 @@ func sync(delta: float) -> void:
 		player_node.position = Vector2(center.x, center.y + 8.0)
 	_rebuild_player_texture()
 	if camera != null:
-		var target := PlayerMover.camera_target(center, Vector2(defs.map_pixel_size(state.map_index)))
+		var logical_size := Vector2(get_viewport_rect().size) / ART_SCALE
+		var upper := (Vector2(defs.map_pixel_size(state.map_index)) - logical_size).max(Vector2.ZERO)
+		var target := (center - logical_size * 0.5).clamp(Vector2.ZERO, upper)
 		if map_switched:
 			cam_pos = target
 		else:
 			cam_pos = PlayerMover.camera_follow(cam_pos, target)
 		# cam_pos is the legacy top-left of the 240x160 view; Camera2D is centred.
-		camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
+		camera.position = (cam_pos + logical_size * 0.5).round()
 	for cs in _canopy:
 		var near := absf(cs.position.x - center.x) < 44.0 and absf(cs.position.y - (center.y - 6)) < 36.0
 		var target_alpha := 0.28 if near else 1.0
 		cs.modulate.a = lerpf(cs.modulate.a, target_alpha, clampf(delta * 8.0, 0.0, 1.0))
+	_update_scenery()
+	for key in _scenery:
+		var node: Node2D = _scenery[key]
+		var distance := node.position - (center + Vector2(0, 8))
+		# Fade overlapping foreground only; collision still uses the original grid.
+		var near := absf(distance.x) < 15.0 and distance.y > 0 and distance.y < 30.0
+		var art := node.get_child(1) as Sprite2D
+		art.modulate.a = lerpf(art.modulate.a, 0.43 if near else 1.0, clampf(delta * 10.0, 0.0, 1.0))
 	for i in range(_portal_nodes.size()):
 		var glow := _portal_nodes[i].get_child(0) as Sprite2D
 		if glow != null:

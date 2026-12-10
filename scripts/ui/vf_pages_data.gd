@@ -25,7 +25,7 @@ class InventoryPage:
 		return "Inventori"
 
 	func build() -> void:
-		add_head("inventory", "Inventori", "Gunakan dan beli item lewat aturan legacy.")
+		add_head("inventory", "Inventori", "Gunakan persediaan untuk memulihkan regu.")
 		_member_bar = member_bar()
 		add_child(_member_bar)
 		var body := add_scroll_body()
@@ -103,7 +103,7 @@ class InventoryPage:
 			rpg.catalog.map_name(rpg.stage.map_id),
 		]
 		if int(preview["target"]) >= 0:
-			_target.text = "Penerima: %s · HP %d/%d → %d (+%d)" % [
+			_target.text = "Penerima: %s · HP %d/%d > %d (+%d)" % [
 				preview["target_name"], preview["before"], preview["max"], preview["after"], preview["heal"],
 			]
 			_target_bar.max_value = maxi(1, int(preview["max"]))
@@ -112,7 +112,7 @@ class InventoryPage:
 			_target.text = "Penerima: tidak ada · semua anggota ber-HP penuh."
 			_target_bar.max_value = 1
 			_target_bar.value = 1
-		_rule.text = "Aturan engine: " + str(rpg.catalog.tonic_definition().get("target_rule", "")) + "."
+		_rule.text = "Tonik otomatis memilih anggota dengan persentase HP terendah."
 		var use_reason := str(preview["use_reason"])
 		_use.disabled = use_reason != ""
 		_use.tooltip_text = use_reason if use_reason != "" else "Pakai tonik pada anggota paling terluka."
@@ -293,7 +293,7 @@ class GearPage:
 				button.set_pressed_no_signal(index == candidate)
 		var delta_atk := int(model["delta"]["atk"])
 		var delta_def := int(model["delta"]["def"])
-		_preview.text = "Pratinjau %s: ATK %d → %d (%s%d) · DEF %d → %d (%s%d)" % [
+		_preview.text = "Pratinjau %s: ATK %d > %d (%s%d) · DEF %d > %d (%s%d)" % [
 			model["item"], model["now"]["atk"], model["preview"]["atk"], "+" if delta_atk >= 0 else "", delta_atk,
 			model["now"]["def"], model["preview"]["def"], "+" if delta_def >= 0 else "", delta_def,
 		]
@@ -304,8 +304,8 @@ class GearPage:
 			child.queue_free()
 		var base_stats: Dictionary = rpg.catalog.ally(ally).get("base_stats", {})
 		_compare.add_child(VfWidgets.stat_row("HP", "%d/%d" % [rpg.party.hp[ally], rpg.party.max_hp(ally)]))
-		_compare.add_child(VfWidgets.stat_row("ATK", "%d → %d" % [model["now"]["atk"], model["preview"]["atk"]], VfTheme.TEAL))
-		_compare.add_child(VfWidgets.stat_row("DEF", "%d → %d" % [model["now"]["def"], model["preview"]["def"]], VfTheme.TEAL))
+		_compare.add_child(VfWidgets.stat_row("ATK", "%d > %d" % [model["now"]["atk"], model["preview"]["atk"]], VfTheme.TEAL))
+		_compare.add_child(VfWidgets.stat_row("DEF", "%d > %d" % [model["now"]["def"], model["preview"]["def"]], VfTheme.TEAL))
 		_compare.add_child(VfWidgets.stat_row("SPD", str(base_stats.get("speed", 0.0))))
 		var reason := str(model["reason"])
 		_confirm.text = "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang"

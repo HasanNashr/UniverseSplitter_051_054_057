@@ -18,7 +18,7 @@ class MapPreview:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, 200)
 
-	func set_map(info: Dictionary, crate_tile: Vector2i = Vector2i(-1, -1)) -> void:
+	func set_map(info: Dictionary, crate_tile: Vector2i = Vector2i(-1, -1), player: Vector2 = Vector2(-1,-1)) -> void:
 		var w := int(info.get("w", 0))
 		var h := int(info.get("h", 0))
 		var tiles: Array = info.get("tiles", [])
@@ -38,8 +38,9 @@ class MapPreview:
 					var py := clampi(crate_tile.y + dy, 0, h - 1)
 					image.set_pixel(px, py, Color("#e0b050") if dx == 0 and dy == 0 else Color("#8a7a52"))
 		var spawn: Array = info.get("spawn", [0.0, 0.0])
-		var sx := clampi(int(float(spawn[0]) / 16.0), 0, w - 1)
-		var sy := clampi(int(float(spawn[1]) / 16.0), 0, h - 1)
+		var anchor := player if player.x >= 0 and player.y >= 0 else Vector2(float(spawn[0]), float(spawn[1]))
+		var sx := clampi(int(anchor.x / 16.0), 0, w - 1)
+		var sy := clampi(int(anchor.y / 16.0), 0, h - 1)
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var px := clampi(sx + dx, 0, w - 1)
@@ -47,7 +48,7 @@ class MapPreview:
 				image.set_pixel(px, py, VfTheme.GOLD if dx == 0 and dy == 0 else VfTheme.IVORY)
 		_texture = ImageTexture.create_from_image(image)
 		texture = _texture
-		tooltip_text = "%s · %d×%d petak · spawn %d,%d" % [info.get("name", ""), w, h, sx, sy]
+		tooltip_text = "%s · %d x %d petak" % [info.get("name", ""), w, h]
 
 	static func _tile_color(tile: int) -> Color:
 		match tile:
@@ -177,6 +178,37 @@ class JournalPage:
 		]
 
 
+class RegionMap:
+	extends Control
+	var selected := 0
+	var current := 0
+	var discovered: Array = []
+	const POS := [Vector2(0.12,0.50),Vector2(0.31,0.50),Vector2(0.49,0.50),Vector2(0.67,0.68),Vector2(0.82,0.68),Vector2(0.90,0.30),Vector2(0.60,0.26),Vector2(0.80,0.16)]
+	const NAMES := ["Kampung","Hutan","Danau","Gua","Reruntuhan","Menara","Pasar","Pelabuhan"]
+	const LINKS := [[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7]]
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 156)
+		resized.connect(queue_redraw)
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO,size), Color("#0b2131"))
+		for link in LINKS:
+			var a: int = link[0]
+			var b: int = link[1]
+			var visited := a < discovered.size() and b < discovered.size() and bool(discovered[a]) and bool(discovered[b])
+			draw_line(POS[a] * size, POS[b] * size, VfTheme.TEAL if visited else Color("#46616a"), 2 if visited else 1, true)
+		var font := ThemeDB.fallback_font
+		for i in POS.size():
+			var at: Vector2 = POS[i] * size
+			var found := i < discovered.size() and bool(discovered[i])
+			var accent := VfTheme.TEAL if found or i == current else VfTheme.MUTED
+			if i == selected: draw_circle(at, 12, Color(VfTheme.GOLD,0.30))
+			draw_circle(at, 7 if i == current else 5, accent)
+			if i == current: draw_arc(at, 10, 0, TAU, 24, VfTheme.IVORY, 2, true)
+			var label = NAMES[i] if size.x >= 600 or i == selected or i == current else str(i+1)
+			draw_string(font, at + Vector2(-42, 21), label, HORIZONTAL_ALIGNMENT_CENTER, 84, 12, accent)
+
+
 class MapPage:
 	extends VfPage
 
@@ -185,13 +217,17 @@ class MapPage:
 	var _name: Label
 	var _chips: HFlowContainer
 	var _selected := 0
+	var _route_map: RegionMap
 
 	func page_title() -> String:
 		return "Peta"
 
 	func build() -> void:
-		add_head("map", "Peta", "Delapan wilayah kontrak legacy.")
+		add_head("map", "Peta Lembah Sinar", "Jelajahi jalur yang menghubungkan delapan wilayah.")
+		_selected = rpg.stage.map_id
 		var body := add_scroll_body()
+		_route_map = RegionMap.new()
+		body.add_child(_route_map)
 		_chips = HFlowContainer.new()
 		_chips.add_theme_constant_override("h_separation", 5)
 		_chips.add_theme_constant_override("v_separation", 4)
@@ -235,14 +271,19 @@ class MapPage:
 		_name.text = "%s · peta %d · %s" % [
 			info.get("name", "?"), _selected, "dikunjungi" if bool(entry.get("discovered", false)) else "belum dikunjungi",
 		]
-		_preview.set_map(info, rpg.stage.crate_tile(_selected))
-		var spawn: Array = info.get("spawn", [0.0, 0.0])
-		_detail.text = "%d×%d petak · tile 16 px · spawn %.0f, %.0f · musuh %d/%d · pelatih %d/%d · peti %s · ID simpanan %d" % [
-			int(info.get("w", 0)), int(info.get("h", 0)), float(spawn[0]), float(spawn[1]),
-			int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)),
-			int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)),
-			_crate_text(_selected), _selected,
-		]
+		if _route_map != null:
+			_route_map.current = rpg.stage.map_id
+			_route_map.selected = _selected
+			_route_map.discovered = rpg.journal.discovered_maps.duplicate()
+			_route_map.queue_redraw()
+		var visited := bool(entry.get("discovered", false)) or _selected == rpg.stage.map_id
+		if visited:
+			_preview.set_map(info, rpg.stage.crate_tile(_selected), rpg.position if _selected == rpg.stage.map_id else Vector2(-1,-1))
+			_preview.show()
+			_detail.text = "Musuh dikalahkan %d/%d · Pengawas %d/%d · %s" % [int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)), int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)), "Lokasi saat ini" if _selected == rpg.stage.map_id else "Wilayah pernah dijelajahi"]
+		else:
+			_preview.hide()
+			_detail.text = "Wilayah belum dijelajahi. Ikuti jalur dan petunjuk di dunia untuk membuka peta."
 
 	func _entry_for(map: int) -> Dictionary:
 		for entry in rpg.journal.map_entries(rpg.stage):
