@@ -12,6 +12,29 @@ const COL_GOLD := Color("#d8b478")
 const COL_MUTED := Color("#9cb6b8")
 const COL_TEAL := Color("#37cdbc")
 
+# --- Editable tuning (inspector) -----------------------------------------
+
+@export_group("HUD layout")
+@export var margin_left := 10
+@export var margin_right := 10
+@export var margin_top := 8
+@export var margin_bottom := 8
+@export var column_separation := 6
+@export var top_separation := 8
+## Objective/clue text width, and the compact layout switch.
+@export var objective_min_width := 300.0
+@export var compact_breakpoint := 600.0
+@export var compact_width_ratio := 0.49
+## Toast banner placement and timing.
+@export var toast_anchor_left := 0.25
+@export var toast_anchor_right := 0.75
+@export var toast_offset_top := 54.0
+@export var toast_offset_bottom := 80.0
+@export var toast_seconds := 2.4
+@export var toast_fade_seconds := 0.4
+## Distance under which the objective arrow says "di dekatmu".
+@export var near_arrow_distance := 8.0
+
 var root: Control
 var objective_title: Label
 var objective_label: Label
@@ -44,20 +67,20 @@ func build(defs: RefCounted, controller: Node) -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", margin_left)
+	margin.add_theme_constant_override("margin_right", margin_right)
+	margin.add_theme_constant_override("margin_top", margin_top)
+	margin.add_theme_constant_override("margin_bottom", margin_bottom)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(margin)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", column_separation)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(column)
 
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
+	top.add_theme_constant_override("separation", top_separation)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(top)
 
@@ -74,19 +97,19 @@ func build(defs: RefCounted, controller: Node) -> void:
 	ovbox.add_child(objective_title)
 	objective_label = _label("", 14, COL_IVORY)
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objective_label.custom_minimum_size = Vector2(300, 0)
+	objective_label.custom_minimum_size = Vector2(objective_min_width, 0)
 	ovbox.add_child(objective_label)
 	direction_label = _label("", 12, COL_TEAL)
 	ovbox.add_child(direction_label)
 	side_label = _label("", 12, COL_TEAL)
 	side_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	side_label.custom_minimum_size = Vector2(300, 0)
+	side_label.custom_minimum_size = Vector2(objective_min_width, 0)
 	ovbox.add_child(side_label)
 	meta_label = _label("", 12, COL_GOLD)
 	ovbox.add_child(meta_label)
 	clue_label = _label("", 12, COL_MUTED)
 	clue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	clue_label.custom_minimum_size = Vector2(300, 0)
+	clue_label.custom_minimum_size = Vector2(objective_min_width, 0)
 	ovbox.add_child(clue_label)
 
 	var spacer := Control.new()
@@ -150,10 +173,10 @@ func build(defs: RefCounted, controller: Node) -> void:
 
 	toast_label = _label("", 16, COL_IVORY)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_label.anchor_left = 0.25
-	toast_label.anchor_right = 0.75
-	toast_label.offset_top = 54
-	toast_label.offset_bottom = 80
+	toast_label.anchor_left = toast_anchor_left
+	toast_label.anchor_right = toast_anchor_right
+	toast_label.offset_top = toast_offset_top
+	toast_label.offset_bottom = toast_offset_bottom
 	toast_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	toast_label.add_theme_constant_override("shadow_offset_x", 1)
 	toast_label.add_theme_constant_override("shadow_offset_y", 1)
@@ -185,15 +208,15 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func show_toast(text: String, seconds := 2.4) -> void:
+func show_toast(text: String, seconds := -1.0) -> void:
 	toast_label.text = text
-	_toast_time = seconds
+	_toast_time = seconds if seconds >= 0.0 else toast_seconds
 
 
 func _process(delta: float) -> void:
 	if _toast_time > 0.0:
 		_toast_time -= delta
-		toast_label.modulate.a = clampf(_toast_time / 0.4, 0.0, 1.0)
+		toast_label.modulate.a = clampf(_toast_time / toast_fade_seconds, 0.0, 1.0)
 	else:
 		toast_label.modulate.a = 0.0
 
@@ -268,8 +291,10 @@ func refresh(controller: Node) -> void:
 
 
 func apply_layout(view_size: Vector2) -> void:
-	var compact := view_size.x < 600.0
-	var width := minf(300.0, view_size.x * 0.49) if compact else 300.0
+	var compact := view_size.x < compact_breakpoint
+	var width := objective_min_width
+	if compact:
+		width = minf(objective_min_width, view_size.x * compact_width_ratio)
 	for label in [objective_label, direction_label, side_label, meta_label, clue_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = width
@@ -284,7 +309,7 @@ func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> S
 	if int(target.get("map", -1)) != state.map_index:
 		return ">>"
 	var to: Vector2 = (target.get("pos", Vector2.ZERO) as Vector2) - controller.player_center()
-	if to.length() < 8.0:
+	if to.length() < near_arrow_distance:
 		return "di dekatmu"
 	var angle := to.angle()
 	var octant := int(round(angle / (PI / 4.0)))

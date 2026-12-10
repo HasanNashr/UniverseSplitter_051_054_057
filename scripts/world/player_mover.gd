@@ -1,27 +1,19 @@
 extends RefCounted
 ## Pure movement, collision, stamina and camera math.
 ##
-## Every constant comes from data/legacy/v1/formulas.json (verified against the
-## Rust source): walk 0.9 px/frame, sprint 1.5 px/frame at 60 Hz, 12x12 hitbox
-## inset 2..13.9 px, solid tiles {1, 6}, out of bounds solid, axis X then Y,
+## Every value comes from the shared GameTuning resource
+## (res://core/tuning/game_tuning.tres), which starts at the legacy contract
+## values from data/legacy/v1/formulas.json (verified against the Rust source):
+## walk 0.9 px/frame, sprint 1.5 px/frame at 60 Hz, 12x12 hitbox inset
+## 2..13.9 px, solid tiles {1, 6}, out of bounds solid, axis X then Y,
 ## stamina gate 8 / drain 0.15 / regen 0.1, camera clamp to the 240x160 view
 ## with 0.18 lerp and 0.4 px snap.
 ##
 ## No Node, no clock, no IO: deterministic and directly unit-testable.
 
+const TUNING := preload("res://core/tuning/game_tuning.tres")
+
 const TILE := 16
-const BOX_MIN := Vector2(2.0, 2.0)
-const BOX_MAX := Vector2(13.9, 13.9)
-const WALK_SPEED := 0.9
-const SPRINT_SPEED := 1.5
-const SPRINT_START_MIN := 8.0
-const SPRINT_DRAIN := 0.15
-const STAMINA_REGEN := 0.1
-const STAMINA_MAX := 100.0
-const MOVING_THRESHOLD := 0.25
-const CAM_VIEW := Vector2(240.0, 160.0)
-const CAM_LERP := 0.18
-const CAM_SNAP := 0.4
 
 ## Legacy input mask bits (game_wasm u8 input).
 const BTN_UP := 1
@@ -32,6 +24,20 @@ const BTN_A := 16
 const BTN_B := 32
 const BTN_P := 64
 const BTN_SPRINT := 128
+
+## Public aliases kept at the legacy names; the values come from TUNING.
+static var BOX_MIN: Vector2 = TUNING.box_min
+static var BOX_MAX: Vector2 = TUNING.box_max
+static var WALK_SPEED: float = TUNING.walk_speed
+static var SPRINT_SPEED: float = TUNING.sprint_speed
+static var SPRINT_START_MIN: float = TUNING.sprint_start_min
+static var SPRINT_DRAIN: float = TUNING.sprint_drain
+static var STAMINA_REGEN: float = TUNING.stamina_regen
+static var STAMINA_MAX: float = TUNING.stamina_max
+static var MOVING_THRESHOLD: float = TUNING.moving_threshold
+static var CAM_VIEW: Vector2 = TUNING.cam_view
+static var CAM_LERP: float = TUNING.cam_lerp
+static var CAM_SNAP: float = TUNING.cam_snap
 
 
 static func dir_from_mask(mask: int) -> Vector2:

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tuning/game_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+box_min = Vector2(2, 2)
+box_max = Vector2(13.9, 13.9)
+walk_speed = 0.9
+sprint_speed = 1.5
+sprint_start_min = 8.0
+sprint_drain = 0.15
+stamina_regen = 0.1
+stamina_max = 100.0
+moving_threshold = 0.25
+cam_view = Vector2(240, 160)
+cam_lerp = 0.18
+cam_snap = 0.4
+interact_radius = 24.0
+portal_lock_ticks = 24
+encounter_contact = 14.0
+trainer_engage = 40.0
+trainer_range = 72.0
+trainer_fov_cos = 0.8660254
+puzzle_radius = 44.0
+crate_push_cooldown = 12
+crate_probe_offset = 3.0
+route_waypoint_tolerance = 1.5
+route_direction_threshold = 0.35
+route_stuck_ticks = 180
+route_stuck_distance = 0.02
+max_ap = 5
+max_bp = 5
+max_boost = 3
+break_max = 3
+max_job_jp = 12
+jp_per_level = 4
+strike_time = 24
+strike_window_min = 6
+strike_window_max = 12
+dodge_window = 10
+parry_window = 5
+assist_strike_min = 3
+assist_strike_max = 18
+assist_parry_window = 13
+assist_dodge_window = 21
+enemy_default_speed = 7.5
+enemy_default_atk = 11
+trainer_hp = 50
+trainer_atk = 8
+trainer_speed = 6.5
+battle_start_ap = 3
+battle_start_bp = 1
+opening_strike_damage = 15
+quick_attack_power = 8
+parry_counter_power = 5
+intro_timer = 50
+strike_anim_timer = 30
+quick_attack_timer = 25
+guard_timer = 20
+enemy_attack_anim_timer = 35
+break_timer = 35
+enemy_windup_timer = 45
+victory_timer = 40
+defeat_timer = 50
+boss_awaken_atk_bonus = 4
+boss_awaken_speed_bonus = 1.5

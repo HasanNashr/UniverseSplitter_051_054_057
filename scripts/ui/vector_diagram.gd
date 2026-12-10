@@ -6,8 +6,27 @@ const LETTERS: Array[String] = ["A", "B", "C"]
 const BACKGROUND := Color("#071925")
 const GRID_LINE := Color("#16394a")
 const AXIS_LINE := Color("#3f7186")
-const LABEL_SIZE := 12
-const TICK_SIZE := 11
+
+# --- Editable tuning (inspector) -----------------------------------------
+
+@export_group("Grid")
+## Smallest half-span of the coordinate grid, and the padding beyond data.
+@export var min_reach := 3
+@export var span_padding := 2
+## Below this widget size the diagram draws nothing.
+@export var min_draw_size := 30.0
+## Margin kept around the grid inside the widget.
+@export var grid_pad := 26.0
+@export var label_size := 12
+@export var tick_size := 11
+
+@export_group("Arrows")
+@export var term_head_max := 11.0
+@export var extra_head_max := 9.0
+## Minimum drawn angle before the harbor arc appears, and its max radius.
+@export var angle_min_delta := 0.15
+@export var angle_radius_max := 26.0
+
 var terms: Array = []
 var selected: Array = []
 var selection_mode := false
@@ -47,21 +66,21 @@ func set_preview(value: Vector2i, visible := false) -> void:
 	queue_redraw()
 
 func _span() -> int:
-	var reach := 3
+	var reach := min_reach
 	for term in terms:
 		var value: Vector2i = term
 		reach = maxi(reach, maxi(absi(value.x), absi(value.y)))
 	if has_preview:
 		reach = maxi(reach, maxi(absi(preview.x), absi(preview.y)))
-	return reach + 2
+	return reach + span_padding
 
 func _draw() -> void:
-	if size.x < 30.0 or size.y < 30.0:
+	if size.x < min_draw_size or size.y < min_draw_size:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
 	var font := ThemeDB.fallback_font
 	var span := _span()
-	var pad := 26.0
+	var pad := grid_pad
 	var unit := minf((size.x - pad * 2.0) / float(span * 2), (size.y - pad * 2.0) / float(span * 2))
 	if unit <= 1.0:
 		return
@@ -89,9 +108,9 @@ func _draw_grid(font: Font, center: Vector2, unit: float, span: int) -> void:
 	draw_line(Vector2(center.x, center.y + extent), Vector2(center.x, center.y - extent - 10.0), AXIS_LINE, 1.5)
 	_arrow_head(Vector2(center.x + extent + 10.0, center.y), Vector2.RIGHT, AXIS_LINE, 8.0)
 	_arrow_head(Vector2(center.x, center.y - extent - 10.0), Vector2.UP, AXIS_LINE, 8.0)
-	draw_string(font, Vector2(center.x + extent + 13.0, center.y + 4.0), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, VfTheme.IVORY)
-	draw_string(font, Vector2(center.x + 5.0, center.y - extent - 13.0), "Y", HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, VfTheme.IVORY)
-	draw_string(font, center + Vector2(-13.0, 14.0), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, TICK_SIZE, VfTheme.MUTED)
+	draw_string(font, Vector2(center.x + extent + 13.0, center.y + 4.0), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, VfTheme.IVORY)
+	draw_string(font, Vector2(center.x + 5.0, center.y - extent - 13.0), "Y", HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, VfTheme.IVORY)
+	draw_string(font, center + Vector2(-13.0, 14.0), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size, VfTheme.MUTED)
 	for i in range(-span, span + 1):
 		if i == 0:
 			continue
@@ -100,11 +119,11 @@ func _draw_grid(font: Font, center: Vector2, unit: float, span: int) -> void:
 		draw_line(Vector2(x, center.y - 3.0), Vector2(x, center.y + 3.0), AXIS_LINE, 1.0)
 		draw_line(Vector2(center.x - 3.0, y), Vector2(center.x + 3.0, y), AXIS_LINE, 1.0)
 		if i % 2 == 0:
-			var text_size := font.get_string_size(str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, TICK_SIZE)
-			draw_string(font, Vector2(x - text_size.x * 0.5, center.y + 16.0), str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, TICK_SIZE, VfTheme.MUTED)
+			var text_size := font.get_string_size(str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size)
+			draw_string(font, Vector2(x - text_size.x * 0.5, center.y + 16.0), str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size, VfTheme.MUTED)
 			var y_text := str(-i)
-			var y_size := font.get_string_size(y_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TICK_SIZE)
-			draw_string(font, Vector2(center.x - 8.0 - y_size.x, y + 4.0), y_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TICK_SIZE, VfTheme.MUTED)
+			var y_size := font.get_string_size(y_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size)
+			draw_string(font, Vector2(center.x - 8.0 - y_size.x, y + 4.0), y_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size, VfTheme.MUTED)
 
 func _draw_term(font: Font, index: int, center: Vector2, unit: float) -> void:
 	var term: Vector2i = terms[index]
@@ -116,7 +135,7 @@ func _draw_term(font: Font, index: int, center: Vector2, unit: float) -> void:
 	if not active:
 		color = Color(color, 0.32)
 	var direction := center.direction_to(endpoint)
-	var head := minf(11.0, unit * 0.8)
+	var head := minf(term_head_max, unit * 0.8)
 	if active:
 		var guide := Color(color, 0.28)
 		draw_dashed_line(endpoint, Vector2(endpoint.x, center.y), guide, 1.0, 4.0)
@@ -125,14 +144,14 @@ func _draw_term(font: Font, index: int, center: Vector2, unit: float) -> void:
 		draw_circle(Vector2(center.x, endpoint.y), 2.5, Color(color, 0.75))
 	draw_line(center, endpoint - direction * head * 0.7, color, 3.0 if active else 2.0, true)
 	_arrow_head(endpoint, direction, color, head)
-	_label_near(font, endpoint, "%s (%d, %d)" % [_letter(index), term.x, term.y], color, LABEL_SIZE)
+	_label_near(font, endpoint, "%s (%d, %d)" % [_letter(index), term.x, term.y], color, label_size)
 
 func _draw_extra(font: Font, center: Vector2, value: Vector2i, unit: float, color: Color, label: String) -> void:
 	var endpoint := center + Vector2(value.x, -value.y) * unit
 	if endpoint.is_equal_approx(center):
 		return
 	var direction := center.direction_to(endpoint)
-	var head := minf(9.0, unit * 0.7)
+	var head := minf(extra_head_max, unit * 0.7)
 	draw_dashed_line(center, endpoint - direction * head * 0.6, color, 2.0, 5.0)
 	_arrow_head(endpoint, direction, color, head)
 	_label_near(font, endpoint, label, color, 11)
@@ -145,14 +164,14 @@ func _draw_angle(font: Font, center: Vector2, unit: float) -> void:
 	var start := Vector2(a.x, -a.y).angle()
 	var finish := Vector2(b.x, -b.y).angle()
 	var delta := wrapf(finish - start, -PI, PI)
-	if absf(delta) < 0.15:
+	if absf(delta) < angle_min_delta:
 		return
 	var from := start
 	var to := start + delta
 	if delta < 0.0:
 		from = to
 		to = start
-	var radius := minf(26.0, unit * 2.0)
+	var radius := minf(angle_radius_max, unit * 2.0)
 	draw_arc(center, radius, from, to, 20, Color(VfTheme.GOLD, 0.55), 1.0, true)
 	var mid := (from + to) * 0.5
 	draw_string(font, center + Vector2(cos(mid), sin(mid)) * (radius + 6.0), "sudut", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, VfTheme.GOLD)

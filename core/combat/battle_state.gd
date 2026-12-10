@@ -10,6 +10,8 @@ extends RefCounted
 
 const NO_JOB := 255
 const ENEMY := TurnScheduler.ENEMY
+## Pacing and damage tuning, editable in res://core/tuning/game_tuning.tres.
+const TUNING := preload("res://core/tuning/game_tuning.tres")
 
 static var _battle_serial := 0
 
@@ -141,7 +143,9 @@ func start_enemy_encounter(enemy_kind: int, world_hp: int, world_max_hp: int, op
 	events.clear()
 	kind = enemy_kind
 	enemy_max = world_max_hp
-	enemy_hp = maxi(1, world_hp - 15) if opening_strike else world_hp
+	enemy_hp = (
+		maxi(1, world_hp - TUNING.opening_strike_damage) if opening_strike else world_hp
+	)
 	var profile := BattleRules.enemy_profile(enemy_kind)
 	enemy_speed = float(profile[0])
 	enemy_atk = int(profile[1])
@@ -178,12 +182,12 @@ func _start_battle(start_phase: int, start_message: String, ally_hp: Array) -> v
 	reward_pending = {}
 	reward_taken = false
 	phase = start_phase
-	timer = 50
+	timer = TUNING.intro_timer
 	menu = 0
 	boost = 0
 	boost_fx = 0
-	ap = 3 + (1 if talisman == 1 else 0)
-	bp = 1 + (1 if talisman == 3 else 0)
+	ap = TUNING.battle_start_ap + (1 if talisman == 1 else 0)
+	bp = TUNING.battle_start_bp + (1 if talisman == 3 else 0)
 	order = TurnScheduler.build_order(allies, enemy_speed)
 	turn = 0
 	target = 0
@@ -355,7 +359,7 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 			var used_boost := 0 if skill.kind == CombatTypes.SkillKind.GUARD else spend_boost()
 			effect = skill.kind
 			phase = CombatTypes.Phase.PLAYER_ANIM
-			timer = 30
+			timer = TUNING.strike_anim_timer
 			events.append({"type": "skill_used", "actor": actor, "skill": skill.name, "kind": skill.kind, "boost": used_boost})
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
@@ -381,7 +385,7 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 		var atk := attack_stat(actor)
 		ap = mini(ap + 1, BattleRules.MAX_AP)
 		var used_boost := spend_boost()
-		enemy_hp -= broken_bonus(BattleRules.boosted(8 + atk / 2, used_boost))
+		enemy_hp -= broken_bonus(BattleRules.boosted(TUNING.quick_attack_power + atk / 2, used_boost))
 		break_gauge = mini(break_gauge + 1, BattleRules.BREAK_MAX)
 		var was_weak := hit_weakness(CombatTypes.SkillKind.ATTACK)
 		var awakened := awaken_boss()
@@ -395,15 +399,15 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 			message = "Serangan cepat!"
 		effect = CombatTypes.SkillKind.ATTACK
 		phase = CombatTypes.Phase.PLAYER_ANIM
-		timer = 25
-		events.append({"type": "quick_attack", "actor": actor, "damage": BattleRules.boosted(8 + atk / 2, used_boost), "weak": was_weak, "awakened": awakened})
+		timer = TUNING.quick_attack_timer
+		events.append({"type": "quick_attack", "actor": actor, "damage": BattleRules.boosted(TUNING.quick_attack_power + atk / 2, used_boost), "weak": was_weak, "awakened": awakened})
 	elif p:
 		(allies[actor] as AllyState).guarding = true
 		ap = mini(ap + 1, BattleRules.MAX_AP)
 		message = "Bersiap menangkis."
 		effect = CombatTypes.SkillKind.GUARD
 		phase = CombatTypes.Phase.PLAYER_ANIM
-		timer = 20
+		timer = TUNING.guard_timer
 		events.append({"type": "guard", "target": actor})
 
 
@@ -435,7 +439,7 @@ func _resolve_strike() -> void:
 	else:
 		message = "Serangan kena!"
 	phase = CombatTypes.Phase.PLAYER_ANIM
-	timer = 30
+	timer = TUNING.strike_anim_timer
 	events.append({"type": "strike", "damage": applied, "precise": precise, "weak": was_weak, "awakened": awakened})
 
 
@@ -450,9 +454,10 @@ func _resolve_enemy_attack() -> void:
 	match reaction:
 		CombatTypes.Reaction.PARRY:
 			ap = mini(ap + 1, BattleRules.MAX_AP)
-			enemy_hp -= 5 + attack_stat(t) / 2
+			var counter := TUNING.parry_counter_power + attack_stat(t) / 2
+			enemy_hp -= counter
 			message = "Parry! Serangan balik · +1 AP"
-			events.append({"type": "parry", "target": t, "counter": 5 + attack_stat(t) / 2})
+			events.append({"type": "parry", "target": t, "counter": counter})
 		CombatTypes.Reaction.DODGE:
 			message = "Berhasil mengelak!"
 			events.append({"type": "dodge", "target": t})
@@ -463,7 +468,7 @@ func _resolve_enemy_attack() -> void:
 			message = "Ditangkis sebagian!" if guarding else "Serangan musuh kena!"
 			events.append({"type": "enemy_hit", "target": t, "damage": before - ally.hp, "downed": ally.downed})
 	phase = CombatTypes.Phase.ENEMY_ANIM
-	timer = 35
+	timer = TUNING.enemy_attack_anim_timer
 
 
 func begin_turn() -> void:
@@ -521,7 +526,7 @@ func _enemy_turn() -> void:
 		break_gauge = 0
 		break_recovery = true
 		phase = CombatTypes.Phase.BROKEN
-		timer = 35
+		timer = TUNING.break_timer
 		message = "Break! Musuh kehilangan giliran."
 		events.append({"type": "break"})
 		return
@@ -540,7 +545,7 @@ func _enemy_turn() -> void:
 	next_target = (target + 1) % allies.size()
 	break_recovery = false
 	phase = CombatTypes.Phase.ENEMY_WINDUP
-	timer = 45
+	timer = TUNING.enemy_windup_timer
 	reaction = CombatTypes.Reaction.PENDING
 	if awakened:
 		message = phase_two_message()
@@ -571,14 +576,14 @@ func next_turn() -> void:
 func _begin_won(text: String) -> void:
 	remove_enemy = true
 	phase = CombatTypes.Phase.WON
-	timer = 40
+	timer = TUNING.victory_timer
 	message = text
 	events.append({"type": "won", "message": text})
 
 
 func _begin_lost() -> void:
 	phase = CombatTypes.Phase.LOST
-	timer = 50
+	timer = TUNING.defeat_timer
 	message = "Party pingsan..."
 	events.append({"type": "lost"})
 
@@ -711,8 +716,8 @@ func awaken_boss() -> bool:
 		return false
 	phase_two = true
 	enemy_hp = mini(enemy_hp + enemy_max / 4, enemy_max)
-	enemy_atk += 4
-	enemy_speed += 1.5
+	enemy_atk += TUNING.boss_awaken_atk_bonus
+	enemy_speed += TUNING.boss_awaken_speed_bonus
 	break_gauge = 0
 	events.append({"type": "awaken", "hp": enemy_hp})
 	return true

@@ -8,7 +8,7 @@ extends RefCounted
 ## clues. `flags`, `progress_fc` and the quest keys are views over the stage so
 ## older Phase 4 call sites keep working without a second source of truth.
 
-const DEFAULT_STAMINA_MAX := 100.0
+const TUNING := preload("res://core/tuning/game_tuning.tres")
 
 var catalog: RpgCatalog
 var stage: RpgStageState
@@ -17,7 +17,7 @@ var party: RpgParty
 var map_index := 0
 var player_pos := Vector2.ZERO
 var facing := Vector2.DOWN
-var stamina := DEFAULT_STAMINA_MAX
+var stamina := TUNING.stamina_max
 var sprinting := false
 var chest_taken: Dictionary = {}
 var visited: Dictionary = {}
@@ -53,7 +53,7 @@ func reset() -> void:
 	map_index = 0
 	player_pos = Vector2.ZERO
 	facing = Vector2.DOWN
-	stamina = DEFAULT_STAMINA_MAX
+	stamina = TUNING.stamina_max
 	sprinting = false
 	chest_taken = {}
 	visited = {}
@@ -218,7 +218,7 @@ func from_dict(data: Dictionary) -> bool:
 	map_index = int(data.get("map_index", 0))
 	player_pos = Vector2(float(data.get("player_x", 0.0)), float(data.get("player_y", 0.0)))
 	facing = Vector2(float(data.get("facing_x", 0.0)), float(data.get("facing_y", 1.0)))
-	stamina = clampf(float(data.get("stamina", DEFAULT_STAMINA_MAX)), 0.0, DEFAULT_STAMINA_MAX)
+	stamina = clampf(float(data.get("stamina", TUNING.stamina_max)), 0.0, TUNING.stamina_max)
 	if data.has("stage"):
 		stage.from_dict(data.get("stage", {}))
 	else:

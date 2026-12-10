@@ -2,22 +2,12 @@ class_name BattleRules
 extends RefCounted
 ## Numeric battle rules ported one-to-one from `game_wasm/src/lib.rs`.
 ## Source symbols are named per rule so parity can be audited.
+##
+## The numeric values live in the shared GameTuning resource
+## (res://core/tuning/game_tuning.tres); the names below stay unchanged so
+## every caller and test keeps reading `BattleRules.<NAME>`.
 
-const MAX_AP := 5
-const MAX_BP := 5
-const MAX_BOOST := 3
-const BREAK_MAX := 3
-const MAX_JOB_JP := 12
-const JP_PER_LEVEL := 4
-const STRIKE_TIME := 24
-const STRIKE_WINDOW_MIN := 6
-const STRIKE_WINDOW_MAX := 12
-const DODGE_WINDOW := 10
-const PARRY_WINDOW := 5
-const ASSIST_STRIKE_MIN := 3
-const ASSIST_STRIKE_MAX := 18
-const ASSIST_PARRY_WINDOW := 13
-const ASSIST_DODGE_WINDOW := 21
+const TUNING := preload("res://core/tuning/game_tuning.tres")
 
 const WEAK_ATTACK := 1 << 0
 const WEAK_HEAVY := 1 << 1
@@ -29,11 +19,6 @@ const ENEMY_PROFILES := {
 	5: [9.0, 16],
 	6: [9.5, 18],
 }
-const ENEMY_DEFAULT_SPEED := 7.5
-const ENEMY_DEFAULT_ATK := 11
-const TRAINER_HP := 50
-const TRAINER_ATK := 8
-const TRAINER_SPEED := 6.5
 
 const FOE_NAMES := {
 	0: "Lumut Liar",
@@ -44,6 +29,28 @@ const FOE_NAMES := {
 	5: "Arus Penjaga",
 	6: "Gema Karang",
 }
+
+## Public aliases kept at the legacy names; the values come from TUNING.
+static var MAX_AP: int = TUNING.max_ap
+static var MAX_BP: int = TUNING.max_bp
+static var MAX_BOOST: int = TUNING.max_boost
+static var BREAK_MAX: int = TUNING.break_max
+static var MAX_JOB_JP: int = TUNING.max_job_jp
+static var JP_PER_LEVEL: int = TUNING.jp_per_level
+static var STRIKE_TIME: int = TUNING.strike_time
+static var STRIKE_WINDOW_MIN: int = TUNING.strike_window_min
+static var STRIKE_WINDOW_MAX: int = TUNING.strike_window_max
+static var DODGE_WINDOW: int = TUNING.dodge_window
+static var PARRY_WINDOW: int = TUNING.parry_window
+static var ASSIST_STRIKE_MIN: int = TUNING.assist_strike_min
+static var ASSIST_STRIKE_MAX: int = TUNING.assist_strike_max
+static var ASSIST_PARRY_WINDOW: int = TUNING.assist_parry_window
+static var ASSIST_DODGE_WINDOW: int = TUNING.assist_dodge_window
+static var ENEMY_DEFAULT_SPEED: float = TUNING.enemy_default_speed
+static var ENEMY_DEFAULT_ATK: int = TUNING.enemy_default_atk
+static var TRAINER_HP: int = TUNING.trainer_hp
+static var TRAINER_ATK: int = TUNING.trainer_atk
+static var TRAINER_SPEED: float = TUNING.trainer_speed
 
 ## `boosted(v, b) = v * (10 + 5b) / 10` with Rust integer division.
 static func boosted(value: int, boost: int) -> int:

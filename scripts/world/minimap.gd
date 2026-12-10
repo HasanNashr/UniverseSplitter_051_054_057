@@ -20,6 +20,14 @@ const COL_CRATE := Color("#c8a050")
 const COL_PLAYER := Color("#f1e9d8")
 const COL_FRAME := Color("#d8b478")
 
+# --- Editable tuning (inspector) -----------------------------------------
+
+@export_group("Minimap")
+## Pixels per map tile: preferred scale, its pixel budget, and the compact cap.
+@export var default_cell_scale := 2.0
+@export var max_display_px := 180.0
+@export var compact_display_px := 92.0
+
 var defs: RefCounted
 var state: RefCounted
 var controller: Object
@@ -44,7 +52,9 @@ func set_map(index: int) -> void:
 
 func _rebuild() -> void:
 	var tiles: Vector2i = defs.map_size_tiles(map_index)
-	_cell_scale = minf(1.0, 92.0 / maxi(tiles.x, tiles.y)) if _compact else (2.0 if maxi(tiles.x, tiles.y) * 2 <= 180 else 1.0)
+	var tiles_max := maxi(tiles.x, tiles.y)
+	var preferred := default_cell_scale if tiles_max * default_cell_scale <= max_display_px else 1.0
+	_cell_scale = minf(1.0, compact_display_px / tiles_max) if _compact else preferred
 	var img := Image.create(tiles.x, tiles.y, false, Image.FORMAT_RGBA8)
 	for y in range(tiles.y):
 		for x in range(tiles.x):

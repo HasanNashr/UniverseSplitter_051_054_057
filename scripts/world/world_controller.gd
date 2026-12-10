@@ -30,13 +30,8 @@ const WorldDefs = preload("res://scripts/world/world_defs.gd")
 const WorldState = preload("res://scripts/world/world_state.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
 const StoryDirector = preload("res://core/world/story_director.gd")
-
-const INTERACT_RADIUS := 24.0
-const PORTAL_LOCK_TICKS := 24
-const ENCOUNTER_CONTACT := 14.0
-const TRAINER_ENGAGE := 40.0
-const TRAINER_RANGE := 72.0
-const TRAINER_FOV_COS := 0.8660254
+## Gameplay tuning lives in the shared inspector-editable resource.
+const TUNING := preload("res://core/tuning/game_tuning.tres")
 
 var defs: WorldDefs
 var state: WorldState
@@ -247,10 +242,10 @@ func _try_push_crate(dir: Vector2) -> void:
 	var probe := Rect2(state.player_pos, Vector2(16.0, 16.0))
 	var push_dir := Vector2i.ZERO
 	if absf(dir.x) >= absf(dir.y) and dir.x != 0.0:
-		probe.position.x += signf(dir.x) * 3.0
+		probe.position.x += signf(dir.x) * TUNING.crate_probe_offset
 		push_dir = Vector2i(int(signf(dir.x)), 0)
 	elif dir.y != 0.0:
-		probe.position.y += signf(dir.y) * 3.0
+		probe.position.y += signf(dir.y) * TUNING.crate_probe_offset
 		push_dir = Vector2i(0, int(signf(dir.y)))
 	if push_dir == Vector2i.ZERO:
 		return
@@ -259,7 +254,7 @@ func _try_push_crate(dir: Vector2) -> void:
 		return
 	var result: Dictionary = director.crate_push(push_dir, _solid_callable)
 	if bool(result.get("moved", false)):
-		_crate_push_wait = 12
+		_crate_push_wait = TUNING.crate_push_cooldown
 		toast.emit("Peti bergeser.")
 
 
@@ -301,7 +296,7 @@ func enter_map(index: int, pos: Vector2) -> void:
 	state.player_pos = pos
 	state.mark_visited(index)
 	state.stage.set_map(index)
-	portal_lock = PORTAL_LOCK_TICKS
+	portal_lock = TUNING.portal_lock_ticks
 	route_path.clear()
 	route_index = 0
 	_close_dialogue(false)
@@ -317,7 +312,7 @@ func enter_map(index: int, pos: Vector2) -> void:
 func _update_nearest() -> void:
 	var c := player_center()
 	var best: Dictionary = {}
-	var best_dist := INTERACT_RADIUS
+	var best_dist := TUNING.interact_radius
 	for npc in defs.npcs_on(state.map_index):
 		var nc := _center_of(npc)
 		var d := c.distance_to(nc)
@@ -392,14 +387,14 @@ func puzzle_kind() -> String:
 	var c := player_center()
 	match state.map_index:
 		5:
-			if c.distance_to(Vector2(12 * 16 + 8, 3 * 16 + 8)) < 44.0:
+			if c.distance_to(Vector2(12 * 16 + 8, 3 * 16 + 8)) < TUNING.puzzle_radius:
 				return "vector_gate"
 		7:
 			var cap := director.captain_tile()
-			if c.distance_to(Vector2(cap.x * 16 + 8, cap.y * 16 + 8)) < 44.0:
+			if c.distance_to(Vector2(cap.x * 16 + 8, cap.y * 16 + 8)) < TUNING.puzzle_radius:
 				return "harbor"
 		1:
-			if c.distance_to(Vector2(43 * 16 + 8, 20 * 16 + 8)) < 44.0:
+			if c.distance_to(Vector2(43 * 16 + 8, 20 * 16 + 8)) < TUNING.puzzle_radius:
 				return "forest"
 	return ""
 
@@ -527,7 +522,7 @@ func _check_encounters() -> void:
 	for enemy in defs.enemies_on(state.map_index):
 		if not director.enemy_spawn_allowed(enemy):
 			continue
-		if c.distance_to(_center_of(enemy)) < ENCOUNTER_CONTACT:
+		if c.distance_to(_center_of(enemy)) < TUNING.encounter_contact:
 			start_battle({
 				"kind": int(enemy.get("visual_kind", 0)),
 				"hp": int(enemy.get("hp", 40)),
@@ -542,7 +537,7 @@ func _check_encounters() -> void:
 			continue
 		var tc := _center_of(trainer)
 		var to := c - tc
-		if to.length() > TRAINER_RANGE:
+		if to.length() > TUNING.trainer_range:
 			continue
 		var patrol: Dictionary = trainer.get("patrol", {})
 		var a: Array = patrol.get("a", [0, 0])
@@ -550,11 +545,11 @@ func _check_encounters() -> void:
 		var facing := (Vector2(float(b[0]), float(b[1])) - Vector2(float(a[0]), float(a[1])))
 		var spotted := true
 		if facing.length() > 0.001 and to.length() > 0.001:
-			spotted = to.normalized().dot(facing.normalized()) >= TRAINER_FOV_COS
-		if to.length() < TRAINER_ENGAGE or spotted:
+			spotted = to.normalized().dot(facing.normalized()) >= TUNING.trainer_fov_cos
+		if to.length() < TUNING.trainer_engage or spotted:
 			start_battle({
 				"kind": 3,
-				"hp": 50,
+				"hp": TUNING.trainer_hp,
 				"stable_id": str(trainer.get("stable_id", "")),
 				"trainer": true,
 				"trainer_index": int(trainer.get("index", 0)),
@@ -723,9 +718,9 @@ func _route_tick() -> void:
 	if route_stage == "arrived" or route_stage == "stuck":
 		route_active = false
 		return
-	if state.player_pos.distance_to(route_last_pos) < 0.02:
+	if state.player_pos.distance_to(route_last_pos) < TUNING.route_stuck_distance:
 		route_stuck_ticks += 1
-		if route_stuck_ticks > 180:
+		if route_stuck_ticks > TUNING.route_stuck_ticks:
 			_set_route_stage("stuck")
 			toast.emit("Rute berhenti: pemain tidak bergerak 3 detik.")
 			return
@@ -785,18 +780,18 @@ func _follow_path() -> bool:
 	var target := route_path[route_index]
 	var target_center := Vector2(float(target.x) * 16.0 + 8.0, float(target.y) * 16.0 + 8.0)
 	var to := target_center - player_center()
-	if to.length() < 1.5:
+	if to.length() < TUNING.route_waypoint_tolerance:
 		route_index += 1
 		return false
 	var d := to.normalized()
 	var mask := PlayerMover.BTN_SPRINT
-	if d.y < -0.35:
+	if d.y < -TUNING.route_direction_threshold:
 		mask |= PlayerMover.BTN_UP
-	if d.y > 0.35:
+	if d.y > TUNING.route_direction_threshold:
 		mask |= PlayerMover.BTN_DOWN
-	if d.x < -0.35:
+	if d.x < -TUNING.route_direction_threshold:
 		mask |= PlayerMover.BTN_LEFT
-	if d.x > 0.35:
+	if d.x > TUNING.route_direction_threshold:
 		mask |= PlayerMover.BTN_RIGHT
 	external_mask = mask
 	return false
@@ -877,7 +872,7 @@ func reset_world() -> void:
 	state.mark_visited(0)
 	state.stage.set_map(0)
 	director.sync_from_stage()
-	portal_lock = PORTAL_LOCK_TICKS
+	portal_lock = TUNING.portal_lock_ticks
 	dialogue_active = false
 	dialogue_pages = []
 	external_mask = -1
@@ -897,7 +892,7 @@ func apply_state(data: Dictionary) -> bool:
 	if not state.from_dict(data):
 		return false
 	director.sync_from_stage()
-	portal_lock = PORTAL_LOCK_TICKS
+	portal_lock = TUNING.portal_lock_ticks
 	dialogue_active = false
 	dialogue_pages = []
 	nearest = {}

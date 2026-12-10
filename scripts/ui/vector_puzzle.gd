@@ -5,6 +5,30 @@ const Diagram = preload("res://scripts/ui/vector_diagram.gd")
 const MathRules = preload("res://core/math_model/math_rules.gd")
 const AnswerCheck = preload("res://core/math_model/answer_check.gd")
 const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan"}
+
+# --- Editable tuning (inspector) -----------------------------------------
+
+@export_group("Input")
+## Maximum characters accepted in an answer field.
+@export var input_max_length := 8
+
+@export_group("Layout")
+@export var panel_margin := 20.0
+@export var panel_max_width := 860.0
+@export var panel_max_height := 550.0
+@export var panel_max_height_narrow := 760.0
+## Below this width the answer panel uses the taller layout.
+@export var panel_narrow_width := 650.0
+@export var panel_min_size := 80.0
+## Below this width the diagram and fields stack vertically.
+@export var form_vertical_width := 630.0
+@export var short_height := 440.0
+@export var diagram_min_width := 210.0
+@export var diagram_min_height := 242.0
+@export var diagram_short_height := 152.0
+@export var diagram_vertical_height := 220.0
+@export var info_min_width := 210.0
+
 var controller: Node
 var kind: String
 var grid: Control
@@ -69,13 +93,13 @@ func setup(world: Node, puzzle: String) -> void:
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(form)
 	grid = Diagram.new()
-	grid.custom_minimum_size = Vector2(210, 242)
+	grid.custom_minimum_size = Vector2(diagram_min_width, diagram_min_height)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	form.add_child(grid)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 9)
-	info.custom_minimum_size = Vector2(210, 0)
+	info.custom_minimum_size = Vector2(info_min_width, 0)
 	form.add_child(info)
 	legend = BoxContainer.new()
 	legend.add_theme_constant_override("separation", 6)
@@ -153,30 +177,33 @@ func _field(parent: Control, title: String) -> LineEdit:
 	var field := LineEdit.new()
 	field.placeholder_text = "Bilangan bulat"
 	field.custom_minimum_size.y = 42
-	field.max_length = 8
+	field.max_length = input_max_length
 	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	field.text_submitted.connect(func(_value: String) -> void: _submit())
 	container.add_child(field)
 	return field
 
 func _layout() -> void:
-	var w := minf(size.x - 20.0, 860.0)
-	var h := minf(size.y - 20.0, 550.0 if size.x >= 650 else 760.0)
-	if w < 80 or h < 80:
+	var w := minf(size.x - panel_margin, panel_max_width)
+	var h := minf(size.y - panel_margin, panel_max_height_narrow)
+	if size.x >= panel_narrow_width:
+		h = minf(size.y - panel_margin, panel_max_height)
+	if w < panel_min_size or h < panel_min_size:
 		return
 	panel.offset_left = -w / 2.0
 	panel.offset_right = w / 2.0
 	panel.offset_top = -h / 2.0
 	panel.offset_bottom = h / 2.0
-	form.vertical = w < 630.0
-	var short := h < 440.0
+	form.vertical = w < form_vertical_width
+	var short := h < short_height
 	legend.vertical = not short
 	fields.vertical = not short
 	content.add_theme_constant_override("separation", 5 if short else 10)
 	heading.add_theme_font_size_override("font_size", 21 if short else 25)
 	instruction.add_theme_font_size_override("font_size", 13 if short else 14)
 	feedback.custom_minimum_size.y = 28 if short else 44
-	grid.custom_minimum_size = Vector2(0 if form.vertical else 210, 152 if short else (220 if form.vertical else 242))
+	var diagram_height := diagram_short_height if short else (diagram_vertical_height if form.vertical else diagram_min_height)
+	grid.custom_minimum_size = Vector2(0 if form.vertical else diagram_min_width, diagram_height)
 	if readout != null:
 		readout.add_theme_font_size_override("font_size", 12 if short else 13)
 	for child in legend.get_children():

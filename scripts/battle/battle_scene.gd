@@ -19,13 +19,21 @@ extends Control
 
 signal battle_finished(result: Dictionary)
 
-const TICK_SECONDS := 1.0 / 60.0
-const MAX_TICKS_PER_FRAME := 5
-const DEMO_KIND := 4
-const DEMO_HP := 120
 const PARTY_NAMES := ["Vektor", "Lina", "Bram", "Sari"]
 const PARTY_ROLES := ["Penebas", "Penyihir", "Penjaga", "Penyembuh"]
 const HINT_TEXT := "A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
+
+# --- Editable tuning (inspector) -----------------------------------------
+
+@export_group("Battle clock")
+## Fixed combat tick length in seconds and the per-frame catch-up cap.
+@export var tick_seconds := 1.0 / 60.0
+@export var max_ticks_per_frame := 5
+
+@export_group("Demo encounter")
+## Default encounter used by the standalone scene and the Web smoke build.
+@export var demo_kind := 4
+@export var demo_hp := 120
 
 var controller: BattleController
 var world_source: Node
@@ -112,7 +120,7 @@ func attach_world(source: Node, region: int) -> void:
 ## Default encounter used by the standalone scene and the Web smoke build.
 func start_demo() -> void:
 	controller = BattleController.new()
-	controller.start_enemy(DEMO_KIND, DEMO_HP, DEMO_HP)
+	controller.start_enemy(demo_kind, demo_hp, demo_hp)
 	state = controller.state
 	arena.bind(state)
 	_accum = 0.0
@@ -142,12 +150,12 @@ func _process(delta: float) -> void:
 			_after_step()
 		return
 	_accum += delta
-	if _accum > TICK_SECONDS * MAX_TICKS_PER_FRAME:
+	if _accum > tick_seconds * max_ticks_per_frame:
 		# No catch-up after a stalled tab: drop the backlog like the legacy engine.
-		_accum = TICK_SECONDS
+		_accum = tick_seconds
 	var ticks := 0
-	while _accum >= TICK_SECONDS and ticks < MAX_TICKS_PER_FRAME:
-		_accum -= TICK_SECONDS
+	while _accum >= tick_seconds and ticks < max_ticks_per_frame:
+		_accum -= tick_seconds
 		controller.tick(_keyboard_mask())
 		ticks += 1
 	if ticks > 0:
