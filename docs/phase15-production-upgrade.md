@@ -36,7 +36,14 @@ berstatus **pending review** karena vision timeout.
   NPC per varian, musuh, trainer, peti, portal.
 - [ ] Variasi rumput per wilayah, prop foreground/background, bayangan
   pohon di tanah, animasi air (2-3 frame), atmosfer dan landmark.
-- [ ] Terapkan standar Kampung/Hutan ke 6 wilayah lain.
+- [x] Pass kualitas terrain: kanopi berlapis di Kampung/Danau, air
+  dengan riak panjang berkontras rendah plus bayangan di bawah riak,
+  dan tile es dengan facet serta retakan bergaris terang. Pohon Hutan
+  dikembalikan identik (diverifikasi 0 piksel berbeda). Grid atlas
+  15x64 tidak berubah sehingga TileSet tetap valid; world 372 dan
+  penjaga tileset 13 lulus; hasil in-game direview.
+- [ ] Tile transisi tepi air/jalan dan varian pohon tambahan (review
+  visual: tepi masih keras, aset masih berulang).
 - [ ] Jaga collision, koordinat, portal, dan progression (suite world
   harus tetap 372 lulus).
 - [x] Prasyarat tile terrain editable: TileSet tersimpan di

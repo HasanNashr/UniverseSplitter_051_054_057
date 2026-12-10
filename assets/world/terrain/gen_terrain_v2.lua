@@ -189,10 +189,16 @@ local function tree(r, base, seed)
     px(G, x, y, col(base, 0.78))
   end
   local leaf, leafD, leafL = R0.leaf, col(R0.leaf, 0.66), col(R0.leaf, 1.22)
+  local canopy_deep = mix(R0.leaf, { 6, 14, 8 }, 0.55)
+  local canopy_rim = mix(R0.leaf, { 235, 245, 210 }, 0.40)
   if r == 0 then
     rect(O, 14, 8, 4, 22, { 78, 54, 34 }); rect(O, 15, 8, 1, 22, { 108, 76, 46 })
-    ellipse(O, 16, 10, 13, 9, leafD); ellipse(O, 10, 8, 7, 6, leaf)
-    ellipse(O, 22, 9, 7, 6, leaf); ellipse(O, 16, 5, 8, 5, leafL)
+    -- Canopy: dark mass low-right, mid body, lit crown upper-left, rim on top.
+    ellipse(O, 17, 12, 13, 8, canopy_deep)
+    ellipse(O, 16, 10, 12, 8, leaf)
+    ellipse(O, 21, 12, 7, 5, leafD)
+    ellipse(O, 11, 7, 7, 5, leafL)
+    ellipse(O, 12, 4, 5, 3, canopy_rim)
   elseif r == 1 then
     rect(O, 14, 20, 4, 12, { 64, 44, 26 })
     for t = 0, 3 do
@@ -204,10 +210,12 @@ local function tree(r, base, seed)
     end
   elseif r == 2 then
     rect(O, 15, 6, 3, 26, { 86, 66, 48 })
+    ellipse(O, 16, 9, 12, 6, canopy_deep)
     ellipse(O, 16, 7, 12, 7, leafD); ellipse(O, 11, 6, 6, 4, leaf); ellipse(O, 21, 6, 6, 4, leaf)
+    ellipse(O, 13, 3, 6, 3, leafL)
     for i = 0, 8 do
       local x = 6 + i * 2
-      for y = 8, 12 + hash(i, 3, seed) % 12 do px(O, x, y, (y % 3 == 0) and leafL or leaf) end
+      for y = 8, 12 + hash(i, 3, seed) % 12 do px(O, x, y, (y % 3 == 0) and leafL or ((y % 3 == 1) and leaf or leafD)) end
     end
   elseif r == 3 then
     for i = 0, 3 do
@@ -255,12 +263,20 @@ end
 local function special(r, base, seed)
   local R0 = REG[r + 1]
   if r == 2 then
-    rect(G, 0, 0, S, S, { 128, 179, 193 })
-    for i = 0, 5 do
-      local x, y = hash(i, 7, seed) % 26 + 3, hash(i, 9, seed) % 26 + 3
-      line(D, x, y, x + 4, y + 3, { 206, 236, 242 }); px(D, x + 2, y + 2, { 238, 250, 252 })
+    local ice_top, ice_bottom = { 158, 206, 216 }, { 108, 158, 180 }
+    for y = 0, S - 1 do rect(G, 0, y, S, 1, mix(ice_top, ice_bottom, y / (S - 1))) end
+    -- Long angular seams with a lit edge, like fractured ice planes.
+    for i = 0, 3 do
+      local x0 = hash(i, 7, seed) % 22 + 2
+      local y0 = hash(i, 9, seed) % 8 + 3
+      local len = 10 + hash(i, 11, seed) % 8
+      line(D, x0, y0, x0 + len, y0 + 7 + i, { 92, 136, 158 })
+      line(D, x0, y0 - 1, x0 + len, y0 + 6 + i, { 214, 240, 246 })
     end
-    rect(D, 0, hash(1, 3, seed) % 30, S, 1, { 168, 210, 222 })
+    for i = 0, 3 do
+      local x, y = hash(i, 21, seed) % 26 + 3, hash(i, 23, seed) % 24 + 4
+      px(D, x, y, { 236, 250, 252 }); px(D, x + 1, y, { 190, 226, 236 }); px(D, x, y + 1, { 170, 210, 226 })
+    end
   elseif r == 3 then
     rect(G, 0, 0, S, S, { 52, 56, 84 })
     for i = 0, 6 do
@@ -451,18 +467,23 @@ end
 local function water(r, base, frame, seed)
   local R0 = REG[r + 1]
   local w = R0.water
-  rect(G, 0, 0, S, S, col(w, 1))
+  rect(G, 0, 0, S, S, col(w, 0.96))
+  -- Slow depth banding: a soft trough/crest instead of a bright stripe.
   for y = 0, S - 1 do
-    local t = math.sin((y + frame * 6 + seed % 5) * 0.22) * 0.5 + 0.5
-    px(G, 0, y, col(w, 0.94 + 0.10 * t))
-    if t > 0.82 then rect(D, 0, y, S, 1, col(w, 1.08)) end
+    local t = math.sin((y + frame * 6 + seed % 5) * 0.14) * 0.5 + 0.5
+    px(G, 0, y, col(w, 0.90 + 0.12 * t))
   end
-  for i = 0, 6 do
-    local x = hash(i, 3, seed) % 26
-    local y = (hash(i, 5, seed) + frame * 4) % S
-    rect(D, x, y, 4 + hash(i, 7, seed) % 4, 1, col(w, 1.26))
-    px(D, x + 2, y - 1, col(w, 1.45))
+  -- Few long, low-contrast ripples, each with a shadow under its crest.
+  for i = 0, 3 do
+    local x = hash(i, 3, seed) % 16
+    local y = (hash(i, 5, seed) + frame * 5) % S
+    local len = 8 + hash(i, 7, seed) % 5
+    rect(D, x, y, len, 1, col(w, 1.20))
+    rect(D, x + 1, y + 1, len - 2, 1, col(w, 0.84))
   end
+  -- A per-frame foam fleck keeps the three animation frames equally alive.
+  rect(D, (6 + frame * 8) % S, (18 + frame * 6) % S, 3 + frame, 1, col(w, 1.26))
+  -- One highlight sparkle per frame.
   px(D, 4 + frame * 9, 8 + frame * 5, { 168, 232, 236 })
   px(D, 5 + frame * 9, 9 + frame * 5, { 214, 246, 248 })
   if r == 2 then
