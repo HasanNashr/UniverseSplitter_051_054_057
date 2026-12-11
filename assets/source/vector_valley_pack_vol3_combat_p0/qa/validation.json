@@ -1,0 +1,971 @@
+{
+  "status": "raster_metadata_pass_only",
+  "assets": 24,
+  "animation_strips": 16,
+  "animation_frames": 99,
+  "terrain_mask_atlases": 4,
+  "occupied_mask_cells": 188,
+  "checks": [
+    {
+      "asset_id": "flower_white",
+      "size": [
+        32,
+        32
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 1,
+      "bboxes": [
+        [
+          0,
+          3,
+          32,
+          32
+        ]
+      ]
+    },
+    {
+      "asset_id": "flower_pink",
+      "size": [
+        32,
+        32
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 1,
+      "bboxes": [
+        [
+          0,
+          3,
+          32,
+          32
+        ]
+      ]
+    },
+    {
+      "asset_id": "fern",
+      "size": [
+        32,
+        32
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 1,
+      "bboxes": [
+        [
+          2,
+          5,
+          31,
+          31
+        ]
+      ]
+    },
+    {
+      "asset_id": "ene_slime_idle",
+      "size": [
+        384,
+        96
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 4,
+      "bboxes": [
+        [
+          16,
+          38,
+          82,
+          88
+        ],
+        [
+          12,
+          42,
+          86,
+          88
+        ],
+        [
+          14,
+          40,
+          84,
+          88
+        ],
+        [
+          18,
+          32,
+          80,
+          88
+        ]
+      ],
+      "unique_frames": 4
+    },
+    {
+      "asset_id": "ene_bat_idle",
+      "size": [
+        384,
+        96
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 4,
+      "bboxes": [
+        [
+          4,
+          18,
+          90,
+          68
+        ],
+        [
+          4,
+          14,
+          90,
+          64
+        ],
+        [
+          4,
+          18,
+          90,
+          68
+        ],
+        [
+          4,
+          22,
+          90,
+          72
+        ]
+      ],
+      "unique_frames": 4
+    },
+    {
+      "asset_id": "ene_golem_idle",
+      "size": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 4,
+      "bboxes": [
+        [
+          6,
+          6,
+          116,
+          120
+        ],
+        [
+          6,
+          8,
+          116,
+          120
+        ],
+        [
+          6,
+          6,
+          116,
+          120
+        ],
+        [
+          6,
+          4,
+          116,
+          120
+        ]
+      ],
+      "unique_frames": 3
+    },
+    {
+      "asset_id": "ene_shade_idle",
+      "size": [
+        384,
+        96
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 4,
+      "bboxes": [
+        [
+          12,
+          14,
+          86,
+          88
+        ],
+        [
+          12,
+          12,
+          86,
+          86
+        ],
+        [
+          12,
+          10,
+          86,
+          84
+        ],
+        [
+          12,
+          12,
+          86,
+          86
+        ]
+      ],
+      "unique_frames": 4
+    },
+    {
+      "asset_id": "ene_slime_battle",
+      "size": [
+        384,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 3,
+      "bboxes": [
+        [
+          20,
+          56,
+          110,
+          120
+        ],
+        [
+          6,
+          66,
+          118,
+          120
+        ],
+        [
+          8,
+          64,
+          116,
+          120
+        ]
+      ],
+      "unique_frames": 3
+    },
+    {
+      "asset_id": "boss_kristal_idle",
+      "size": [
+        1152,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 6,
+      "bboxes": [
+        [
+          26,
+          22,
+          168,
+          180
+        ],
+        [
+          28,
+          20,
+          166,
+          178
+        ],
+        [
+          32,
+          18,
+          162,
+          176
+        ],
+        [
+          34,
+          18,
+          160,
+          176
+        ],
+        [
+          34,
+          20,
+          160,
+          178
+        ],
+        [
+          32,
+          22,
+          162,
+          180
+        ]
+      ],
+      "unique_frames": 6
+    },
+    {
+      "asset_id": "boss_kristal_attack",
+      "size": [
+        1152,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 6,
+      "bboxes": [
+        [
+          26,
+          22,
+          168,
+          180
+        ],
+        [
+          24,
+          20,
+          170,
+          178
+        ],
+        [
+          26,
+          18,
+          168,
+          176
+        ],
+        [
+          24,
+          18,
+          166,
+          176
+        ],
+        [
+          18,
+          20,
+          170,
+          178
+        ],
+        [
+          18,
+          22,
+          184,
+          180
+        ]
+      ],
+      "unique_frames": 6
+    },
+    {
+      "asset_id": "vfx_crystal_slash",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          7,
+          4,
+          43,
+          42
+        ],
+        [
+          10,
+          3,
+          49,
+          44
+        ],
+        [
+          14,
+          2,
+          56,
+          47
+        ],
+        [
+          21,
+          2,
+          59,
+          50
+        ],
+        [
+          20,
+          2,
+          62,
+          53
+        ],
+        [
+          18,
+          3,
+          62,
+          55
+        ],
+        [
+          17,
+          8,
+          61,
+          58
+        ],
+        [
+          40,
+          14,
+          61,
+          56
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_vector_math",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          17,
+          11,
+          48,
+          53
+        ],
+        [
+          11,
+          12,
+          54,
+          53
+        ],
+        [
+          7,
+          13,
+          58,
+          53
+        ],
+        [
+          4,
+          14,
+          61,
+          53
+        ],
+        [
+          4,
+          16,
+          61,
+          53
+        ],
+        [
+          7,
+          17,
+          58,
+          53
+        ],
+        [
+          11,
+          17,
+          57,
+          56
+        ],
+        [
+          17,
+          13,
+          60,
+          53
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_fire",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          9,
+          25,
+          57,
+          54
+        ],
+        [
+          9,
+          22,
+          57,
+          54
+        ],
+        [
+          9,
+          14,
+          57,
+          54
+        ],
+        [
+          9,
+          10,
+          57,
+          54
+        ],
+        [
+          9,
+          10,
+          57,
+          54
+        ],
+        [
+          9,
+          14,
+          57,
+          54
+        ],
+        [
+          9,
+          13,
+          57,
+          54
+        ],
+        [
+          9,
+          16,
+          57,
+          54
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_ice",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          9,
+          26,
+          55,
+          53
+        ],
+        [
+          9,
+          19,
+          55,
+          53
+        ],
+        [
+          9,
+          12,
+          55,
+          53
+        ],
+        [
+          9,
+          8,
+          55,
+          53
+        ],
+        [
+          9,
+          8,
+          55,
+          53
+        ],
+        [
+          9,
+          12,
+          55,
+          53
+        ],
+        [
+          9,
+          16,
+          55,
+          53
+        ],
+        [
+          9,
+          29,
+          55,
+          53
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_wind",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          15,
+          24,
+          50,
+          43
+        ],
+        [
+          10,
+          21,
+          52,
+          46
+        ],
+        [
+          6,
+          18,
+          52,
+          49
+        ],
+        [
+          4,
+          17,
+          59,
+          50
+        ],
+        [
+          4,
+          17,
+          61,
+          50
+        ],
+        [
+          6,
+          18,
+          59,
+          49
+        ],
+        [
+          10,
+          16,
+          55,
+          51
+        ],
+        [
+          15,
+          14,
+          50,
+          53
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_thunder",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          22,
+          3,
+          42,
+          42
+        ],
+        [
+          20,
+          2,
+          44,
+          45
+        ],
+        [
+          17,
+          2,
+          43,
+          47
+        ],
+        [
+          18,
+          2,
+          44,
+          57
+        ],
+        [
+          16,
+          2,
+          44,
+          57
+        ],
+        [
+          13,
+          2,
+          46,
+          56
+        ],
+        [
+          11,
+          3,
+          47,
+          58
+        ],
+        [
+          20,
+          3,
+          46,
+          60
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_healing",
+      "size": [
+        512,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 8,
+      "bboxes": [
+        [
+          12,
+          25,
+          51,
+          52
+        ],
+        [
+          10,
+          24,
+          55,
+          54
+        ],
+        [
+          6,
+          22,
+          59,
+          56
+        ],
+        [
+          4,
+          20,
+          61,
+          57
+        ],
+        [
+          4,
+          18,
+          61,
+          57
+        ],
+        [
+          6,
+          17,
+          59,
+          56
+        ],
+        [
+          10,
+          15,
+          55,
+          58
+        ],
+        [
+          9,
+          12,
+          51,
+          57
+        ]
+      ],
+      "unique_frames": 8
+    },
+    {
+      "asset_id": "vfx_shield",
+      "size": [
+        384,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 6,
+      "bboxes": [
+        [
+          24,
+          6,
+          54,
+          39
+        ],
+        [
+          21,
+          6,
+          55,
+          58
+        ],
+        [
+          10,
+          5,
+          55,
+          59
+        ],
+        [
+          10,
+          5,
+          55,
+          59
+        ],
+        [
+          10,
+          6,
+          55,
+          58
+        ],
+        [
+          8,
+          6,
+          57,
+          58
+        ]
+      ],
+      "unique_frames": 6
+    },
+    {
+      "asset_id": "vfx_impact",
+      "size": [
+        384,
+        64
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "frames": 6,
+      "bboxes": [
+        [
+          24,
+          27,
+          41,
+          41
+        ],
+        [
+          22,
+          22,
+          44,
+          44
+        ],
+        [
+          17,
+          17,
+          48,
+          48
+        ],
+        [
+          12,
+          12,
+          53,
+          53
+        ],
+        [
+          7,
+          7,
+          58,
+          58
+        ],
+        [
+          3,
+          3,
+          62,
+          62
+        ]
+      ],
+      "unique_frames": 6
+    },
+    {
+      "asset_id": "ter_forest_grass_blob",
+      "size": [
+        256,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "mask_count": 47
+    },
+    {
+      "asset_id": "ter_forest_water_shore",
+      "size": [
+        256,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "mask_count": 47
+    },
+    {
+      "asset_id": "ter_dungeon_wall_blob",
+      "size": [
+        256,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "mask_count": 47
+    },
+    {
+      "asset_id": "ter_interior_wood_blob",
+      "size": [
+        256,
+        192
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "mask_count": 47
+    },
+    {
+      "asset_id": "ter_regional_fills",
+      "size": [
+        224,
+        32
+      ],
+      "alpha_values": [
+        255
+      ]
+    }
+  ],
+  "not_tested": [
+    "Godot import",
+    "animation in actual game",
+    "terrain painting / seam pairs",
+    "performance",
+    "WebAssembly",
+    "editor editability"
+  ],
+  "visual_previews": "Contact sheets and composed terrain samples inspected; props context is screenshot compositing only, not game runtime."
+}

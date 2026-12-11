@@ -1,0 +1,21 @@
+{
+  "asset_id": "ene_slime_battle",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 3,
+  "rows": 1,
+  "row_order": [
+    "ene_slime_battle"
+  ],
+  "fps": 8,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "left"
+}

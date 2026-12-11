@@ -185,6 +185,104 @@ tetap di source. Registry pemetaan: `scripts/ui/vol2_icon_map.gd`.
 | prompt a/b/mouse | rejected untuk UI | Tidak ada binding gamepad/mouse di InputMap |
 | ikon ambigu (prism, star, triangle, coordinate, projection, direction) | pending | Terlalu kabur pada ukuran kecil |
 
+## Asset Pack Vol. 3 (combat P0)
+
+Sumber asli utuh: `assets/source/vector_valley_pack_vol3_combat_p0/`.
+Runtime: `assets/world/actors/vol3/` (enemy/boss strips), `assets/vfx/vol3/`
+(9 strip VFX), `assets/world/props/vol3/` (revisi flower/fern).
+Resource editable dibangun oleh `tools/build_vol3_combat_resources.gd` dan
+`tools/build_vol3_terrain_benchmark.gd`.
+
+### Prop revisi (menggantikan Batch C)
+
+Dibandingkan pada skala gameplay 0.5 di atas rumput: ketiganya lebih terbaca
+dari Batch C (siluet lebih padat). Scene prop yang ada diperbarui (anchor
+(16,31), offset -16), Batch C tetap di `assets/source/`.
+
+| Asset | Ukuran | Status | Catatan |
+| --- | --- | --- | --- |
+| flower_white | 32x32 | integrated | menggantikan 32x29 |
+| flower_pink | 32x32 | integrated | menggantikan 32x30 |
+| fern | 32x32 | integrated | menggantikan 32x21 |
+
+### Enemy dan boss
+
+`resources/characters/enemy_frames_vol3.tres` (SpriteFrames editable; sel 96
+untuk slime/bat/shade, 128 golem, 192 boss; fps dari metadata; meta
+`anchor_margin`=8). `EnemyActor.tscn` memakai resource ini; `enemy_frames.tres`
+lama tetap ada sebagai fallback.
+
+| Asset | Status | Catatan |
+| --- | --- | --- |
+| ene_bat_idle (kind_1) | integrated | kind_1 = Kelelawar Gua; flipbook lapangan 4 frame 8 fps |
+| ene_slime_idle | staged | kind_0 = Lumut Liar (makhluk lumut), bukan slime; identitas tidak cocok |
+| ene_golem_idle | staged | kind_2 = Penjaga Prisma; kecocokan identitas belum terverifikasi |
+| ene_shade_idle | staged | kontras rendah; kind_3 belum dipakai entitas |
+| ene_slime_battle | staged | dipisah: slime_battle_idle (1 frame) dan slime_battle_hurt (2 frame); belum ada musuh slime |
+| boss_kristal_idle/attack | integrated (idle), attack siap | kind 4 (Penjaga Prisma, boss kristal) memakai boss_idle di battle lewat slot SpriteFrames; boss_attack diputar saat fase ENEMY_ANIM lalu kembali idle lewat sinyal selesai |
+
+### Arsitektur battle actor (SpriteFrames native)
+
+`scenes/battle/ActorSlot.tscn` sekarang punya `Motion/Frames`
+(AnimatedSprite2D, kosong default) plus marker `VfxAnchor`, `DamageAnchor`,
+`TargetAnchor` yang bisa digeser di editor. `scripts/battle/actor_slot.gd`
+menyediakan `set_frames()`, `fit_frames()`, `has_frames_animation()`,
+`clear_frames()` dan sinyal `frames_finished`; state animasi terpisah dari
+logika combat. Registry identitas terverifikasi: `scripts/battle/enemy_presentation.gd`
+(kind 0 Lumut Liar, 1 Kelelawar Gua, 2 Penjaga Prisma, 4 boss).
+
+### Animasi battle party (Vol. 4A)
+
+Sumber utuh: `assets/source/vector_valley_pack_vol4a_party_battle/`; runtime
+`assets/world/actors/vol4a/`. Satu SpriteFrames per karakter (tanpa sheet
+bersama), dibangun `tools/build_vol4a_party_frames.gd`:
+`resources/characters/party_<nama>_battle_frames.tres` (sel 128x128, ground
+line y=120, fps/loop dari metadata). Pemetaan index ally terverifikasi dari
+`data/legacy/v1/party.json`: 0 Vektor, 1 Lina, 2 Bram, 3 Sari.
+
+Diterima per karakter (6 dari 7): battle_idle, guard, hit, victory, defeat
+untuk semua; cast untuk Vektor/Lina/Bram; attack untuk Bram/Sari.
+Ditolak: vektor attack (pedang tidak konsisten/terpotong), lina attack (pedang,
+kanonik busur), bram defeat (frame terpotong), sari cast (mirip attack).
+Kandidat ditolak tetap di source; animasi yang ditolak memakai fallback statis
+CombatArt. Event battle yang sudah ada dipetakan ke animasi (attack, hit,
+guard, cast untuk skill HEAL) dan kembali ke idle lewat sinyal selesai.
+
+### Battle background berlapis
+
+`scenes/battle/BattleBackground.tscn` + `scripts/battle/battle_background.gd`:
+Far/Middle/Near TextureRect (target 480x320), Grade, slot Particles, dan
+PointLight2D; parallax per layer bisa diatur dari Inspector, drift mengikuti
+reduced motion. Di-instance di dalam Arena; arena melewati draw backdrop lama
+saat node ini ada. Layer Far memakai backdrop lama sebagai fallback sampai art
+eksternal datang; Middle/Near sengaja kosong (bukan artwork pengganti).
+
+### VFX
+
+`resources/vfx/vfx_frames_vol3.tres` (9 animasi `vfx_*`, frame 64x64, anchor
+tengah, 12 fps, tanpa loop). Scene reusable: `scenes/vfx/VfxStrip.tscn`
+(AnimatedSprite2D + `vfx_strip.gd`, export `frames`, `effect_id`, `fps_override`,
+`blend_additive`). Terpasang di `BattleScene` lewat node `Arena/CombatVfx`,
+dipanggil saat fase PLAYER_ANIM/ENEMY_ANIM berdasarkan SkillKind nyata
+(ATTACK->crystal_slash, HEAVY->impact, HEAL->healing, GUARD->shield) dan
+dilewati saat reduced motion.
+
+| Asset | Status | Catatan |
+| --- | --- | --- |
+| crystal_slash, impact, healing, shield | integrated | dipetakan ke SkillKind di battle |
+| fire, ice, wind, thunder, vector_math | staged | belum ada sistem elemen di game; tidak dipaksakan |
+
+### Terrain regional
+
+TileSet + scene benchmark terisolasi per keluarga:
+`assets/world/terrain/vol3_<family>_tileset.tres` dan
+`scenes/world/benchmark/Vol3Terrain<Family>.tscn` (ForestGrass, ForestWater,
+DungeonWall, InteriorWood). Hanya 47 sel mask yang ada dipakai; peering bit
+Godot di-set dari mask N/NE/E/SE/S/SW/W/NW; tanpa mirror padding. Layer
+dipaint lewat matcher terrain Godot (blob, lubang, jalur 1 tile, kontak
+diagonal) plus galeri mask. Ini material tanah parsial - belum dipakai di
+region playable dan tidak mengubah collision.
+
 ## Tool dan pipeline
 
 - `tools/vector_valley_pack.py` - staging, pembersihan grid atlas, validasi.

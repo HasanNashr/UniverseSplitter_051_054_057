@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/vfx_strip.gd" id="1_strip"]
+
+[node name="VfxStrip" type="AnimatedSprite2D"]
+centered = true
+texture_filter = 1
+script = ExtResource("1_strip")

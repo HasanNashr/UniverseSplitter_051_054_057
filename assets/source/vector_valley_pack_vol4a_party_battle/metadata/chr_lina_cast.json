@@ -1,0 +1,28 @@
+{
+  "asset_id": "chr_lina_cast",
+  "file": "sprites/chr_lina_cast.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "cast"
+  ],
+  "fps": 8,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate",
+  "source_atlas": "chr_lina_battle_atlas.png",
+  "source_row": 2,
+  "source_columns": [
+    0,
+    1,
+    2,
+    3
+  ]
+}

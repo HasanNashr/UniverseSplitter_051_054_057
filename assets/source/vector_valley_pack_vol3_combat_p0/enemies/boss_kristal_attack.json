@@ -1,0 +1,21 @@
+{
+  "asset_id": "boss_kristal_attack",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "frame_w": 192,
+  "frame_h": 192,
+  "columns": 6,
+  "rows": 1,
+  "row_order": [
+    "boss_kristal_attack"
+  ],
+  "fps": 10,
+  "loop": false,
+  "anchor": [
+    96,
+    184
+  ],
+  "facing": "left"
+}

@@ -1,0 +1,20 @@
+{
+  "asset_id": "vfx_healing",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "frame_w": 64,
+  "frame_h": 64,
+  "columns": 8,
+  "rows": 1,
+  "row_order": [
+    "vfx_healing"
+  ],
+  "fps": 12,
+  "loop": false,
+  "anchor": [
+    32,
+    32
+  ]
+}

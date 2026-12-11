@@ -2,6 +2,15 @@ class_name BattleArena
 extends Control
 ## Native visual battlefield, tied to live BattleState. No gameplay mutations.
 const Art = preload("res://scripts/battle/combat_art.gd")
+## Per-character battle SpriteFrames (Vol.4A), in verified ally index order
+## (0 Vektor, 1 Lina, 2 Bram, 3 Sari - data/legacy/v1/party.json). Each file is
+## its own resource; no character shares another's sheet.
+const PARTY_BATTLE_FRAMES := [
+	preload("res://resources/characters/party_vektor_battle_frames.tres"),
+	preload("res://resources/characters/party_lina_battle_frames.tres"),
+	preload("res://resources/characters/party_bram_battle_frames.tres"),
+	preload("res://resources/characters/party_sari_battle_frames.tres"),
+]
 
 ## Presentation layout, tunable per BattleScene in the Inspector. Defaults are
 ## the legacy values, so an untouched scene renders exactly as before.
@@ -43,7 +52,12 @@ var _reduced := false
 var _hero_slots: Array[BattleActorSlot] = []
 var _enemy_slot: BattleActorSlot
 var _overlay: Control
+## Optional editable three-layer background authored in BattleScene.tscn.
+var _layered_background: BattleBackground
 var _break_anim := false
+## Last battle phase seen by the presentation layer (boss charge cue).
+var _last_battle_phase := -1
+var _enemy_frames_linked := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,11 +76,18 @@ func _bind_art_nodes() -> void:
 		if slot != null:
 			slot.set_motion_enabled(not _reduced)
 			slot.start_idle(fposmod(float(i) * 0.636, 2.856), &"idle")
+			_configure_hero_frames(slot, i)
+			if not slot.frames_finished.is_connected(_on_hero_frames_finished):
+				slot.frames_finished.connect(_on_hero_frames_finished.bind(i))
 	_enemy_slot = get_node_or_null("EnemyArt") as BattleActorSlot
 	if _enemy_slot != null:
 		_enemy_slot.set_motion_enabled(not _reduced)
 		_enemy_slot.start_idle(0.0, &"idle_enemy")
+		if not _enemy_frames_linked:
+			_enemy_slot.frames_finished.connect(_on_enemy_frames_finished)
+			_enemy_frames_linked = true
 	_overlay = get_node_or_null("Overlay") as Control
+	_layered_background = get_node_or_null("BattleBackground") as BattleBackground
 
 
 ## Public read-only views used by the overlay node.
@@ -109,6 +130,8 @@ func popups() -> Array:
 func bind(state: BattleState) -> void:
 	battle = state
 	_backdrop = Art.backdrop(region_index)
+	if _layered_background != null:
+		_layered_background.configure(region_index)
 	_heroes.clear()
 	for i in 4: _heroes.append(Art.hero(i))
 	_enemy = Art.foe(state.kind, state.phase_two)
@@ -117,6 +140,8 @@ func bind(state: BattleState) -> void:
 	_last_enemy_hp = state.enemy_hp
 	_last_ally_hp = _ally_hp()
 	_last_actor = state.active_ally()
+	_last_battle_phase = state.phase
+	_configure_enemy_frames()
 	queue_redraw()
 
 func _ally_hp() -> Array:
@@ -142,6 +167,18 @@ func _process(delta: float) -> void:
 		_enemy = Art.foe(battle.kind, battle.phase_two)
 		_last_kind = battle.kind
 		_last_awakened = battle.phase_two
+		_configure_enemy_frames()
+	if battle.phase != _last_battle_phase:
+		if battle.phase == CombatTypes.Phase.PLAYER_ANIM:
+			var actor := battle.active_ally()
+			match battle.effect:
+				CombatTypes.SkillKind.GUARD:
+					_play_hero(actor, &"guard")
+				CombatTypes.SkillKind.HEAL:
+					_play_hero(actor, &"cast")
+		if battle.phase == CombatTypes.Phase.ENEMY_ANIM:
+			_play_enemy_attack()
+		_last_battle_phase = battle.phase
 	if _last_enemy_hp >= 0 and battle.enemy_hp != _last_enemy_hp:
 		var diff := _last_enemy_hp - battle.enemy_hp
 		if diff > 0:
@@ -151,6 +188,7 @@ func _process(delta: float) -> void:
 			shake = 1.0
 			if _enemy_slot != null:
 				_enemy_slot.play_once(&"hit")
+			_play_enemy_hurt()
 			_attack_actor = _last_actor
 			_attack_time = 1.0
 			_play_hero(_attack_actor, &"attack")
@@ -184,7 +222,82 @@ func _process(delta: float) -> void:
 func _play_hero(index: int, animation: StringName) -> void:
 	if index < 0 or index >= _hero_slots.size() or _hero_slots[index] == null:
 		return
-	_hero_slots[index].play_once(animation)
+	var slot := _hero_slots[index]
+	slot.play_once(animation)
+	var mapped := &""
+	match str(animation):
+		"attack":
+			mapped = &"attack"
+		"hurt":
+			mapped = &"hit"
+		"guard":
+			mapped = &"guard"
+	if mapped != &"" and slot.has_frames_animation(mapped):
+		slot.set_frames(PARTY_BATTLE_FRAMES[index], mapped)
+		slot.fit_frames(_hero_height())
+
+
+## Party SpriteFrames slot (Vol.4A, one resource per character). Missing or
+## rejected animations simply fall back to the static CombatArt hero.
+func _configure_hero_frames(slot: BattleActorSlot, index: int) -> void:
+	if slot == null or index >= PARTY_BATTLE_FRAMES.size():
+		return
+	if slot.set_frames(PARTY_BATTLE_FRAMES[index], &"battle_idle"):
+		slot.fit_frames(_hero_height())
+
+
+func _on_hero_frames_finished(_animation: StringName, index: int) -> void:
+	if index < 0 or index >= _hero_slots.size() or _hero_slots[index] == null:
+		return
+	if _hero_slots[index].has_frames_animation(&"battle_idle"):
+		_hero_slots[index].set_frames(PARTY_BATTLE_FRAMES[index], &"battle_idle")
+		_hero_slots[index].fit_frames(_hero_height())
+
+
+## The enemy's SpriteFrames slot (Vol.3). Only kinds with accepted battle art
+## switch; everything else keeps the static CombatArt texture.
+func _configure_enemy_frames() -> void:
+	if _enemy_slot == null or battle == null:
+		return
+	var idle := EnemyPresentation.idle_animation(battle.kind, battle.phase_two)
+	if idle == &"" or not _enemy_slot.set_frames(EnemyPresentation.frames(), idle):
+		_enemy_slot.clear_frames()
+		return
+	_enemy_slot.fit_frames(_enemy_height())
+	var art := _enemy_slot.art()
+	if art != null:
+		art.visible = false
+
+
+func _play_enemy_hurt() -> void:
+	if _enemy_slot == null or battle == null:
+		return
+	var animation := EnemyPresentation.hurt_animation(battle.kind)
+	if animation == &"" or not _enemy_slot.has_frames_animation(animation):
+		return
+	_enemy_slot.set_frames(EnemyPresentation.frames(), animation)
+	_enemy_slot.fit_frames(_enemy_height())
+
+
+## Boss charge cue, paired with the existing hit/impact effects.
+func _play_enemy_attack() -> void:
+	if _enemy_slot == null or battle == null:
+		return
+	var animation := EnemyPresentation.attack_animation(battle.kind, battle.phase_two)
+	if animation == &"" or not _enemy_slot.has_frames_animation(animation):
+		return
+	_enemy_slot.set_frames(EnemyPresentation.frames(), animation)
+	_enemy_slot.fit_frames(_enemy_height())
+
+
+## Completion signal: one-shots return to the looping idle.
+func _on_enemy_frames_finished(_animation: StringName) -> void:
+	if battle == null or _enemy_slot == null:
+		return
+	var idle := EnemyPresentation.idle_animation(battle.kind, battle.phase_two)
+	if idle != &"":
+		_enemy_slot.set_frames(EnemyPresentation.frames(), idle)
+		_enemy_slot.fit_frames(_enemy_height())
 
 
 func _hero_height() -> float:
@@ -257,7 +370,7 @@ func _draw() -> void:
 	if size.x < 8 or size.y < 8:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), VfTheme.NAVY)
-	if _backdrop != null:
+	if _backdrop != null and _layered_background == null:
 		# Crop to the stage aspect, favour the ground so feet remain readable.
 		var original := Vector2(_backdrop.get_size())
 		var target_ratio := size.x / size.y
@@ -269,7 +382,8 @@ func _draw() -> void:
 		var offset := (original - crop) * Vector2(0.5, 0.66)
 		draw_texture_rect_region(_backdrop, Rect2(Vector2.ZERO, size), Rect2(offset, crop))
 	# Gentle environmental grade. Background remains visible and is never flashed.
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#07131d24"))
+	if _layered_background == null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#07131d24"))
 	if battle == null:
 		for slot in _hero_slots:
 			if slot != null and slot.art() != null:
@@ -311,7 +425,12 @@ func _draw_hero(index: int) -> void:
 	var tint := Color(0.44,0.44,0.50,0.76) if ally.downed else Color.WHITE
 	var art := slot.art() if slot != null else null
 	if art != null:
-		_sync_art(art, _heroes[index] if index < _heroes.size() else null, feet, height, tint, slot.position + slot.motion_offset())
+		var frames := slot.frames()
+		if frames != null and frames.visible:
+			slot.fit_frames(height)
+			art.visible = false
+		else:
+			_sync_art(art, _heroes[index] if index < _heroes.size() else null, feet, height, tint, slot.position + slot.motion_offset())
 	elif index < _heroes.size() and _heroes[index] != null:
 		_draw_art(_heroes[index], feet, height, tint)
 	else:
@@ -329,7 +448,14 @@ func _draw_enemy() -> void:
 	var tint := Color(0.72,0.79,0.86,0.91) if battle.break_recovery else Color.WHITE
 	if battle.enemy_hp <= 0: tint.a = 0.27
 	if _enemy_slot != null:
-		_sync_art(_enemy_slot.art(), _enemy, feet, height, tint, _enemy_slot.position + _enemy_slot.motion_offset())
+		var frames := _enemy_slot.frames()
+		if frames != null and frames.visible:
+			# The SpriteFrames slot is the enemy art; fit it to the live height
+			# and keep the static fallback hidden so nothing double-draws.
+			_enemy_slot.fit_frames(height)
+			_enemy_slot.art().visible = false
+		else:
+			_sync_art(_enemy_slot.art(), _enemy, feet, height, tint, _enemy_slot.position + _enemy_slot.motion_offset())
 	elif _enemy != null:
 		_draw_art(_enemy, feet, height, tint)
 	else:

@@ -1,0 +1,437 @@
+{
+  "source_dimensions": [
+    2172,
+    724
+  ],
+  "extracted_poses": 88,
+  "characters": 4,
+  "animation_strips": 28,
+  "checks": [
+    {
+      "id": "chr_vektor_battle_idle",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_guard",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_attack",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_cast",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_victory",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_defeat",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_vektor_hit",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_battle_idle",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_guard",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_attack",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_cast",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_victory",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_defeat",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_lina_hit",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_battle_idle",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_guard",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_attack",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_cast",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_victory",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_defeat",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_bram_hit",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_battle_idle",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_guard",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_attack",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_cast",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_victory",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_defeat",
+      "frames": 4,
+      "unique_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    },
+    {
+      "id": "chr_sari_hit",
+      "frames": 2,
+      "unique_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "all_ground_bottom_120": true,
+      "godot_tested": false
+    }
+  ],
+  "limitations": [
+    "Alpha threshold and largest component remove detached fragments; source preserved.",
+    "Bottom of opaque pixels aligned to ground line y=120; x ground anchor estimated from lower silhouette, not rig metadata.",
+    "No actual Godot/runtime test performed.",
+    "Visual identity, pose timing, weapon continuity and foot placement require review."
+  ]
+}

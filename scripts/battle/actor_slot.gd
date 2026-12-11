@@ -11,6 +11,11 @@ extends Node2D
 var _idle_phase := 0.0
 var _idle_animation: StringName = &"idle"
 var _motion_enabled := true
+var _frames: AnimatedSprite2D
+
+## Emitted when a one-shot SpriteFrames animation finishes (the battle code
+## returns the actor to its idle animation from here).
+signal frames_finished(animation: StringName)
 
 @onready var anim: AnimationPlayer = get_node_or_null("Anim") as AnimationPlayer
 
@@ -18,10 +23,84 @@ var _motion_enabled := true
 func _ready() -> void:
 	if anim != null:
 		anim.animation_finished.connect(_on_animation_finished)
+	_frames = get_node_or_null("Motion/Frames") as AnimatedSprite2D
+	if _frames != null:
+		_frames.animation_finished.connect(_on_frames_finished)
+
+
+func _on_frames_finished(animation: StringName) -> void:
+	frames_finished.emit(animation)
 
 
 func art() -> Sprite2D:
 	return get_node_or_null("Motion/Art") as Sprite2D
+
+
+## The native AnimatedSprite2D slot (SpriteFrames artwork). Empty by default.
+func frames() -> AnimatedSprite2D:
+	return _frames
+
+
+func has_frames_animation(animation: StringName) -> bool:
+	return _frames != null and _frames.sprite_frames != null and _frames.sprite_frames.has_animation(animation) \
+		and _frames.sprite_frames.get_frame_count(animation) > 0
+
+
+## Assigns a SpriteFrames resource and starts `animation` (or hides the slot
+## when the animation has no frames, keeping the static Art fallback visible).
+## Looping comes from the resource itself, so a one-shot strip simply emits
+## `frames_finished` when it ends.
+func set_frames(frames: SpriteFrames, animation: StringName) -> bool:
+	if _frames == null:
+		return false
+	_frames.sprite_frames = frames
+	if frames == null or not frames.has_animation(animation) or frames.get_frame_count(animation) == 0:
+		_frames.visible = false
+		return false
+	_frames.visible = true
+	_frames.animation = animation
+	_frames.play()
+	_frames.set_frame_and_progress(0, 0.0)
+	return true
+
+
+## Shows the animated slot at a display height, keeping the feet anchor on the
+## node origin (the pack metadata stores the margin below the feet).
+func fit_frames(display_height: float) -> void:
+	if _frames == null or _frames.sprite_frames == null:
+		return
+	var texture := _frames.sprite_frames.get_frame_texture(_frames.animation, 0)
+	if texture == null:
+		return
+	var scale := display_height / maxf(1.0, float(texture.get_height()))
+	_frames.scale = Vector2(scale, scale)
+	var margin := float(_frames.sprite_frames.get_meta("anchor_margin", 0))
+	_frames.offset = Vector2(0, -(float(texture.get_height()) * 0.5 - margin))
+
+
+## Hides the animated slot and restores the static Art fallback.
+func clear_frames() -> void:
+	if _frames != null:
+		_frames.visible = false
+		_frames.stop()
+	var sprite := art()
+	if sprite != null:
+		sprite.visible = true
+
+
+func vfx_anchor() -> Vector2:
+	var marker := get_node_or_null("Motion/VfxAnchor") as Marker2D
+	return marker.global_position if marker != null else global_position
+
+
+func damage_anchor() -> Vector2:
+	var marker := get_node_or_null("Motion/DamageAnchor") as Marker2D
+	return marker.global_position if marker != null else global_position
+
+
+func target_anchor() -> Vector2:
+	var marker := get_node_or_null("Motion/TargetAnchor") as Marker2D
+	return marker.global_position if marker != null else global_position
 
 
 ## Current animated offset on top of the root position.

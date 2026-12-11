@@ -1,0 +1,218 @@
+[
+  {
+    "id": "flower_white",
+    "path": "props/flower_white.png",
+    "metadata": "props/flower_white.json",
+    "width": 32,
+    "height": 32,
+    "sha256": "a91c9c3b3076aab04db1d274cb309275512f479f0e3079bcab09e41c4bbb31cc",
+    "note": "P0 replacement; dense silhouette, no baked shadow."
+  },
+  {
+    "id": "flower_pink",
+    "path": "props/flower_pink.png",
+    "metadata": "props/flower_pink.json",
+    "width": 32,
+    "height": 32,
+    "sha256": "62b2761840f420092bb7deac7ee43b6586851908cbbb80db316e500e2b5c763c",
+    "note": "P0 replacement; dense silhouette, no baked shadow."
+  },
+  {
+    "id": "fern",
+    "path": "props/fern.png",
+    "metadata": "props/fern.json",
+    "width": 32,
+    "height": 32,
+    "sha256": "88a2786e6a6cf399d8a8a892d347025756407e7e7e75be410ec14607f6c54c0e",
+    "note": "P0 replacement; dense silhouette, no baked shadow."
+  },
+  {
+    "id": "ene_slime_idle",
+    "path": "enemies/ene_slime_idle.png",
+    "metadata": "enemies/ene_slime_idle.json",
+    "width": 384,
+    "height": 96,
+    "sha256": "f29ae1c4070ac508563b509722d7b9ef17260d385fd6029b718f43a3c7958d38",
+    "note": "Original pixel-art candidate, inspect silhouette/facing in engine."
+  },
+  {
+    "id": "ene_bat_idle",
+    "path": "enemies/ene_bat_idle.png",
+    "metadata": "enemies/ene_bat_idle.json",
+    "width": 384,
+    "height": 96,
+    "sha256": "3c7336b45b6ce119430b86e51063a7ced040d4a104a6147962b7d1b3a5fa1545",
+    "note": "Original pixel-art candidate, inspect silhouette/facing in engine."
+  },
+  {
+    "id": "ene_golem_idle",
+    "path": "enemies/ene_golem_idle.png",
+    "metadata": "enemies/ene_golem_idle.json",
+    "width": 512,
+    "height": 128,
+    "sha256": "258fdc0abd3b5528fb1cee0c38c47096462dbd9e7adbcdfaff591077dd59353b",
+    "note": "Original pixel-art candidate, inspect silhouette/facing in engine."
+  },
+  {
+    "id": "ene_shade_idle",
+    "path": "enemies/ene_shade_idle.png",
+    "metadata": "enemies/ene_shade_idle.json",
+    "width": 384,
+    "height": 96,
+    "sha256": "d013ffef0b479e1125138b0489bc62bab950c512acdedc5aa65883aa23f63b72",
+    "note": "Original pixel-art candidate, inspect silhouette/facing in engine."
+  },
+  {
+    "id": "ene_slime_battle",
+    "path": "enemies/ene_slime_battle.png",
+    "metadata": "enemies/ene_slime_battle.json",
+    "width": 384,
+    "height": 128,
+    "sha256": "6588aaf4559df2534fa60c14737af2e3db2e86c9d096d8fa42a712c5ad7662c7",
+    "note": "Frame 0 idle, frames 1\u20132 hurt; use separately, not one continuous loop."
+  },
+  {
+    "id": "boss_kristal_idle",
+    "path": "enemies/boss_kristal_idle.png",
+    "metadata": "enemies/boss_kristal_idle.json",
+    "width": 1152,
+    "height": 192,
+    "sha256": "4829e15e536f4a2ef5151cdab6bd9db79df1d1fb2d4c209d166df48236bc3f45",
+    "note": "Crystal construct, hover anchor; no baked floor shadow."
+  },
+  {
+    "id": "boss_kristal_attack",
+    "path": "enemies/boss_kristal_attack.png",
+    "metadata": "enemies/boss_kristal_attack.json",
+    "width": 1152,
+    "height": 192,
+    "sha256": "28fe7248ce22b2ff874fd2195026e90dd82662888cf6ca98b9a2b45212ef764e",
+    "note": "Charge animation candidate, pair with separate VFX; no hit logic."
+  },
+  {
+    "id": "vfx_crystal_slash",
+    "path": "vfx/vfx_crystal_slash.png",
+    "metadata": "vfx/vfx_crystal_slash.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "ee07f1446a9018c3c8a6afd7c8c928ff5d7d6ffe704d71cab2cabd755231d877",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_vector_math",
+    "path": "vfx/vfx_vector_math.png",
+    "metadata": "vfx/vfx_vector_math.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "4dcdcd5e72f1922f5a13a1eba3123fd20e441e35a998d97e7b0d0c5fcfe66e71",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_fire",
+    "path": "vfx/vfx_fire.png",
+    "metadata": "vfx/vfx_fire.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "508b251aafd4fdaa5b28b216195829a06aece79fcc2c187e670c1bbe8da28054",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_ice",
+    "path": "vfx/vfx_ice.png",
+    "metadata": "vfx/vfx_ice.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "33cefc067a3eeca4fbedcc137ca99ea3753e25a25c24bf6c24d8f3cbbfc8ee5d",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_wind",
+    "path": "vfx/vfx_wind.png",
+    "metadata": "vfx/vfx_wind.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "4a5cb5b2f1a4e4a370a03478e8344a9343453e1a0cdb41bf8c5f9cf374ffc53e",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_thunder",
+    "path": "vfx/vfx_thunder.png",
+    "metadata": "vfx/vfx_thunder.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "d5f6137a38923724ca1b900818d8c5a1f0aef495681a7a8b6ed59fc348d985bc",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_healing",
+    "path": "vfx/vfx_healing.png",
+    "metadata": "vfx/vfx_healing.json",
+    "width": 512,
+    "height": 64,
+    "sha256": "88fc658584b454af5fa405c58f8b37abc226967d8fcab31b9bbb1c8ef86d1093",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_shield",
+    "path": "vfx/vfx_shield.png",
+    "metadata": "vfx/vfx_shield.json",
+    "width": 384,
+    "height": 64,
+    "sha256": "9ddc06e52073657b2a5b8fbdb4494451a0e16c076f8f49f6be77e17834c85b3e",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "vfx_impact",
+    "path": "vfx/vfx_impact.png",
+    "metadata": "vfx/vfx_impact.json",
+    "width": 384,
+    "height": 64,
+    "sha256": "874bfa414aa45708e0b000669afdd9190b973a6e0c024dd29e6d21ca5c4e23f7",
+    "note": "Original hard-pixel effect; choose additive/normal blend and placement in engine; FPS proposed."
+  },
+  {
+    "id": "ter_forest_grass_blob",
+    "path": "terrain/ter_forest_grass_blob.png",
+    "metadata": "terrain/ter_forest_grass_blob.json",
+    "width": 256,
+    "height": 192,
+    "sha256": "1b4c71b5b699acdf12597fcd06e2b917d335d051e94911abd06cb043ef8080d1",
+    "note": "47-mask candidate, no engine terrain or collision validation; inspect actual combinations."
+  },
+  {
+    "id": "ter_forest_water_shore",
+    "path": "terrain/ter_forest_water_shore.png",
+    "metadata": "terrain/ter_forest_water_shore.json",
+    "width": 256,
+    "height": 192,
+    "sha256": "84e580d8a3ad7b1078ec8388b916db5bd524ec584fecc87ab223f55b0abd6768",
+    "note": "47-mask candidate, no engine terrain or collision validation; inspect actual combinations."
+  },
+  {
+    "id": "ter_dungeon_wall_blob",
+    "path": "terrain/ter_dungeon_wall_blob.png",
+    "metadata": "terrain/ter_dungeon_wall_blob.json",
+    "width": 256,
+    "height": 192,
+    "sha256": "0c7097066d5f630352f78b627ab69baadb06ebd4699f2b8daf643a653ebc96c2",
+    "note": "47-mask candidate, no engine terrain or collision validation; inspect actual combinations."
+  },
+  {
+    "id": "ter_interior_wood_blob",
+    "path": "terrain/ter_interior_wood_blob.png",
+    "metadata": "terrain/ter_interior_wood_blob.json",
+    "width": 256,
+    "height": 192,
+    "sha256": "83bf4d5d405de293f052e0007a6f7229a380c15b9003129f9680c8b0e1bf47b8",
+    "note": "47-mask candidate, no engine terrain or collision validation; inspect actual combinations."
+  },
+  {
+    "id": "ter_regional_fills",
+    "path": "terrain/ter_regional_fills.png",
+    "metadata": "terrain/ter_regional_fills.json",
+    "width": 224,
+    "height": 32,
+    "sha256": "c2cd953e81ecd9d5e65c0a30124446d307577d69ad0263cee7b2beb20aef8cb8",
+    "note": "Seven ground material prototypes; not full forest, dungeon or interior sets."
+  }
+]

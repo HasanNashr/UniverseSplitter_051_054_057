@@ -1,0 +1,42 @@
+{
+  "asset_id": "ter_regional_fills",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "tile_w": 32,
+  "tile_h": 32,
+  "columns": 7,
+  "rows": 1,
+  "cell_map": {
+    "forest_grass": [
+      0,
+      0
+    ],
+    "forest_dirt": [
+      1,
+      0
+    ],
+    "forest_water": [
+      2,
+      0
+    ],
+    "dungeon_floor": [
+      3,
+      0
+    ],
+    "dungeon_wall": [
+      4,
+      0
+    ],
+    "interior_wood": [
+      5,
+      0
+    ],
+    "interior_stone": [
+      6,
+      0
+    ]
+  },
+  "logical_scale": 0.5
+}

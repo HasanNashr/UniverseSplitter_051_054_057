@@ -1,0 +1,28 @@
+{
+  "asset_id": "chr_sari_defeat",
+  "file": "sprites/chr_sari_defeat.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "defeat"
+  ],
+  "fps": 6,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate",
+  "source_atlas": "chr_sari_battle_atlas.png",
+  "source_row": 4,
+  "source_columns": [
+    0,
+    1,
+    2,
+    3
+  ]
+}

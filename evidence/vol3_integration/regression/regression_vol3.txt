@@ -1,0 +1,15 @@
+== combat ==
+== 154 checks, 0 failures ==
+== modern battle ==
+MODERN BATTLE INTEGRATION: 39 checks, 0 failures
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== ui ==
+== 271 checks, 0 failures ==
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== terrain benchmark ==
+Vol3TerrainForestGrass captured: SHOT 01-overview (terrain matcher paints blob, hole, 1-tile path)
+== battle presentation captures ==
+kind 0 battle: static CombatArt fallback (no Vol3 slime mapping)
+kind 4 battle: boss_idle SpriteFrames active, static art hidden

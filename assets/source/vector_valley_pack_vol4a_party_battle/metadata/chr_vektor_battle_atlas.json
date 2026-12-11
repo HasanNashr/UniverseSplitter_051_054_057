@@ -1,0 +1,448 @@
+{
+  "asset_id": "chr_vektor_battle_atlas",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 6,
+  "row_order": [
+    "battle_idle + guard",
+    "attack",
+    "cast",
+    "victory",
+    "defeat",
+    "hit + empty"
+  ],
+  "fps": {
+    "battle_idle": 4,
+    "guard": 6,
+    "attack": 10,
+    "cast": 8,
+    "victory": 8,
+    "defeat": 6,
+    "hit": 8
+  },
+  "loop": {
+    "battle_idle": true,
+    "guard": true,
+    "attack": false,
+    "cast": false,
+    "victory": false,
+    "defeat": false,
+    "hit": false
+  },
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 22,
+  "empty_cells": [
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      3
+    ]
+  ],
+  "scale": 0.9174311926605505,
+  "source_frames": [
+    {
+      "row": 0,
+      "column": 0,
+      "source_bbox": [
+        46,
+        20,
+        82,
+        109
+      ],
+      "output_bbox": [
+        22,
+        20,
+        97,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 0,
+      "column": 1,
+      "source_bbox": [
+        161,
+        19,
+        79,
+        109
+      ],
+      "output_bbox": [
+        23,
+        20,
+        95,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 0,
+      "column": 2,
+      "source_bbox": [
+        280,
+        19,
+        91,
+        109
+      ],
+      "output_bbox": [
+        20,
+        20,
+        103,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 0,
+      "column": 3,
+      "source_bbox": [
+        404,
+        20,
+        86,
+        108
+      ],
+      "output_bbox": [
+        26,
+        21,
+        105,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 1,
+      "column": 0,
+      "source_bbox": [
+        42,
+        146,
+        86,
+        103
+      ],
+      "output_bbox": [
+        20,
+        26,
+        99,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 1,
+      "column": 1,
+      "source_bbox": [
+        156,
+        146,
+        108,
+        101
+      ],
+      "output_bbox": [
+        23,
+        27,
+        122,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 1,
+      "column": 2,
+      "source_bbox": [
+        279,
+        150,
+        107,
+        96
+      ],
+      "output_bbox": [
+        10,
+        32,
+        108,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 1,
+      "column": 3,
+      "source_bbox": [
+        405,
+        146,
+        82,
+        101
+      ],
+      "output_bbox": [
+        24,
+        27,
+        99,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 2,
+      "column": 0,
+      "source_bbox": [
+        43,
+        263,
+        80,
+        105
+      ],
+      "output_bbox": [
+        18,
+        24,
+        91,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 2,
+      "column": 1,
+      "source_bbox": [
+        159,
+        263,
+        95,
+        105
+      ],
+      "output_bbox": [
+        18,
+        24,
+        105,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 2,
+      "column": 2,
+      "source_bbox": [
+        280,
+        263,
+        97,
+        105
+      ],
+      "output_bbox": [
+        17,
+        24,
+        106,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 2,
+      "column": 3,
+      "source_bbox": [
+        402,
+        266,
+        80,
+        103
+      ],
+      "output_bbox": [
+        18,
+        26,
+        91,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 3,
+      "column": 0,
+      "source_bbox": [
+        46,
+        380,
+        76,
+        108
+      ],
+      "output_bbox": [
+        25,
+        21,
+        95,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 3,
+      "column": 1,
+      "source_bbox": [
+        159,
+        380,
+        84,
+        108
+      ],
+      "output_bbox": [
+        20,
+        21,
+        97,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 3,
+      "column": 2,
+      "source_bbox": [
+        285,
+        379,
+        85,
+        108
+      ],
+      "output_bbox": [
+        24,
+        21,
+        102,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 3,
+      "column": 3,
+      "source_bbox": [
+        404,
+        380,
+        77,
+        107
+      ],
+      "output_bbox": [
+        22,
+        22,
+        93,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 4,
+      "column": 0,
+      "source_bbox": [
+        46,
+        505,
+        80,
+        100
+      ],
+      "output_bbox": [
+        26,
+        28,
+        99,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 4,
+      "column": 1,
+      "source_bbox": [
+        169,
+        509,
+        78,
+        95
+      ],
+      "output_bbox": [
+        32,
+        33,
+        104,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 4,
+      "column": 2,
+      "source_bbox": [
+        285,
+        527,
+        80,
+        76
+      ],
+      "output_bbox": [
+        27,
+        50,
+        100,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 4,
+      "column": 3,
+      "source_bbox": [
+        402,
+        525,
+        85,
+        79
+      ],
+      "output_bbox": [
+        24,
+        48,
+        102,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 5,
+      "column": 0,
+      "source_bbox": [
+        48,
+        619,
+        89,
+        95
+      ],
+      "output_bbox": [
+        21,
+        33,
+        103,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    },
+    {
+      "row": 5,
+      "column": 1,
+      "source_bbox": [
+        165,
+        626,
+        83,
+        88
+      ],
+      "output_bbox": [
+        22,
+        39,
+        98,
+        120
+      ],
+      "estimated_ground_x": 64,
+      "anchor_x_adjustment": 0
+    }
+  ]
+}

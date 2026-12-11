@@ -46,6 +46,8 @@ var arena: BattleArena
 var _accum := 0.0
 var _last_actor := -2
 var _last_skill_signature := ""
+## Last battle phase that already spawned its one-shot combat effect.
+var _last_vfx_phase := -1
 
 var _foe_label: Label
 var _weak_label: Label
@@ -225,9 +227,61 @@ func activate_command(command: String) -> void:
 
 func _after_step() -> void:
 	_refresh()
+	_spawn_combat_vfx()
 	_publish_qa_state()
 	if state.ended:
 		_show_overlay()
+
+
+## One-shot Vol.3 effect when an action animation starts. The effect is chosen
+## from the real SkillKind the engine resolved (no invented elements) and is
+## skipped entirely under reduced motion. Presentation only: it never touches
+## battle state.
+func _spawn_combat_vfx() -> void:
+	var phase := state.phase
+	if phase == _last_vfx_phase:
+		return
+	_last_vfx_phase = phase
+	if VfMotion.prefers_reduced_motion():
+		return
+	var effect := ""
+	var at := Vector2.ZERO
+	if phase == CombatTypes.Phase.PLAYER_ANIM:
+		effect = _effect_for(state.effect)
+		at = arena.enemy_feet()
+	elif phase == CombatTypes.Phase.ENEMY_ANIM:
+		effect = _effect_for(state.effect)
+		at = arena.hero_feet(state.active_ally())
+	if effect == "":
+		return
+	var host := get_node_or_null("Margin/Column/Arena/CombatVfx") as Node2D
+	var packed := load("res://scenes/vfx/VfxStrip.tscn") as PackedScene
+	if host == null or packed == null:
+		return
+	var strip := packed.instantiate() as VfxStrip
+	if strip == null:
+		return
+	strip.effect_id = StringName(effect)
+	strip.position = at
+	# Above the arena art and clearly larger than one logical pixel: the strips
+	# are 64x64, so 2x reads at the battle's sprite scale.
+	strip.z_index = 5
+	strip.scale = Vector2(2, 2)
+	host.add_child(strip)
+
+
+## SkillKind -> supplied effect. Only the four kinds the engine actually has
+## are mapped; elemental strips stay staged until the game has elements.
+func _effect_for(kind: int) -> String:
+	match kind:
+		CombatTypes.SkillKind.HEAVY:
+			return "vfx_impact"
+		CombatTypes.SkillKind.HEAL:
+			return "vfx_healing"
+		CombatTypes.SkillKind.GUARD:
+			return "vfx_shield"
+		_:
+			return "vfx_crystal_slash"
 
 
 ## QA-only read-only bridge (same pattern as Title/Field): the "Web QA"

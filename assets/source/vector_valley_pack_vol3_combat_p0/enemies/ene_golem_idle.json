@@ -1,0 +1,21 @@
+{
+  "asset_id": "ene_golem_idle",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "ene_golem_idle"
+  ],
+  "fps": 5,
+  "loop": true,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "left"
+}

@@ -532,16 +532,20 @@ func _build_actors() -> void:
 		_trainer_nodes[str(tr["stable_id"])] = {"node": node, "data": tr}
 
 
-## Enemy idle loop authored in resources/characters/enemy_frames.tres (real
-## Aseprite frames). The static battle art stays as the fallback when the
-## sheet is unavailable.
+## Enemy idle loop. Vol.3 frames are used only where the identity matches
+## (verified in EnemyPresentation); otherwise the original 32x32 sheet stays.
 func _apply_enemy_flipbook(node: Node2D, kind: int) -> void:
 	var anim := node.get_node_or_null("Anim") as AnimatedSprite2D
-	if anim == null or anim.sprite_frames == null:
+	if anim == null:
 		return
-	var animation := "kind_%d" % posmod(kind, 4)
-	if not anim.sprite_frames.has_animation(animation):
+	var animation := EnemyPresentation.idle_animation(kind, false)
+	var frames := EnemyPresentation.frames()
+	if animation == &"" or frames == null or not frames.has_animation(animation) or frames.get_frame_count(animation) == 0:
+		frames = EnemyPresentation.legacy_frames()
+		animation = EnemyPresentation.legacy_animation(kind)
+	if frames == null or not frames.has_animation(animation) or frames.get_frame_count(animation) == 0:
 		return
+	anim.sprite_frames = frames
 	var sprite := node.get_node_or_null("Sprite") as Sprite2D
 	if sprite != null:
 		sprite.visible = false
@@ -551,7 +555,10 @@ func _apply_enemy_flipbook(node: Node2D, kind: int) -> void:
 	var texture := anim.sprite_frames.get_frame_texture(animation, 0)
 	if texture != null:
 		anim.scale = Vector2.ONE * 23.0 / maxf(1.0, float(texture.get_height()))
-		anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
+		# Vol.3 strips keep the feet 8 px above the frame bottom (metadata
+		# "anchor_margin"); legacy frames are feet-at-bottom.
+		var margin := float(anim.sprite_frames.get_meta("anchor_margin", 0))
+		anim.offset = Vector2(0, -(float(texture.get_height()) * 0.5 - margin))
 
 
 func _center_of(rec: Dictionary) -> Vector2:

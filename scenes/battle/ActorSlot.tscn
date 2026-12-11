@@ -179,6 +179,19 @@ script = ExtResource("1_slot")
 [node name="Art" type="Sprite2D" parent="Motion"]
 texture_filter = 1
 
+[node name="Frames" type="AnimatedSprite2D" parent="Motion"]
+visible = false
+texture_filter = 1
+
+[node name="VfxAnchor" type="Marker2D" parent="Motion"]
+position = Vector2(0, -18)
+
+[node name="DamageAnchor" type="Marker2D" parent="Motion"]
+position = Vector2(0, -34)
+
+[node name="TargetAnchor" type="Marker2D" parent="Motion"]
+position = Vector2(0, -10)
+
 [node name="Anim" type="AnimationPlayer" parent="."]
 autoplay = &"idle"
 libraries = {

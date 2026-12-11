@@ -1,0 +1,20 @@
+{
+  "asset_id": "vfx_impact",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "frame_w": 64,
+  "frame_h": 64,
+  "columns": 6,
+  "rows": 1,
+  "row_order": [
+    "vfx_impact"
+  ],
+  "fps": 12,
+  "loop": false,
+  "anchor": [
+    32,
+    32
+  ]
+}

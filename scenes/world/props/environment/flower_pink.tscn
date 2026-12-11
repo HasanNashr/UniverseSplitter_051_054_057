@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_6b0b0"]
 [ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_d80gv"]
 [ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_tglct"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_flower_pink.png" id="4_17g6p"]
+[ext_resource type="Texture2D" path="res://assets/world/props/vol3/flower_pink.png" id="4_17g6p"]
 
 [node name="FlowerPink" type="Node2D" unique_id=1782786911]
 y_sort_enabled = true
@@ -18,4 +18,4 @@ radius = 3.0
 [node name="Sprite" type="Sprite2D" parent="." unique_id=532813539]
 texture_filter = 1
 texture = ExtResource("4_17g6p")
-offset = Vector2(0, -15)
+offset = Vector2(0, -16)

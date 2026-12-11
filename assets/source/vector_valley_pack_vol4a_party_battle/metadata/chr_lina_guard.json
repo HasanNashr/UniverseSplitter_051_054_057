@@ -1,0 +1,26 @@
+{
+  "asset_id": "chr_lina_guard",
+  "file": "sprites/chr_lina_guard.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 2,
+  "rows": 1,
+  "row_order": [
+    "guard"
+  ],
+  "fps": 6,
+  "loop": true,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 2,
+  "status": "candidate",
+  "source_atlas": "chr_lina_battle_atlas.png",
+  "source_row": 0,
+  "source_columns": [
+    2,
+    3
+  ]
+}

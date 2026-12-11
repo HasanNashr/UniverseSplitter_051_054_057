@@ -1,0 +1,20 @@
+{
+  "asset_id": "flower_pink",
+  "format": "PNG RGBA",
+  "alpha": "binary",
+  "filter": "nearest",
+  "status": "candidate_pending_godot_review",
+  "anchor": [
+    16,
+    31
+  ],
+  "frame_w": 32,
+  "frame_h": 32,
+  "columns": 1,
+  "rows": 1,
+  "row_order": [
+    "flower_pink"
+  ],
+  "fps": 0,
+  "loop": false
+}

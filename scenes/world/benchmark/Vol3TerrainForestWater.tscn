@@ -1,0 +1,170 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_forest_water_shore.png" id="1_xi38v"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rmwrh"]
+texture = ExtResource("1_xi38v")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/terrain_set = 0
+0:0/0/terrain = 0
+1:0/0 = 0
+1:0/0/terrain_set = 0
+1:0/0/terrain = 0
+2:0/0 = 0
+2:0/0/terrain_set = 0
+2:0/0/terrain = 0
+3:0/0 = 0
+3:0/0/terrain_set = 0
+3:0/0/terrain = 0
+4:0/0 = 0
+4:0/0/terrain_set = 0
+4:0/0/terrain = 0
+5:0/0 = 0
+5:0/0/terrain_set = 0
+5:0/0/terrain = 0
+6:0/0 = 0
+6:0/0/terrain_set = 0
+6:0/0/terrain = 0
+7:0/0 = 0
+7:0/0/terrain_set = 0
+7:0/0/terrain = 0
+0:1/0 = 0
+0:1/0/terrain_set = 0
+0:1/0/terrain = 0
+1:1/0 = 0
+1:1/0/terrain_set = 0
+1:1/0/terrain = 0
+2:1/0 = 0
+2:1/0/terrain_set = 0
+2:1/0/terrain = 0
+3:1/0 = 0
+3:1/0/terrain_set = 0
+3:1/0/terrain = 0
+4:1/0 = 0
+4:1/0/terrain_set = 0
+4:1/0/terrain = 0
+5:1/0 = 0
+5:1/0/terrain_set = 0
+5:1/0/terrain = 0
+6:1/0 = 0
+6:1/0/terrain_set = 0
+6:1/0/terrain = 0
+7:1/0 = 0
+7:1/0/terrain_set = 0
+7:1/0/terrain = 0
+0:2/0 = 0
+0:2/0/terrain_set = 0
+0:2/0/terrain = 0
+1:2/0 = 0
+1:2/0/terrain_set = 0
+1:2/0/terrain = 0
+2:2/0 = 0
+2:2/0/terrain_set = 0
+2:2/0/terrain = 0
+3:2/0 = 0
+3:2/0/terrain_set = 0
+3:2/0/terrain = 0
+4:2/0 = 0
+4:2/0/terrain_set = 0
+4:2/0/terrain = 0
+5:2/0 = 0
+5:2/0/terrain_set = 0
+5:2/0/terrain = 0
+6:2/0 = 0
+6:2/0/terrain_set = 0
+6:2/0/terrain = 0
+7:2/0 = 0
+7:2/0/terrain_set = 0
+7:2/0/terrain = 0
+0:3/0 = 0
+0:3/0/terrain_set = 0
+0:3/0/terrain = 0
+1:3/0 = 0
+1:3/0/terrain_set = 0
+1:3/0/terrain = 0
+2:3/0 = 0
+2:3/0/terrain_set = 0
+2:3/0/terrain = 0
+3:3/0 = 0
+3:3/0/terrain_set = 0
+3:3/0/terrain = 0
+4:3/0 = 0
+4:3/0/terrain_set = 0
+4:3/0/terrain = 0
+5:3/0 = 0
+5:3/0/terrain_set = 0
+5:3/0/terrain = 0
+6:3/0 = 0
+6:3/0/terrain_set = 0
+6:3/0/terrain = 0
+7:3/0 = 0
+7:3/0/terrain_set = 0
+7:3/0/terrain = 0
+0:4/0 = 0
+0:4/0/terrain_set = 0
+0:4/0/terrain = 0
+1:4/0 = 0
+1:4/0/terrain_set = 0
+1:4/0/terrain = 0
+2:4/0 = 0
+2:4/0/terrain_set = 0
+2:4/0/terrain = 0
+3:4/0 = 0
+3:4/0/terrain_set = 0
+3:4/0/terrain = 0
+4:4/0 = 0
+4:4/0/terrain_set = 0
+4:4/0/terrain = 0
+5:4/0 = 0
+5:4/0/terrain_set = 0
+5:4/0/terrain = 0
+6:4/0 = 0
+6:4/0/terrain_set = 0
+6:4/0/terrain = 0
+7:4/0 = 0
+7:4/0/terrain_set = 0
+7:4/0/terrain = 0
+0:5/0 = 0
+0:5/0/terrain_set = 0
+0:5/0/terrain = 0
+1:5/0 = 0
+1:5/0/terrain_set = 0
+1:5/0/terrain = 0
+2:5/0 = 0
+2:5/0/terrain_set = 0
+2:5/0/terrain = 0
+3:5/0 = 0
+3:5/0/terrain_set = 0
+3:5/0/terrain = 0
+4:5/0 = 0
+4:5/0/terrain_set = 0
+4:5/0/terrain = 0
+5:5/0 = 0
+5:5/0/terrain_set = 0
+5:5/0/terrain = 0
+6:5/0 = 0
+6:5/0/terrain_set = 0
+6:5/0/terrain = 0
+
+[sub_resource type="TileSet" id="TileSet_tee6w"]
+tile_size = Vector2i(32, 32)
+terrain_set_0/mode = 0
+sources/0 = SubResource("TileSetAtlasSource_rmwrh")
+
+[node name="Vol3TerrainForestWater" type="Node2D" unique_id=1117138219]
+
+[node name="Ground" type="TileMapLayer" parent="." unique_id=332383410]
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAPAAcAAAAHAAIAAAAOAAYAAAAAAAIAAAARAAUAAAAGAAIAAAAQAAUAAAADAAIAAAAPAAUAAAABAAEAAAAOAAUAAAAHAAQAAAANAAUAAAACAAIAAAAMAAUAAAABAAIAAAALAAgAAAAAAAAAAAAKAAgAAAAHAAMAAAAJAAgAAAAEAAEAAAAIAAgAAAAHAAIAAAAHAAgAAAAFAAEAAAAGAAgAAAAGAAMAAAAFAAgAAAAFAAMAAAAEAAgAAAABAAQAAAADAAgAAAABAAIAAAACAAgAAAADAAMAAAALAAcAAAABAAAAAAAKAAcAAAAGAAUAAAAJAAcAAAAGAAUAAAAIAAcAAAAFAAQAAAAHAAcAAAAHAAMAAAAGAAcAAAAHAAAAAAAFAAcAAAADAAAAAAAEAAcAAAAAAAQAAAADAAcAAAADAAAAAAACAAcAAAACAAQAAAALAAYAAAABAAAAAAAKAAYAAAAFAAEAAAAJAAYAAAAEAAAAAAAEAAYAAAAEAAQAAAADAAYAAAAGAAAAAAACAAYAAAADAAMAAAALAAUAAAACAAEAAAAKAAUAAAAAAAUAAAAJAAUAAAAHAAAAAAAEAAUAAAAAAAUAAAADAAUAAAABAAEAAAACAAUAAAACAAUAAAALAAQAAAAGAAQAAAAKAAQAAAADAAIAAAAJAAQAAAADAAAAAAAEAAQAAAACAAQAAAADAAQAAAAFAAQAAAACAAQAAAAGAAIAAAALAAMAAAAHAAEAAAAKAAMAAAAEAAEAAAAJAAMAAAAEAAQAAAAIAAMAAAAGAAUAAAAHAAMAAAAEAAUAAAAGAAMAAAAFAAUAAAAFAAMAAAACAAUAAAAEAAMAAAAHAAQAAAADAAMAAAADAAAAAAACAAMAAAAHAAAAAAALAAIAAAAFAAQAAAAKAAIAAAAFAAEAAAAJAAIAAAABAAQAAAAIAAIAAAACAAAAAAAHAAIAAAABAAAAAAAGAAIAAAAGAAIAAAAFAAIAAAAAAAUAAAAEAAIAAAAFAAAAAAADAAIAAAACAAUAAAACAAIAAAADAAUAAAA=")
+tile_set = SubResource("TileSet_tee6w")
+
+[node name="MaskGallery" type="TileMapLayer" parent="." unique_id=1485584738]
+position = Vector2(0, 384)
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAACAAAAAAACAAAAAAADAAAAAAADAAAAAAAEAAAAAAAEAAAAAAAFAAAAAAAFAAAAAAAGAAAAAAAGAAAAAAAHAAAAAAAHAAAAAAAIAAAAAAAAAAEAAAAJAAAAAAABAAEAAAAKAAAAAAACAAEAAAALAAAAAAADAAEAAAAMAAAAAAAEAAEAAAANAAAAAAAFAAEAAAAOAAAAAAAGAAEAAAAPAAAAAAAHAAEAAAAQAAAAAAAAAAIAAAARAAAAAAABAAIAAAASAAAAAAACAAIAAAATAAAAAAADAAIAAAAUAAAAAAAEAAIAAAAVAAAAAAAFAAIAAAAWAAAAAAAGAAIAAAAXAAAAAAAHAAIAAAAYAAAAAAAAAAMAAAAZAAAAAAABAAMAAAAaAAAAAAACAAMAAAAbAAAAAAADAAMAAAAcAAAAAAAEAAMAAAAdAAAAAAAFAAMAAAAeAAAAAAAGAAMAAAAfAAAAAAAHAAMAAAAgAAAAAAAAAAQAAAAhAAAAAAABAAQAAAAiAAAAAAACAAQAAAAjAAAAAAADAAQAAAAkAAAAAAAEAAQAAAAlAAAAAAAFAAQAAAAmAAAAAAAGAAQAAAAnAAAAAAAHAAQAAAAoAAAAAAAAAAUAAAApAAAAAAABAAUAAAAqAAAAAAACAAUAAAArAAAAAAADAAUAAAAsAAAAAAAEAAUAAAAtAAAAAAAFAAUAAAAuAAAAAAAGAAUAAAA=")
+tile_set = SubResource("TileSet_tee6w")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1710805737]
+position = Vector2(144, 144)
+zoom = Vector2(3, 3)

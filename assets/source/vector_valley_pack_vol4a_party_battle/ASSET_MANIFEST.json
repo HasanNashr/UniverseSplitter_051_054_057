@@ -1,0 +1,226 @@
+{
+  "package": "Vol4A Party Battle",
+  "status": "candidate",
+  "assets": [
+    {
+      "id": "chr_vektor_battle_atlas",
+      "file": "sprites/chr_vektor_battle_atlas.png",
+      "status": "candidate",
+      "frame_count": 22
+    },
+    {
+      "id": "chr_vektor_battle_idle",
+      "file": "sprites/chr_vektor_battle_idle.png",
+      "metadata": "metadata/chr_vektor_battle_idle.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_vektor_guard",
+      "file": "sprites/chr_vektor_guard.png",
+      "metadata": "metadata/chr_vektor_guard.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_vektor_attack",
+      "file": "sprites/chr_vektor_attack.png",
+      "metadata": "metadata/chr_vektor_attack.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_vektor_cast",
+      "file": "sprites/chr_vektor_cast.png",
+      "metadata": "metadata/chr_vektor_cast.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_vektor_victory",
+      "file": "sprites/chr_vektor_victory.png",
+      "metadata": "metadata/chr_vektor_victory.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_vektor_defeat",
+      "file": "sprites/chr_vektor_defeat.png",
+      "metadata": "metadata/chr_vektor_defeat.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_vektor_hit",
+      "file": "sprites/chr_vektor_hit.png",
+      "metadata": "metadata/chr_vektor_hit.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_lina_battle_atlas",
+      "file": "sprites/chr_lina_battle_atlas.png",
+      "status": "candidate",
+      "frame_count": 22
+    },
+    {
+      "id": "chr_lina_battle_idle",
+      "file": "sprites/chr_lina_battle_idle.png",
+      "metadata": "metadata/chr_lina_battle_idle.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_lina_guard",
+      "file": "sprites/chr_lina_guard.png",
+      "metadata": "metadata/chr_lina_guard.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_lina_attack",
+      "file": "sprites/chr_lina_attack.png",
+      "metadata": "metadata/chr_lina_attack.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_lina_cast",
+      "file": "sprites/chr_lina_cast.png",
+      "metadata": "metadata/chr_lina_cast.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_lina_victory",
+      "file": "sprites/chr_lina_victory.png",
+      "metadata": "metadata/chr_lina_victory.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_lina_defeat",
+      "file": "sprites/chr_lina_defeat.png",
+      "metadata": "metadata/chr_lina_defeat.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_lina_hit",
+      "file": "sprites/chr_lina_hit.png",
+      "metadata": "metadata/chr_lina_hit.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_bram_battle_atlas",
+      "file": "sprites/chr_bram_battle_atlas.png",
+      "status": "candidate",
+      "frame_count": 22
+    },
+    {
+      "id": "chr_bram_battle_idle",
+      "file": "sprites/chr_bram_battle_idle.png",
+      "metadata": "metadata/chr_bram_battle_idle.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_bram_guard",
+      "file": "sprites/chr_bram_guard.png",
+      "metadata": "metadata/chr_bram_guard.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_bram_attack",
+      "file": "sprites/chr_bram_attack.png",
+      "metadata": "metadata/chr_bram_attack.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_bram_cast",
+      "file": "sprites/chr_bram_cast.png",
+      "metadata": "metadata/chr_bram_cast.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_bram_victory",
+      "file": "sprites/chr_bram_victory.png",
+      "metadata": "metadata/chr_bram_victory.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_bram_defeat",
+      "file": "sprites/chr_bram_defeat.png",
+      "metadata": "metadata/chr_bram_defeat.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_bram_hit",
+      "file": "sprites/chr_bram_hit.png",
+      "metadata": "metadata/chr_bram_hit.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_sari_battle_atlas",
+      "file": "sprites/chr_sari_battle_atlas.png",
+      "status": "candidate",
+      "frame_count": 22
+    },
+    {
+      "id": "chr_sari_battle_idle",
+      "file": "sprites/chr_sari_battle_idle.png",
+      "metadata": "metadata/chr_sari_battle_idle.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_sari_guard",
+      "file": "sprites/chr_sari_guard.png",
+      "metadata": "metadata/chr_sari_guard.json",
+      "status": "candidate",
+      "frame_count": 2
+    },
+    {
+      "id": "chr_sari_attack",
+      "file": "sprites/chr_sari_attack.png",
+      "metadata": "metadata/chr_sari_attack.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_sari_cast",
+      "file": "sprites/chr_sari_cast.png",
+      "metadata": "metadata/chr_sari_cast.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_sari_victory",
+      "file": "sprites/chr_sari_victory.png",
+      "metadata": "metadata/chr_sari_victory.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_sari_defeat",
+      "file": "sprites/chr_sari_defeat.png",
+      "metadata": "metadata/chr_sari_defeat.json",
+      "status": "candidate",
+      "frame_count": 4
+    },
+    {
+      "id": "chr_sari_hit",
+      "file": "sprites/chr_sari_hit.png",
+      "metadata": "metadata/chr_sari_hit.json",
+      "status": "candidate",
+      "frame_count": 2
+    }
+  ]
+}

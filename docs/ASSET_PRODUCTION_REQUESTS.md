@@ -198,13 +198,13 @@ menutupi angka damage.
 | ter_kampung_stone_path | delivered, benchmark-validated | Plaza batu |
 | ter_kampung_dirt | delivered, benchmark-validated | 4 fill |
 | ter_kampung_fills | delivered, ready | Belum dipakai di scene |
-| chr_*_run/interact/battle/cast/guard/hit/victory/defeat | pending | Belum ada artwork |
+| chr_*_run/interact/battle/cast/guard/hit/victory/defeat | partial (Vol.4A) | Battle idle/guard/hit/victory/defeat diterima; attack ditolak untuk Vektor/Lina, cast ditolak untuk Sari, defeat Bram ditolak; walk/run belum ada |
 | chr_*_portrait/expr/menu_illustration | partial | Vektor/Lina/Bram accepted; Sari Revision 2: card_96 integrated, neutral accepted (belum ada slot besar) |
-| ene_*/boss_* | pending | Belum ada artwork |
-| ter_forest_set, ter_dungeon_set, ter_interior_set | pending | Belum ada artwork |
+| ene_*/boss_* | partial (Vol.3) | 4 enemy idle + boss idle/attack + slime battle diterima; idle lapangan terintegrasi, sisanya staged |
+| ter_forest_set, ter_dungeon_set, ter_interior_set | partial (Vol.3) | 4 atlas transisi 47-mask + fill atlas diterima sebagai material tanah parsial; benchmark terisolasi dibuat, belum dipakai di region |
 | ui_icon_item/skill/status, gauge, prompt, decoration | partial (Batch D) | 33 ikon + 8 prompt transparan delivered; item:tonik terintegrasi di UI, sisanya staged; prompt a/b/mouse tidak dipakai (tidak ada binding) |
-| prop_village (Batch C) | partial | 12 prop delivered, 29 instance terintegrasi di Kampung (refinement komposisi: klaim overhang, jitter skala, y-sort + canopy fade); flower/fern masih pending revisi 1x |
-| bg_battle_*, vfx_* | pending | Belum ada artwork |
+| prop_village (Batch C) | revised | 12 prop delivered, 29 instance terintegrasi di Kampung; revisi flower/fern 1x dari Vol.3 diterima dan terpasang |
+| bg_battle_*, vfx_* | partial (Vol.3) | 9 strip VFX diterima; 4 dipetakan ke SkillKind battle, elemen lain staged; battle background belum ada |
 
 Catatan: batch ini tidak menyelesaikan P0 secara keseluruhan; portrait Sari,
 prop/vegetasi tambahan, decal, ikon transparan dan button prompt tetap pending.
