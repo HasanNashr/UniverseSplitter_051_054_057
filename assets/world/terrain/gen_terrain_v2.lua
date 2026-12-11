@@ -180,7 +180,7 @@ local function grass(r, base, seed)
 end
 
 -- --- tree wall (id 1) -------------------------------------------------------
-local function tree(r, base, seed)
+local function tree(r, base, seed, v)
   local R0 = REG[r + 1]
   rect(G, 0, 0, S, S, col(mix(base, { 20, 30, 20 }, 0.45), 1))
   rect(G, 0, 26, S, 6, col(base, 0.72)) -- shaded ground at the base
@@ -254,6 +254,20 @@ local function tree(r, base, seed)
       line(O, 16, 12, x0, 2 + math.abs(i - 2) * 2, (i % 2 == 0) and leaf or leafL)
     end
     for i = 0, 3 do px(O, 8 + i * 5, 28, { 200, 190, 160 }) end
+  end
+  -- Per-variant canopy breakup: one of three motifs, so neighbouring tree
+  -- tiles do not repeat the same silhouette. Motifs respect the top-left light.
+  local motif = v % 3
+  local mx = 5 + (v % 5) * 4
+  local my = 3 + ((v * 3) % 6) * 3
+  if motif == 0 then
+    local lx, ly = math.min(mx, 13), math.min(my, 11)
+    ellipse(O, lx, ly, 3, 2, leafL); px(O, lx + 1, ly + 1, canopy_rim)
+  elseif motif == 1 then
+    local dx, dy = math.max(mx, 19), math.max(my, 17)
+    ellipse(O, dx, dy, 4, 2, leafD)
+  else
+    for k = 0, 3 do px(O, mx + k, my + k // 2, (k % 2 == 0) and leaf or leafD) end
   end
   -- soft canopy shadow pooled at the trunk base
   ellipse(O, 16, 29, 13, 3, { 0, 0, 0, 46 })
@@ -414,7 +428,7 @@ local function tall(r, base, seed)
 end
 
 -- --- road (id 5) -----------------------------------------------------------
-local function road(r, base, seed)
+local function road(r, base, seed, v)
   rect(G, 0, 0, S, S, col(base, 1))
   if r == 0 or r == 1 then
     for i = 0, 18 do
@@ -461,10 +475,21 @@ local function road(r, base, seed)
     end
     for i = 0, 4 do px(D, hash(i, 3, seed) % S, hash(i, 5, seed) % S, col(base, 1.2)) end
   end
+  -- Per-variant wear: a crack, a puddle, or scattered grit.
+  local motif = v % 3
+  local mx = 4 + (v % 6) * 4
+  local my = 4 + ((v * 5) % 6) * 4
+  if motif == 0 then
+    for k = 0, 5 do px(D, mx + k, my + k // 2, col(base, 0.7)) end
+  elseif motif == 1 then
+    rect(D, mx, my, 5, 2, col(base, 0.68)); px(D, mx + 1, my, col(base, 1.22))
+  else
+    for k = 0, 4 do px(D, mx + (k * 3) % 7, my + (k * 2) % 5, col(base, 1.15)) end
+  end
 end
 
 -- --- water (id 6 + animation columns 12..14) -------------------------------
-local function water(r, base, frame, seed)
+local function water(r, base, frame, seed, v)
   local R0 = REG[r + 1]
   local w = R0.water
   rect(G, 0, 0, S, S, col(w, 0.96))
@@ -490,6 +515,17 @@ local function water(r, base, frame, seed)
     for i = 0, 2 do px(D, hash(i, 11, seed) % S, hash(i, 13, seed) % S, { 214, 238, 244 }) end
   elseif r == 7 then
     for i = 0, 3 do rect(D, hash(i, 11, seed) % 24, hash(i, 13, seed) % S, 6, 1, { 190, 220, 226 }) end
+  end
+  -- Per-variant surface shape, frame-independent so it never flickers.
+  local motif = v % 3
+  local mx = 3 + (v % 6) * 4
+  local my = 4 + ((v * 3) % 6) * 4
+  if motif == 0 then
+    for k = 0, 5 do px(D, mx + k, my + (k % 3), col(w, 1.16)) end
+  elseif motif == 1 then
+    rect(D, mx, my, 4, 1, col(w, 0.8)); px(D, mx + 1, my - 1, col(w, 1.2))
+  else
+    for k = 0, 4 do px(D, mx + k, my + k // 2, col(w, 1.22)) end
   end
 end
 
@@ -636,12 +672,12 @@ for r = 0, REGIONS - 1 do
       elseif id == 10 then base = mix(R0.wood, R0.grass, 0.25)
       elseif id == 11 then base = mix(R0.road, { 220, 200, 150 }, 0.55) end
       if id == 0 then grass(r, base, seed)
-      elseif id == 1 then tree(r, base, seed)
+      elseif id == 1 then tree(r, base, seed, v)
       elseif id == 2 then special(r, base, seed)
       elseif id == 3 then wind(r, base, seed)
       elseif id == 4 then tall(r, base, seed)
-      elseif id == 5 then road(r, base, seed)
-      elseif id == 6 then water(r, base, 0, seed)
+      elseif id == 5 then road(r, base, seed, v)
+      elseif id == 6 then water(r, base, 0, seed, v)
       elseif id == 7 then flowers(r, base, seed)
       elseif id == 8 then ruins(r, base, seed)
       elseif id == 9 then stall(r, base, seed)
@@ -651,7 +687,7 @@ for r = 0, REGIONS - 1 do
     -- three animated water frames appended after the base columns
     for f = 0, WATER_FRAMES - 1 do
       ox, oy = (COLUMNS + f) * S, (r * VARS + v) * S
-      water(r, R0.water, f, r * 63 + v * 17)
+      water(r, R0.water, f, r * 63 + v * 17, v)
     end
   end
 end

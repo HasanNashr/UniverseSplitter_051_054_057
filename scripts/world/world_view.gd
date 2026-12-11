@@ -92,6 +92,12 @@ var _gate_nodes: Dictionary = {}
 var _enemy_nodes: Dictionary = {}
 var _trainer_nodes: Dictionary = {}
 var _crate_node: Node2D = null
+## Tiles occupied by entities (plus one ring), so scenery never grows over an
+## NPC, chest, portal or enemy.
+var _entity_tiles: Dictionary = {}
+## Sparse ground decoration (flower sprites from the terrain atlas).
+var _decor: Dictionary = {}
+var _flower_texture: AtlasTexture
 var _time := 0.0
 
 
@@ -302,6 +308,10 @@ func _rebuild_map() -> void:
 	_enemy_nodes.clear()
 	_trainer_nodes.clear()
 	_crate_node = null
+	_entity_tiles.clear()
+	_decor.clear()
+	_flower_texture = null
+	_collect_entity_tiles()
 	_scenery.clear()
 	_scenery_near.clear()
 	_scenery_chunk = Vector2i(-9999, -9999)
@@ -637,7 +647,48 @@ func _build_canopy() -> void:
 
 
 # --- Streamed regional landmarks / trees --------------------------------
+
+## Marks every tile under an entity plus its 8 neighbours as off-limits for
+## scenery and ground decoration.
+func _collect_entity_tiles() -> void:
+	for kind in ["npcs", "enemies", "trainers", "chests", "signs", "portals", "gates", "plates"]:
+		for rec in defs.entities_on(kind, state.map_index):
+			var tile := _record_tile(rec)
+			if tile.x < 0:
+				continue
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					_entity_tiles[tile + Vector2i(dx, dy)] = true
+
+
+func _record_tile(rec: Dictionary) -> Vector2i:
+	var point := Vector2(-1, -1)
+	if rec.has("tile"):
+		var t: Array = rec["tile"]
+		return Vector2i(int(t[0]), int(t[1]))
+	if rec.has("center"):
+		var c: Array = rec["center"]
+		point = Vector2(float(c[0]), float(c[1]))
+	elif rec.has("position"):
+		var p: Array = rec["position"]
+		point = Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
+	elif rec.has("rect"):
+		var r: Array = rec["rect"]
+		point = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
+	elif rec.has("rect_px"):
+		var rp: Array = rec["rect_px"]
+		point = Vector2(float(rp[0]) + float(rp[2]) * 0.5, float(rp[1]) + float(rp[3]) * 0.5)
+	elif rec.has("patrol"):
+		var a: Array = rec["patrol"]["a"]
+		point = Vector2(float(a[0]) + 8.0, float(a[1]) + 8.0)
+	if point.x < 0.0:
+		return Vector2i(-1, -1)
+	return Vector2i(floori(point.x / TILE), floori(point.y / TILE))
+
+
 func _scenery_for(tile: Vector2i, map_id: int) -> Array:
+	if _entity_tiles.has(tile):
+		return []
 	for marker in LANDMARKS.get(map_id, []):
 		if tile == Vector2i(marker[0], marker[1]):
 			return [int(marker[2]), float(marker[3])]
@@ -688,6 +739,10 @@ func _update_scenery(force := false) -> void:
 			var node := _actor_node(Vector2(x * TILE + 8, y * TILE + 8) + offset, texture, float(desc[1]))
 			node.name = "Scenery_%d_%d" % [x, y]
 			if int(desc[0]) in [0, 1]:
+				var art_variant := node.get_child(1) as Sprite2D
+				if art_variant != null:
+					art_variant.flip_h = posmod(hash(Vector2i(y, x)), 2) == 1
+			if int(desc[0]) in [0, 1]:
 				var ground_shadow := node.get_child(0) as Sprite2D
 				var canopy := WorldArt.canopy_shadow_texture()
 				if ground_shadow != null and canopy != null:
@@ -709,6 +764,63 @@ func _update_scenery(force := false) -> void:
 		actors.remove_child(node)
 		node.queue_free()
 		_scenery.erase(key)
+	_update_decor(steps, dimensions)
+
+
+## Only grassy regions get flower scatter; ice, cave, ruins and tower keep
+## their own ground.
+const DECOR_MAPS := {0: true, 1: true, 6: true, 7: true}
+
+
+## Sparse flowers on plain grass, painted from the terrain atlas so the field
+## is not a flat carpet. They stream with the scenery window.
+func _update_decor(steps: Vector2i, dimensions: Vector2i) -> void:
+	var map_id: int = state.map_index
+	if not DECOR_MAPS.has(map_id):
+		return
+	if _flower_texture == null:
+		var terrain_tex := load(Visuals.TERRAIN) as Texture2D
+		if terrain_tex != null:
+			_flower_texture = AtlasTexture.new()
+			_flower_texture.atlas = terrain_tex
+			_flower_texture.region = Rect2(7 * 32, (map_id * 8 + 3) * 32, 32, 32)
+	var required: Dictionary = {}
+	for y in range(maxi(0, steps.y - 15), mini(dimensions.y, steps.y + 19)):
+		for x in range(maxi(0, steps.x - 13), mini(dimensions.x, steps.x + 17)):
+			var key := Vector2i(x, y)
+			if _decor.has(key):
+				required[key] = true
+				continue
+			if _entity_tiles.has(key) or _scenery.has(key):
+				continue
+			if defs.tile_at(map_id, x, y) != 0:
+				continue
+			# Patchy clumps instead of uniform static: a coarse cell picks a
+			# patch, then a finer hash thins the flowers inside it.
+			if posmod(hash(Vector2i(floori(x / 4.0), floori(y / 4.0))), 6) != 0:
+				continue
+			if posmod(x * 13 + y * 7, 3) == 0:
+				continue
+			if _flower_texture == null:
+				continue
+			var spr := Sprite2D.new()
+			spr.texture = _flower_texture
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr.centered = true
+			spr.scale = Vector2.ONE * (0.22 + 0.05 * float(posmod(x + y, 3)))
+			spr.position = Vector2(x * TILE + 8, y * TILE + 8)
+			spr.z_index = -1
+			spr.modulate = Color(1, 1, 1, 0.7)
+			actors.add_child(spr)
+			_decor[key] = spr
+			required[key] = true
+	for key in _decor.keys():
+		if required.has(key):
+			continue
+		var spr: Sprite2D = _decor[key]
+		actors.remove_child(spr)
+		spr.queue_free()
+		_decor.erase(key)
 
 
 # --- Per-frame sync ------------------------------------------------------
