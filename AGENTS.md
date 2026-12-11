@@ -26,6 +26,37 @@ Berlaku untuk semua penambahan kode di repo ini, termasuk sesi agent berikutnya.
 - Pertahankan nama node dan API publik yang sudah dipakai tes.
 - Jangan mengubah koordinat peta, collision, portal, skema save, atau aturan math/combat legacy saat merapikan struktur.
 
+## Aset visual (pipeline produksi)
+
+Semua penambahan art mengikuti `docs/ASSET_PIPELINE.md` dan dicatat di
+`docs/ASSET_MANIFEST.md`; audit paket sumber ada di
+`docs/VECTOR_VALLEY_PACK_AUDIT.md`.
+
+- Pembagian tugas: **artwork visual original (sprite, animasi, portrait, menu
+  illustration, enemy/boss, environment, tileset hutan/dungeon, ikon, battle
+  background, VFX) diproduksi oleh tim artwork ChatGPT.** Hermes mengerjakan
+  post-processing, validasi teknis, konfigurasi SpriteFrames/TileSet, resource
+  Godot, komposisi scene editable, penempatan map, implementasi animasi,
+  lighting/shadow, shader/particle, testing visual dan fungsional, serta
+  kompatibilitas WebAssembly.
+- Jangan mendesain ulang karakter kanonik dan jangan memproduksi artwork
+  pengganti sendiri. Artwork kanonik dari ChatGPT dihormati apa adanya; kalau
+  kurang, tulis permintaan di `docs/ASSET_PRODUCTION_REQUESTS.md`.
+- Paket asli disimpan utuh di `assets/source/`. Jangan mengedit file sumber;
+  pengolahan menulis ke folder runtime lewat `tools/vector_valley_pack.py`.
+- Aset baru harus lolos gate: validasi teknis (`validate`), review visual pada
+  screenshot konteks nyata dengan vision analysis, dan suite Godot. Import atau
+  kompilasi sukses bukan bukti kualitas visual.
+- Karakter memakai SpriteFrames editable (`resources/characters/`), terrain
+  memakai TileSet editable, prop memakai PackedScene di
+  `scenes/world/props/kampung/`. Runtime tidak boleh menimpa scene/resource
+  yang diedit manusia.
+- Uji visual dulu di `scenes/world/benchmark/KampungBenchmark.tscn` sebelum
+  mengganti map utama. Map utama (data-driven, sudah lolos playthrough) tidak
+  diubah hanya karena benchmark terlihat lebih bagus.
+- Tanpa vision yang bekerja, aset ditandai `pending-review` - jangan klaim
+  sudah diperiksa.
+
 ## Verifikasi
 
 - Jalankan suite Godot yang relevan sebelum mengklaim selesai. Untuk perubahan dunia: world 372 dan bot playthrough main/full.

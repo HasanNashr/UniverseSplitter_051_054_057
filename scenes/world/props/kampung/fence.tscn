@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_ixep1"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/fence.png" id="2_jpsii"]
+
+[node name="Fence" type="Node2D" unique_id=282483078]
+y_sort_enabled = true
+script = ExtResource("1_ixep1")
+prop_id = &"prop:kampung:fence"
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=383517646]
+texture_filter = 1
+texture = ExtResource("2_jpsii")
+offset = Vector2(0, -26)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1979095694]

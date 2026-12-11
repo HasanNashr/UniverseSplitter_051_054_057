@@ -1,0 +1,1326 @@
+{
+  "pack": "assets/source/vector_valley_pack",
+  "characters": {
+    "vektor": {
+      "path": "assets/world/actors/pack/vektor.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "cell": [
+        96,
+        96
+      ],
+      "directions": {
+        "down": [
+          {
+            "frame": 0,
+            "bbox": [
+              26,
+              17,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              26,
+              16,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              26,
+              16,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              26,
+              16,
+              70,
+              88
+            ]
+          }
+        ],
+        "left": [
+          {
+            "frame": 0,
+            "bbox": [
+              26,
+              17,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              25,
+              18,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              25,
+              18,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              24,
+              19,
+              73,
+              88
+            ]
+          }
+        ],
+        "right": [
+          {
+            "frame": 0,
+            "bbox": [
+              27,
+              18,
+              69,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              25,
+              20,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              26,
+              20,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              25,
+              19,
+              72,
+              88
+            ]
+          }
+        ],
+        "up": [
+          {
+            "frame": 0,
+            "bbox": [
+              29,
+              18,
+              68,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              28,
+              16,
+              69,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              28,
+              17,
+              68,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              29,
+              17,
+              68,
+              88
+            ]
+          }
+        ]
+      },
+      "issues": []
+    },
+    "lina": {
+      "path": "assets/world/actors/pack/lina.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "cell": [
+        96,
+        96
+      ],
+      "directions": {
+        "down": [
+          {
+            "frame": 0,
+            "bbox": [
+              24,
+              17,
+              73,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              25,
+              17,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              25,
+              17,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              24,
+              17,
+              72,
+              88
+            ]
+          }
+        ],
+        "left": [
+          {
+            "frame": 0,
+            "bbox": [
+              22,
+              19,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              22,
+              19,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              22,
+              19,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              22,
+              19,
+              74,
+              88
+            ]
+          }
+        ],
+        "right": [
+          {
+            "frame": 0,
+            "bbox": [
+              22,
+              19,
+              74,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              22,
+              18,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              21,
+              18,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              21,
+              19,
+              75,
+              88
+            ]
+          }
+        ],
+        "up": [
+          {
+            "frame": 0,
+            "bbox": [
+              25,
+              17,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              25,
+              16,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              25,
+              17,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              25,
+              17,
+              71,
+              88
+            ]
+          }
+        ]
+      },
+      "issues": []
+    },
+    "bram": {
+      "path": "assets/world/actors/pack/bram.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "cell": [
+        96,
+        96
+      ],
+      "directions": {
+        "down": [
+          {
+            "frame": 0,
+            "bbox": [
+              18,
+              10,
+              79,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              18,
+              8,
+              79,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              19,
+              10,
+              78,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              19,
+              8,
+              78,
+              88
+            ]
+          }
+        ],
+        "left": [
+          {
+            "frame": 0,
+            "bbox": [
+              24,
+              11,
+              73,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              21,
+              12,
+              76,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              24,
+              12,
+              73,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              20,
+              12,
+              76,
+              88
+            ]
+          }
+        ],
+        "right": [
+          {
+            "frame": 0,
+            "bbox": [
+              25,
+              13,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              20,
+              12,
+              76,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              25,
+              13,
+              72,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              22,
+              12,
+              74,
+              88
+            ]
+          }
+        ],
+        "up": [
+          {
+            "frame": 0,
+            "bbox": [
+              21,
+              9,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              21,
+              8,
+              75,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              22,
+              10,
+              74,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              20,
+              9,
+              76,
+              88
+            ]
+          }
+        ]
+      },
+      "issues": []
+    },
+    "sari": {
+      "path": "assets/world/actors/pack/sari.png",
+      "size": [
+        384,
+        384
+      ],
+      "mode": "RGBA",
+      "cell": [
+        96,
+        96
+      ],
+      "directions": {
+        "down": [
+          {
+            "frame": 0,
+            "bbox": [
+              26,
+              19,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              26,
+              18,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              26,
+              19,
+              71,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              26,
+              19,
+              71,
+              88
+            ]
+          }
+        ],
+        "left": [
+          {
+            "frame": 0,
+            "bbox": [
+              26,
+              21,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              26,
+              21,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              26,
+              21,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              26,
+              22,
+              70,
+              88
+            ]
+          }
+        ],
+        "right": [
+          {
+            "frame": 0,
+            "bbox": [
+              27,
+              22,
+              69,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              26,
+              22,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              27,
+              22,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              26,
+              22,
+              71,
+              88
+            ]
+          }
+        ],
+        "up": [
+          {
+            "frame": 0,
+            "bbox": [
+              27,
+              18,
+              69,
+              88
+            ]
+          },
+          {
+            "frame": 1,
+            "bbox": [
+              27,
+              18,
+              69,
+              88
+            ]
+          },
+          {
+            "frame": 2,
+            "bbox": [
+              26,
+              19,
+              70,
+              88
+            ]
+          },
+          {
+            "frame": 3,
+            "bbox": [
+              27,
+              18,
+              70,
+              88
+            ]
+          }
+        ]
+      },
+      "issues": []
+    }
+  },
+  "props": {
+    "barrel": {
+      "path": "assets/world/props/kampung/barrel.png",
+      "size": [
+        49,
+        57
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        49,
+        57
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "bridge_wood": {
+      "path": "assets/world/props/kampung/bridge_wood.png",
+      "size": [
+        121,
+        76
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        121,
+        76
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "chest_red": {
+      "path": "assets/world/props/kampung/chest_red.png",
+      "size": [
+        60,
+        51
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        60,
+        51
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "crate": {
+      "path": "assets/world/props/kampung/crate.png",
+      "size": [
+        53,
+        54
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        53,
+        54
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "fence": {
+      "path": "assets/world/props/kampung/fence.png",
+      "size": [
+        133,
+        52
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        133,
+        52
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "flower_bush": {
+      "path": "assets/world/props/kampung/flower_bush.png",
+      "size": [
+        75,
+        64
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        75,
+        64
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "house_red": {
+      "path": "assets/world/props/kampung/house_red.png",
+      "size": [
+        127,
+        132
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        127,
+        132
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "house_thatch": {
+      "path": "assets/world/props/kampung/house_thatch.png",
+      "size": [
+        115,
+        118
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        115,
+        118
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "lamp_post": {
+      "path": "assets/world/props/kampung/lamp_post.png",
+      "size": [
+        53,
+        107
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        53,
+        107
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "market_stall": {
+      "path": "assets/world/props/kampung/market_stall.png",
+      "size": [
+        113,
+        97
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        113,
+        97
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "signpost": {
+      "path": "assets/world/props/kampung/signpost.png",
+      "size": [
+        62,
+        77
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        62,
+        77
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "tree_green": {
+      "path": "assets/world/props/kampung/tree_green.png",
+      "size": [
+        105,
+        120
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        105,
+        120
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "tree_pink": {
+      "path": "assets/world/props/kampung/tree_pink.png",
+      "size": [
+        110,
+        122
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        110,
+        122
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    },
+    "well": {
+      "path": "assets/world/props/kampung/well.png",
+      "size": [
+        86,
+        101
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        86,
+        101
+      ],
+      "opaque_corners": false,
+      "has_alpha": true
+    }
+  },
+  "tileset": {
+    "path": "assets/world/terrain/pack/village_32px_atlas.png",
+    "size": [
+      320,
+      320
+    ],
+    "tile": 32,
+    "grid": [
+      10,
+      10
+    ],
+    "seam_threshold": 24,
+    "seam_scores": {
+      "r00_c00": {
+        "horizontal": 25.67,
+        "vertical": 17.22
+      },
+      "r00_c01": {
+        "horizontal": 25.86,
+        "vertical": 13.85
+      },
+      "r00_c02": {
+        "horizontal": 30.39,
+        "vertical": 12.95
+      },
+      "r00_c03": {
+        "horizontal": 19.0,
+        "vertical": 23.48
+      },
+      "r00_c04": {
+        "horizontal": 23.5,
+        "vertical": 13.6
+      },
+      "r00_c05": {
+        "horizontal": 32.31,
+        "vertical": 18.55
+      },
+      "r00_c06": {
+        "horizontal": 24.65,
+        "vertical": 13.62
+      },
+      "r00_c07": {
+        "horizontal": 25.99,
+        "vertical": 17.57
+      },
+      "r00_c08": {
+        "horizontal": 22.78,
+        "vertical": 18.3
+      },
+      "r00_c09": {
+        "horizontal": 23.79,
+        "vertical": 20.7
+      },
+      "r01_c00": {
+        "horizontal": 34.66,
+        "vertical": 47.42
+      },
+      "r01_c01": {
+        "horizontal": 30.06,
+        "vertical": 48.39
+      },
+      "r01_c02": {
+        "horizontal": 31.33,
+        "vertical": 47.6
+      },
+      "r01_c03": {
+        "horizontal": 24.42,
+        "vertical": 48.58
+      },
+      "r01_c04": {
+        "horizontal": 25.3,
+        "vertical": 37.71
+      },
+      "r01_c05": {
+        "horizontal": 26.6,
+        "vertical": 46.88
+      },
+      "r01_c06": {
+        "horizontal": 24.99,
+        "vertical": 43.9
+      },
+      "r01_c07": {
+        "horizontal": 24.46,
+        "vertical": 42.33
+      },
+      "r01_c08": {
+        "horizontal": 29.83,
+        "vertical": 44.06
+      },
+      "r01_c09": {
+        "horizontal": 28.75,
+        "vertical": 45.19
+      },
+      "r02_c00": {
+        "horizontal": 33.2,
+        "vertical": 34.36
+      },
+      "r02_c01": {
+        "horizontal": 34.81,
+        "vertical": 36.78
+      },
+      "r02_c02": {
+        "horizontal": 30.06,
+        "vertical": 30.93
+      },
+      "r02_c03": {
+        "horizontal": 21.94,
+        "vertical": 31.4
+      },
+      "r02_c04": {
+        "horizontal": 23.58,
+        "vertical": 29.19
+      },
+      "r02_c05": {
+        "horizontal": 24.54,
+        "vertical": 26.94
+      },
+      "r02_c06": {
+        "horizontal": 23.29,
+        "vertical": 26.52
+      },
+      "r02_c07": {
+        "horizontal": 26.48,
+        "vertical": 26.97
+      },
+      "r02_c08": {
+        "horizontal": 24.43,
+        "vertical": 29.85
+      },
+      "r02_c09": {
+        "horizontal": 26.67,
+        "vertical": 27.77
+      },
+      "r03_c00": {
+        "horizontal": 14.65,
+        "vertical": 49.06
+      },
+      "r03_c01": {
+        "horizontal": 27.03,
+        "vertical": 48.33
+      },
+      "r03_c02": {
+        "horizontal": 23.33,
+        "vertical": 46.73
+      },
+      "r03_c03": {
+        "horizontal": 29.14,
+        "vertical": 43.0
+      },
+      "r03_c04": {
+        "horizontal": 23.19,
+        "vertical": 43.58
+      },
+      "r03_c05": {
+        "horizontal": 28.75,
+        "vertical": 44.66
+      },
+      "r03_c06": {
+        "horizontal": 39.56,
+        "vertical": 59.15
+      },
+      "r03_c07": {
+        "horizontal": 27.12,
+        "vertical": 61.95
+      },
+      "r03_c08": {
+        "horizontal": 32.79,
+        "vertical": 56.92
+      },
+      "r03_c09": {
+        "horizontal": 43.23,
+        "vertical": 57.93
+      },
+      "r04_c00": {
+        "horizontal": 26.23,
+        "vertical": 45.02
+      },
+      "r04_c01": {
+        "horizontal": 33.16,
+        "vertical": 41.61
+      },
+      "r04_c02": {
+        "horizontal": 38.46,
+        "vertical": 39.06
+      },
+      "r04_c03": {
+        "horizontal": 26.46,
+        "vertical": 41.15
+      },
+      "r04_c04": {
+        "horizontal": 34.56,
+        "vertical": 47.56
+      },
+      "r04_c05": {
+        "horizontal": 26.51,
+        "vertical": 48.92
+      },
+      "r04_c06": {
+        "horizontal": 32.54,
+        "vertical": 34.41
+      },
+      "r04_c07": {
+        "horizontal": 30.03,
+        "vertical": 22.25
+      },
+      "r04_c08": {
+        "horizontal": 31.41,
+        "vertical": 18.07
+      },
+      "r04_c09": {
+        "horizontal": 25.48,
+        "vertical": 18.81
+      },
+      "r05_c00": {
+        "horizontal": 27.99,
+        "vertical": 10.04
+      },
+      "r05_c01": {
+        "horizontal": 32.83,
+        "vertical": 14.5
+      },
+      "r05_c02": {
+        "horizontal": 35.03,
+        "vertical": 12.27
+      },
+      "r05_c03": {
+        "horizontal": 33.33,
+        "vertical": 21.89
+      },
+      "r05_c04": {
+        "horizontal": 25.8,
+        "vertical": 10.88
+      },
+      "r05_c05": {
+        "horizontal": 31.92,
+        "vertical": 29.98
+      },
+      "r05_c06": {
+        "horizontal": 35.36,
+        "vertical": 34.64
+      },
+      "r05_c07": {
+        "horizontal": 35.55,
+        "vertical": 39.97
+      },
+      "r05_c08": {
+        "horizontal": 30.47,
+        "vertical": 42.68
+      },
+      "r05_c09": {
+        "horizontal": 31.6,
+        "vertical": 43.55
+      },
+      "r06_c00": {
+        "horizontal": 13.36,
+        "vertical": 63.94
+      },
+      "r06_c01": {
+        "horizontal": 22.58,
+        "vertical": 66.24
+      },
+      "r06_c02": {
+        "horizontal": 24.27,
+        "vertical": 67.72
+      },
+      "r06_c03": {
+        "horizontal": 20.24,
+        "vertical": 69.23
+      },
+      "r06_c04": {
+        "horizontal": 22.23,
+        "vertical": 76.39
+      },
+      "r06_c05": {
+        "horizontal": 41.07,
+        "vertical": 48.89
+      },
+      "r06_c06": {
+        "horizontal": 29.48,
+        "vertical": 71.6
+      },
+      "r06_c07": {
+        "horizontal": 43.7,
+        "vertical": 52.22
+      },
+      "r06_c08": {
+        "horizontal": 44.59,
+        "vertical": 45.52
+      },
+      "r06_c09": {
+        "horizontal": 47.75,
+        "vertical": 43.78
+      },
+      "r07_c00": {
+        "horizontal": 39.82,
+        "vertical": 25.05
+      },
+      "r07_c01": {
+        "horizontal": 44.93,
+        "vertical": 50.05
+      },
+      "r07_c02": {
+        "horizontal": 30.05,
+        "vertical": 46.99
+      },
+      "r07_c03": {
+        "horizontal": 29.57,
+        "vertical": 52.34
+      },
+      "r07_c04": {
+        "horizontal": 31.81,
+        "vertical": 18.32
+      },
+      "r07_c05": {
+        "horizontal": 39.55,
+        "vertical": 42.66
+      },
+      "r07_c06": {
+        "horizontal": 27.59,
+        "vertical": 59.17
+      },
+      "r07_c07": {
+        "horizontal": 27.7,
+        "vertical": 50.0
+      },
+      "r07_c08": {
+        "horizontal": 38.83,
+        "vertical": 65.75
+      },
+      "r07_c09": {
+        "horizontal": 42.77,
+        "vertical": 49.28
+      },
+      "r08_c00": {
+        "horizontal": 26.9,
+        "vertical": 34.58
+      },
+      "r08_c01": {
+        "horizontal": 21.36,
+        "vertical": 52.95
+      },
+      "r08_c02": {
+        "horizontal": 19.19,
+        "vertical": 72.88
+      },
+      "r08_c03": {
+        "horizontal": 20.91,
+        "vertical": 75.18
+      },
+      "r08_c04": {
+        "horizontal": 47.78,
+        "vertical": 72.52
+      },
+      "r08_c05": {
+        "horizontal": 35.49,
+        "vertical": 74.36
+      },
+      "r08_c06": {
+        "horizontal": 28.31,
+        "vertical": 52.93
+      },
+      "r08_c07": {
+        "horizontal": 26.49,
+        "vertical": 62.2
+      },
+      "r08_c08": {
+        "horizontal": 30.19,
+        "vertical": 58.53
+      },
+      "r08_c09": {
+        "horizontal": 26.9,
+        "vertical": 58.83
+      },
+      "r09_c00": {
+        "horizontal": 24.48,
+        "vertical": 71.79
+      },
+      "r09_c01": {
+        "horizontal": 25.25,
+        "vertical": 61.75
+      },
+      "r09_c02": {
+        "horizontal": 28.62,
+        "vertical": 65.79
+      },
+      "r09_c03": {
+        "horizontal": 22.56,
+        "vertical": 66.33
+      },
+      "r09_c04": {
+        "horizontal": 26.11,
+        "vertical": 33.19
+      },
+      "r09_c05": {
+        "horizontal": 25.7,
+        "vertical": 36.98
+      },
+      "r09_c06": {
+        "horizontal": 28.57,
+        "vertical": 32.34
+      },
+      "r09_c07": {
+        "horizontal": 22.68,
+        "vertical": 14.94
+      },
+      "r09_c08": {
+        "horizontal": 26.25,
+        "vertical": 24.17
+      },
+      "r09_c09": {
+        "horizontal": 22.52,
+        "vertical": 27.66
+      }
+    },
+    "seamless_candidates": [
+      "r00_c03",
+      "r00_c04",
+      "r00_c08",
+      "r00_c09",
+      "r09_c07"
+    ],
+    "clean_atlas": "assets/world/terrain/pack/village_32px_atlas_clean.png",
+    "clean_atlas_dark_edge_tiles": [
+      "r03_c06"
+    ],
+    "notes": "Wrap-around edge score per tile. A sampler sheet can be internally seamless and still lack matching transition pieces; verify in a composed Godot map before approving. clean_atlas_dark_edge_tiles must be empty: it lists tiles whose edge is much darker than the interior (a baked grid line)."
+  }
+}

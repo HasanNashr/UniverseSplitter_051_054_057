@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_gtkh4"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_0qehy"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_qpmo1"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_stump.png" id="4_3hk1i"]
+
+[node name="Stump" type="Node2D" unique_id=1622091454]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_gtkh4")
+prop_id = &"prop:batchc:stump"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=759838273 instance=ExtResource("2_0qehy")]
+script = ExtResource("3_qpmo1")
+radius = 6.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1667446274]
+texture_filter = 1
+texture = ExtResource("4_3hk1i")
+offset = Vector2(0, -14.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=2087514966]

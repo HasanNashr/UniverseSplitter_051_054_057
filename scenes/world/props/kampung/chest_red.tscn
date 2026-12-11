@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_6huki"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_gha21"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_2b6ac"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/chest_red.png" id="4_jpnau"]
+
+[node name="ChestRed" type="Node2D" unique_id=1965830883]
+y_sort_enabled = true
+script = ExtResource("1_6huki")
+prop_id = &"prop:kampung:chest_red"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=786340858 instance=ExtResource("2_gha21")]
+script = ExtResource("3_2b6ac")
+radius = 16.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1563373348]
+texture_filter = 1
+texture = ExtResource("4_jpnau")
+offset = Vector2(0, -25.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=695696337]

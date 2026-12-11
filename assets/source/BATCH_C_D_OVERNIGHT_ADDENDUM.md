@@ -1,0 +1,9 @@
+# Vector Valley — Batch C + D overnight addendum
+
+Extract into project root. This addendum supplements the existing overnight task; it does not authorize extra spending, installations, commits, pushes, or new destructive operations. Preserve the project owner’s existing artwork and editor-first policy.
+
+1. Read `Vector_Valley_Vol2_BatchC_Environment/README.md` and metadata. Validate and integrate only suitable village props in native editable scenes. Preserve VisualTerrain, collision, NPC/quest IDs, save compatibility.
+2. Read `Vector_Valley_Vol2_BatchD_UI/README.md`, `metadata/manifest.json`, and `qa/validation.json`. Use the 48px RGBA PNGs (or exact 96px 2x variants as appropriate); editable SVG masters are included. Replace the old dark-background icon candidates by matching actual game item/action IDs, not blind filename replacement. Treat 33 icon glyphs and 8 prompt glyphs as candidates, not final art. Verify the actual InputMap: proposed A/B/Menu/Space/Enter/Escape/mouse-left/right glyphs are not proof of bindings. Use native Controls for dynamic labels, localization, focus, disabled state and accessibility. Retain any existing icon if the candidate is visually inferior.
+3. Compare screenshots at identical camera/viewport and UI scale, test native editor and WebAssembly, preserve all accepted existing work. Run regression tests. If any task is blocked, document it and proceed with other safe tasks.
+4. Continue the original bounded overnight backlog after C and D. Maximum 8 hours, 3 attempts per asset/task, 2 independent subagents, no unapproved spend/installation/commit/push. Keep candidates separate. Do not claim game complete without actual verification.
+5. Add actual C/D status, rejected candidates, screenshot comparisons, and test results to VECTOR_VALLEY_OVERNIGHT_DEVELOPMENT_EVIDENCE.zip. No need to generate replacement icons already provided here.

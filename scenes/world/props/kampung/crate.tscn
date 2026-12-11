@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_1yjmi"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_nl0us"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_ptxpc"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/crate.png" id="4_i0v85"]
+
+[node name="Crate" type="Node2D" unique_id=1340684048]
+y_sort_enabled = true
+script = ExtResource("1_1yjmi")
+prop_id = &"prop:kampung:crate"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=1984913053 instance=ExtResource("2_nl0us")]
+script = ExtResource("3_ptxpc")
+radius = 14.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=802028413]
+texture_filter = 1
+texture = ExtResource("4_i0v85")
+offset = Vector2(0, -27)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1734974760]

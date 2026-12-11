@@ -1,0 +1,150 @@
+{
+  "pack": "Vector Valley Vol. 2 P0 batch A",
+  "assets": [
+    {
+      "id": "chr_vektor_idle_breath",
+      "path": "characters/chr_vektor_idle_breath.png",
+      "size": [
+        192,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_vektor_idle_breath.json"
+    },
+    {
+      "id": "chr_vektor_walk",
+      "path": "characters/chr_vektor_walk.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_vektor_walk.json"
+    },
+    {
+      "id": "chr_lina_idle_breath",
+      "path": "characters/chr_lina_idle_breath.png",
+      "size": [
+        192,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_lina_idle_breath.json"
+    },
+    {
+      "id": "chr_lina_walk",
+      "path": "characters/chr_lina_walk.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_lina_walk.json"
+    },
+    {
+      "id": "chr_bram_idle_breath",
+      "path": "characters/chr_bram_idle_breath.png",
+      "size": [
+        192,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_bram_idle_breath.json"
+    },
+    {
+      "id": "chr_bram_walk",
+      "path": "characters/chr_bram_walk.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_bram_walk.json"
+    },
+    {
+      "id": "chr_sari_idle_breath",
+      "path": "characters/chr_sari_idle_breath.png",
+      "size": [
+        192,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_sari_idle_breath.json"
+    },
+    {
+      "id": "chr_sari_walk",
+      "path": "characters/chr_sari_walk.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "characters/chr_sari_walk.json"
+    },
+    {
+      "id": "ter_kampung_fills",
+      "path": "terrain/ter_kampung_fills.png",
+      "size": [
+        160,
+        96
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "terrain/ter_kampung_fills.json"
+    },
+    {
+      "id": "ter_kampung_dirt",
+      "path": "terrain/ter_kampung_dirt.png",
+      "size": [
+        128,
+        32
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "terrain/ter_kampung_dirt.json"
+    },
+    {
+      "id": "ter_kampung_grass_blob",
+      "path": "terrain/ter_kampung_grass_blob.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "terrain/ter_kampung_grass_blob.json"
+    },
+    {
+      "id": "ter_kampung_water_shore",
+      "path": "terrain/ter_kampung_water_shore.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "terrain/ter_kampung_water_shore.json"
+    },
+    {
+      "id": "ter_kampung_stone_path",
+      "path": "terrain/ter_kampung_stone_path.png",
+      "size": [
+        384,
+        384
+      ],
+      "priority": "P0",
+      "status": "candidate_not_engine_tested",
+      "metadata": "terrain/ter_kampung_stone_path.json"
+    }
+  ],
+  "source": "Hermes production request canonical sprites + previous Vector Valley terrain source artwork",
+  "status": "candidate; integration and visual motion testing pending"
+}

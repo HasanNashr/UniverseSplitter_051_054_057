@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_6pfek"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_amelh"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_rxyn6"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_shop_blue.png" id="4_piy48"]
+
+[node name="ShopBlue" type="Node2D" unique_id=1429791398]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_6pfek")
+prop_id = &"prop:batchc:shop_blue"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=121129733 instance=ExtResource("2_amelh")]
+script = ExtResource("3_rxyn6")
+radius = 30.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=285880488]
+texture_filter = 1
+texture = ExtResource("4_piy48")
+offset = Vector2(0, -80)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=56421820]

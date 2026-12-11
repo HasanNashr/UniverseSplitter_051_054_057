@@ -1,0 +1,222 @@
+{
+  "batch": "Vol2 C1",
+  "asset_count": 12,
+  "assets": [
+    {
+      "id": "shop_blue",
+      "path": "assets/prop_shop_blue.png",
+      "size": [
+        154,
+        160
+      ],
+      "anchor_pixels": [
+        77.0,
+        160
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/shop_blue_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "inn",
+      "path": "assets/prop_inn.png",
+      "size": [
+        160,
+        150
+      ],
+      "anchor_pixels": [
+        80.0,
+        150
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/inn_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "house_small",
+      "path": "assets/prop_house_small.png",
+      "size": [
+        152,
+        160
+      ],
+      "anchor_pixels": [
+        76.0,
+        160
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/house_small_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "tree_oak_large",
+      "path": "assets/prop_tree_oak_large.png",
+      "size": [
+        153,
+        160
+      ],
+      "anchor_pixels": [
+        76.5,
+        160
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/tree_oak_large_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "bush_round",
+      "path": "assets/prop_bush_round.png",
+      "size": [
+        48,
+        40
+      ],
+      "anchor_pixels": [
+        24.0,
+        40
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/bush_round_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "rock_small",
+      "path": "assets/prop_rock_small.png",
+      "size": [
+        32,
+        22
+      ],
+      "anchor_pixels": [
+        16.0,
+        22
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/rock_small_cutout.png",
+      "priority": "P0",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "flower_white",
+      "path": "assets/prop_flower_white.png",
+      "size": [
+        32,
+        29
+      ],
+      "anchor_pixels": [
+        16.0,
+        29
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/flower_white_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "flower_pink",
+      "path": "assets/prop_flower_pink.png",
+      "size": [
+        32,
+        30
+      ],
+      "anchor_pixels": [
+        16.0,
+        30
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/flower_pink_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "grass_wild",
+      "path": "assets/prop_grass_wild.png",
+      "size": [
+        32,
+        28
+      ],
+      "anchor_pixels": [
+        16.0,
+        28
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/grass_wild_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "fern",
+      "path": "assets/prop_fern.png",
+      "size": [
+        32,
+        21
+      ],
+      "anchor_pixels": [
+        16.0,
+        21
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/fern_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "stump",
+      "path": "assets/prop_stump.png",
+      "size": [
+        48,
+        29
+      ],
+      "anchor_pixels": [
+        24.0,
+        29
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/stump_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    },
+    {
+      "id": "rock_cluster",
+      "path": "assets/prop_rock_cluster.png",
+      "size": [
+        48,
+        23
+      ],
+      "anchor_pixels": [
+        24.0,
+        23
+      ],
+      "anchor_note": "bottom-center starting point; tune ground contact in editor",
+      "status": "candidate",
+      "source_cutout": "source/rock_cluster_cutout.png",
+      "priority": "P0 terrain decor candidate",
+      "alpha": "binary",
+      "collision": "not configured; preserve legacy collision"
+    }
+  ]
+}

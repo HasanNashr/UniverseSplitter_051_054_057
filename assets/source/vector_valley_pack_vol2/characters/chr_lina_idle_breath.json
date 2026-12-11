@@ -1,0 +1,25 @@
+{
+  "asset_id": "chr_lina_idle_breath",
+  "frame_w": 96,
+  "frame_h": 96,
+  "columns": 2,
+  "rows": 4,
+  "row_order": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "fps": 4,
+  "loop": true,
+  "anchor": [
+    48,
+    88
+  ],
+  "region_crop_h_existing_godot": 88,
+  "source": "source_art/canonical_sprites/lina.png",
+  "status": "candidate_not_engine_tested",
+  "method": "anchored 2px upper-body pose deformation of canonical idle",
+  "alpha": "canonical alpha preserved; legacy contact shadow preserved if present",
+  "notes": "Do not shift feet; inspect breathing in motion and test existing target_height and 96x88 region handling before replacing resources."
+}

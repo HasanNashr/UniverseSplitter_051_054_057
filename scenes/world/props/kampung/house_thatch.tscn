@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_pl07p"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_wfh5m"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_fi2ad"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/house_thatch.png" id="4_njfg7"]
+
+[node name="HouseThatch" type="Node2D" unique_id=1699260490]
+y_sort_enabled = true
+script = ExtResource("1_pl07p")
+prop_id = &"prop:kampung:house_thatch"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=1261872522 instance=ExtResource("2_wfh5m")]
+script = ExtResource("3_fi2ad")
+radius = 36.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=897857306]
+texture_filter = 1
+texture = ExtResource("4_njfg7")
+offset = Vector2(0, -59)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1539724623]

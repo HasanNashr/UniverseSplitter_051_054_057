@@ -1,0 +1,27 @@
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== region terrain ==
+REGION TERRAIN TESTS: 335922 passed, 0 failed
+== region layout ==
+REGION LAYOUT TESTS: 671 passed, 0 failed
+== pack assets ==
+PACK ASSET TESTS: 427 passed, 0 failed
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== playthrough full ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== combat/CombatTestRunner ==
+== Vector Valley combat tests ==
+== 154 checks, 0 failures ==
+== rpg/RpgUiTestRunner ==
+== Phase 8 Vector Flow RPG page tests ==
+== 67 checks, 0 failures ==
+== vfx/VfxTestRunner ==
+== Vector Valley VFX tests ==
+== 157 checks, 0 failures ==
+== cinematics/CinematicRunner ==
+== Phase 10 cinematic/audio scene tests ==
+== SCENE TESTS: 77 checks, 0 failures ==
+== ui/TestRunner ==
+== Vector Flow UI tests ==
+== 271 checks, 0 failures ==

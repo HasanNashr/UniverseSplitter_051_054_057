@@ -1,0 +1,1170 @@
+{
+  "characters": {
+    "chr_vektor_idle_breath": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              15,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 1771
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              15,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 1570
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              18,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              27,
+              16,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 1508
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              29,
+              18,
+              68,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              29,
+              16,
+              68,
+              88
+            ],
+            "changed_pixels_from_first": 1593
+          }
+        ]
+      }
+    ],
+    "chr_vektor_walk": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              16,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2242
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              26,
+              16,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2270
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              26,
+              16,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2247
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              18,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2205
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              25,
+              18,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 1961
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              24,
+              19,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 2047
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              18,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              20,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2220
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              26,
+              20,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2092
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              25,
+              19,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2051
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              29,
+              18,
+              68,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              28,
+              16,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 2149
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              28,
+              17,
+              68,
+              88
+            ],
+            "changed_pixels_from_first": 2079
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              29,
+              17,
+              68,
+              88
+            ],
+            "changed_pixels_from_first": 2061
+          }
+        ]
+      }
+    ],
+    "chr_lina_idle_breath": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              24,
+              17,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              24,
+              15,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 1905
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              22,
+              19,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              22,
+              17,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 1805
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              22,
+              19,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              22,
+              17,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 1755
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              25,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              15,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 1828
+          }
+        ]
+      }
+    ],
+    "chr_lina_walk": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              24,
+              17,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              17,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2394
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              25,
+              17,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2392
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              24,
+              17,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2414
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              22,
+              19,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              22,
+              19,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2397
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              22,
+              19,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2221
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              22,
+              19,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 2260
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              22,
+              19,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              22,
+              18,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2343
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              21,
+              18,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2226
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              21,
+              19,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2253
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              25,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              16,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2288
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              25,
+              17,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2296
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              25,
+              17,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2258
+          }
+        ]
+      }
+    ],
+    "chr_bram_idle_breath": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              18,
+              10,
+              79,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              18,
+              8,
+              79,
+              88
+            ],
+            "changed_pixels_from_first": 2598
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              24,
+              11,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              24,
+              9,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 2019
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              25,
+              13,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              25,
+              11,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 1913
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              21,
+              9,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              21,
+              7,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 2426
+          }
+        ]
+      }
+    ],
+    "chr_bram_walk": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              18,
+              10,
+              79,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              18,
+              8,
+              79,
+              88
+            ],
+            "changed_pixels_from_first": 3439
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              19,
+              10,
+              78,
+              88
+            ],
+            "changed_pixels_from_first": 3334
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              19,
+              8,
+              78,
+              88
+            ],
+            "changed_pixels_from_first": 3444
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              24,
+              11,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              21,
+              12,
+              76,
+              88
+            ],
+            "changed_pixels_from_first": 2956
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              24,
+              12,
+              73,
+              88
+            ],
+            "changed_pixels_from_first": 2510
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              20,
+              12,
+              76,
+              88
+            ],
+            "changed_pixels_from_first": 2808
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              25,
+              13,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              20,
+              12,
+              76,
+              88
+            ],
+            "changed_pixels_from_first": 2873
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              25,
+              13,
+              72,
+              88
+            ],
+            "changed_pixels_from_first": 2455
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              22,
+              12,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 2684
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              21,
+              9,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              21,
+              8,
+              75,
+              88
+            ],
+            "changed_pixels_from_first": 3107
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              22,
+              10,
+              74,
+              88
+            ],
+            "changed_pixels_from_first": 3054
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              20,
+              9,
+              76,
+              88
+            ],
+            "changed_pixels_from_first": 3107
+          }
+        ]
+      }
+    ],
+    "chr_sari_idle_breath": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              19,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              17,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 1838
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              21,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              19,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 1650
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              22,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              27,
+              20,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 1562
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              18,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              27,
+              16,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 1731
+          }
+        ]
+      }
+    ],
+    "chr_sari_walk": [
+      {
+        "direction": "down",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              19,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              18,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2308
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              26,
+              19,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2290
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              26,
+              19,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2289
+          }
+        ]
+      },
+      {
+        "direction": "left",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              26,
+              21,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              21,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2161
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              26,
+              21,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 1981
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              26,
+              22,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2078
+          }
+        ]
+      },
+      {
+        "direction": "right",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              22,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              26,
+              22,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2131
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              27,
+              22,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 1939
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              26,
+              22,
+              71,
+              88
+            ],
+            "changed_pixels_from_first": 2043
+          }
+        ]
+      },
+      {
+        "direction": "up",
+        "frames": [
+          {
+            "frame": 0,
+            "alpha_bbox": [
+              27,
+              18,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 0
+          },
+          {
+            "frame": 1,
+            "alpha_bbox": [
+              27,
+              18,
+              69,
+              88
+            ],
+            "changed_pixels_from_first": 2170
+          },
+          {
+            "frame": 2,
+            "alpha_bbox": [
+              26,
+              19,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2191
+          },
+          {
+            "frame": 3,
+            "alpha_bbox": [
+              27,
+              18,
+              70,
+              88
+            ],
+            "changed_pixels_from_first": 2213
+          }
+        ]
+      }
+    ]
+  },
+  "terrain": {
+    "ter_kampung_grass_blob": {
+      "masks": 47,
+      "tiles": 141,
+      "alternative_border_checks": 94,
+      "neighbor_pairs_checked": 8192,
+      "pairs_with_nonidentical_border_pixels": 0,
+      "maximum_channel_delta": 0,
+      "note": "Exact border equality checks derived raster geometry and textures; not a substitute for visual or Godot autotile testing."
+    },
+    "ter_kampung_water_shore": {
+      "masks": 47,
+      "tiles": 141,
+      "alternative_border_checks": 94,
+      "neighbor_pairs_checked": 8192,
+      "pairs_with_nonidentical_border_pixels": 0,
+      "maximum_channel_delta": 0,
+      "note": "Exact border equality checks derived raster geometry and textures; not a substitute for visual or Godot autotile testing."
+    },
+    "ter_kampung_stone_path": {
+      "masks": 47,
+      "tiles": 141,
+      "alternative_border_checks": 94,
+      "neighbor_pairs_checked": 8192,
+      "pairs_with_nonidentical_border_pixels": 0,
+      "maximum_channel_delta": 0,
+      "note": "Exact border equality checks derived raster geometry and textures; not a substitute for visual or Godot autotile testing."
+    }
+  },
+  "engine_tested": false
+}

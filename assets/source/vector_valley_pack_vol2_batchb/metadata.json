@@ -1,0 +1,21 @@
+{
+  "asset_id": "chr_sari_portrait_neutral",
+  "status": "candidate_pending_approval",
+  "priority": "P0",
+  "runtime_file": "chr_sari_portrait_neutral.png",
+  "alternate": "chr_sari_portrait_halfbody_alt.png",
+  "dimensions": [
+    512,
+    640
+  ],
+  "format": "RGBA PNG",
+  "original_dimensions": [
+    1122,
+    1402
+  ],
+  "limitations": [
+    "New portrait is a taller painterly anime interpretation; existing accepted portraits are chibi and need a visual style consistency review.",
+    "Godot integration and actual game readability are not tested.",
+    "No expression set or other character portraits are included."
+  ]
+}

@@ -76,6 +76,7 @@ var props: Node2D
 var actors: Node2D
 var foreground: Node2D
 var camera: Camera2D
+var _authored_visual: TileMapLayer
 var player_node: Node2D
 var player_sprite: Sprite2D
 ## SpriteFrames player visual (resources/characters/player_frames.tres); when
@@ -338,11 +339,35 @@ func _rebuild_map() -> void:
 				var terrain_atlas: Vector2i = terrain_authored if terrain_authored is Vector2i else Vector2i(id, row)
 				terrain.set_cell(cell, 0, terrain_atlas)
 
+	_build_authored_visual()
 	_build_props()
 	_build_actors()
 	_build_canopy()
 	_update_scenery(true)
 	_rebuild_player_texture(true)
+
+
+## The region scene may carry a `VisualTerrain` layer painted with a newer
+## terrain TileSet. It is purely visual: the legacy Terrain/Water cells above
+## stay the collision source, so gameplay is untouched. The layer is
+## recreated per map rebuild from the saved scene template.
+func _build_authored_visual() -> void:
+	if _authored_visual != null:
+		_authored_visual.queue_free()
+		_authored_visual = null
+	if defs.region_layout == null or not defs.region_layout.has_method("visual_terrain"):
+		return
+	var template: Node = defs.region_layout.visual_terrain(state.map_index)
+	if template == null:
+		return
+	var visual := template.duplicate() as TileMapLayer
+	if visual == null:
+		return
+	visual.name = "AuthoredVisualTerrain"
+	visual.z_index = 1
+	add_child(visual)
+	move_child(visual, water.get_index() + 1)
+	_authored_visual = visual
 
 
 func _build_props() -> void:
@@ -434,6 +459,16 @@ func _build_props() -> void:
 		spr.centered = true
 		spr.offset = Vector2(0, -8)
 		props.add_child(_crate_node)
+
+	# Authored static decor from the region scene (Kampung's tree lamps and
+	# bushes). The scene stays the source of truth: the runtime only
+	# instances what the developer placed and saved in the editor.
+	if defs.region_layout != null and defs.region_layout.has_method("decor"):
+		var template: Node = defs.region_layout.decor(state.map_index)
+		if template != null:
+			var decor := template.duplicate() as Node2D
+			decor.name = "AuthoredDecor"
+			props.add_child(decor)
 
 
 func _build_actors() -> void:
@@ -589,6 +624,11 @@ func _rebuild_player_texture(force := false) -> void:
 ## 0 down, 1 left, 2 right, 3 up.
 func _apply_player_animation(frame: int) -> void:
 	var direction := WorldArt.dir_row(state.facing)
+	# Pack actor sets are self-describing (meta "pack_actor"): 4-direction
+	# idle_<dir>/walk_<dir> animations with the feet on the frame bottom.
+	if bool(player_anim.sprite_frames.get_meta("pack_actor", false)):
+		_apply_pack_player_animation(direction, frame)
+		return
 	# The playable character is the modern field model (vektor-field.png);
 	# the Aseprite sheet is only the fallback when it is unavailable.
 	var modern := Visuals.hero(state.facing, frame != 0) != null
@@ -615,6 +655,24 @@ func _apply_player_animation(frame: int) -> void:
 	var texture := player_anim.sprite_frames.get_frame_texture(animation, index)
 	if texture != null:
 		player_anim.scale = Vector2.ONE * (32.0 if legacy else 26.0) / maxf(1.0, float(texture.get_height()))
+		player_anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
+
+
+## Plays the 4-direction pack set. The AnimatedSprite2D advances the walk cycle
+## itself, so only a direction/state change touches the frame.
+func _apply_pack_player_animation(direction: int, frame: int) -> void:
+	var dir_name: String = ["down", "left", "right", "up"][direction]
+	var animation := ("walk_" if frame != 0 else "idle_") + dir_name
+	if not player_anim.sprite_frames.has_animation(animation):
+		return
+	player_anim.visible = true
+	if player_anim.animation != animation:
+		player_anim.animation = animation
+		player_anim.frame = 0
+	var target := float(player_anim.sprite_frames.get_meta("target_height", 32.0))
+	var texture := player_anim.sprite_frames.get_frame_texture(animation, 0)
+	if texture != null:
+		player_anim.scale = Vector2.ONE * target / maxf(1.0, float(texture.get_height()))
 		player_anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 

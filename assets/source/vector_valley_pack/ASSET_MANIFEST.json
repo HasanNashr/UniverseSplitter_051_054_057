@@ -1,0 +1,2243 @@
+{
+  "pack": "Vector Valley Vol. 1",
+  "status": "processed prototype asset pack; engine untested",
+  "canonical_character_design": "original individual sheets; alternate concept boards are not canonical",
+  "assets": [
+    {
+      "path": "characters/vektor/frames/down_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/down_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/down_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/down_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/left_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/left_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/left_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/left_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/right_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/right_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/right_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/right_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/up_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/up_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/up_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/frames/up_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png"
+    },
+    {
+      "path": "characters/vektor/vektor_96x96.png",
+      "category": "character_atlas",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "vektor_s_4x4_pixel_sprite_sheet.png",
+      "cell": [
+        96,
+        96
+      ]
+    },
+    {
+      "path": "characters/lina/frames/down_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/down_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/down_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/down_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/left_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/left_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/left_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/left_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/right_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/right_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/right_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/right_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/up_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/up_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/up_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/frames/up_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png"
+    },
+    {
+      "path": "characters/lina/lina_96x96.png",
+      "category": "character_atlas",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "lina_s_four_direction_ranger_sprite_sheet.png",
+      "cell": [
+        96,
+        96
+      ]
+    },
+    {
+      "path": "characters/bram/frames/down_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/down_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/down_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/down_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/left_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/left_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/left_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/left_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/right_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/right_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/right_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/right_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/up_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/up_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/up_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/frames/up_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png"
+    },
+    {
+      "path": "characters/bram/bram_96x96.png",
+      "category": "character_atlas",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "bram_s_four_direction_guardian_sprite_sheet.png",
+      "cell": [
+        96,
+        96
+      ]
+    },
+    {
+      "path": "characters/sari/frames/down_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/down_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/down_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/down_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/left_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/left_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/left_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/left_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/right_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/right_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/right_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/right_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/up_0.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/up_1.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/up_2.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/frames/up_3.png",
+      "category": "character_frame",
+      "width": 96,
+      "height": 96,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png"
+    },
+    {
+      "path": "characters/sari/sari_96x96.png",
+      "category": "character_atlas",
+      "width": 384,
+      "height": 384,
+      "mode": "RGBA",
+      "status": "normalized_draft",
+      "source": "sari_the_infinity_healer_sprite_sheet.png",
+      "cell": [
+        96,
+        96
+      ]
+    },
+    {
+      "path": "props/source_resolution/house_red.png",
+      "category": "prop_full_resolution",
+      "width": 380,
+      "height": 395,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/house_red.png",
+      "category": "prop_game_scale",
+      "width": 127,
+      "height": 132,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        63,
+        131
+      ]
+    },
+    {
+      "path": "props/source_resolution/house_thatch.png",
+      "category": "prop_full_resolution",
+      "width": 346,
+      "height": 353,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/house_thatch.png",
+      "category": "prop_game_scale",
+      "width": 115,
+      "height": 118,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        57,
+        117
+      ]
+    },
+    {
+      "path": "props/source_resolution/tree_pink.png",
+      "category": "prop_full_resolution",
+      "width": 329,
+      "height": 365,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/tree_pink.png",
+      "category": "prop_game_scale",
+      "width": 110,
+      "height": 122,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        55,
+        121
+      ]
+    },
+    {
+      "path": "props/source_resolution/tree_green.png",
+      "category": "prop_full_resolution",
+      "width": 316,
+      "height": 359,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/tree_green.png",
+      "category": "prop_game_scale",
+      "width": 105,
+      "height": 120,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        52,
+        119
+      ]
+    },
+    {
+      "path": "props/source_resolution/signpost.png",
+      "category": "prop_full_resolution",
+      "width": 185,
+      "height": 230,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/signpost.png",
+      "category": "prop_game_scale",
+      "width": 62,
+      "height": 77,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        31,
+        76
+      ]
+    },
+    {
+      "path": "props/source_resolution/chest_red.png",
+      "category": "prop_full_resolution",
+      "width": 181,
+      "height": 153,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/chest_red.png",
+      "category": "prop_game_scale",
+      "width": 60,
+      "height": 51,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        30,
+        50
+      ]
+    },
+    {
+      "path": "props/source_resolution/crate.png",
+      "category": "prop_full_resolution",
+      "width": 159,
+      "height": 161,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/crate.png",
+      "category": "prop_game_scale",
+      "width": 53,
+      "height": 54,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        26,
+        53
+      ]
+    },
+    {
+      "path": "props/source_resolution/barrel.png",
+      "category": "prop_full_resolution",
+      "width": 147,
+      "height": 171,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/barrel.png",
+      "category": "prop_game_scale",
+      "width": 49,
+      "height": 57,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        24,
+        56
+      ]
+    },
+    {
+      "path": "props/source_resolution/fence.png",
+      "category": "prop_full_resolution",
+      "width": 400,
+      "height": 155,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/fence.png",
+      "category": "prop_game_scale",
+      "width": 133,
+      "height": 52,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        66,
+        51
+      ]
+    },
+    {
+      "path": "props/source_resolution/bridge_wood.png",
+      "category": "prop_full_resolution",
+      "width": 363,
+      "height": 227,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/bridge_wood.png",
+      "category": "prop_game_scale",
+      "width": 121,
+      "height": 76,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        60,
+        75
+      ]
+    },
+    {
+      "path": "props/source_resolution/flower_bush.png",
+      "category": "prop_full_resolution",
+      "width": 226,
+      "height": 192,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/flower_bush.png",
+      "category": "prop_game_scale",
+      "width": 75,
+      "height": 64,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        37,
+        63
+      ]
+    },
+    {
+      "path": "props/source_resolution/lamp_post.png",
+      "category": "prop_full_resolution",
+      "width": 160,
+      "height": 320,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/lamp_post.png",
+      "category": "prop_game_scale",
+      "width": 53,
+      "height": 107,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        26,
+        106
+      ]
+    },
+    {
+      "path": "props/source_resolution/well.png",
+      "category": "prop_full_resolution",
+      "width": 257,
+      "height": 302,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/well.png",
+      "category": "prop_game_scale",
+      "width": 86,
+      "height": 101,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        43,
+        100
+      ]
+    },
+    {
+      "path": "props/source_resolution/market_stall.png",
+      "category": "prop_full_resolution",
+      "width": 339,
+      "height": 292,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "extracted_draft"
+    },
+    {
+      "path": "props/game_scale/market_stall.png",
+      "category": "prop_game_scale",
+      "width": 113,
+      "height": 97,
+      "mode": "RGBA",
+      "source": "pixel_village_props_asset_sheet.png",
+      "status": "scaled_draft",
+      "suggested_anchor": [
+        56,
+        96
+      ]
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r00_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r01_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r02_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r03_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r04_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r05_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r06_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r07_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r08_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c00.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c01.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c02.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c03.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c04.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c05.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c06.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c07.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c08.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_tiles/r09_c09.png",
+      "category": "terrain_tile",
+      "width": 32,
+      "height": 32,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested"
+    },
+    {
+      "path": "tilesets/village_32px_atlas.png",
+      "category": "terrain_atlas",
+      "width": 320,
+      "height": 320,
+      "mode": "RGB",
+      "source": "cozy_fantasy_village_terrain_tileset.png",
+      "status": "draft_not_seam_tested",
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "path": "concept_boards/combat_concepts.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_detailed_polished_pixel_art_sprite_sheet_game.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "concept_boards/village_concepts.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_detailed_high_quality_game_asset_sheet_sprite.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "concept_boards/party_concepts_alternate.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_highly_detailed_game_asset_character_sheet_and_i.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "concept_boards/ui_icons_concepts.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "concept_boards/battle_vfx_concepts.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_high_detail_polished_pixel_art_asset_sheet.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "concept_boards/environment_concepts.png",
+      "category": "concept_board",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "source": "a_highly_detailed_colorful_pixel_art_hd_2d_style.png",
+      "status": "reference_only"
+    },
+    {
+      "path": "icons/board_crops/potion_red.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/potion_blue.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/potion_green.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/potion_yellow.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/vial.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/feather.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/crystal_blue.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/crystal_red.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/crystal_yellow.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/crystal_purple.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/prism.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/sword_silver.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/sword_gold.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/sword_bronze.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/staff.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/bow.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/axe.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/armor.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/helmet.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/boots.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/ring.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/pendant.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/vector_strike.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/vortex.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/star.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/coordinate.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/cube.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/projection.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/target.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/triangle.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/infinity.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/sigma.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "icons/board_crops/direction.png",
+      "category": "icon_crop",
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "source": "a_large_high_detail_game_ui_asset_sheet_vector_v.png",
+      "status": "opaque_preview_crop"
+    },
+    {
+      "path": "backgrounds/preview/forest.png",
+      "category": "battle_background_preview",
+      "width": 375,
+      "height": 169,
+      "mode": "RGB",
+      "source": "a_high_detail_polished_pixel_art_asset_sheet.png",
+      "status": "low_resolution_reference_crop"
+    },
+    {
+      "path": "backgrounds/preview/mountain.png",
+      "category": "battle_background_preview",
+      "width": 369,
+      "height": 169,
+      "mode": "RGB",
+      "source": "a_high_detail_polished_pixel_art_asset_sheet.png",
+      "status": "low_resolution_reference_crop"
+    },
+    {
+      "path": "backgrounds/preview/dungeon.png",
+      "category": "battle_background_preview",
+      "width": 365,
+      "height": 169,
+      "mode": "RGB",
+      "source": "a_high_detail_polished_pixel_art_asset_sheet.png",
+      "status": "low_resolution_reference_crop"
+    },
+    {
+      "path": "backgrounds/preview/crystal_arena.png",
+      "category": "battle_background_preview",
+      "width": 368,
+      "height": 169,
+      "mode": "RGB",
+      "source": "a_high_detail_polished_pixel_art_asset_sheet.png",
+      "status": "low_resolution_reference_crop"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_hjnx0"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_qwoyd"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_ex1hr"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_grass_wild.png" id="4_57rap"]
+
+[node name="GrassWild" type="Node2D" unique_id=910243847]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_hjnx0")
+prop_id = &"prop:batchc:grass_wild"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=219355237 instance=ExtResource("2_qwoyd")]
+script = ExtResource("3_ex1hr")
+radius = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=380552953]
+texture_filter = 1
+texture = ExtResource("4_57rap")
+offset = Vector2(0, -14)

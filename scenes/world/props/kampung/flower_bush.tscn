@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_nj6h5"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_pvokj"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_e3yok"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/flower_bush.png" id="4_0h5ww"]
+
+[node name="FlowerBush" type="Node2D" unique_id=508040932]
+y_sort_enabled = true
+script = ExtResource("1_nj6h5")
+prop_id = &"prop:kampung:flower_bush"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=2014476204 instance=ExtResource("2_pvokj")]
+script = ExtResource("3_e3yok")
+radius = 14.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=29815635]
+texture_filter = 1
+texture = ExtResource("4_0h5ww")
+offset = Vector2(0, -32)

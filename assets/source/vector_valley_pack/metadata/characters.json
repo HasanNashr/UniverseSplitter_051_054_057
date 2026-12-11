@@ -1,0 +1,114 @@
+{
+  "vektor": {
+    "atlas": "characters/vektor/vektor_96x96.png",
+    "cell": [
+      96,
+      96
+    ],
+    "columns": 4,
+    "rows": 4,
+    "anchor_px": [
+      48,
+      88
+    ],
+    "row_order": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "idle_column": 0,
+    "walk_columns": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "suggested_walk_fps": 7,
+    "notes": "Generated poses; verify walk cycle and shadow alignment in engine. Static idle only; no independent idle loop."
+  },
+  "lina": {
+    "atlas": "characters/lina/lina_96x96.png",
+    "cell": [
+      96,
+      96
+    ],
+    "columns": 4,
+    "rows": 4,
+    "anchor_px": [
+      48,
+      88
+    ],
+    "row_order": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "idle_column": 0,
+    "walk_columns": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "suggested_walk_fps": 7,
+    "notes": "Generated poses; verify walk cycle and shadow alignment in engine. Static idle only; no independent idle loop."
+  },
+  "bram": {
+    "atlas": "characters/bram/bram_96x96.png",
+    "cell": [
+      96,
+      96
+    ],
+    "columns": 4,
+    "rows": 4,
+    "anchor_px": [
+      48,
+      88
+    ],
+    "row_order": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "idle_column": 0,
+    "walk_columns": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "suggested_walk_fps": 7,
+    "notes": "Generated poses; verify walk cycle and shadow alignment in engine. Static idle only; no independent idle loop."
+  },
+  "sari": {
+    "atlas": "characters/sari/sari_96x96.png",
+    "cell": [
+      96,
+      96
+    ],
+    "columns": 4,
+    "rows": 4,
+    "anchor_px": [
+      48,
+      88
+    ],
+    "row_order": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "idle_column": 0,
+    "walk_columns": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "suggested_walk_fps": 7,
+    "notes": "Generated poses; verify walk cycle and shadow alignment in engine. Static idle only; no independent idle loop."
+  }
+}

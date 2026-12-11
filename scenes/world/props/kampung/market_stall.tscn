@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_gel6j"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_p8ask"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_yjjxc"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/market_stall.png" id="4_mg0fj"]
+
+[node name="MarketStall" type="Node2D" unique_id=1463135889]
+y_sort_enabled = true
+script = ExtResource("1_gel6j")
+prop_id = &"prop:kampung:market_stall"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=363998577 instance=ExtResource("2_p8ask")]
+script = ExtResource("3_yjjxc")
+radius = 30.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1359289458]
+texture_filter = 1
+texture = ExtResource("4_mg0fj")
+offset = Vector2(0, -48.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1083655690]

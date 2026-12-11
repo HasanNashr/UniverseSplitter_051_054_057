@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_v67jn"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_rovnm"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_hwpq7"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_fern.png" id="4_qx0vb"]
+
+[node name="Fern" type="Node2D" unique_id=1532281834]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_v67jn")
+prop_id = &"prop:batchc:fern"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=931181230 instance=ExtResource("2_rovnm")]
+script = ExtResource("3_hwpq7")
+radius = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=2071340769]
+texture_filter = 1
+texture = ExtResource("4_qx0vb")
+offset = Vector2(0, -10.5)

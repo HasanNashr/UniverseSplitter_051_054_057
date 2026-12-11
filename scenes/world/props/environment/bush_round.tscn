@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_772sh"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_1m4or"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_126x2"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_bush_round.png" id="4_co06y"]
+
+[node name="BushRound" type="Node2D" unique_id=593102435]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_772sh")
+prop_id = &"prop:batchc:bush_round"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=556940962 instance=ExtResource("2_1m4or")]
+script = ExtResource("3_126x2")
+radius = 8.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=349957570]
+texture_filter = 1
+texture = ExtResource("4_co06y")
+offset = Vector2(0, -20)

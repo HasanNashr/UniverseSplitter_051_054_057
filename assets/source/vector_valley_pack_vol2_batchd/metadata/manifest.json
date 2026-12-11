@@ -1,0 +1,871 @@
+{
+  "batch": "Vol2 P0 D",
+  "assets": [
+    {
+      "asset_id": "ui_icon_potion_red",
+      "request_id": "ui_icon_item",
+      "legacy_name": "potion_red",
+      "path": "assets/icons/ui_icon_potion_red.png",
+      "source": "source/icons/ui_icon_potion_red.svg",
+      "variant_2x": "assets/icons/ui_icon_potion_red_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        8,
+        4,
+        40,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_potion_blue",
+      "request_id": "ui_icon_item",
+      "legacy_name": "potion_blue",
+      "path": "assets/icons/ui_icon_potion_blue.png",
+      "source": "source/icons/ui_icon_potion_blue.svg",
+      "variant_2x": "assets/icons/ui_icon_potion_blue_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        8,
+        4,
+        40,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_potion_green",
+      "request_id": "ui_icon_item",
+      "legacy_name": "potion_green",
+      "path": "assets/icons/ui_icon_potion_green.png",
+      "source": "source/icons/ui_icon_potion_green.svg",
+      "variant_2x": "assets/icons/ui_icon_potion_green_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        8,
+        4,
+        40,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_potion_yellow",
+      "request_id": "ui_icon_item",
+      "legacy_name": "potion_yellow",
+      "path": "assets/icons/ui_icon_potion_yellow.png",
+      "source": "source/icons/ui_icon_potion_yellow.svg",
+      "variant_2x": "assets/icons/ui_icon_potion_yellow_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        8,
+        4,
+        40,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_crystal_blue",
+      "request_id": "ui_icon_item",
+      "legacy_name": "crystal_blue",
+      "path": "assets/icons/ui_icon_crystal_blue.png",
+      "source": "source/icons/ui_icon_crystal_blue.svg",
+      "variant_2x": "assets/icons/ui_icon_crystal_blue_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        10,
+        2,
+        37,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_crystal_red",
+      "request_id": "ui_icon_item",
+      "legacy_name": "crystal_red",
+      "path": "assets/icons/ui_icon_crystal_red.png",
+      "source": "source/icons/ui_icon_crystal_red.svg",
+      "variant_2x": "assets/icons/ui_icon_crystal_red_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        10,
+        2,
+        37,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_crystal_yellow",
+      "request_id": "ui_icon_item",
+      "legacy_name": "crystal_yellow",
+      "path": "assets/icons/ui_icon_crystal_yellow.png",
+      "source": "source/icons/ui_icon_crystal_yellow.svg",
+      "variant_2x": "assets/icons/ui_icon_crystal_yellow_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        10,
+        2,
+        37,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_crystal_purple",
+      "request_id": "ui_icon_item",
+      "legacy_name": "crystal_purple",
+      "path": "assets/icons/ui_icon_crystal_purple.png",
+      "source": "source/icons/ui_icon_crystal_purple.svg",
+      "variant_2x": "assets/icons/ui_icon_crystal_purple_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        10,
+        2,
+        37,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_prism",
+      "request_id": "ui_icon_item",
+      "legacy_name": "prism",
+      "path": "assets/icons/ui_icon_prism.png",
+      "source": "source/icons/ui_icon_prism.svg",
+      "variant_2x": "assets/icons/ui_icon_prism_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        5,
+        4,
+        43,
+        37
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_sword_silver",
+      "request_id": "ui_icon_item",
+      "legacy_name": "sword_silver",
+      "path": "assets/icons/ui_icon_sword_silver.png",
+      "source": "source/icons/ui_icon_sword_silver.svg",
+      "variant_2x": "assets/icons/ui_icon_sword_silver_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        4,
+        42,
+        46
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_sword_gold",
+      "request_id": "ui_icon_item",
+      "legacy_name": "sword_gold",
+      "path": "assets/icons/ui_icon_sword_gold.png",
+      "source": "source/icons/ui_icon_sword_gold.svg",
+      "variant_2x": "assets/icons/ui_icon_sword_gold_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        4,
+        42,
+        46
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_sword_bronze",
+      "request_id": "ui_icon_item",
+      "legacy_name": "sword_bronze",
+      "path": "assets/icons/ui_icon_sword_bronze.png",
+      "source": "source/icons/ui_icon_sword_bronze.svg",
+      "variant_2x": "assets/icons/ui_icon_sword_bronze_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        4,
+        42,
+        46
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_axe",
+      "request_id": "ui_icon_item",
+      "legacy_name": "axe",
+      "path": "assets/icons/ui_icon_axe.png",
+      "source": "source/icons/ui_icon_axe.svg",
+      "variant_2x": "assets/icons/ui_icon_axe_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        11,
+        3,
+        45,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_bow",
+      "request_id": "ui_icon_item",
+      "legacy_name": "bow",
+      "path": "assets/icons/ui_icon_bow.png",
+      "source": "source/icons/ui_icon_bow.svg",
+      "variant_2x": "assets/icons/ui_icon_bow_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        7,
+        4,
+        45,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_staff",
+      "request_id": "ui_icon_item",
+      "legacy_name": "staff",
+      "path": "assets/icons/ui_icon_staff.png",
+      "source": "source/icons/ui_icon_staff.svg",
+      "variant_2x": "assets/icons/ui_icon_staff_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        9,
+        1,
+        44,
+        46
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_armor",
+      "request_id": "ui_icon_item",
+      "legacy_name": "armor",
+      "path": "assets/icons/ui_icon_armor.png",
+      "source": "source/icons/ui_icon_armor.svg",
+      "variant_2x": "assets/icons/ui_icon_armor_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        3,
+        45,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_helmet",
+      "request_id": "ui_icon_item",
+      "legacy_name": "helmet",
+      "path": "assets/icons/ui_icon_helmet.png",
+      "source": "source/icons/ui_icon_helmet.svg",
+      "variant_2x": "assets/icons/ui_icon_helmet_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        6,
+        4,
+        42,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_boots",
+      "request_id": "ui_icon_item",
+      "legacy_name": "boots",
+      "path": "assets/icons/ui_icon_boots.png",
+      "source": "source/icons/ui_icon_boots.svg",
+      "variant_2x": "assets/icons/ui_icon_boots_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        5,
+        45,
+        41
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_ring",
+      "request_id": "ui_icon_item",
+      "legacy_name": "ring",
+      "path": "assets/icons/ui_icon_ring.png",
+      "source": "source/icons/ui_icon_ring.svg",
+      "variant_2x": "assets/icons/ui_icon_ring_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        8,
+        5,
+        40,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_pendant",
+      "request_id": "ui_icon_item",
+      "legacy_name": "pendant",
+      "path": "assets/icons/ui_icon_pendant.png",
+      "source": "source/icons/ui_icon_pendant.svg",
+      "variant_2x": "assets/icons/ui_icon_pendant_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        7,
+        4,
+        41,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_feather",
+      "request_id": "ui_icon_item",
+      "legacy_name": "feather",
+      "path": "assets/icons/ui_icon_feather.png",
+      "source": "source/icons/ui_icon_feather.svg",
+      "variant_2x": "assets/icons/ui_icon_feather_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        6,
+        4,
+        44,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_vial",
+      "request_id": "ui_icon_item",
+      "legacy_name": "vial",
+      "path": "assets/icons/ui_icon_vial.png",
+      "source": "source/icons/ui_icon_vial.svg",
+      "variant_2x": "assets/icons/ui_icon_vial_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        7,
+        0,
+        37,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_coordinate",
+      "request_id": "ui_icon_item",
+      "legacy_name": "coordinate",
+      "path": "assets/icons/ui_icon_coordinate.png",
+      "source": "source/icons/ui_icon_coordinate.svg",
+      "variant_2x": "assets/icons/ui_icon_coordinate_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        2,
+        7,
+        42,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_direction",
+      "request_id": "ui_icon_item",
+      "legacy_name": "direction",
+      "path": "assets/icons/ui_icon_direction.png",
+      "source": "source/icons/ui_icon_direction.svg",
+      "variant_2x": "assets/icons/ui_icon_direction_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        5,
+        5,
+        43,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_cube",
+      "request_id": "ui_icon_item",
+      "legacy_name": "cube",
+      "path": "assets/icons/ui_icon_cube.png",
+      "source": "source/icons/ui_icon_cube.svg",
+      "variant_2x": "assets/icons/ui_icon_cube_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        5,
+        2,
+        43,
+        46
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_infinity",
+      "request_id": "ui_icon_item",
+      "legacy_name": "infinity",
+      "path": "assets/icons/ui_icon_infinity.png",
+      "source": "source/icons/ui_icon_infinity.svg",
+      "variant_2x": "assets/icons/ui_icon_infinity_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        2,
+        11,
+        46,
+        37
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_sigma",
+      "request_id": "ui_icon_item",
+      "legacy_name": "sigma",
+      "path": "assets/icons/ui_icon_sigma.png",
+      "source": "source/icons/ui_icon_sigma.svg",
+      "variant_2x": "assets/icons/ui_icon_sigma_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        9,
+        5,
+        39,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_star",
+      "request_id": "ui_icon_item",
+      "legacy_name": "star",
+      "path": "assets/icons/ui_icon_star.png",
+      "source": "source/icons/ui_icon_star.svg",
+      "variant_2x": "assets/icons/ui_icon_star_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        3,
+        45,
+        45
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_target",
+      "request_id": "ui_icon_item",
+      "legacy_name": "target",
+      "path": "assets/icons/ui_icon_target.png",
+      "source": "source/icons/ui_icon_target.svg",
+      "variant_2x": "assets/icons/ui_icon_target_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_triangle",
+      "request_id": "ui_icon_item",
+      "legacy_name": "triangle",
+      "path": "assets/icons/ui_icon_triangle.png",
+      "source": "source/icons/ui_icon_triangle.svg",
+      "variant_2x": "assets/icons/ui_icon_triangle_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        2,
+        3,
+        46,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_projection",
+      "request_id": "ui_icon_item",
+      "legacy_name": "projection",
+      "path": "assets/icons/ui_icon_projection.png",
+      "source": "source/icons/ui_icon_projection.svg",
+      "variant_2x": "assets/icons/ui_icon_projection_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        4,
+        45,
+        42
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_vector_strike",
+      "request_id": "ui_icon_item",
+      "legacy_name": "vector_strike",
+      "path": "assets/icons/ui_icon_vector_strike.png",
+      "source": "source/icons/ui_icon_vector_strike.svg",
+      "variant_2x": "assets/icons/ui_icon_vector_strike_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        4,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_icon_vortex",
+      "request_id": "ui_icon_item",
+      "legacy_name": "vortex",
+      "path": "assets/icons/ui_icon_vortex.png",
+      "source": "source/icons/ui_icon_vortex.svg",
+      "variant_2x": "assets/icons/ui_icon_vortex_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        3,
+        5,
+        42,
+        41
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_a",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "a",
+      "path": "assets/prompts/ui_prompt_a.png",
+      "source": "source/prompts/ui_prompt_a.svg",
+      "variant_2x": "assets/prompts/ui_prompt_a_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        5,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_b",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "b",
+      "path": "assets/prompts/ui_prompt_b.png",
+      "source": "source/prompts/ui_prompt_b.svg",
+      "variant_2x": "assets/prompts/ui_prompt_b_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        5,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_menu",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "menu",
+      "path": "assets/prompts/ui_prompt_menu.png",
+      "source": "source/prompts/ui_prompt_menu.svg",
+      "variant_2x": "assets/prompts/ui_prompt_menu_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        5,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_space",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "space",
+      "path": "assets/prompts/ui_prompt_space.png",
+      "source": "source/prompts/ui_prompt_space.svg",
+      "variant_2x": "assets/prompts/ui_prompt_space_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        2,
+        13,
+        46,
+        35
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_enter",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "enter",
+      "path": "assets/prompts/ui_prompt_enter.png",
+      "source": "source/prompts/ui_prompt_enter.svg",
+      "variant_2x": "assets/prompts/ui_prompt_enter_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        5,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_escape",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "escape",
+      "path": "assets/prompts/ui_prompt_escape.png",
+      "source": "source/prompts/ui_prompt_escape.svg",
+      "variant_2x": "assets/prompts/ui_prompt_escape_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        4,
+        5,
+        44,
+        43
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_mouse_left",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "mouse_left",
+      "path": "assets/prompts/ui_prompt_mouse_left.png",
+      "source": "source/prompts/ui_prompt_mouse_left.svg",
+      "variant_2x": "assets/prompts/ui_prompt_mouse_left_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        9,
+        3,
+        39,
+        44
+      ],
+      "filter": "nearest"
+    },
+    {
+      "asset_id": "ui_prompt_mouse_right",
+      "request_id": "ui_button_prompt",
+      "legacy_name": "mouse_right",
+      "path": "assets/prompts/ui_prompt_mouse_right.png",
+      "source": "source/prompts/ui_prompt_mouse_right.svg",
+      "variant_2x": "assets/prompts/ui_prompt_mouse_right_2x.png",
+      "size": [
+        48,
+        48
+      ],
+      "alpha": "binary",
+      "status": "candidate_pending_godot_review",
+      "content_box": [
+        9,
+        3,
+        39,
+        44
+      ],
+      "filter": "nearest"
+    }
+  ],
+  "notes": [
+    "33 legacy icon names reproduced as original glyphs; some are math/skill glyphs, not inventory objects. Map using actual game data.",
+    "8 proposed prompt actions; confirm input map; render localized text in Godot Control nodes.",
+    "SVG masters are editable; PNG exports are 48px and nearest-neighbor 2x. No Godot integration performed."
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "asset_id": "chr_sari_portrait_neutral",
+  "revision": 2,
+  "status": "candidate_not_godot_tested",
+  "portrait": {
+    "file": "chr_sari_portrait_neutral.png",
+    "size": [
+      512,
+      640
+    ],
+    "pixel_base": [
+      128,
+      160
+    ]
+  },
+  "card": {
+    "file": "chr_sari_portrait_card_96.png",
+    "size": [
+      96,
+      96
+    ],
+    "purpose": "actual 96x96 party UI; crop includes face and beret"
+  },
+  "source": "sari_source_original.png",
+  "alpha": "binary 0/255 for processed outputs",
+  "filter": "nearest",
+  "notes": "Ivory dress with navy capelet and gold trim. Style may still differ from accepted chibi artwork. Do not replace existing SVG until approved."
+}

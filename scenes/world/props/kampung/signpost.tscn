@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_lj5bs"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_k0ewf"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_7r2p0"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/signpost.png" id="4_4gx7o"]
+
+[node name="Signpost" type="Node2D" unique_id=1929934392]
+y_sort_enabled = true
+script = ExtResource("1_lj5bs")
+prop_id = &"prop:kampung:signpost"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=2081584870 instance=ExtResource("2_k0ewf")]
+script = ExtResource("3_7r2p0")
+radius = 6.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1422198216]
+texture_filter = 1
+texture = ExtResource("4_4gx7o")
+offset = Vector2(0, -38.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1798117240]

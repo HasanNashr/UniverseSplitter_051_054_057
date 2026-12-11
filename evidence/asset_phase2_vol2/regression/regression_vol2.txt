@@ -1,0 +1,12 @@
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== region layout ==
+REGION LAYOUT TESTS: 671 passed, 0 failed
+== pack assets ==
+PACK ASSET TESTS: 475 passed, 0 failed
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== playthrough full ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== ui ==
+== 271 checks, 0 failures ==

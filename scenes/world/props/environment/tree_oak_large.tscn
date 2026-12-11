@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_tlkdf"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_t0pwp"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_f4oli"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_tree_oak_large.png" id="4_1veku"]
+
+[node name="TreeOakLarge" type="Node2D" unique_id=1758808958]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_tlkdf")
+prop_id = &"prop:batchc:tree_oak_large"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=674432161 instance=ExtResource("2_t0pwp")]
+script = ExtResource("3_f4oli")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=950748117]
+texture_filter = 1
+texture = ExtResource("4_1veku")
+offset = Vector2(0, -80)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=269399975]

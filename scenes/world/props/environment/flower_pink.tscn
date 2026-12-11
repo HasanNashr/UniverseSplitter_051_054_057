@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_6b0b0"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_d80gv"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_tglct"]
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2_batchc/assets/prop_flower_pink.png" id="4_17g6p"]
+
+[node name="FlowerPink" type="Node2D" unique_id=1782786911]
+y_sort_enabled = true
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_6b0b0")
+prop_id = &"prop:batchc:flower_pink"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=74245036 instance=ExtResource("2_d80gv")]
+script = ExtResource("3_tglct")
+radius = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=532813539]
+texture_filter = 1
+texture = ExtResource("4_17g6p")
+offset = Vector2(0, -15)

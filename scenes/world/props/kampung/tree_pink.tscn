@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_yrqds"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_48bse"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_eq1no"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/tree_pink.png" id="4_2gs8x"]
+
+[node name="TreePink" type="Node2D" unique_id=715673555]
+y_sort_enabled = true
+script = ExtResource("1_yrqds")
+prop_id = &"prop:kampung:tree_pink"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=655037509 instance=ExtResource("2_48bse")]
+script = ExtResource("3_eq1no")
+radius = 16.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=968967397]
+texture_filter = 1
+texture = ExtResource("4_2gs8x")
+offset = Vector2(0, -61)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1621315514]

@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/entities/PackActor.tscn" id="1_h7kdm"]
+[ext_resource type="Script" path="res://scripts/world/pack_actor.gd" id="2_bft7n"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/test_vektor_frames.tres" id="3_4qlid"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/test_lina_frames.tres" id="4_c6jqc"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/test_bram_frames.tres" id="5_r3v66"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/test_sari_frames.tres" id="6_0nkq5"]
+
+[node name="IdleMotionTest" type="Node2D" unique_id=1402739258]
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=694143324]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.29411766, 0.4392157, 0.28627452, 1)
+
+[node name="Actors" type="Node2D" parent="." unique_id=1914469109]
+y_sort_enabled = true
+
+[node name="Idle_vektor" type="Node2D" parent="Actors" unique_id=2028257751 instance=ExtResource("1_h7kdm")]
+y_sort_enabled = true
+position = Vector2(120, 200)
+script = ExtResource("2_bft7n")
+sprite_frames = ExtResource("3_4qlid")
+
+[node name="Idle_lina" type="Node2D" parent="Actors" unique_id=1277052380 instance=ExtResource("1_h7kdm")]
+y_sort_enabled = true
+position = Vector2(240, 200)
+script = ExtResource("2_bft7n")
+sprite_frames = ExtResource("4_c6jqc")
+
+[node name="Idle_bram" type="Node2D" parent="Actors" unique_id=1435887230 instance=ExtResource("1_h7kdm")]
+y_sort_enabled = true
+position = Vector2(360, 200)
+script = ExtResource("2_bft7n")
+sprite_frames = ExtResource("5_r3v66")
+
+[node name="Idle_sari" type="Node2D" parent="Actors" unique_id=1342752700 instance=ExtResource("1_h7kdm")]
+y_sort_enabled = true
+position = Vector2(480, 200)
+script = ExtResource("2_bft7n")
+sprite_frames = ExtResource("6_0nkq5")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1777678937]
+position = Vector2(300, 160)
+zoom = Vector2(3, 3)

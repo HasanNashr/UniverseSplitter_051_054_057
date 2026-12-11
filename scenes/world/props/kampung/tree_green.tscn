@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_674rv"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_iqk33"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_ce023"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/tree_green.png" id="4_aikdo"]
+
+[node name="TreeGreen" type="Node2D" unique_id=1945061925]
+y_sort_enabled = true
+script = ExtResource("1_674rv")
+prop_id = &"prop:kampung:tree_green"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=1627807219 instance=ExtResource("2_iqk33")]
+script = ExtResource("3_ce023")
+radius = 16.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=388545882]
+texture_filter = 1
+texture = ExtResource("4_aikdo")
+offset = Vector2(0, -60)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1535304765]

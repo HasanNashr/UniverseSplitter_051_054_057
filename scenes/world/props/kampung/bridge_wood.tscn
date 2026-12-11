@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_cq7pa"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/bridge_wood.png" id="2_5pq8w"]
+
+[node name="BridgeWood" type="Node2D" unique_id=828624079]
+y_sort_enabled = true
+script = ExtResource("1_cq7pa")
+prop_id = &"prop:kampung:bridge_wood"
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1990723571]
+texture_filter = 1
+texture = ExtResource("2_5pq8w")
+offset = Vector2(0, -38)

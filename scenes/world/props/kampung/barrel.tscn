@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_c2bb2"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_ts4vp"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_0osm0"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/barrel.png" id="4_1ypt2"]
+
+[node name="Barrel" type="Node2D" unique_id=982631574]
+y_sort_enabled = true
+script = ExtResource("1_c2bb2")
+prop_id = &"prop:kampung:barrel"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=590305257 instance=ExtResource("2_ts4vp")]
+script = ExtResource("3_0osm0")
+radius = 12.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1662301152]
+texture_filter = 1
+texture = ExtResource("4_1ypt2")
+offset = Vector2(0, -28.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1690687975]

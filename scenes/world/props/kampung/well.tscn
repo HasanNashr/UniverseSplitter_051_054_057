@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_svxta"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_br17a"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_sjjwu"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/well.png" id="4_ondls"]
+
+[node name="Well" type="Node2D" unique_id=1257513376]
+y_sort_enabled = true
+script = ExtResource("1_svxta")
+prop_id = &"prop:kampung:well"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=2035611844 instance=ExtResource("2_br17a")]
+script = ExtResource("3_sjjwu")
+radius = 24.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1907669293]
+texture_filter = 1
+texture = ExtResource("4_ondls")
+offset = Vector2(0, -50.5)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1532641951]

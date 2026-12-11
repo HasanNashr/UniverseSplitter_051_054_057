@@ -1,0 +1,48 @@
+HEAD: 0f21a74 Perkaya varian terrain, shore air, dan dekorasi map
+
+== git status --porcelain ==
+ M AGENTS.md
+ M scenes/world/entities/PlayerActor.tscn
+ M scenes/world/regions/Kampung.tscn
+ M scripts/world/region_layout.gd
+ M scripts/world/world_view.gd
+?? assets/source/
+?? assets/world/actors/pack/
+?? assets/world/props/kampung/
+?? assets/world/terrain/kampung_pack_tileset.tres
+?? assets/world/terrain/pack/
+?? docs/ASSET_MANIFEST.md
+?? docs/ASSET_PIPELINE.md
+?? docs/VECTOR_VALLEY_PACK_AUDIT.md
+?? docs/assets/
+?? evidence/asset_benchmark/
+?? evidence/asset_phase2/
+?? resources/characters/pack_bram_frames.tres
+?? resources/characters/pack_lina_frames.tres
+?? resources/characters/pack_sari_frames.tres
+?? resources/characters/pack_vektor_frames.tres
+?? scenes/world/benchmark/
+?? scenes/world/entities/PackActor.tscn
+?? scenes/world/props/
+?? scripts/world/pack_actor.gd
+?? scripts/world/pack_actor.gd.uid
+?? scripts/world/prop_visual.gd
+?? scripts/world/prop_visual.gd.uid
+?? tests/assets/
+?? tests/benchmark/
+?? tools/bake_kampung_decor.gd
+?? tools/bake_kampung_decor.gd.uid
+?? tools/build_kampung_benchmark.gd
+?? tools/build_kampung_benchmark.gd.uid
+?? tools/build_pack_resources.gd
+?? tools/build_pack_resources.gd.uid
+?? tools/generate_character_art.py
+?? tools/vector_valley_pack.py
+
+== tracked diff stat ==
+ AGENTS.md                              |  21 +++++++
+ scenes/world/entities/PlayerActor.tscn |   6 +-
+ scenes/world/regions/Kampung.tscn      | 111 +++++++++++++++++++++++++++++++++
+ scripts/world/region_layout.gd         |  13 ++++
+ scripts/world/world_view.gd            |  33 ++++++++++
+ 5 files changed, 181 insertions(+), 3 deletions(-)

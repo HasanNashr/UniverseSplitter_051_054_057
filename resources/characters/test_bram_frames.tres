@@ -1,0 +1,246 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/characters/chr_bram_idle_breath.png" id="1_uro1a"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/pack/bram.png" id="2_hiqe6"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s3277"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(0, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gab2r"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(96, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uxohj"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(0, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0xka7"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(96, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_37775"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(0, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c2xr4"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(96, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yrpxa"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(0, 288, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_81b5t"]
+atlas = ExtResource("1_uro1a")
+region = Rect2(96, 288, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dvhy2"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(0, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jcu1l"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(96, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vxvlm"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(192, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s1uho"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(288, 0, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w7oe7"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(0, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i4nu6"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(96, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jk0cb"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(192, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_47db4"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(288, 96, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2d7if"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(0, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rpwmg"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(96, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_42nvk"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(192, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_76hit"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(288, 192, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yib22"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(0, 288, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_whit7"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(96, 288, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0ilmr"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(192, 288, 96, 88)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1xx6l"]
+atlas = ExtResource("2_hiqe6")
+region = Rect2(288, 288, 96, 88)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s3277")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gab2r")
+}],
+"loop": 1,
+"name": &"idle_down",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uxohj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0xka7")
+}],
+"loop": 1,
+"name": &"idle_left",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_37775")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c2xr4")
+}],
+"loop": 1,
+"name": &"idle_right",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yrpxa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_81b5t")
+}],
+"loop": 1,
+"name": &"idle_up",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dvhy2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jcu1l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vxvlm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s1uho")
+}],
+"loop": 1,
+"name": &"walk_down",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w7oe7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i4nu6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jk0cb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_47db4")
+}],
+"loop": 1,
+"name": &"walk_left",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2d7if")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rpwmg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_42nvk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_76hit")
+}],
+"loop": 1,
+"name": &"walk_right",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yib22")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_whit7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0ilmr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1xx6l")
+}],
+"loop": 1,
+"name": &"walk_up",
+"speed": 7.0
+}]
+metadata/atlas = "res://assets/world/actors/pack/bram.png"
+metadata/cell = Vector2i(96, 88)
+metadata/feet_y = 88
+metadata/row_order = ["down", "left", "right", "up"]
+metadata/pack_actor = true
+metadata/target_height = 32.0
+metadata/idle_source = "vol2_chr_idle_breath"

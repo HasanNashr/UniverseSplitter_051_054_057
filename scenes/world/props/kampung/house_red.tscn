@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="1_8kod2"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="2_acuoh"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="3_ut5px"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/house_red.png" id="4_pna7e"]
+
+[node name="HouseRed" type="Node2D" unique_id=36337266]
+y_sort_enabled = true
+script = ExtResource("1_8kod2")
+prop_id = &"prop:kampung:house_red"
+
+[node name="Shadow" type="Node2D" parent="." unique_id=2145922319 instance=ExtResource("2_acuoh")]
+script = ExtResource("3_ut5px")
+radius = 40.0
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=811310719]
+texture_filter = 1
+texture = ExtResource("4_pna7e")
+offset = Vector2(0, -66)
+
+[node name="Body" type="StaticBody2D" parent="." unique_id=1240001875]

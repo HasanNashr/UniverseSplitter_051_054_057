@@ -1,0 +1,1014 @@
+{
+  "atlas": "tilesets/village_32px_atlas.png",
+  "tile_size": [
+    32,
+    32
+  ],
+  "grid": [
+    10,
+    10
+  ],
+  "tiles": [
+    {
+      "row": 0,
+      "column": 0,
+      "source_crop": [
+        43,
+        53,
+        150,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 1,
+      "source_crop": [
+        160,
+        53,
+        268,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 2,
+      "source_crop": [
+        278,
+        53,
+        385,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 3,
+      "source_crop": [
+        395,
+        53,
+        503,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 4,
+      "source_crop": [
+        513,
+        53,
+        620,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 5,
+      "source_crop": [
+        630,
+        53,
+        737,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 6,
+      "source_crop": [
+        747,
+        53,
+        855,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 7,
+      "source_crop": [
+        865,
+        53,
+        972,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 8,
+      "source_crop": [
+        982,
+        53,
+        1090,
+        160
+      ]
+    },
+    {
+      "row": 0,
+      "column": 9,
+      "source_crop": [
+        1100,
+        53,
+        1207,
+        160
+      ]
+    },
+    {
+      "row": 1,
+      "column": 0,
+      "source_crop": [
+        43,
+        170,
+        150,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 1,
+      "source_crop": [
+        160,
+        170,
+        268,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 2,
+      "source_crop": [
+        278,
+        170,
+        385,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 3,
+      "source_crop": [
+        395,
+        170,
+        503,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 4,
+      "source_crop": [
+        513,
+        170,
+        620,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 5,
+      "source_crop": [
+        630,
+        170,
+        737,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 6,
+      "source_crop": [
+        747,
+        170,
+        855,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 7,
+      "source_crop": [
+        865,
+        170,
+        972,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 8,
+      "source_crop": [
+        982,
+        170,
+        1090,
+        277
+      ]
+    },
+    {
+      "row": 1,
+      "column": 9,
+      "source_crop": [
+        1100,
+        170,
+        1207,
+        277
+      ]
+    },
+    {
+      "row": 2,
+      "column": 0,
+      "source_crop": [
+        43,
+        287,
+        150,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 1,
+      "source_crop": [
+        160,
+        287,
+        268,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 2,
+      "source_crop": [
+        278,
+        287,
+        385,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 3,
+      "source_crop": [
+        395,
+        287,
+        503,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 4,
+      "source_crop": [
+        513,
+        287,
+        620,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 5,
+      "source_crop": [
+        630,
+        287,
+        737,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 6,
+      "source_crop": [
+        747,
+        287,
+        855,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 7,
+      "source_crop": [
+        865,
+        287,
+        972,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 8,
+      "source_crop": [
+        982,
+        287,
+        1090,
+        395
+      ]
+    },
+    {
+      "row": 2,
+      "column": 9,
+      "source_crop": [
+        1100,
+        287,
+        1207,
+        395
+      ]
+    },
+    {
+      "row": 3,
+      "column": 0,
+      "source_crop": [
+        43,
+        405,
+        150,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 1,
+      "source_crop": [
+        160,
+        405,
+        268,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 2,
+      "source_crop": [
+        278,
+        405,
+        385,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 3,
+      "source_crop": [
+        395,
+        405,
+        503,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 4,
+      "source_crop": [
+        513,
+        405,
+        620,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 5,
+      "source_crop": [
+        630,
+        405,
+        737,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 6,
+      "source_crop": [
+        747,
+        405,
+        855,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 7,
+      "source_crop": [
+        865,
+        405,
+        972,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 8,
+      "source_crop": [
+        982,
+        405,
+        1090,
+        512
+      ]
+    },
+    {
+      "row": 3,
+      "column": 9,
+      "source_crop": [
+        1100,
+        405,
+        1207,
+        512
+      ]
+    },
+    {
+      "row": 4,
+      "column": 0,
+      "source_crop": [
+        43,
+        522,
+        150,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 1,
+      "source_crop": [
+        160,
+        522,
+        268,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 2,
+      "source_crop": [
+        278,
+        522,
+        385,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 3,
+      "source_crop": [
+        395,
+        522,
+        503,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 4,
+      "source_crop": [
+        513,
+        522,
+        620,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 5,
+      "source_crop": [
+        630,
+        522,
+        737,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 6,
+      "source_crop": [
+        747,
+        522,
+        855,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 7,
+      "source_crop": [
+        865,
+        522,
+        972,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 8,
+      "source_crop": [
+        982,
+        522,
+        1090,
+        629
+      ]
+    },
+    {
+      "row": 4,
+      "column": 9,
+      "source_crop": [
+        1100,
+        522,
+        1207,
+        629
+      ]
+    },
+    {
+      "row": 5,
+      "column": 0,
+      "source_crop": [
+        43,
+        639,
+        150,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 1,
+      "source_crop": [
+        160,
+        639,
+        268,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 2,
+      "source_crop": [
+        278,
+        639,
+        385,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 3,
+      "source_crop": [
+        395,
+        639,
+        503,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 4,
+      "source_crop": [
+        513,
+        639,
+        620,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 5,
+      "source_crop": [
+        630,
+        639,
+        737,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 6,
+      "source_crop": [
+        747,
+        639,
+        855,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 7,
+      "source_crop": [
+        865,
+        639,
+        972,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 8,
+      "source_crop": [
+        982,
+        639,
+        1090,
+        746
+      ]
+    },
+    {
+      "row": 5,
+      "column": 9,
+      "source_crop": [
+        1100,
+        639,
+        1207,
+        746
+      ]
+    },
+    {
+      "row": 6,
+      "column": 0,
+      "source_crop": [
+        43,
+        756,
+        150,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 1,
+      "source_crop": [
+        160,
+        756,
+        268,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 2,
+      "source_crop": [
+        278,
+        756,
+        385,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 3,
+      "source_crop": [
+        395,
+        756,
+        503,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 4,
+      "source_crop": [
+        513,
+        756,
+        620,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 5,
+      "source_crop": [
+        630,
+        756,
+        737,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 6,
+      "source_crop": [
+        747,
+        756,
+        855,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 7,
+      "source_crop": [
+        865,
+        756,
+        972,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 8,
+      "source_crop": [
+        982,
+        756,
+        1090,
+        863
+      ]
+    },
+    {
+      "row": 6,
+      "column": 9,
+      "source_crop": [
+        1100,
+        756,
+        1207,
+        863
+      ]
+    },
+    {
+      "row": 7,
+      "column": 0,
+      "source_crop": [
+        43,
+        873,
+        150,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 1,
+      "source_crop": [
+        160,
+        873,
+        268,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 2,
+      "source_crop": [
+        278,
+        873,
+        385,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 3,
+      "source_crop": [
+        395,
+        873,
+        503,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 4,
+      "source_crop": [
+        513,
+        873,
+        620,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 5,
+      "source_crop": [
+        630,
+        873,
+        737,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 6,
+      "source_crop": [
+        747,
+        873,
+        855,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 7,
+      "source_crop": [
+        865,
+        873,
+        972,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 8,
+      "source_crop": [
+        982,
+        873,
+        1090,
+        981
+      ]
+    },
+    {
+      "row": 7,
+      "column": 9,
+      "source_crop": [
+        1100,
+        873,
+        1207,
+        981
+      ]
+    },
+    {
+      "row": 8,
+      "column": 0,
+      "source_crop": [
+        43,
+        991,
+        150,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 1,
+      "source_crop": [
+        160,
+        991,
+        268,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 2,
+      "source_crop": [
+        278,
+        991,
+        385,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 3,
+      "source_crop": [
+        395,
+        991,
+        503,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 4,
+      "source_crop": [
+        513,
+        991,
+        620,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 5,
+      "source_crop": [
+        630,
+        991,
+        737,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 6,
+      "source_crop": [
+        747,
+        991,
+        855,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 7,
+      "source_crop": [
+        865,
+        991,
+        972,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 8,
+      "source_crop": [
+        982,
+        991,
+        1090,
+        1098
+      ]
+    },
+    {
+      "row": 8,
+      "column": 9,
+      "source_crop": [
+        1100,
+        991,
+        1207,
+        1098
+      ]
+    },
+    {
+      "row": 9,
+      "column": 0,
+      "source_crop": [
+        43,
+        1108,
+        150,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 1,
+      "source_crop": [
+        160,
+        1108,
+        268,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 2,
+      "source_crop": [
+        278,
+        1108,
+        385,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 3,
+      "source_crop": [
+        395,
+        1108,
+        503,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 4,
+      "source_crop": [
+        513,
+        1108,
+        620,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 5,
+      "source_crop": [
+        630,
+        1108,
+        737,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 6,
+      "source_crop": [
+        747,
+        1108,
+        855,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 7,
+      "source_crop": [
+        865,
+        1108,
+        972,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 8,
+      "source_crop": [
+        982,
+        1108,
+        1090,
+        1215
+      ]
+    },
+    {
+      "row": 9,
+      "column": 9,
+      "source_crop": [
+        1100,
+        1108,
+        1207,
+        1215
+      ]
+    }
+  ],
+  "notes": "Approximate source grid sampled inward. No verified seamless transitions, terrain masks or collision. Manually assign in Godot."
+}

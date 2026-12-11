@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pack_actor.gd" id="1_qqo51"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/pack_vektor_frames.tres" id="2_hm87c"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/ContactShadow.tscn" id="3_865xa"]
+[ext_resource type="Script" path="res://scripts/vfx/contact_shadow.gd" id="4_7jyxh"]
+
+[node name="PackActor" type="Node2D" unique_id=2028257751]
+y_sort_enabled = true
+script = ExtResource("1_qqo51")
+sprite_frames = ExtResource("2_hm87c")
+
+[node name="Shadow" type="Node2D" parent="." unique_id=1944833458 instance=ExtResource("3_865xa")]
+script = ExtResource("4_7jyxh")
+
+[node name="Anim" type="AnimatedSprite2D" parent="." unique_id=1165666648]
+texture_filter = 1
+scale = Vector2(0.55, 0.55)
+sprite_frames = ExtResource("2_hm87c")
+animation = &"idle_down"
+offset = Vector2(0, -44)

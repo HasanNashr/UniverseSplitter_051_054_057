@@ -19,6 +19,7 @@ class InventoryPage:
 	var _use: Button
 	var _buy: Button
 	var _count: Label
+	var _item_icon: TextureRect
 	var _shop: Label
 	var _party_rows: VBoxContainer
 	var _note: Label
@@ -43,6 +44,12 @@ class InventoryPage:
 		add_scroll_body()
 
 		_count = _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/ItemRow/Count") as Label
+		_item_icon = _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/ItemRow/ItemIcon") as TextureRect
+		if _item_icon != null:
+			# The scene ships a placeholder slot; the icon comes from the
+			# registry so the id mapping stays in one place.
+			_item_icon.texture = Vol2IconMap.icon_texture(Vol2IconMap.icon_for_item("item:tonik"))
+			_item_icon.modulate = Color.WHITE
 		var price := _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/ItemRow/Price") as Label
 		price.text = "%d koin" % rpg.catalog.tonic_price()
 		var heal_note := _part("BodyArea/BodyScroll/BodyColumn/ItemCard/CardBox/HealNote") as Label

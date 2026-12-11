@@ -1,0 +1,42 @@
+{
+  "asset_id": "ter_kampung_dirt",
+  "tile_size": [
+    32,
+    32
+  ],
+  "columns": 4,
+  "rows": 1,
+  "world_scale": 0.5,
+  "tiles": [
+    {
+      "variant": 0,
+      "atlas": [
+        0,
+        0
+      ]
+    },
+    {
+      "variant": 1,
+      "atlas": [
+        1,
+        0
+      ]
+    },
+    {
+      "variant": 2,
+      "atlas": [
+        2,
+        0
+      ]
+    },
+    {
+      "variant": 3,
+      "atlas": [
+        3,
+        0
+      ]
+    }
+  ],
+  "edge_tiles": "ter_kampung_grass_blob; foreground is grass, background dirt",
+  "status": "candidate_not_engine_tested"
+}

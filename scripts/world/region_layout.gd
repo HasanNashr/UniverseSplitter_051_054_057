@@ -36,6 +36,12 @@ var _anchors: Dictionary = {}
 ## Painted TileMapLayer cells authored in the editor, so map visuals and
 ## collision can come from the scene instead of runtime generation.
 var _layers: Dictionary = {}
+## map_index -> duplicated `Decor` subtree: authored static props the world
+## view instances at runtime, so editor placements are what the game shows.
+var _decor: Dictionary = {}
+## map_index -> duplicated `VisualTerrain` layer: newer terrain art drawn over
+## the legacy layers, which stay the collision source.
+var _visual: Dictionary = {}
 
 
 func region_path(map_index: int) -> String:
@@ -45,6 +51,8 @@ func region_path(map_index: int) -> String:
 func load_all() -> void:
 	_anchors.clear()
 	_layers.clear()
+	_decor.clear()
+	_visual.clear()
 	for map_index in REGION_SCENES:
 		load_map(int(map_index))
 
@@ -68,6 +76,19 @@ func load_map(map_index: int) -> void:
 	root.free()
 
 
+## The authored Decor subtree for a map (a detached template) or null.
+## Callers duplicate it before adding it to the tree.
+func decor(map_index: int) -> Node:
+	var node: Variant = _decor.get(map_index)
+	return node as Node
+
+
+## The authored VisualTerrain layer for a map (a detached template) or null.
+func visual_terrain(map_index: int) -> Node:
+	var node: Variant = _visual.get(map_index)
+	return node as Node
+
+
 ## Reads an already instanced region tree (editor tooling and tests).
 func absorb_tree(map_index: int, root: Node) -> void:
 	var anchors: Dictionary = {}
@@ -75,6 +96,10 @@ func absorb_tree(map_index: int, root: Node) -> void:
 	_collect(root, anchors, layers)
 	_anchors[map_index] = anchors
 	_layers[map_index] = layers
+	var decor := root.get_node_or_null("Decor")
+	_decor[map_index] = decor.duplicate() if decor != null else null
+	var visual := root.get_node_or_null("VisualTerrain")
+	_visual[map_index] = visual.duplicate() if visual != null else null
 
 
 func _collect(node: Node, out: Dictionary, layers: Dictionary) -> void:

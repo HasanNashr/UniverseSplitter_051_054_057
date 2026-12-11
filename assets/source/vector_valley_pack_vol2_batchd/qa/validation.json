@@ -1,0 +1,10 @@
+{
+  "logical_asset_count": 41,
+  "icons": 33,
+  "prompts": 8,
+  "native_48_png_count": 41,
+  "2x_png_count": 41,
+  "transparent_corners": true,
+  "binary_alpha": true,
+  "godot_tested": false
+}
