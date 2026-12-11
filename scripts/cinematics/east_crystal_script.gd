@@ -7,42 +7,30 @@ extends RefCounted
 ## Nothing is retyped from the Rust source: pan ticks, phase names, completion
 ## flag, quest id and Kakek's dialogue all come from the JSON contract.
 
-const DIALOGUES_PATH := "res://data/legacy/v1/dialogues.json"
-const QUESTS_PATH := "res://data/legacy/v1/quests.json"
+const LegacyContent = preload("res://core/data/legacy_content.gd")
 const KAKEK_SPEAKER := "Kakek Vektor"
 
 ## Legacy insert timing (12 s) and shot marks, from cutscene-east.mjs.
-const INSERT_DURATION := 12.0
-const SHOT_MARKS: Array[float] = [0.0, 3.0, 7.0]
-const RETURN_DURATION := 1.5
-const PAN_FALLBACK_TICKS := 160.0
-
-const SHOT_TITLES: Array[String] = ["Kampung Vektor", "Vektor menoleh", "Kristal di timur"]
-
-## Subtitle marks relative to the insert start, same text as the legacy overlay.
-const SUBTITLE_MARKS: Array = [
-	[0.0, "Kampung Vektor, pagi itu. Cahaya kristal di timur mulai redup."],
-	[3.0, "Vektor berhenti. Angin membawa bisikan dari timur."],
-	[7.0, "Kristal penjaga berkedip di kejauhan..."],
-	[10.2, "...lalu cahayanya meredup."],
-]
+## Timing, shot marks and captions are authored in the Inspector
+## (resources/cinematics/east_crystal_timing.tres).
+const TIMING := preload("res://resources/cinematics/east_crystal_timing.tres")
 
 ## World layout of the shot panels inside the cinematic SubViewport.
 const PANEL := Vector2(1280, 720)
 
 
 static func build() -> CinematicScript:
-	var quest: Dictionary = _read_json(QUESTS_PATH).get("cutscene_east", {})
+	var quest: Dictionary = LegacyContent.load_document("quests").get("cutscene_east", {})
 	var kakek := kakek_record()
-	var pan_ticks := float(quest.get("pan_ticks", PAN_FALLBACK_TICKS))
+	var pan_ticks := float(quest.get("pan_ticks", TIMING.pan_fallback_ticks))
 
 	var script := CinematicScript.new()
 	script.id = str(quest.get("id", "cutscene:kristal-di-timur"))
 	script.title = "Kristal di Timur"
 	script.pan_duration = pan_ticks / 60.0
 	script.pan_px = float(quest.get("pan_px", 170.0))
-	script.insert_duration = INSERT_DURATION
-	script.return_duration = RETURN_DURATION
+	script.insert_duration = TIMING.insert_duration
+	script.return_duration = TIMING.return_duration
 	script.completion_flag = str(quest.get("completion_flag", "FLAG_CUTSCENE_EAST"))
 	script.quest_id = str(quest.get("id", "cutscene:kristal-di-timur"))
 	script.dialogue_speaker = KAKEK_SPEAKER
@@ -57,7 +45,7 @@ static func build() -> CinematicScript:
 
 
 static func kakek_record() -> Dictionary:
-	var data := _read_json(DIALOGUES_PATH)
+	var data := LegacyContent.load_document("dialogues")
 	for record in data.get("dialogues", []):
 		if not record is Dictionary:
 			continue
@@ -68,14 +56,14 @@ static func kakek_record() -> Dictionary:
 
 static func _build_shots(script: CinematicScript) -> void:
 	var insert_start := script.insert_start()
-	for i in SHOT_TITLES.size():
-		var start := insert_start + SHOT_MARKS[i]
-		var end := insert_start + INSERT_DURATION
-		if i + 1 < SHOT_MARKS.size():
-			end = insert_start + SHOT_MARKS[i + 1]
+	for i in TIMING.shot_titles.size():
+		var start := insert_start + TIMING.shot_marks[i]
+		var end := insert_start + TIMING.insert_duration
+		if i + 1 < TIMING.shot_marks.size():
+			end = insert_start + TIMING.shot_marks[i + 1]
 		script.add_shot({
 			"index": i,
-			"title": SHOT_TITLES[i],
+			"title": TIMING.shot_titles[i],
 			"start": start,
 			"end": end,
 			"camera": Vector2(PANEL.x * (float(i) + 0.5), PANEL.y * 0.5),
@@ -105,7 +93,7 @@ static func _build_cues(script: CinematicScript, quest: Dictionary) -> void:
 	if not quest_lines.is_empty():
 		pan_line = str(quest_lines[0])
 	script.add_subtitle(0.15, pan_line)
-	for entry in SUBTITLE_MARKS:
+	for entry in TIMING.subtitle_marks:
 		script.add_subtitle(insert + float(entry[0]), str(entry[1]))
 
 	script.add_cue(0.0, CinematicScript.KIND_MUSIC, "cinematic_east")

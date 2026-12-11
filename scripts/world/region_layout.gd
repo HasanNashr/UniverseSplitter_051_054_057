@@ -32,6 +32,10 @@ const REGION_SCENES := {
 
 ## map_index -> entity_kind -> stable_id -> Vector2 anchor.
 var _anchors: Dictionary = {}
+## map_index -> { "terrain": {Vector2i: Vector2i atlas}, "water": {Vector2i: Vector2i atlas} }.
+## Painted TileMapLayer cells authored in the editor, so map visuals and
+## collision can come from the scene instead of runtime generation.
+var _layers: Dictionary = {}
 
 
 func region_path(map_index: int) -> String:
@@ -40,6 +44,7 @@ func region_path(map_index: int) -> String:
 
 func load_all() -> void:
 	_anchors.clear()
+	_layers.clear()
 	for map_index in REGION_SCENES:
 		load_map(int(map_index))
 
@@ -66,11 +71,20 @@ func load_map(map_index: int) -> void:
 ## Reads an already instanced region tree (editor tooling and tests).
 func absorb_tree(map_index: int, root: Node) -> void:
 	var anchors: Dictionary = {}
-	_collect(root, anchors)
+	var layers := {"terrain": {}, "water": {}}
+	_collect(root, anchors, layers)
 	_anchors[map_index] = anchors
+	_layers[map_index] = layers
 
 
-func _collect(node: Node, out: Dictionary) -> void:
+func _collect(node: Node, out: Dictionary, layers: Dictionary) -> void:
+	if node is TileMapLayer:
+		var layer_name := str(node.name).to_lower()
+		if layer_name == "terrain" or layer_name == "water":
+			var layer := node as TileMapLayer
+			var cells: Dictionary = layers[layer_name]
+			for cell in layer.get_used_cells():
+				cells[cell] = layer.get_cell_atlas_coords(cell)
 	if node is Node2D:
 		var kind := str(node.get_meta("entity_kind", ""))
 		var id := str(node.get_meta("entity_id", ""))
@@ -79,7 +93,7 @@ func _collect(node: Node, out: Dictionary) -> void:
 			per_kind[id] = (node as Node2D).position
 			out[kind] = per_kind
 	for child in node.get_children():
-		_collect(child, out)
+		_collect(child, out, layers)
 
 
 func has_map(map_index: int) -> bool:
@@ -106,6 +120,53 @@ func count(map_index: int) -> int:
 	for kind in anchors:
 		total += (anchors[kind] as Dictionary).size()
 	return total
+
+
+# --- Authored terrain layers ----------------------------------------------
+
+## True when the region scene has a painted Terrain TileMapLayer.
+func has_terrain(map_index: int) -> bool:
+	var layers: Dictionary = _layers.get(map_index, {})
+	return not (layers.get("terrain", {}) as Dictionary).is_empty()
+
+
+func terrain_atlas(map_index: int, cell: Vector2i) -> Variant:
+	var layers: Dictionary = _layers.get(map_index, {})
+	var terrain: Dictionary = layers.get("terrain", {})
+	return terrain.get(cell)
+
+
+func water_atlas(map_index: int, cell: Vector2i) -> Variant:
+	var layers: Dictionary = _layers.get(map_index, {})
+	var water: Dictionary = layers.get("water", {})
+	return water.get(cell)
+
+
+## Flattened tile ids for collision, in maps.json order. Returns null when the
+## scene does not cover the whole authored map (w x h).
+func tiles(map_index: int, width: int, height: int) -> Variant:
+	if width <= 0 or height <= 0:
+		return null
+	var layers: Dictionary = _layers.get(map_index, {})
+	var terrain: Dictionary = layers.get("terrain", {})
+	var water: Dictionary = layers.get("water", {})
+	var out: Array = []
+	out.resize(width * height)
+	out.fill(0)
+	var covered := 0
+	for cell in terrain:
+		if cell.x < 0 or cell.y < 0 or cell.x >= width or cell.y >= height:
+			return null
+		out[cell.y * width + cell.x] = int((terrain[cell] as Vector2i).x)
+		covered += 1
+	for cell in water:
+		if cell.x < 0 or cell.y < 0 or cell.x >= width or cell.y >= height:
+			return null
+		out[cell.y * width + cell.x] = 6
+		covered += 1
+	if covered != width * height:
+		return null
+	return out
 
 
 func ids(map_index: int, kind: String) -> Array:

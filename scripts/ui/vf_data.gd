@@ -13,6 +13,7 @@ extends RefCounted
 signal changed
 
 const LEGACY_DIR := "res://data/legacy/v1/"
+const LegacyContent = preload("res://core/data/legacy_content.gd")
 const NO_JOB := 255
 const JP_PER_LEVEL := 4
 const MASTERY_THRESHOLD := 12
@@ -68,10 +69,10 @@ static func reset_shared() -> void:
 func load_legacy() -> void:
 	if _loaded:
 		return
-	var party := _load_json("party.json") as Dictionary
-	var items := _load_json("items_skills.json") as Dictionary
+	var party := LegacyContent.load_document("party")
+	var items := LegacyContent.load_document("items_skills")
 	var prog := _load_json("progression.json") as Dictionary
-	var quest_doc := _load_json("quests.json") as Dictionary
+	var quest_doc := LegacyContent.load_document("quests")
 	var map_doc := _load_json("maps.json") as Dictionary
 	allies = party.get("allies", [])
 	jobs = party.get("jobs", [])

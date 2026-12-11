@@ -4,6 +4,7 @@ extends RefCounted
 ## only reads definitions; mutable state lives in the sibling state classes.
 
 const LEGACY_DIR := "res://data/legacy/v1/"
+const LegacyContent = preload("res://core/data/legacy_content.gd")
 
 var allies: Array = []
 var jobs: Array = []
@@ -29,8 +30,8 @@ static func from_legacy(dir: String = LEGACY_DIR) -> RpgCatalog:
 
 
 func load_legacy(dir: String = LEGACY_DIR) -> void:
-	var party := _load_json(dir + "party.json") as Dictionary
-	var items := _load_json(dir + "items_skills.json") as Dictionary
+	var party := _load_document(dir, "party") as Dictionary
+	var items := _load_document(dir, "items_skills") as Dictionary
 	var progress := _load_json(dir + "progression.json") as Dictionary
 	allies = party.get("allies", [])
 	jobs = party.get("jobs", [])
@@ -39,7 +40,7 @@ func load_legacy(dir: String = LEGACY_DIR) -> void:
 	skills = items.get("skills", [])
 	consumables = items.get("consumables", [])
 	coin_reward_table = items.get("coin_rewards", {})
-	quests = _load_json(dir + "quests.json") as Dictionary
+	quests = _load_document(dir, "quests") as Dictionary
 	flags = _load_json(dir + "flags.json") as Dictionary
 	progression = progress
 	entities = _load_json(dir + "entities.json") as Dictionary
@@ -62,6 +63,14 @@ func _load_json(path: String) -> Variant:
 	var parsed: Variant = JSON.parse_string(handle.get_as_text())
 	handle.close()
 	return parsed if parsed != null else {}
+
+
+## Content documents come from the editable .tres when the default contract
+## directory is used; a custom fixture directory keeps reading JSON.
+func _load_document(dir: String, name: String) -> Variant:
+	if dir == LEGACY_DIR:
+		return LegacyContent.load_document(name)
+	return _load_json(dir + name + ".json")
 
 
 # --- Party definitions -------------------------------------------------

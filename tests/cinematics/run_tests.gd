@@ -31,6 +31,8 @@ class FakeHost:
 func _init() -> void:
 	print("== Phase 10 cinematic/audio data tests ==")
 	_test_script_contract()
+	_test_timing_resource()
+	_test_timeline_resource()
 	_test_ledger_once()
 	_test_ledger_host()
 	_test_ledger_roundtrip()
@@ -44,6 +46,53 @@ func check(condition: bool, name: String) -> void:
 	if not condition:
 		failures += 1
 		print("FAIL: ", name)
+
+
+## The authored timing resource must stay usable: ordered marks that fit
+## inside the insert. Values are not frozen against the legacy JSON.
+func _test_timing_resource() -> void:
+	var timing := load("res://resources/cinematics/east_crystal_timing.tres") as CinematicTiming
+	check(timing != null, "timing resource loads")
+	if timing == null:
+		return
+	check(timing.insert_duration > 0.0, "insert duration positive")
+	check(timing.return_duration >= 0.0, "return duration non-negative")
+	check(timing.pan_fallback_ticks > 0.0, "pan fallback positive")
+	check(timing.shot_marks.size() == timing.shot_titles.size(), "one title per shot mark")
+	for i in timing.shot_marks.size():
+		check(timing.shot_marks[i] >= 0.0 and timing.shot_marks[i] < timing.insert_duration, "shot mark %d inside insert" % i)
+		if i > 0:
+			check(timing.shot_marks[i] > timing.shot_marks[i - 1], "shot marks ascending at %d" % i)
+	var last := -1.0
+	for entry in timing.subtitle_marks:
+		check(entry is Array and (entry as Array).size() == 2, "subtitle entry is [time, text]")
+		if entry is Array and (entry as Array).size() == 2:
+			check(float(entry[0]) >= last, "subtitle marks ascending")
+			last = float(entry[0])
+			check(str(entry[1]) != "", "subtitle text not empty")
+
+
+## The authored AnimationPlayer timeline must exist and stay usable. It is not
+## frozen against the script data: re-bake with
+## tools/bake_cinematic_timeline.gd --force after intentional changes.
+func _test_timeline_resource() -> void:
+	var packed := load("res://scenes/cinematics/KristalTimur.tscn") as PackedScene
+	check(packed != null, "cinematic scene loads")
+	if packed == null:
+		return
+	var scene := packed.instantiate()
+	var anim_player := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	check(anim_player != null, "cinematic has AnimationPlayer")
+	if anim_player != null:
+		check(anim_player.has_animation_library(""), "timeline library is authored")
+		if anim_player.has_animation_library(""):
+			var lib := anim_player.get_animation_library("")
+			check(lib.has_animation("east_crystal"), "east_crystal timeline is authored")
+			if lib.has_animation("east_crystal"):
+				var anim := lib.get_animation("east_crystal")
+				check(anim.get_track_count() > 0, "timeline has tracks")
+				check(anim.length > 0.0, "timeline has a length")
+	scene.free()
 
 
 func eq(actual: Variant, expected: Variant, name: String) -> void:

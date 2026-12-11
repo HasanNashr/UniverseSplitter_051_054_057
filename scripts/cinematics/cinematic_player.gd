@@ -70,6 +70,8 @@ var _marked := false
 var _first_time := false
 var _base_camera := Vector2(640, 360)
 var _library: AnimationLibrary
+## True when the scene already ships the baked timeline (tools/bake_cinematic_timeline.gd).
+var _authored := false
 
 
 func _ready() -> void:
@@ -78,8 +80,12 @@ func _ready() -> void:
 	stage_view.texture = world_viewport.get_texture()
 	skip_button.pressed.connect(_on_skip_pressed)
 	animation_player.animation_finished.connect(_on_animation_finished)
-	_library = AnimationLibrary.new()
-	animation_player.add_animation_library("", _library)
+	if animation_player.has_animation_library(""):
+		_library = animation_player.get_animation_library("")
+	else:
+		_library = AnimationLibrary.new()
+		animation_player.add_animation_library("", _library)
+	_authored = _library.has_animation(ANIMATION_NAME)
 
 
 ## Start the cinematic. The node must be inside the tree (ready) already.
@@ -113,9 +119,10 @@ func play(p_script: CinematicScript, p_ledger: CinematicLedger = null) -> void:
 	shot_stage.crystal_light = 1.0
 	camera_position = _base_camera
 	camera_zoom = Vector2.ONE
-	if _library.has_animation(ANIMATION_NAME):
+	if _library.has_animation(ANIMATION_NAME) and not _authored:
 		_library.remove_animation(ANIMATION_NAME)
-	_library.add_animation(ANIMATION_NAME, _build_animation())
+	if not _authored:
+		_library.add_animation(ANIMATION_NAME, _build_animation())
 	_phase_set(Phase.PAN)
 	animation_player.play(ANIMATION_NAME)
 	started.emit(script_data.id)
@@ -175,6 +182,11 @@ func _on_skip_pressed() -> void:
 
 
 # --- Timeline -----------------------------------------------------------
+
+## Public so tools/bake_cinematic_timeline.gd can author it into the scene.
+func build_timeline() -> Animation:
+	return _build_animation()
+
 
 func _build_animation() -> Animation:
 	var anim := Animation.new()

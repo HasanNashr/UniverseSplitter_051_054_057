@@ -17,6 +17,25 @@ const CombatArt = preload("res://scripts/battle/combat_art.gd")
 ## Saved TileSet for editing terrain in the Godot editor; world tests guard it
 ## against drift from the atlas and maps.json.
 const TERRAIN_TILESET_PATH := "res://assets/world/terrain/terrain_tileset.tres"
+## Editable HD-2D atmosphere layer (CanvasLayer + shader quad with exports).
+const ATMOSPHERE_SCENE := "res://scenes/vfx/Atmosphere.tscn"
+## Per-region tints and shader strengths, editable in the Inspector.
+const ATMOSPHERE_PRESETS := preload("res://resources/world/atmosphere_presets.tres")
+## Editable entity visuals. Each scene owns its Sprite2D/Glow/Shadow structure
+## and exported defaults; the view instances them and only assigns textures.
+const ENTITY_SCENES := {
+	"portal": "res://scenes/world/entities/Portal.tscn",
+	"sign": "res://scenes/world/entities/Sign.tscn",
+	"chest": "res://scenes/world/entities/Chest.tscn",
+	"gate": "res://scenes/world/entities/Gate.tscn",
+	"plate": "res://scenes/world/entities/Plate.tscn",
+	"crate": "res://scenes/world/entities/Crate.tscn",
+	"actor": "res://scenes/world/entities/Actor.tscn",
+	"npc": "res://scenes/world/entities/NpcActor.tscn",
+	"enemy": "res://scenes/world/entities/EnemyActor.tscn",
+	"trainer": "res://scenes/world/entities/TrainerActor.tscn",
+	"player": "res://scenes/world/entities/PlayerActor.tscn",
+}
 # Landmark anchors chosen from actual solid cells. The footprints/collision are unchanged.
 const LANDMARKS := {
 	0: [[12,4,2,42], [13,10,2,40], [4,13,2,42]],
@@ -37,6 +56,7 @@ var _scenery_near: Array[Node2D] = []
 var _tileset_cache: TileSet
 var _shadow_texture: Texture2D
 var _glow_texture: Texture2D
+var _entity_scenes: Dictionary = {}
 var _atmosphere: ShaderMaterial
 var _atmosphere_layer: CanvasLayer
 
@@ -58,6 +78,9 @@ var foreground: Node2D
 var camera: Camera2D
 var player_node: Node2D
 var player_sprite: Sprite2D
+## SpriteFrames player visual (resources/characters/player_frames.tres); when
+## the scene provides it the legacy Sprite2D path is skipped entirely.
+var player_anim: AnimatedSprite2D
 
 var built_map := -1
 var cam_pos := Vector2.ZERO
@@ -69,8 +92,6 @@ var _gate_nodes: Dictionary = {}
 var _enemy_nodes: Dictionary = {}
 var _trainer_nodes: Dictionary = {}
 var _crate_node: Node2D = null
-var _water_cells: Array[Vector3i] = []
-var _water_frame := -1
 var _time := 0.0
 
 
@@ -101,6 +122,33 @@ func _part(parent: Node, part_name: String, fallback: Node) -> Node:
 	fallback.name = part_name
 	parent.add_child(fallback)
 	return fallback
+
+
+## Instances the editable entity scene for a kind, or null when the project
+## runs without it (stripped build); the caller then builds the legacy node.
+func _entity_scene(kind: String) -> Node2D:
+	if not _entity_scenes.has(kind):
+		var path: String = ENTITY_SCENES.get(kind, "")
+		var packed: PackedScene = null
+		if path != "" and ResourceLoader.exists(path):
+			packed = load(path) as PackedScene
+		_entity_scenes[kind] = packed
+	var cached: Variant = _entity_scenes[kind]
+	if cached == null:
+		return null
+	return (cached as PackedScene).instantiate() as Node2D
+
+
+func _entity_node(kind: String) -> Node2D:
+	var node := _entity_scene(kind)
+	return node if node != null else Node2D.new()
+
+
+func _child_sprite(node: Node, part_name: String, index: int) -> Sprite2D:
+	var spr := node.get_node_or_null(part_name) as Sprite2D
+	if spr == null and node.get_child_count() > index:
+		spr = node.get_child(index) as Sprite2D
+	return spr
 
 
 func _bind_layers() -> void:
@@ -134,19 +182,30 @@ func _bind_layers() -> void:
 
 
 func _bind_atmosphere() -> void:
-	_atmosphere_layer = _part(self, "Atmosphere", CanvasLayer.new()) as CanvasLayer
+	# The editable Atmosphere scene owns the CanvasLayer + full-rect shader
+	# quad; the view only sets the per-region parameters below. A stripped
+	# project without the scene keeps the legacy code-built layer.
+	var scene_layer: Node = null
+	if ResourceLoader.exists(ATMOSPHERE_SCENE):
+		scene_layer = (load(ATMOSPHERE_SCENE) as PackedScene).instantiate()
+	_atmosphere_layer = _part(self, "Atmosphere", scene_layer if scene_layer != null else CanvasLayer.new()) as CanvasLayer
 	_atmosphere_layer.layer = 11
-	var grade := _part(_atmosphere_layer, "Grade", ColorRect.new()) as ColorRect
-	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_atmosphere = grade.material as ShaderMaterial
+	if _atmosphere_layer.has_method("_build"):
+		_atmosphere_layer._build()
+	if _atmosphere_layer.has_method("material"):
+		_atmosphere = _atmosphere_layer.material()
 	if _atmosphere == null:
-		_atmosphere = ShaderMaterial.new()
-		_atmosphere.shader = preload("res://assets/shaders/hd2d_atmosphere.gdshader")
-		grade.material = _atmosphere
-	_atmosphere.set_shader_parameter("tint_strength", 0.055)
-	_atmosphere.set_shader_parameter("vignette_strength", 0.28)
-	_atmosphere.set_shader_parameter("dither_strength", 0.0)
+		var grade := _part(_atmosphere_layer, "Grade", ColorRect.new()) as ColorRect
+		grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_atmosphere = grade.material as ShaderMaterial
+		if _atmosphere == null:
+			_atmosphere = ShaderMaterial.new()
+			_atmosphere.shader = preload("res://assets/shaders/hd2d_atmosphere.gdshader")
+			grade.material = _atmosphere
+	_atmosphere.set_shader_parameter("tint_strength", ATMOSPHERE_PRESETS.tint_strength)
+	_atmosphere.set_shader_parameter("vignette_strength", ATMOSPHERE_PRESETS.vignette_strength)
+	_atmosphere.set_shader_parameter("dither_strength", ATMOSPHERE_PRESETS.dither_strength)
 
 
 func _bind_camera() -> void:
@@ -175,9 +234,18 @@ func _make_tileset() -> TileSet:
 		ts.tile_size = Vector2i(32, 32)
 		src.texture = load(Visuals.TERRAIN)
 		src.texture_region_size = Vector2i(32, 32)
+		var base_columns := WorldArt.TERRAIN_V2_COLS - WorldArt.WATER_FRAMES
 		for y in WorldArt.TERRAIN_V2_ROWS:
-			for x in WorldArt.TERRAIN_V2_COLS:
+			for x in base_columns:
 				src.create_tile(Vector2i(x, y))
+			src.create_tile(Vector2i(WorldArt.water_column(0), y))
+		# Water tiles animate through the TileSet itself (same layout as the
+		# saved resource built by tools/build_terrain_tileset.gd).
+		for y in WorldArt.TERRAIN_V2_ROWS:
+			var water_base := Vector2i(WorldArt.water_column(0), y)
+			src.set_tile_animation_frames_count(water_base, WorldArt.WATER_FRAMES)
+			for frame in WorldArt.WATER_FRAMES:
+				src.set_tile_animation_frame_duration(water_base, frame, 1.0 / 3.0)
 	else:
 		ts.tile_size = Vector2i(TILE, TILE)
 		src.texture = WorldArt.tile_atlas()
@@ -218,16 +286,13 @@ func _clear_children(node: Node, keep: Node = null) -> void:
 func _rebuild_map() -> void:
 	built_map = state.map_index
 	if _atmosphere != null:
-		var tones := [Color("#c7d7a2"), Color("#79b994"), Color("#74c6db"), Color("#6b69bf"), Color("#bcac91"), Color("#d0ac6b"), Color("#d8b889"), Color("#60a7b9")]
-		_atmosphere.set_shader_parameter("top_tint", tones[clampi(built_map, 0, 7)])
-		_atmosphere.set_shader_parameter("bottom_tint", Color("#122b36"))
+		_atmosphere.set_shader_parameter("top_tint", ATMOSPHERE_PRESETS.top_tint(built_map))
+		_atmosphere.set_shader_parameter("bottom_tint", ATMOSPHERE_PRESETS.bottom_tint)
 	var ts := _make_tileset()
 	terrain.tile_set = ts
 	water.tile_set = ts
 	terrain.clear()
 	water.clear()
-	_water_cells.clear()
-	_water_frame = -1
 	_clear_children(props)
 	_clear_children(foreground)
 	_portal_nodes.clear()
@@ -249,14 +314,19 @@ func _rebuild_map() -> void:
 		for tx in range(w):
 			var id := int(tiles[ty * w + tx])
 			var row: int = int(state.map_index) * 8 + posmod(hash(Vector2i(tx, ty)), 8) if _modern_terrain else 0
+			var cell := Vector2i(tx, ty)
 			if id == 6:
 				if _modern_terrain:
-					water.set_cell(Vector2i(tx, ty), 0, Vector2i(WorldArt.water_column(0), row))
-					_water_cells.append(Vector3i(tx, ty, row))
+					# Painted editor cells win over the procedural shade row.
+					var water_authored: Variant = defs.water_atlas(state.map_index, cell)
+					var water_atlas: Vector2i = water_authored if water_authored is Vector2i else Vector2i(WorldArt.water_column(0), row)
+					water.set_cell(cell, 0, water_atlas)
 				else:
-					water.set_cell(Vector2i(tx, ty), 0, Vector2i(6, 0))
+					water.set_cell(cell, 0, Vector2i(6, 0))
 			else:
-				terrain.set_cell(Vector2i(tx, ty), 0, Vector2i(id, row))
+				var terrain_authored: Variant = defs.terrain_atlas(state.map_index, cell) if _modern_terrain else null
+				var terrain_atlas: Vector2i = terrain_authored if terrain_authored is Vector2i else Vector2i(id, row)
+				terrain.set_cell(cell, 0, terrain_atlas)
 
 	_build_props()
 	_build_actors()
@@ -268,84 +338,91 @@ func _rebuild_map() -> void:
 func _build_props() -> void:
 	for p in defs.portals_on(state.map_index):
 		var r: Array = p["rect"]
-		var node := Node2D.new()
+		var node := _entity_node("portal")
 		node.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
-		var glow := Sprite2D.new()
+		var glow := _part(node, "Glow", Sprite2D.new()) as Sprite2D
 		glow.texture = _glow_texture
 		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		glow.modulate = Color(0.2, 0.9, 0.8, 0.22)
 		glow.scale = Vector2(1.2, 0.8)
-		node.add_child(glow)
-		var spr := Sprite2D.new()
-		spr.texture = WorldArt.portal_texture()
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.centered = true
-		_fit_actor(spr, spr.texture, 24.0)
-		spr.offset = Vector2(0, -4)
-		node.add_child(spr)
+		var anim := node.get_node_or_null("Anim") as AnimatedSprite2D
+		var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
+		var portal_tex := WorldArt.portal_texture()
+		if anim != null and anim.sprite_frames != null and portal_tex != null:
+			anim.visible = true
+			spr.visible = false
+			_fit_anim(anim, portal_tex, 24.0)
+			anim.offset = Vector2(0, -4)
+			# Native autoplay owns the frames; only the per-portal phase differs.
+			anim.play(&"idle")
+			anim.frame = posmod(_portal_nodes.size(), anim.sprite_frames.get_frame_count(&"idle"))
+		else:
+			if anim != null:
+				anim.visible = false
+			spr.visible = true
+			spr.texture = portal_tex
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr.centered = true
+			_fit_actor(spr, spr.texture, 24.0)
+			spr.offset = Vector2(0, -4)
 		props.add_child(node)
 		_portal_nodes.append(node)
 
 	for s in defs.signs_on(state.map_index):
 		var t: Array = s["tile"]
-		var node := Node2D.new()
+		var node := _entity_node("sign")
 		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
-		var spr := Sprite2D.new()
+		var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
 		spr.texture = WorldArt.sign_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
 		spr.offset = Vector2(0, -8)
-		node.add_child(spr)
 		props.add_child(node)
 
 	for c in defs.chests_on(state.map_index):
 		var t: Array = c["tile"]
-		var node := Node2D.new()
+		var node := _entity_node("chest")
 		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
-		var spr := Sprite2D.new()
+		var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
 		spr.texture = WorldArt.chest_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
 		_fit_actor(spr, spr.texture, 16.0)
-		node.add_child(spr)
 		props.add_child(node)
 		_chest_nodes[str(c["stable_id"])] = node
 
 	for g in defs.gates_on(state.map_index):
 		var r: Array = g["rect_px"]
-		var node := Node2D.new()
+		var node := _entity_node("gate")
 		node.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]))
-		var spr := Sprite2D.new()
+		var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
 		spr.texture = WorldArt.gate_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
 		spr.offset = Vector2(0, -16)
-		node.add_child(spr)
 		props.add_child(node)
 		_gate_nodes[str(g["stable_id"])] = node
 
 	for pl in defs.plates_on(state.map_index):
 		var t: Array = pl["tile"]
-		var node := Node2D.new()
+		var node := _entity_node("plate")
 		node.position = Vector2(float(t[0]) * TILE + 8.0, float(t[1]) * TILE + 16.0)
-		var spr := Sprite2D.new()
+		var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
 		spr.texture = WorldArt.plate_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
 		spr.offset = Vector2(0, -8)
-		node.add_child(spr)
 		props.add_child(node)
 
 	if not defs.crates_on(state.map_index).is_empty():
-		_crate_node = Node2D.new()
+		_crate_node = _entity_node("crate")
 		var crate_tile: Vector2i = state.crate_tile(state.map_index)
 		_crate_node.position = Vector2(float(crate_tile.x) * TILE + 8.0, float(crate_tile.y) * TILE + 16.0)
-		var spr := Sprite2D.new()
+		var spr := _part(_crate_node, "Sprite", Sprite2D.new()) as Sprite2D
 		spr.texture = WorldArt.crate_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.centered = true
 		spr.offset = Vector2(0, -8)
-		_crate_node.add_child(spr)
 		props.add_child(_crate_node)
 
 
@@ -355,23 +432,47 @@ func _build_actors() -> void:
 		var center := _center_of(npc)
 		var variant := int(npc.get("variant", 0))
 		var art := Visuals.npc(npc)
-		var node := _actor_node(center, art if art != null else WorldArt.npc_texture(variant, Vector2.DOWN), 24.0 if art != null else 16.0)
+		var node := _actor_node(center, art if art != null else WorldArt.npc_texture(variant, Vector2.DOWN), 24.0 if art != null else 16.0, "npc")
 		node.name = str(npc["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 	for enemy in defs.enemies_on(state.map_index):
 		var boss: bool = controller.director.is_boss(enemy) if controller != null and controller.director != null else false
 		var art := CombatArt.foe(int(enemy.get("visual_kind", 0)), boss)
-		var node := _actor_node(_center_of(enemy), art if art != null else (WorldArt.crystal_texture() if boss else WorldArt.enemy_texture()), 28.0 if boss else (23.0 if art != null else 16.0))
+		var node := _actor_node(_center_of(enemy), art if art != null else (WorldArt.crystal_texture() if boss else WorldArt.enemy_texture()), 28.0 if boss else (23.0 if art != null else 16.0), "enemy")
 		node.name = str(enemy["stable_id"]).replace(":", "_")
 		actors.add_child(node)
+		if not boss:
+			_apply_enemy_flipbook(node, int(enemy.get("visual_kind", 0)))
 		_enemy_nodes[str(enemy["stable_id"])] = {"node": node, "data": enemy}
 	for tr in defs.trainers_on(state.map_index):
 		var patrol: Array = tr["patrol"]["a"]
 		var art := CombatArt.foe(3)
-		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), art if art != null else WorldArt.trainer_texture(), 25.0 if art != null else 16.0)
+		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), art if art != null else WorldArt.trainer_texture(), 25.0 if art != null else 16.0, "trainer")
 		node.name = str(tr["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 		_trainer_nodes[str(tr["stable_id"])] = {"node": node, "data": tr}
+
+
+## Enemy idle loop authored in resources/characters/enemy_frames.tres (real
+## Aseprite frames). The static battle art stays as the fallback when the
+## sheet is unavailable.
+func _apply_enemy_flipbook(node: Node2D, kind: int) -> void:
+	var anim := node.get_node_or_null("Anim") as AnimatedSprite2D
+	if anim == null or anim.sprite_frames == null:
+		return
+	var animation := "kind_%d" % posmod(kind, 4)
+	if not anim.sprite_frames.has_animation(animation):
+		return
+	var sprite := node.get_node_or_null("Sprite") as Sprite2D
+	if sprite != null:
+		sprite.visible = false
+	anim.visible = true
+	anim.animation = animation
+	anim.play()
+	var texture := anim.sprite_frames.get_frame_texture(animation, 0)
+	if texture != null:
+		anim.scale = Vector2.ONE * 23.0 / maxf(1.0, float(texture.get_height()))
+		anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 
 func _center_of(rec: Dictionary) -> Vector2:
@@ -387,22 +488,20 @@ func _center_of(rec: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
-func _actor_node(center: Vector2, texture: Texture2D, height := 16.0) -> Node2D:
-	var node := Node2D.new()
+func _actor_node(center: Vector2, texture: Texture2D, height := 16.0, kind := "actor") -> Node2D:
+	var node := _entity_node(kind)
 	node.position = Vector2(center.x, center.y + 8.0)
-	var shadow := Sprite2D.new()
+	var shadow := _part(node, "Shadow", Sprite2D.new()) as Sprite2D
 	shadow.texture = _shadow_texture
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.centered = true
 	shadow.offset = Vector2(0, -1)
 	shadow.scale = Vector2(maxf(1.0, height / 18.0), maxf(1.0, height / 24.0))
-	node.add_child(shadow)
-	var spr := Sprite2D.new()
+	var spr := _part(node, "Sprite", Sprite2D.new()) as Sprite2D
 	spr.texture = texture
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.centered = true
 	_fit_actor(spr, texture, height)
-	node.add_child(spr)
 	return node
 
 
@@ -414,13 +513,26 @@ func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
 	sprite.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 
+## Same fit for an AnimatedSprite2D frame.
+func _fit_anim(anim: AnimatedSprite2D, texture: Texture2D, height: float) -> void:
+	if texture == null or anim == null:
+		return
+	anim.scale = Vector2.ONE * height / maxf(1.0, float(texture.get_height()))
+	anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
+
+
 func _bind_player() -> void:
-	player_node = _part(actors, "Player", Node2D.new()) as Node2D
+	player_node = _part(actors, "Player", _entity_node("player")) as Node2D
 	var shadow := _part(player_node, "Shadow", Sprite2D.new()) as Sprite2D
 	shadow.texture = _shadow_texture
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.centered = true
 	shadow.offset = Vector2(0, -1)
+	player_anim = player_node.get_node_or_null("Anim") as AnimatedSprite2D
+	if player_anim != null and player_anim.sprite_frames == null:
+		player_anim = null
+	if player_anim != null:
+		return
 	player_sprite = _part(player_node, "Sprite", Sprite2D.new()) as Sprite2D
 	player_sprite.texture = WorldArt.player_texture(Vector2.DOWN)
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -446,7 +558,7 @@ func _ensure_layer_order() -> void:
 
 
 func _rebuild_player_texture(force := false) -> void:
-	if player_sprite == null:
+	if player_sprite == null and player_anim == null:
 		return
 	var moved: bool = state.player_pos.distance_squared_to(_last_player_pos) > 0.0001
 	_last_player_pos = state.player_pos
@@ -455,8 +567,59 @@ func _rebuild_player_texture(force := false) -> void:
 		return
 	_player_facing = state.facing
 	_last_walk_frame = frame
+	if player_anim != null:
+		_apply_player_animation(frame)
+		return
 	var art := Visuals.hero(state.facing, frame != 0)
 	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(state.facing, frame), 26.0 if art != null else 16.0)
+
+
+## Animation data lives in the editable SpriteFrames resource; timing and the
+## chosen frame stay in code. Direction order matches WorldArt.dir_row:
+## 0 down, 1 left, 2 right, 3 up.
+func _apply_player_animation(frame: int) -> void:
+	var direction := WorldArt.dir_row(state.facing)
+	# The playable character is the modern field model (vektor-field.png);
+	# the Aseprite sheet is only the fallback when it is unavailable.
+	var modern := Visuals.hero(state.facing, frame != 0) != null
+	var legacy := not modern and ResourceLoader.exists(WorldArt.HERO_SHEET)
+	if not legacy and not modern:
+		_apply_player_fallback(frame)
+		return
+	player_anim.visible = true
+	var animation := ""
+	var index := 0
+	if modern:
+		animation = "walk" if frame != 0 else "idle"
+		index = direction
+	else:
+		# The Aseprite hero sheet has a real three-frame walk cycle.
+		animation = "walk_legacy" if frame != 0 else "idle_legacy"
+		index = direction * 3 + frame if frame != 0 else direction
+	if not player_anim.sprite_frames.has_animation(animation):
+		return
+	index = clampi(index, 0, player_anim.sprite_frames.get_frame_count(animation) - 1)
+	if player_anim.animation != animation:
+		player_anim.animation = animation
+	player_anim.frame = index
+	var texture := player_anim.sprite_frames.get_frame_texture(animation, index)
+	if texture != null:
+		player_anim.scale = Vector2.ONE * (32.0 if legacy else 26.0) / maxf(1.0, float(texture.get_height()))
+		player_anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
+
+
+## Last resort when no actor sheet exists: the procedural Sprite2D.
+func _apply_player_fallback(frame: int) -> void:
+	player_anim.visible = false
+	if player_sprite == null:
+		player_sprite = player_node.get_node_or_null("SpriteFallback") as Sprite2D
+		if player_sprite == null:
+			player_sprite = Sprite2D.new()
+			player_sprite.name = "SpriteFallback"
+			player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			player_sprite.centered = true
+			player_node.add_child(player_sprite)
+	_fit_actor(player_sprite, WorldArt.player_texture(state.facing, frame), 16.0)
 
 
 func _build_canopy() -> void:
@@ -555,13 +718,6 @@ func sync(delta: float) -> void:
 	var map_switched: bool = built_map != int(state.map_index)
 	if map_switched:
 		_rebuild_map()
-	if not _water_cells.is_empty():
-		var wf := int(_time * 3.0) % WorldArt.WATER_FRAMES
-		if wf != _water_frame:
-			_water_frame = wf
-			var wcol := WorldArt.water_column(wf)
-			for cell in _water_cells:
-				water.set_cell(Vector2i(cell.x, cell.y), 0, Vector2i(wcol, cell.z))
 	var center: Vector2 = controller.player_center()
 	if player_node != null:
 		player_node.position = Vector2(center.x, center.y + 8.0)
@@ -589,12 +745,14 @@ func sync(delta: float) -> void:
 		var art := node.get_child(1) as Sprite2D
 		art.modulate.a = lerpf(art.modulate.a, 0.43 if near else 1.0, clampf(delta * 10.0, 0.0, 1.0))
 	for i in range(_portal_nodes.size()):
-		var glow := _portal_nodes[i].get_child(0) as Sprite2D
+		var glow := _child_sprite(_portal_nodes[i], "Glow", 0)
 		if glow != null:
 			glow.modulate.a = 0.18 + 0.07 * sin(_time * 2.2 + float(i))
-		var orb := _portal_nodes[i].get_child(1) as Sprite2D
-		if orb != null:
-			orb.texture = WorldArt.portal_texture(int(_time * 5.0) + i)
+		var anim := _portal_nodes[i].get_node_or_null("Anim") as AnimatedSprite2D
+		if anim == null or not anim.visible:
+			var orb := _child_sprite(_portal_nodes[i], "Sprite", 1)
+			if orb != null:
+				orb.texture = WorldArt.portal_texture(int(_time * 5.0) + i)
 	for sid in _chest_nodes.keys():
 		var node: Node2D = _chest_nodes[sid]
 		node.visible = not state.chest_taken.has(sid)

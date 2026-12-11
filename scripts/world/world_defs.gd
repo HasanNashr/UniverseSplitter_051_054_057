@@ -7,9 +7,8 @@ extends RefCounted
 
 const MAPS_PATH := "res://data/legacy/v1/maps.json"
 const ENTITIES_PATH := "res://data/legacy/v1/entities.json"
-const DIALOGUES_PATH := "res://data/legacy/v1/dialogues.json"
-const QUESTS_PATH := "res://data/legacy/v1/quests.json"
 const FLAGS_PATH := "res://data/legacy/v1/flags.json"
+const LegacyContent = preload("res://core/data/legacy_content.gd")
 
 const TILE := 16
 const SOLID_TILES: Array[int] = [1, 6]
@@ -48,6 +47,10 @@ var _by_map: Dictionary = {}
 var _map_by_stable: Dictionary = {}
 var _resolved: Dictionary = {}
 var _resolved_all: Dictionary = {}
+## map_index -> map_def view whose "tiles" come from the authored region scene.
+## Only populated when a region layout is attached; the loaded contract itself
+## is never mutated.
+var _terrain_views: Dictionary = {}
 
 
 func _init() -> void:
@@ -55,11 +58,11 @@ func _init() -> void:
 	maps = maps_doc.get("maps", [])
 	minimap_encoding = (maps_doc.get("collision", {}) as Dictionary).get("minimap_tile_encoding", {})
 	entities = _load_doc(ENTITIES_PATH)
-	var dlg_doc := _load_doc(DIALOGUES_PATH)
+	var dlg_doc := LegacyContent.load_document("dialogues")
 	for d in dlg_doc.get("dialogues", []):
 		if d is Dictionary:
 			_dialogues[str(d.get("id", ""))] = d
-	_quests = _load_doc(QUESTS_PATH)
+	_quests = LegacyContent.load_document("quests")
 	_main_quest = _quests.get("main_quest", {})
 	_flags = _load_doc(FLAGS_PATH)
 	for f in _flags.get("story_flags", []):
@@ -101,10 +104,42 @@ func _index_entities() -> void:
 
 
 ## Replaces entity placement with the authored region scenes (if any).
-## Records without a scene marker keep the legacy contract values.
+## Records without a scene marker keep the legacy contract values. Painted
+## Terrain/Water layers in the region scene also become the map tile source, so
+## edits made in the Godot editor are what the game runs.
 func set_region_layout(layout: RefCounted) -> void:
 	region_layout = layout
+	_apply_region_terrain()
 	_index_entities()
+
+
+func _apply_region_terrain() -> void:
+	_terrain_views.clear()
+	for i in maps.size():
+		if not region_layout.has_terrain(i):
+			continue
+		var d: Dictionary = maps[i]
+		var tiles: Variant = region_layout.tiles(i, int(d.get("w", 0)), int(d.get("h", 0)))
+		if tiles == null:
+			push_error("Terrain region scene tidak cocok dengan maps.json: map %d" % i)
+			continue
+		var view: Dictionary = d.duplicate(false)
+		view["tiles"] = tiles
+		_terrain_views[i] = view
+
+
+## Atlas coordinates painted in the editor for a terrain cell, or null when
+## the region scene does not author terrain.
+func terrain_atlas(index: int, cell: Vector2i) -> Variant:
+	if region_layout == null:
+		return null
+	return region_layout.terrain_atlas(index, cell)
+
+
+func water_atlas(index: int, cell: Vector2i) -> Variant:
+	if region_layout == null:
+		return null
+	return region_layout.water_atlas(index, cell)
 
 
 func _resolve_record(kind: String, rec: Dictionary) -> Dictionary:
@@ -230,6 +265,8 @@ func map_count() -> int:
 func map_def(index: int) -> Dictionary:
 	if index < 0 or index >= maps.size():
 		return {}
+	if _terrain_views.has(index):
+		return _terrain_views[index]
 	return maps[index]
 
 

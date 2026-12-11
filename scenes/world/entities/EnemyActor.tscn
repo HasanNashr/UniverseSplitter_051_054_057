@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/entity_visual.gd" id="1_visual"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/enemy_pixel.png" id="2_enemy"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/enemy_frames.tres" id="3_frames"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_enemy"]
+atlas = ExtResource("2_enemy")
+region = Rect2(0, 0, 32, 32)
+
+[node name="EnemyActor" type="Node2D"]
+script = ExtResource("1_visual")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+texture_filter = 1
+offset = Vector2(0, -1)
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = SubResource("AtlasTexture_enemy")
+texture_filter = 1
+
+[node name="Anim" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = ExtResource("3_frames")
+animation = &"kind_0"

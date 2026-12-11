@@ -15,6 +15,7 @@ func _ready() -> void:
 	print("== Vector Flow UI tests ==")
 	_test_data()
 	_test_motion()
+	_test_saved_theme()
 	# The root Window is still setting up its children during _ready; wait one
 	# frame before adding test scenes to it.
 	await get_tree().process_frame
@@ -36,6 +37,63 @@ func eq(actual: Variant, expected: Variant, name: String) -> void:
 	if actual != expected:
 		failures += 1
 		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+
+# --- Saved theme resource ------------------------------------------------
+
+## The authored Theme must stay identical to the code theme; edit the .tres in
+## the Inspector and regenerate with tools/bake_ui_theme.gd --force if needed.
+func _test_saved_theme() -> void:
+	check(ResourceLoader.exists(VfTheme.THEME_PATH), "saved theme exists")
+	if not ResourceLoader.exists(VfTheme.THEME_PATH):
+		return
+	var saved := load(VfTheme.THEME_PATH) as Theme
+	var code := VfTheme.build_theme()
+	check(saved != null, "saved theme loads")
+	if saved == null:
+		return
+	eq(saved.default_font_size, code.default_font_size, "theme default font size")
+	var code_types := code.get_type_list()
+	code_types.sort()
+	var saved_types := saved.get_type_list()
+	saved_types.sort()
+	eq(saved_types, code_types, "theme type list")
+	for type_name in code_types:
+		for section in ["color", "constant", "font_size"]:
+			var names: Array = code.call("get_%s_list" % section, type_name)
+			names.sort()
+			var saved_names: Array = saved.call("get_%s_list" % section, type_name)
+			saved_names.sort()
+			eq(saved_names, names, "theme %s %s names" % [type_name, section])
+			for entry in names:
+				eq(saved.call("get_%s" % section, entry, type_name),
+					code.call("get_%s" % section, entry, type_name),
+					"theme %s %s %s" % [type_name, section, entry])
+		var boxes: Array = code.get_stylebox_list(type_name)
+		boxes.sort()
+		var saved_boxes: Array = saved.get_stylebox_list(type_name)
+		saved_boxes.sort()
+		eq(saved_boxes, boxes, "theme %s stylebox names" % type_name)
+		for entry in boxes:
+			_compare_stylebox(saved.get_stylebox(entry, type_name), code.get_stylebox(entry, type_name), "%s/%s" % [type_name, entry])
+
+
+func _compare_stylebox(saved: StyleBox, code: StyleBox, label: String) -> void:
+	check(saved != null and code != null, label + " exists")
+	if saved == null or code == null:
+		return
+	eq(saved.get_class(), code.get_class(), label + " class")
+	if saved is StyleBoxFlat and code is StyleBoxFlat:
+		var a := saved as StyleBoxFlat
+		var b := code as StyleBoxFlat
+		eq(a.bg_color, b.bg_color, label + " bg")
+		eq(a.border_color, b.border_color, label + " border")
+		eq(a.draw_center, b.draw_center, label + " center")
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			eq(a.get_border_width(side), b.get_border_width(side), label + " border width %d" % side)
+			eq(a.get_content_margin(side), b.get_content_margin(side), label + " margin %d" % side)
+		for corner in [CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT]:
+			eq(a.get_corner_radius(corner), b.get_corner_radius(corner), label + " corner %d" % corner)
 
 
 # --- Data --------------------------------------------------------------

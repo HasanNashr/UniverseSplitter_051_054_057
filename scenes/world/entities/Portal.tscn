@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/entity_visual.gd" id="1_visual"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/portal_pixel.png" id="2_portal"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/portal_frames.tres" id="3_frames"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_portal"]
+atlas = ExtResource("2_portal")
+region = Rect2(0, 0, 32, 32)
+
+[node name="Portal" type="Node2D"]
+script = ExtResource("1_visual")
+visual_height = 24.0
+sprite_offset = Vector2(0, -4)
+glow_color = Color(0.2, 0.9, 0.8, 0.22)
+glow_scale = Vector2(1.2, 0.8)
+
+[node name="Glow" type="Sprite2D" parent="."]
+texture_filter = 1
+modulate = Color(0.2, 0.9, 0.8, 0.22)
+scale = Vector2(1.2, 0.8)
+
+[node name="Sprite" type="Sprite2D" parent="."]
+visible = false
+texture = SubResource("AtlasTexture_portal")
+texture_filter = 1
+offset = Vector2(0, -4)
+
+[node name="Anim" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+autoplay = &"idle"
+offset = Vector2(0, -4)

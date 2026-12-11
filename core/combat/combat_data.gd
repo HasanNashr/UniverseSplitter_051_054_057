@@ -7,7 +7,7 @@ extends RefCounted
 ## tests may feed any contract-shaped Dictionary. `legacy()` is the convenience
 ## factory used by the battle scene.
 
-const LEGACY_DIR := "res://data/legacy/v1"
+const LegacyContent = preload("res://core/data/legacy_content.gd")
 
 
 class Skill:
@@ -63,17 +63,9 @@ var status_effects: Dictionary = {} ## "Burn"/"Poison" -> {turns, tick_damage, l
 
 
 static func legacy() -> CombatData:
-	var party_doc: Dictionary = _read_json(LEGACY_DIR + "/party.json")
-	var items_doc: Dictionary = _read_json(LEGACY_DIR + "/items_skills.json")
+	var party_doc: Dictionary = LegacyContent.load_document("party")
+	var items_doc: Dictionary = LegacyContent.load_document("items_skills")
 	return from_documents(party_doc, items_doc)
-
-
-static func _read_json(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		push_error("CombatData: missing " + path)
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed as Dictionary if parsed is Dictionary else {}
 
 
 static func from_documents(party_doc: Dictionary, items_doc: Dictionary) -> CombatData:

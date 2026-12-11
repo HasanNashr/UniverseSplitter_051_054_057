@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_phase9.gd" id="1_phase9"]
 [ext_resource type="Script" path="res://scripts/world/world_controller.gd" id="2_controller"]
 [ext_resource type="Script" path="res://scripts/world/world_view.gd" id="3_view"]
 [ext_resource type="Script" path="res://scripts/world/hud.gd" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/world/entities/PlayerActor.tscn" id="5_player"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/Atmosphere.tscn" id="6_atmosphere"]
 
 [node name="WorldPhase9" type="Node"]
 script = ExtResource("1_phase9")
@@ -34,29 +36,13 @@ z_index = 2
 y_sort_enabled = true
 z_index = 3
 
-[node name="Player" type="Node2D" parent="WorldViewport/WorldView/Actors"]
-
-[node name="Shadow" type="Sprite2D" parent="WorldViewport/WorldView/Actors/Player"]
-texture_filter = 1
-offset = Vector2(0, -1)
-
-[node name="Sprite" type="Sprite2D" parent="WorldViewport/WorldView/Actors/Player"]
-texture_filter = 1
-offset = Vector2(0, -8)
+[node name="Player" parent="WorldViewport/WorldView/Actors" instance=ExtResource("5_player")]
 
 [node name="Foreground" type="Node2D" parent="WorldViewport/WorldView"]
 z_index = 10
 
-[node name="Atmosphere" type="CanvasLayer" parent="WorldViewport/WorldView"]
+[node name="Atmosphere" parent="WorldViewport/WorldView" instance=ExtResource("6_atmosphere")]
 layer = 11
-
-[node name="Grade" type="ColorRect" parent="WorldViewport/WorldView/Atmosphere"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
 
 [node name="Camera" type="Camera2D" parent="WorldViewport/WorldView"]
 zoom = Vector2(2, 2)

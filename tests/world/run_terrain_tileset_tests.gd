@@ -48,6 +48,16 @@ func _test_saved_tileset() -> void:
 	_check(src.texture_region_size == Vector2i(32, 32), "atlas region is 32x32")
 	_check(src.get_atlas_grid_size() == Vector2i(WorldArt.TERRAIN_V2_COLS, WorldArt.TERRAIN_V2_ROWS),
 		"atlas grid matches WorldArt constants (%dx%d)" % [WorldArt.TERRAIN_V2_COLS, WorldArt.TERRAIN_V2_ROWS])
+	# Water owns its animation in the TileSet now (the runtime no longer rewrites
+	# cells), so every shade row must animate all frames.
+	for y in WorldArt.TERRAIN_V2_ROWS:
+		var base := Vector2i(WorldArt.water_column(0), y)
+		_check(src.has_tile(base), "water row %d has the animated base tile" % y)
+		_check(src.get_tile_animation_frames_count(base) == WorldArt.WATER_FRAMES,
+			"water row %d animates %d frames" % [y, WorldArt.WATER_FRAMES])
+		for frame in WorldArt.WATER_FRAMES:
+			_check(src.get_tile_animation_frame_duration(base, frame) > 0.0,
+				"water row %d frame %d has a duration" % [y, frame])
 
 
 ## Every tile id a map asks for must stay in the base columns (water frames own
@@ -64,6 +74,3 @@ func _test_map_ids_fit_atlas() -> void:
 		max_row = maxi(max_row, map_index * 8 + 7)
 	_check(max_id < base_columns, "map tile ids stay in base columns (max %d < %d)" % [max_id, base_columns])
 	_check(max_row < WorldArt.TERRAIN_V2_ROWS, "per-map shade rows fit the atlas (max %d < %d)" % [max_row, WorldArt.TERRAIN_V2_ROWS])
-	for frame in WorldArt.WATER_FRAMES:
-		var column := WorldArt.water_column(frame)
-		_check(column >= base_columns and column < WorldArt.TERRAIN_V2_COLS, "water frame %d has an atlas column" % frame)

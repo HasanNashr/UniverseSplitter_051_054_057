@@ -91,7 +91,7 @@ var _turn_order: Label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = VfTheme.build_theme()
+	theme = VfTheme.load_theme()
 	VfTheme.sync_window_scale(get_window())
 	get_window().size_changed.connect(func() -> void: VfTheme.sync_window_scale(get_window()))
 	_bind_ui()

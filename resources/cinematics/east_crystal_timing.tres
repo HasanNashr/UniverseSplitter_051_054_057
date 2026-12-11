@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CinematicTiming" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/cinematics/cinematic_timing.gd" id="1_timing"]
+
+[resource]
+script = ExtResource("1_timing")
+insert_duration = 12.0
+return_duration = 1.5
+pan_fallback_ticks = 160.0
+shot_marks = Array[float]([0.0, 3.0, 7.0])
+shot_titles = Array[String](["Kampung Vektor", "Vektor menoleh", "Kristal di timur"])
+subtitle_marks = [[0.0, "Kampung Vektor, pagi itu. Cahaya kristal di timur mulai redup."], [3.0, "Vektor berhenti. Angin membawa bisikan dari timur."], [7.0, "Kristal penjaga berkedip di kejauhan..."], [10.2, "...lalu cahayanya meredup."]]

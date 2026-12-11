@@ -14,6 +14,7 @@ const WorldState = preload("res://scripts/world/world_state.gd")
 const WorldController = preload("res://scripts/world/world_controller.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
 const Minimap = preload("res://scripts/world/minimap.gd")
+const WorldView = preload("res://scripts/world/world_view.gd")
 
 const TRACE_PATH := "res://data/legacy/v1/traces/movement.seed1.json"
 
@@ -43,6 +44,8 @@ func _init() -> void:
 	_test_side_quest_and_boss()
 	_test_save_reload_no_drift()
 	_test_full_story_checkpoints()
+	_test_entity_scenes()
+	_test_atmosphere_presets()
 	print("")
 	print("WORLD TESTS: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -894,3 +897,55 @@ func _test_full_story_checkpoints() -> void:
 	_check(ctl.objective_text().begins_with("Selesai"), "story: objective shows the ending")
 	_check(ctl.director.ending_reached(), "story: ending flag readable")
 	ctl.free()
+
+
+# --- Entity scenes -------------------------------------------------------
+
+## Every editable entity scene must exist, carry the shared visual script, and
+## provide the Sprite2D/Shadow/Glow parts the world view binds by name.
+func _test_entity_scenes() -> void:
+	_begin("entity scenes")
+	var expected := {
+		"portal": {"Glow": "Sprite2D", "Sprite": "Sprite2D", "Anim": "AnimatedSprite2D"},
+		"sign": {"Sprite": "Sprite2D"},
+		"chest": {"Sprite": "Sprite2D"},
+		"gate": {"Sprite": "Sprite2D"},
+		"plate": {"Sprite": "Sprite2D"},
+		"crate": {"Sprite": "Sprite2D"},
+		"actor": {"Shadow": "Sprite2D", "Sprite": "Sprite2D"},
+		"npc": {"Shadow": "Sprite2D", "Sprite": "Sprite2D"},
+		"enemy": {"Shadow": "Sprite2D", "Sprite": "Sprite2D"},
+		"trainer": {"Shadow": "Sprite2D", "Sprite": "Sprite2D"},
+		"player": {"Shadow": "Sprite2D", "Anim": "AnimatedSprite2D"},
+	}
+	for kind in WorldView.ENTITY_SCENES:
+		var path := str(WorldView.ENTITY_SCENES[kind])
+		_check(ResourceLoader.exists(path), "%s scene exists" % kind)
+		var packed := load(path) as PackedScene
+		_check(packed != null, "%s loads as PackedScene" % kind)
+		if packed == null:
+			continue
+		var root := packed.instantiate() as Node2D
+		_check(root != null and root.get_script() != null, "%s root has the visual script" % kind)
+		if root != null:
+			for part in expected.get(kind, {}):
+				var node := root.get_node_or_null(part)
+				_check(node != null and node.is_class(str(expected[kind][part])), "%s has %s %s" % [kind, part, str(expected[kind][part])])
+			root.free()
+	_check(WorldView.ENTITY_SCENES.size() == expected.size(), "all editable kinds registered")
+
+
+# --- Atmosphere presets --------------------------------------------------
+
+func _test_atmosphere_presets() -> void:
+	_begin("atmosphere presets")
+	var presets := load("res://resources/world/atmosphere_presets.tres") as WorldAtmospherePresets
+	_check(presets != null, "presets resource loads")
+	if presets == null:
+		return
+	_check(presets.region_top_tints.size() == 8, "one top tint per region")
+	for i in 8:
+		_check(presets.top_tint(i) == presets.region_top_tints[i], "top tint %d readable" % i)
+		_check(presets.top_tint(i).a > 0.0, "top tint %d visible" % i)
+	_check(presets.tint_strength >= 0.0 and presets.tint_strength <= 1.0, "tint strength in range")
+	_check(presets.vignette_strength >= 0.0 and presets.vignette_strength <= 1.0, "vignette strength in range")

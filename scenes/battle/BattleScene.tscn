@@ -1,8 +1,10 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_scene.gd" id="1_battle"]
 [ext_resource type="Script" path="res://scripts/battle/battle_arena.gd" id="2_arena"]
 [ext_resource type="Script" path="res://scripts/battle/timing_strip.gd" id="3_timing"]
+[ext_resource type="Script" path="res://scripts/battle/battle_arena_overlay.gd" id="4_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/battle/ActorSlot.tscn" id="5_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_command_panel"]
 content_margin_left = 18.0
@@ -363,6 +365,28 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_arena")
+
+[node name="HeroArt" type="Node2D" parent="Margin/Column/Arena"]
+
+[node name="Hero0" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+
+[node name="Hero1" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+
+[node name="Hero2" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+
+[node name="Hero3" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+
+[node name="EnemyArt" parent="Margin/Column/Arena" instance=ExtResource("5_slot")]
+
+[node name="Overlay" type="Control" parent="Margin/Column/Arena"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_overlay")
 
 [node name="Resources" type="BoxContainer" parent="Margin/Column"]
 layout_mode = 2

@@ -32,6 +32,11 @@ func _ready() -> void:
 	check(not world.battle_scene.auto_tick, "only field owns tick clock")
 	check(world.battle_scene.arena.region_index == 1, "region passed to backdrop")
 	for i in 4:
+		var slot := world.battle_scene.arena.get_node_or_null("HeroArt/Hero%d" % i) as BattleActorSlot
+		check(slot != null and slot.anim != null and slot.anim.is_playing(), "hero %d slot plays its authored animation" % i)
+	var enemy_slot := world.battle_scene.arena.get_node_or_null("EnemyArt") as BattleActorSlot
+	check(enemy_slot != null and enemy_slot.anim != null and enemy_slot.anim.is_playing(), "enemy slot plays its authored animation")
+	for i in 4:
 		var hero := Art.hero(i) as AtlasTexture
 		check(hero != null and hero.region.size == Vector2(56, 56), "hero %d uses logical pixel grid" % i)
 		check(hero != null and hero.atlas.resource_path == Art.PARTY, "hero %d uses new pixel atlas" % i)

@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/entity_visual.gd" id="1_visual"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/player_frames.tres" id="2_frames"]
+
+[node name="PlayerActor" type="Node2D"]
+script = ExtResource("1_visual")
+sprite_offset = Vector2(0, -8)
+
+[node name="Shadow" type="Sprite2D" parent="."]
+texture_filter = 1
+offset = Vector2(0, -1)
+
+[node name="Anim" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+offset = Vector2(0, -8)
