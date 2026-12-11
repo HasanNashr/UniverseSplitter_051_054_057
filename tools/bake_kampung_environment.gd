@@ -43,16 +43,32 @@ const PROPS := {
 	"rock_cluster": ["RockCluster", 0.5, Vector2.ZERO, 6.0],
 }
 const BUILDINGS := ["shop_blue", "inn", "house_small"]
-## Scatter budget per decoration id.
+## Scatter budget per decoration id. Kept sparse on purpose: the map already
+## streams runtime scenery, so Batch C adds accents instead of a second forest.
 const SCATTER := {
-	"tree_oak_large": 5, "bush_round": 6, "rock_small": 6, "flower_white": 10,
-	"flower_pink": 10, "grass_wild": 8, "fern": 5, "stump": 2, "rock_cluster": 4,
+	"tree_oak_large": 4, "bush_round": 4, "rock_small": 4, "flower_white": 5,
+	"flower_pink": 5, "grass_wild": 5, "fern": 3, "stump": 1, "rock_cluster": 2,
+}
+## Cells a prop reserves around its anchor when scattered: the sprite grows
+## upward from its feet, so a tall tree must keep its whole canopy clear of
+## roads, buildings and markers even though only the trunk cell is walked on.
+const CLAIM := {
+	"tree_oak_large": Vector2i(3, 5),
+	"bush_round": Vector2i(2, 2),
+	"rock_cluster": Vector2i(2, 1),
+	"rock_small": Vector2i(1, 1),
+	"stump": Vector2i(1, 1),
+	"fern": Vector2i(1, 1),
+	"grass_wild": Vector2i(1, 1),
 }
 const ENTITY_CLEARANCE := 2
 
 var force := false
 var rng := RandomNumberGenerator.new()
 var occupied := {}
+var map_w := 0
+var map_h := 0
+
 
 
 func _init() -> void:
@@ -86,6 +102,8 @@ func _init() -> void:
 	var map: Dictionary = defs.map_def(MAP_INDEX)
 	var w := int(map.get("w", 0))
 	var h := int(map.get("h", 0))
+	map_w = w
+	map_h = h
 	var tiles: Array = map.get("tiles", [])
 	if w <= 0 or h <= 0 or tiles.size() != w * h:
 		push_error("Kontrak map tidak lengkap")
@@ -157,6 +175,12 @@ func _block(cell: Vector2i, radius: int) -> void:
 
 
 func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
+	# Keep the whole sprite inside the map: it grows upward from the anchor,
+	# so a prop near the top or side edge would be clipped or invisible.
+	if cell.x - half_w < 0 or cell.x + half_w >= map_w:
+		return false
+	if cell.y - half_h < 0 or cell.y >= map_h:
+		return false
 	for dy in range(-half_h, 1):
 		for dx in range(-half_w, half_w + 1):
 			if occupied.has(cell + Vector2i(dx, dy)):
@@ -207,6 +231,7 @@ func _place_scatter(group: Node2D, owner: Node, tiles: Array, w: int, h: int) ->
 	var ids: Array = SCATTER.keys()
 	for id in ids:
 		var wanted: int = SCATTER[id]
+		var claim: Vector2i = CLAIM.get(id, Vector2i.ZERO)
 		var made := 0
 		var attempts := 0
 		while made < wanted and attempts < 400:
@@ -216,8 +241,10 @@ func _place_scatter(group: Node2D, owner: Node, tiles: Array, w: int, h: int) ->
 				continue
 			if int(tiles[cell.y * w + cell.x]) != GRASS:
 				continue
+			if not _free(cell, claim.x, claim.y):
+				continue
 			if _add_instance(group, owner, id, cell):
-				_claim(cell, 0, 0)
+				_claim(cell, claim.x, claim.y)
 				made += 1
 				placed += 1
 	return placed
@@ -229,7 +256,16 @@ func _add_instance(parent: Node2D, owner: Node, id: String, cell: Vector2i) -> b
 		return false
 	var node := scene.instantiate() as Node2D
 	node.name = "%s_%02d" % [id, parent.get_child_count()]
-	node.position = Vector2(cell.x * TILE + 8, cell.y * TILE + TILE)
+	# Anchor at the cell's bottom edge, then nudge small props so repeated
+	# copies do not sit on an exact lattice (buildings stay aligned).
+	var jitter := Vector2.ZERO
+	if not id in BUILDINGS:
+		jitter = Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-1.5, 1.5))
+		node.scale = node.scale * rng.randf_range(0.92, 1.06)
+		var art := node.get_node_or_null("Sprite") as Sprite2D
+		if art != null and posmod(rng.randi(), 2) == 0:
+			art.flip_h = true
+	node.position = Vector2(cell.x * TILE + 8, cell.y * TILE + TILE) + jitter
 	parent.add_child(node)
 	node.owner = owner
 	return true

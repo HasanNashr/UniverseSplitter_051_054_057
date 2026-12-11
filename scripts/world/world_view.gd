@@ -88,6 +88,9 @@ var cam_pos := Vector2.ZERO
 var _player_facing := Vector2.ZERO
 var _portal_nodes: Array[Node2D] = []
 var _canopy: Array[Sprite2D] = []
+## Authored decor props (from the region scene) whose canopy must fade when
+## the player walks behind them.
+var _authored_canopy: Array[Node2D] = []
 var _chest_nodes: Dictionary = {}
 var _gate_nodes: Dictionary = {}
 var _enemy_nodes: Dictionary = {}
@@ -96,9 +99,9 @@ var _crate_node: Node2D = null
 ## Tiles occupied by entities (plus one ring), so scenery never grows over an
 ## NPC, chest, portal or enemy.
 var _entity_tiles: Dictionary = {}
-## Sparse ground decoration (flower sprites from the terrain atlas).
+## Sparse ground decoration (transparent flower decals).
 var _decor: Dictionary = {}
-var _flower_texture: AtlasTexture
+var _flower_texture: Texture2D
 var _time := 0.0
 
 
@@ -342,6 +345,7 @@ func _rebuild_map() -> void:
 	_build_authored_visual()
 	_build_props()
 	_build_actors()
+	_build_authored_decor()
 	_build_canopy()
 	_update_scenery(true)
 	_rebuild_player_texture(true)
@@ -460,15 +464,45 @@ func _build_props() -> void:
 		spr.offset = Vector2(0, -8)
 		props.add_child(_crate_node)
 
-	# Authored static decor from the region scene (Kampung's tree lamps and
-	# bushes). The scene stays the source of truth: the runtime only
-	# instances what the developer placed and saved in the editor.
-	if defs.region_layout != null and defs.region_layout.has_method("decor"):
-		var template: Node = defs.region_layout.decor(state.map_index)
-		if template != null:
-			var decor := template.duplicate() as Node2D
-			decor.name = "AuthoredDecor"
-			props.add_child(decor)
+	# Authored static decor (Kampung's tree lamps, bushes and Batch C props) is
+	# instanced by _build_authored_decor into the y-sorted Actors layer.
+
+
+## Authored static decor from the region scene (tree lamps, bushes, Batch C
+## environment props). Each prop joins the y-sorted Actors layer on its own so
+## tall props interleave with the player instead of being pinned under every
+## actor; trees register for the canopy fade so walking behind them never
+## hides the player. The scene stays the source of truth.
+func _build_authored_decor() -> void:
+	_authored_canopy.clear()
+	if defs.region_layout == null or not defs.region_layout.has_method("decor"):
+		return
+	var template: Node = defs.region_layout.decor(state.map_index)
+	if template == null:
+		return
+	var decor := template.duplicate() as Node2D
+	var authored: Array[Node2D] = []
+	_collect_authored_props(decor, authored)
+	for prop in authored:
+		var parent := prop.get_parent()
+		if parent != null:
+			parent.remove_child(prop)
+		actors.add_child(prop)
+		if str(prop.get("prop_id")).contains("tree"):
+			_authored_canopy.append(prop)
+	decor.free()
+
+
+## Picks prop instances (nodes carrying the prop script) out of a Decor tree.
+func _collect_authored_props(node: Node, out: Array[Node2D]) -> void:
+	for child in node.get_children():
+		if not child is Node2D:
+			continue
+		var item := child as Node2D
+		if item.get("prop_id") != null:
+			out.append(item)
+		else:
+			_collect_authored_props(item, out)
 
 
 func _build_actors() -> void:
@@ -828,20 +862,20 @@ func _update_scenery(force := false) -> void:
 ## Only grassy regions get flower scatter; ice, cave, ruins and tower keep
 ## their own ground.
 const DECOR_MAPS := {0: true, 1: true, 6: true, 7: true}
+## Transparent flower decal for the scatter. The old source was an atlas cell
+## of the terrain tileset - an opaque 32x32 grass tile drawn with alpha, which
+## read as a translucent green square around the pond.
+const FLOWER_TEXTURE := "res://assets/world/props/kampung/flower_bush.png"
 
 
-## Sparse flowers on plain grass, painted from the terrain atlas so the field
-## is not a flat carpet. They stream with the scenery window.
+## Sparse flowers on plain grass so the field is not a flat carpet. They
+## stream with the scenery window.
 func _update_decor(steps: Vector2i, dimensions: Vector2i) -> void:
 	var map_id: int = state.map_index
 	if not DECOR_MAPS.has(map_id):
 		return
 	if _flower_texture == null:
-		var terrain_tex := load(Visuals.TERRAIN) as Texture2D
-		if terrain_tex != null:
-			_flower_texture = AtlasTexture.new()
-			_flower_texture.atlas = terrain_tex
-			_flower_texture.region = Rect2(7 * 32, (map_id * 8 + 3) * 32, 32, 32)
+		_flower_texture = load(FLOWER_TEXTURE) as Texture2D
 	var required: Dictionary = {}
 	for y in range(maxi(0, steps.y - 15), mini(dimensions.y, steps.y + 19)):
 		for x in range(maxi(0, steps.x - 13), mini(dimensions.x, steps.x + 17)):
@@ -865,10 +899,10 @@ func _update_decor(steps: Vector2i, dimensions: Vector2i) -> void:
 			spr.texture = _flower_texture
 			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			spr.centered = true
-			spr.scale = Vector2.ONE * (0.22 + 0.05 * float(posmod(x + y, 3)))
+			spr.scale = Vector2.ONE * (0.10 + 0.03 * float(posmod(x + y, 3)))
 			spr.position = Vector2(x * TILE + 8, y * TILE + 8)
 			spr.z_index = -1
-			spr.modulate = Color(1, 1, 1, 0.7)
+			spr.modulate = Color(1, 1, 1, 0.85)
 			actors.add_child(spr)
 			_decor[key] = spr
 			required[key] = true
@@ -906,6 +940,15 @@ func sync(delta: float) -> void:
 		var near := absf(cs.position.x - center.x) < 44.0 and absf(cs.position.y - (center.y - 6)) < 36.0
 		var target_alpha := 0.28 if near else 1.0
 		cs.modulate.a = lerpf(cs.modulate.a, target_alpha, clampf(delta * 8.0, 0.0, 1.0))
+	# Authored trees are y-sorted with the player: fade only while the player
+	# is behind them, so the character never disappears under a canopy.
+	for prop in _authored_canopy:
+		if not is_instance_valid(prop):
+			continue
+		var feet := center + Vector2(0, 8)
+		var dy := prop.position.y - feet.y
+		var behind := dy > 0.0 and dy < 90.0 and absf(prop.position.x - center.x) < 46.0
+		prop.modulate.a = lerpf(prop.modulate.a, 0.34 if behind else 1.0, clampf(delta * 8.0, 0.0, 1.0))
 	_update_scenery()
 	for key in _scenery:
 		var node: Node2D = _scenery[key]

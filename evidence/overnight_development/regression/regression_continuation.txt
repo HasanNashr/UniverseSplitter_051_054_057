@@ -1,0 +1,15 @@
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== region layout ==
+REGION LAYOUT TESTS: 671 passed, 0 failed
+== pack assets ==
+PACK ASSET TESTS: 475 passed, 0 failed
+== ui ==
+== 271 checks, 0 failures ==
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== playthrough full ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
+== web ==
+Web QA export OK (index.wasm 37.9 MB, index.pck 49.2 MB); served on 127.0.0.1:3210,
+Chromium loaded the build and rendered the title screen with no visible error.

@@ -520,6 +520,13 @@ class JobsPage:
 			row.text = "%s · %s" % [state.get("name", "?"), _reason_text(state)]
 			row.tooltip_text = "%s · %d AP · daya %d" % [state.get("kind", ""), int(state.get("ap_cost", 0)), int(state.get("power", 0))]
 			row.set_pressed_no_signal(i == _skill_candidate)
+			# Batch D icon: matched by the skill's stable id, never by filename.
+			# The Button stays a native control; the icon is a theme-able property.
+			var skill: Dictionary = state.get("skill", {})
+			var icon := Vol2IconMap.icon_texture(Vol2IconMap.icon_for_skill(str(skill.get("stable_id", ""))))
+			row.icon = icon
+			if icon != null:
+				row.add_theme_constant_override("icon_max_width", 22)
 
 	func _rebuild_job_options() -> void:
 		for child in _job_options.get_children():

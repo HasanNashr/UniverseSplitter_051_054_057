@@ -5,6 +5,14 @@
 [ext_resource type="PackedScene" path="res://scenes/world/props/kampung/lamp_post.tscn" id="2_w2ilk"]
 [ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="3_fvols"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/kampung/flower_bush.tscn" id="4_0jssq"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/bush_round.tscn" id="6_6ef1e"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/rock_small.tscn" id="7_hlqpb"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/flower_white.tscn" id="8_1kcv4"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/flower_pink.tscn" id="9_y6bol"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/grass_wild.tscn" id="10_x1onx"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/fern.tscn" id="11_ba044"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/stump.tscn" id="12_pydwf"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/rock_cluster.tscn" id="13_bah67"]
 
 [node name="Kampung" type="Node2D" unique_id=919027093]
 metadata/region_map = 0
@@ -138,405 +146,209 @@ script = ExtResource("3_fvols")
 prop_id = &"prop:kampung:flower_bush"
 collision_enabled = false
 
-[node name="BatchC" type="Node2D" parent="Decor" unique_id=191708592]
+[node name="BatchC" type="Node2D" parent="Decor" unique_id=520114988]
 y_sort_enabled = true
 
-[node name="shop_blue_00" type="Node2D" parent="Decor/BatchC" unique_id=1429791398]
+[node name="bush_round_00" type="Node2D" parent="Decor/BatchC" unique_id=593102435 instance=ExtResource("6_6ef1e")]
 y_sort_enabled = true
-position = Vector2(120, 0)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:shop_blue"
-
-[node name="tree_oak_large_01" type="Node2D" parent="Decor/BatchC" unique_id=1758808958]
-y_sort_enabled = true
-position = Vector2(968, 176)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:tree_oak_large"
-
-[node name="tree_oak_large_02" type="Node2D" parent="Decor/BatchC" unique_id=406526363]
-y_sort_enabled = true
-position = Vector2(296, 48)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:tree_oak_large"
-
-[node name="tree_oak_large_03" type="Node2D" parent="Decor/BatchC" unique_id=1434612944]
-y_sort_enabled = true
-position = Vector2(488, 208)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:tree_oak_large"
-
-[node name="tree_oak_large_04" type="Node2D" parent="Decor/BatchC" unique_id=715890520]
-y_sort_enabled = true
-position = Vector2(440, 560)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:tree_oak_large"
-
-[node name="tree_oak_large_05" type="Node2D" parent="Decor/BatchC" unique_id=110337910]
-y_sort_enabled = true
-position = Vector2(984, 672)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:tree_oak_large"
-
-[node name="bush_round_06" type="Node2D" parent="Decor/BatchC" unique_id=593102435]
-y_sort_enabled = true
-position = Vector2(728, 672)
-scale = Vector2(0.5, 0.5)
+position = Vector2(695.29517, 720.9655)
+scale = Vector2(0.4961402, 0.4961402)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:bush_round"
 
-[node name="bush_round_07" type="Node2D" parent="Decor/BatchC" unique_id=1779053290]
+[node name="bush_round_01" type="Node2D" parent="Decor/BatchC" unique_id=1681676598 instance=ExtResource("6_6ef1e")]
 y_sort_enabled = true
-position = Vector2(488, 224)
-scale = Vector2(0.5, 0.5)
+position = Vector2(585.4891, 705.2728)
+scale = Vector2(0.5118407, 0.5118407)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:bush_round"
 
-[node name="bush_round_08" type="Node2D" parent="Decor/BatchC" unique_id=2038953369]
+[node name="bush_round_02" type="Node2D" parent="Decor/BatchC" unique_id=925561222 instance=ExtResource("6_6ef1e")]
 y_sort_enabled = true
-position = Vector2(568, 304)
-scale = Vector2(0.5, 0.5)
+position = Vector2(375.75568, 319.42963)
+scale = Vector2(0.49925044, 0.49925044)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:bush_round"
 
-[node name="bush_round_09" type="Node2D" parent="Decor/BatchC" unique_id=1340050350]
+[node name="bush_round_03" type="Node2D" parent="Decor/BatchC" unique_id=1637473363 instance=ExtResource("6_6ef1e")]
 y_sort_enabled = true
-position = Vector2(376, 192)
-scale = Vector2(0.5, 0.5)
+position = Vector2(72.8989, 512.8582)
+scale = Vector2(0.4980125, 0.4980125)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:bush_round"
 
-[node name="bush_round_10" type="Node2D" parent="Decor/BatchC" unique_id=603539451]
+[node name="rock_small_04" type="Node2D" parent="Decor/BatchC" unique_id=1772006560 instance=ExtResource("7_hlqpb")]
 y_sort_enabled = true
-position = Vector2(616, 496)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:bush_round"
-
-[node name="bush_round_11" type="Node2D" parent="Decor/BatchC" unique_id=572593042]
-y_sort_enabled = true
-position = Vector2(984, 624)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:bush_round"
-
-[node name="rock_small_12" type="Node2D" parent="Decor/BatchC" unique_id=1772006560]
-y_sort_enabled = true
-position = Vector2(440, 432)
-scale = Vector2(0.5, 0.5)
+position = Vector2(773.924, 336.73233)
+scale = Vector2(0.49040183, 0.49040183)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_small"
 
-[node name="rock_small_13" type="Node2D" parent="Decor/BatchC" unique_id=43765687]
+[node name="rock_small_05" type="Node2D" parent="Decor/BatchC" unique_id=1363447569 instance=ExtResource("7_hlqpb")]
 y_sort_enabled = true
-position = Vector2(728, 736)
-scale = Vector2(0.5, 0.5)
+position = Vector2(632.02954, 734.83167)
+scale = Vector2(0.5201383, 0.5201383)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_small"
 
-[node name="rock_small_14" type="Node2D" parent="Decor/BatchC" unique_id=941417705]
+[node name="rock_small_06" type="Node2D" parent="Decor/BatchC" unique_id=112719057 instance=ExtResource("7_hlqpb")]
 y_sort_enabled = true
-position = Vector2(824, 720)
-scale = Vector2(0.5, 0.5)
+position = Vector2(949.9882, 737.3668)
+scale = Vector2(0.47205985, 0.47205985)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_small"
 
-[node name="rock_small_15" type="Node2D" parent="Decor/BatchC" unique_id=988325829]
+[node name="rock_small_07" type="Node2D" parent="Decor/BatchC" unique_id=1506751724 instance=ExtResource("7_hlqpb")]
 y_sort_enabled = true
-position = Vector2(56, 720)
-scale = Vector2(0.5, 0.5)
+position = Vector2(760.2683, 414.90817)
+scale = Vector2(0.48296654, 0.48296654)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_small"
 
-[node name="rock_small_16" type="Node2D" parent="Decor/BatchC" unique_id=980036003]
+[node name="flower_white_08" type="Node2D" parent="Decor/BatchC" unique_id=914799212 instance=ExtResource("8_1kcv4")]
 y_sort_enabled = true
-position = Vector2(952, 688)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:rock_small"
-
-[node name="rock_small_17" type="Node2D" parent="Decor/BatchC" unique_id=189394204]
-y_sort_enabled = true
-position = Vector2(888, 496)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:rock_small"
-
-[node name="flower_white_18" type="Node2D" parent="Decor/BatchC" unique_id=914799212]
-y_sort_enabled = true
-position = Vector2(216, 352)
-scale = Vector2(0.5, 0.5)
+position = Vector2(698.14276, 62.995335)
+scale = Vector2(0.48453024, 0.48453024)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_white"
 
-[node name="flower_white_19" type="Node2D" parent="Decor/BatchC" unique_id=485527256]
+[node name="flower_white_09" type="Node2D" parent="Decor/BatchC" unique_id=1514251384 instance=ExtResource("8_1kcv4")]
 y_sort_enabled = true
-position = Vector2(264, 480)
-scale = Vector2(0.5, 0.5)
+position = Vector2(937.5347, 240.02982)
+scale = Vector2(0.47985289, 0.47985289)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_white"
 
-[node name="flower_white_20" type="Node2D" parent="Decor/BatchC" unique_id=156736302]
+[node name="flower_white_10" type="Node2D" parent="Decor/BatchC" unique_id=42960142 instance=ExtResource("8_1kcv4")]
 y_sort_enabled = true
-position = Vector2(232, 320)
-scale = Vector2(0.5, 0.5)
+position = Vector2(855.4457, 543.4477)
+scale = Vector2(0.49736854, 0.49736854)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_white"
 
-[node name="flower_white_21" type="Node2D" parent="Decor/BatchC" unique_id=852481784]
+[node name="flower_white_11" type="Node2D" parent="Decor/BatchC" unique_id=1179236710 instance=ExtResource("8_1kcv4")]
 y_sort_enabled = true
-position = Vector2(264, 560)
-scale = Vector2(0.5, 0.5)
+position = Vector2(503.1307, 432.61682)
+scale = Vector2(0.5046653, 0.5046653)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_white"
 
-[node name="flower_white_22" type="Node2D" parent="Decor/BatchC" unique_id=260275681]
+[node name="flower_white_12" type="Node2D" parent="Decor/BatchC" unique_id=1897363482 instance=ExtResource("8_1kcv4")]
 y_sort_enabled = true
-position = Vector2(376, 624)
-scale = Vector2(0.5, 0.5)
+position = Vector2(245.81407, 511.61588)
+scale = Vector2(0.47304434, 0.47304434)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_white"
 
-[node name="flower_white_23" type="Node2D" parent="Decor/BatchC" unique_id=1314665313]
+[node name="flower_pink_13" type="Node2D" parent="Decor/BatchC" unique_id=1782786911 instance=ExtResource("9_y6bol")]
 y_sort_enabled = true
-position = Vector2(824, 288)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_white"
-
-[node name="flower_white_24" type="Node2D" parent="Decor/BatchC" unique_id=216902723]
-y_sort_enabled = true
-position = Vector2(504, 480)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_white"
-
-[node name="flower_white_25" type="Node2D" parent="Decor/BatchC" unique_id=1182124405]
-y_sort_enabled = true
-position = Vector2(632, 448)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_white"
-
-[node name="flower_white_26" type="Node2D" parent="Decor/BatchC" unique_id=2025221840]
-y_sort_enabled = true
-position = Vector2(808, 688)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_white"
-
-[node name="flower_white_27" type="Node2D" parent="Decor/BatchC" unique_id=773743667]
-y_sort_enabled = true
-position = Vector2(72, 736)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_white"
-
-[node name="flower_pink_28" type="Node2D" parent="Decor/BatchC" unique_id=1782786911]
-y_sort_enabled = true
-position = Vector2(408, 608)
-scale = Vector2(0.5, 0.5)
+position = Vector2(985.0995, 336.8318)
+scale = Vector2(0.5146368, 0.5146368)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_pink"
 
-[node name="flower_pink_29" type="Node2D" parent="Decor/BatchC" unique_id=1342537988]
+[node name="flower_pink_14" type="Node2D" parent="Decor/BatchC" unique_id=2076878427 instance=ExtResource("9_y6bol")]
 y_sort_enabled = true
-position = Vector2(40, 528)
-scale = Vector2(0.5, 0.5)
+position = Vector2(119.92518, 639.1778)
+scale = Vector2(0.47060114, 0.47060114)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_pink"
 
-[node name="flower_pink_30" type="Node2D" parent="Decor/BatchC" unique_id=513919094]
+[node name="flower_pink_15" type="Node2D" parent="Decor/BatchC" unique_id=258023121 instance=ExtResource("9_y6bol")]
 y_sort_enabled = true
-position = Vector2(408, 704)
-scale = Vector2(0.5, 0.5)
+position = Vector2(295.08606, 401.25848)
+scale = Vector2(0.50107664, 0.50107664)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_pink"
 
-[node name="flower_pink_31" type="Node2D" parent="Decor/BatchC" unique_id=943240039]
+[node name="flower_pink_16" type="Node2D" parent="Decor/BatchC" unique_id=1218827354 instance=ExtResource("9_y6bol")]
 y_sort_enabled = true
-position = Vector2(536, 496)
-scale = Vector2(0.5, 0.5)
+position = Vector2(981.537, 542.6985)
+scale = Vector2(0.4653345, 0.4653345)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_pink"
 
-[node name="flower_pink_32" type="Node2D" parent="Decor/BatchC" unique_id=1182854492]
+[node name="flower_pink_17" type="Node2D" parent="Decor/BatchC" unique_id=1688770798 instance=ExtResource("9_y6bol")]
 y_sort_enabled = true
-position = Vector2(136, 624)
-scale = Vector2(0.5, 0.5)
+position = Vector2(729.2169, 288.36578)
+scale = Vector2(0.5090396, 0.5090396)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:flower_pink"
 
-[node name="flower_pink_33" type="Node2D" parent="Decor/BatchC" unique_id=1834311713]
+[node name="grass_wild_18" type="Node2D" parent="Decor/BatchC" unique_id=910243847 instance=ExtResource("10_x1onx")]
 y_sort_enabled = true
-position = Vector2(392, 304)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_pink"
-
-[node name="flower_pink_34" type="Node2D" parent="Decor/BatchC" unique_id=1283875446]
-y_sort_enabled = true
-position = Vector2(696, 48)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_pink"
-
-[node name="flower_pink_35" type="Node2D" parent="Decor/BatchC" unique_id=1630208202]
-y_sort_enabled = true
-position = Vector2(152, 336)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_pink"
-
-[node name="flower_pink_36" type="Node2D" parent="Decor/BatchC" unique_id=515275486]
-y_sort_enabled = true
-position = Vector2(792, 176)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_pink"
-
-[node name="flower_pink_37" type="Node2D" parent="Decor/BatchC" unique_id=997063949]
-y_sort_enabled = true
-position = Vector2(88, 480)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:flower_pink"
-
-[node name="grass_wild_38" type="Node2D" parent="Decor/BatchC" unique_id=910243847]
-y_sort_enabled = true
-position = Vector2(920, 336)
-scale = Vector2(0.5, 0.5)
+position = Vector2(505.90927, 240.42456)
+scale = Vector2(0.49793294, 0.49793294)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:grass_wild"
 
-[node name="grass_wild_39" type="Node2D" parent="Decor/BatchC" unique_id=608091111]
+[node name="grass_wild_19" type="Node2D" parent="Decor/BatchC" unique_id=1813322037 instance=ExtResource("10_x1onx")]
 y_sort_enabled = true
-position = Vector2(904, 400)
-scale = Vector2(0.5, 0.5)
+position = Vector2(58.066216, 576.2656)
+scale = Vector2(0.46887916, 0.46887916)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:grass_wild"
 
-[node name="grass_wild_40" type="Node2D" parent="Decor/BatchC" unique_id=2145579070]
+[node name="grass_wild_20" type="Node2D" parent="Decor/BatchC" unique_id=1470896304 instance=ExtResource("10_x1onx")]
 y_sort_enabled = true
-position = Vector2(56, 544)
-scale = Vector2(0.5, 0.5)
+position = Vector2(279.0088, 559.4736)
+scale = Vector2(0.4972387, 0.4972387)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:grass_wild"
 
-[node name="grass_wild_41" type="Node2D" parent="Decor/BatchC" unique_id=1030539910]
+[node name="grass_wild_21" type="Node2D" parent="Decor/BatchC" unique_id=1666341982 instance=ExtResource("10_x1onx")]
 y_sort_enabled = true
-position = Vector2(792, 528)
-scale = Vector2(0.5, 0.5)
+position = Vector2(41.700855, 640.16144)
+scale = Vector2(0.51088256, 0.51088256)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:grass_wild"
 
-[node name="grass_wild_42" type="Node2D" parent="Decor/BatchC" unique_id=1886264603]
+[node name="grass_wild_22" type="Node2D" parent="Decor/BatchC" unique_id=616290840 instance=ExtResource("10_x1onx")]
 y_sort_enabled = true
-position = Vector2(552, 176)
-scale = Vector2(0.5, 0.5)
+position = Vector2(325.97372, 384.58325)
+scale = Vector2(0.48045626, 0.48045626)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:grass_wild"
 
-[node name="grass_wild_43" type="Node2D" parent="Decor/BatchC" unique_id=797739358]
+[node name="fern_23" type="Node2D" parent="Decor/BatchC" unique_id=1532281834 instance=ExtResource("11_ba044")]
 y_sort_enabled = true
-position = Vector2(712, 64)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:grass_wild"
-
-[node name="grass_wild_44" type="Node2D" parent="Decor/BatchC" unique_id=936171689]
-y_sort_enabled = true
-position = Vector2(248, 592)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:grass_wild"
-
-[node name="grass_wild_45" type="Node2D" parent="Decor/BatchC" unique_id=2046866860]
-y_sort_enabled = true
-position = Vector2(408, 736)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:grass_wild"
-
-[node name="fern_46" type="Node2D" parent="Decor/BatchC" unique_id=1532281834]
-y_sort_enabled = true
-position = Vector2(344, 512)
-scale = Vector2(0.5, 0.5)
+position = Vector2(441.90466, 494.91626)
+scale = Vector2(0.5138141, 0.5138141)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:fern"
 
-[node name="fern_47" type="Node2D" parent="Decor/BatchC" unique_id=1606097951]
+[node name="fern_24" type="Node2D" parent="Decor/BatchC" unique_id=1937324321 instance=ExtResource("11_ba044")]
 y_sort_enabled = true
-position = Vector2(456, 288)
-scale = Vector2(0.5, 0.5)
+position = Vector2(902.858, 417.37555)
+scale = Vector2(0.4698887, 0.4698887)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:fern"
 
-[node name="fern_48" type="Node2D" parent="Decor/BatchC" unique_id=1215267397]
+[node name="fern_25" type="Node2D" parent="Decor/BatchC" unique_id=314562407 instance=ExtResource("11_ba044")]
 y_sort_enabled = true
-position = Vector2(552, 608)
-scale = Vector2(0.5, 0.5)
+position = Vector2(554.04535, 432.79803)
+scale = Vector2(0.4652548, 0.4652548)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:fern"
 
-[node name="fern_49" type="Node2D" parent="Decor/BatchC" unique_id=1106082799]
+[node name="stump_26" type="Node2D" parent="Decor/BatchC" unique_id=1622091454 instance=ExtResource("12_pydwf")]
 y_sort_enabled = true
-position = Vector2(120, 544)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:fern"
-
-[node name="fern_50" type="Node2D" parent="Decor/BatchC" unique_id=397160905]
-y_sort_enabled = true
-position = Vector2(536, 448)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:fern"
-
-[node name="stump_51" type="Node2D" parent="Decor/BatchC" unique_id=1622091454]
-y_sort_enabled = true
-position = Vector2(664, 144)
-scale = Vector2(0.5, 0.5)
+position = Vector2(823.105, 688.13495)
+scale = Vector2(0.46190056, 0.46190056)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:stump"
 
-[node name="stump_52" type="Node2D" parent="Decor/BatchC" unique_id=1896774745]
+[node name="rock_cluster_27" type="Node2D" parent="Decor/BatchC" unique_id=1558889140 instance=ExtResource("13_bah67")]
 y_sort_enabled = true
-position = Vector2(952, 704)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:stump"
-
-[node name="rock_cluster_53" type="Node2D" parent="Decor/BatchC" unique_id=1558889140]
-y_sort_enabled = true
-position = Vector2(280, 704)
-scale = Vector2(0.5, 0.5)
+position = Vector2(536.5437, 608.10254)
+scale = Vector2(0.47201693, 0.47201693)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_cluster"
 
-[node name="rock_cluster_54" type="Node2D" parent="Decor/BatchC" unique_id=956454161]
+[node name="rock_cluster_28" type="Node2D" parent="Decor/BatchC" unique_id=1173312224 instance=ExtResource("13_bah67")]
 y_sort_enabled = true
-position = Vector2(440, 80)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:rock_cluster"
-
-[node name="rock_cluster_55" type="Node2D" parent="Decor/BatchC" unique_id=2140961447]
-y_sort_enabled = true
-position = Vector2(776, 224)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("3_fvols")
-prop_id = &"prop:batchc:rock_cluster"
-
-[node name="rock_cluster_56" type="Node2D" parent="Decor/BatchC" unique_id=1176814441]
-y_sort_enabled = true
-position = Vector2(760, 688)
-scale = Vector2(0.5, 0.5)
+position = Vector2(918.7498, 542.74335)
+scale = Vector2(0.47155997, 0.47155997)
 script = ExtResource("3_fvols")
 prop_id = &"prop:batchc:rock_cluster"
 

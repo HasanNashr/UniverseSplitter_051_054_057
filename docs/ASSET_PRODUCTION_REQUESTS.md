@@ -203,7 +203,7 @@ menutupi angka damage.
 | ene_*/boss_* | pending | Belum ada artwork |
 | ter_forest_set, ter_dungeon_set, ter_interior_set | pending | Belum ada artwork |
 | ui_icon_item/skill/status, gauge, prompt, decoration | partial (Batch D) | 33 ikon + 8 prompt transparan delivered; item:tonik terintegrasi di UI, sisanya staged; prompt a/b/mouse tidak dipakai (tidak ada binding) |
-| prop_village (Batch C) | partial | 12 prop delivered, 57 instance terintegrasi di Kampung; flower/fern masih pending revisi 1x |
+| prop_village (Batch C) | partial | 12 prop delivered, 29 instance terintegrasi di Kampung (refinement komposisi: klaim overhang, jitter skala, y-sort + canopy fade); flower/fern masih pending revisi 1x |
 | bg_battle_*, vfx_* | pending | Belum ada artwork |
 
 Catatan: batch ini tidak menyelesaikan P0 secara keseluruhan; portrait Sari,
@@ -243,3 +243,100 @@ transparan) sudah diuji di UI nyata (halaman Regu Vector Flow, kartu detail
   dari 96px (dialog tidak menampilkan portrait).
 - Catatan sisa: detail sangat halus (rantai beret, lace collar) bisa menjadi
   noise 1px pada ukuran kecil; framing bust sudah benar.
+
+## 11. Spesifikasi produksi terkini (update stabilisasi, Desember 2026)
+
+Bagian ini merangkum permintaan yang masih terbuka dengan angka pasti. Referensi
+kanonik:
+- Sprite field: `assets/world/actors/pack/<nama>.png` (atlas 4x4, sel 96x96,
+  baris down/left/right/up, kaki di (48,88); tinggi tubuh 71/71/78/69 px).
+- Portrait diterima: `assets/source/generated/portraits/` (Vektor, Lina, Bram)
+  dan `assets/source/vector_valley_pack_vol2_batchb_rev2/` (Sari).
+- Terrain/prop runtime: `assets/world/terrain/pack/`,
+  `assets/world/props/kampung/`, `scenes/world/props/environment/`.
+- Gaya: `ART_STYLE.md` dan
+  `assets/source/vector_valley_pack/docs/ART_STYLE_GUIDE.md`.
+
+Aturan teknis yang berlaku untuk semua item: PNG RGBA, binary alpha, tanpa
+anti-aliasing, hard pixel, tanpa teks/UI/shadow yang dibakar, anchor di
+bawah-tengah (kecuali disebut lain), metadata JSON untuk setiap sheet
+(`frame_w`, `frame_h`, `columns`, `rows`, `row_order`, `fps`, `loop`, `anchor`).
+
+### 11.1 Revisi flower dan fern (prioritas kecil, P0 sisa)
+
+| Asset | Ukuran sekarang | Masalah | Target |
+| --- | --- | --- | --- |
+| flower_white | 32x29 | siluet tipis, hampir hilang di 1x | rumpun lebih padat, batang >= 2 px, kelopak kontras |
+| flower_pink | 32x30 | idem | idem |
+| fern | 32x21 | paling lemah | daun lebih lebar, minimal 3 frond |
+
+Kriteria terima: terbaca di atas rumput dan tanah pada skala 1x (dibandingkan
+dengan contact sheet Batch C), tanpa tepi kotak.
+
+### 11.2 Animasi jalan dan lari (field)
+
+| Animasi | Frame | Arah | FPS | Catatan |
+| --- | --- | --- | --- | --- |
+| walk | 4 | 4 | 7 loop | paket walk lama belum di-upgrade |
+| run | 4 | 4 | 11 loop | lereng tubuh 3-5 derajat, tidak menambah frame |
+
+Sel 96x96, kaki tetap (48,88), tinggi tubuh dipertahankan per karakter.
+
+### 11.3 Animasi battle karakter
+
+Sel 128x128, kaki (64,120), 3/4 menghadap kanan, gaya sama dengan field.
+
+| Animasi | Frame | FPS | Loop |
+| --- | --- | --- | --- |
+| battle idle | 2 | 4 | ya |
+| attack | 4 | 10 | sekali |
+| cast | 4 | 8 | sekali |
+| guard | 2 | 6 | ya |
+| hit | 2 | 8 | sekali |
+| victory | 4 | 8 | sekali |
+| defeat | 4 | 6 | sekali |
+
+### 11.4 Enemy dan boss
+
+| Asset | Ukuran | Frame | FPS | Catatan |
+| --- | --- | --- | --- | --- |
+| ene_slime_idle | 96x96 | 4 | 6 loop | musuh dasar |
+| ene_bat_idle | 96x96 | 4 | 8 loop | terbang |
+| ene_golem_idle | 128x128 | 4 | 5 loop | musuh berat |
+| ene_shade_idle | 96x96 | 4 | 6 loop | musuh gelap |
+| boss_kristal_idle | 192x192 | 6 | 5 loop | boss kristal |
+| boss_kristal_attack | 192x192 | 6 | 10 sekali | serangan boss |
+
+Menghadap kiri (di-flip untuk kanan), kaki di dasar frame, tanpa background.
+
+### 11.5 Tileset hutan, dungeon, interior
+
+Tile 32x32 seamless, ditampilkan pada skala 0.5 (16 px logis), dipisah per
+layer ground/detail/object. Minimum per set: 16 tile edge + 4 corner luar
+(blob 47 ideal).
+
+| Set | Wajib ada |
+| --- | --- |
+| Hutan | rumput gelap, tanah, air sungai, moss, akar, jamur, tepi bayangan pohon |
+| Dungeon | lantai batu, dinding, pilar, pintu, reruntuhan, kristal, tangga |
+| Interior | lantai kayu/ubin, dinding, tangga, karpet, jendela |
+
+### 11.6 VFX spritesheet
+
+Frame 64x64 horizontal strip, RGBA, additive-friendly (jangan latar hitam
+pekat), anchor tengah (32,32), 6-8 frame. Yang diminta: crystal_slash,
+vector_math, fire, ice, wind, thunder, healing, shield, impact.
+
+### 11.7 Battle background
+
+480x320 per layer, 3 layer (sky/far, mid, near) untuk parallax; tanpa karakter
+atau teks. Wilayah: hutan, gua, kampung, danau.
+
+### 11.8 Artwork menu Vector Flow
+
+Ilustrasi 1024x1024 per karakter, latar transparan, bust atau full-body 3/4,
+tanpa teks/UI, margin aman 64 px. Dipakai di panel kanan hub; portrait besar
+Sari 512x640 sudah diterima dan menunggu slot UI yang sesuai.
+
+Cara kirim: satu folder per batch berisi PNG + metadata JSON + README singkat
+yang menyebut asset ID dari dokumen ini.

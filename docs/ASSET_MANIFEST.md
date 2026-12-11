@@ -144,10 +144,17 @@ Sumber asli: `assets/source/vector_valley_pack_vol2_batchc/` dan
 
 Scene reusable: `scenes/world/props/environment/*.tscn` (Sprite2D +
 ContactShadow + footprint gedung + `prop_visual.gd`). Di-instance ke node
-`Decor/BatchC` di `Kampung.tscn` (57 instance) oleh
-`tools/bake_kampung_environment.gd`. Skala 0.5; hanya 3 gedung yang punya
-collider footprint, dekorasi tanpa collision sehingga collision map lama
-tidak berubah.
+`Decor/BatchC` di `Kampung.tscn` (29 instance setelah refinement) oleh
+`tools/bake_kampung_environment.gd`. Skala 0.5 (jitter 0.92-1.06 untuk flora);
+hanya 3 gedung yang punya collider footprint, dekorasi tanpa collision sehingga
+collision map lama tidak berubah.
+
+Penempatan: gedung di rumput pinggir jalan, vegetasi di rumput terbuka, dengan
+klaim overhang sesuai tinggi sprite (pohon 3x5 sel) sehingga kanopi tidak
+menutupi jalan, rumah, marker entitas, atau tepi peta. Runtime
+(`world_view.gd`) menempatkan tiap prop sebagai child `Actors` yang y-sort
+sendiri agar kedalaman prop/karakter benar, dan pohon memudar (alpha 0.34)
+saat pemain berjalan di belakangnya.
 
 | Asset | Ukuran | Status | Catatan |
 | --- | --- | --- | --- |
@@ -173,7 +180,7 @@ tetap di source. Registry pemetaan: `scripts/ui/vol2_icon_map.gd`.
 | Kelompok | Status | Catatan |
 | --- | --- | --- |
 | item:tonik -> ui_icon_potion_red | integrated | Ditampilkan di slot `ItemIcon` kartu Inventori; terverifikasi di UI nyata |
-| 22 skill id -> ikon | mapped (provisional) | Belum ada slot ikon skill di UI |
+| 22 skill id -> ikon | partially integrated | Ikon tampil di baris pohon skill halaman Skill & Job lewat `Button.icon` (dipetakan dari stable id); belum ada slot di battle command/equipment |
 | prompt interact/menu | mapped | InputMap nyata: interact=E/Space/Enter, menu=Escape/M |
 | prompt a/b/mouse | rejected untuk UI | Tidak ada binding gamepad/mouse di InputMap |
 | ikon ambigu (prism, star, triangle, coordinate, projection, direction) | pending | Terlalu kabur pada ukuran kecil |
