@@ -17,6 +17,10 @@ signal page_selected(page_name: String)
 	"gear": "Perlengkapan", "jobs": "Skill & Job", "party": "Regu",
 	"settings": "Setelan", "save": "Simpan",
 }
+## Page ids without a V2 scene yet: shown disabled so the menu never implies
+## an active page while displaying unrelated content (the legacy menu stays
+## the functional fallback for them).
+@export var unavailable: Array[String] = []
 @export var label_size := 26
 @export var wedge_color := Color("37cdbc")
 
@@ -44,6 +48,10 @@ func _ready() -> void:
 		button.add_theme_color_override("font_hover_color", Color("f1e9d8"))
 		button.set_meta("page", page_name)
 		button.set_meta("vf_action", "nav." + page_name)
+		if unavailable.has(page_name):
+			button.disabled = true
+			button.text = str(button.text) + "  -"
+			button.tooltip_text = "Belum tersedia di menu V2; buka menu lama untuk halaman ini."
 		button.focus_entered.connect(_on_focus.bind(button))
 		button.pressed.connect(_on_pressed.bind(page_name))
 		_entries.add_child(button)
@@ -100,6 +108,8 @@ func _on_focus(_button: Button) -> void:
 
 
 func _on_pressed(page_name: String) -> void:
+	if unavailable.has(page_name):
+		return
 	page_selected.emit(page_name)
 
 

@@ -26,6 +26,11 @@ var _page_host: Control
 var _hub: Control
 var _party: VfPartyV2
 var _inventory: VfInventoryV2
+var _settings: VfSettingsV2
+var _journal: VfJournalV2
+var _map: VfMapV2
+## Menu cue audio, toggled from the settings page (same stream as legacy).
+var audio_enabled := true
 var _pages: Dictionary = {}
 var _art: TextureRect
 var _art_name: Label
@@ -70,7 +75,14 @@ func _ready() -> void:
 		_inventory = preload("res://scenes/ui/v2/pages/VectorFlowInventoryV2.tscn").instantiate() as VfInventoryV2
 		_page_host.add_child(_inventory)
 		_inventory.state_changed.connect(_refresh_meta)
-		_pages = {"party": _party, "inventory": _inventory}
+		_settings = preload("res://scenes/ui/v2/pages/VectorFlowSettingsV2.tscn").instantiate() as VfSettingsV2
+		_settings.menu = self
+		_page_host.add_child(_settings)
+		_journal = preload("res://scenes/ui/v2/pages/VectorFlowJournalV2.tscn").instantiate() as VfJournalV2
+		_page_host.add_child(_journal)
+		_map = preload("res://scenes/ui/v2/pages/VectorFlowMapV2.tscn").instantiate() as VfMapV2
+		_page_host.add_child(_map)
+		_pages = {"party": _party, "inventory": _inventory, "settings": _settings, "journal": _journal, "map": _map}
 		for key in _pages:
 			(_pages[key] as Control).visible = false
 	resized.connect(_apply_layout)
@@ -136,6 +148,11 @@ func _finish_close() -> void:
 
 ## Opens one of the existing page identifiers. Only the party page has a V2
 ## composition; the others keep the legacy menu and say so in the hub copy.
+## Legacy-compatible entry point (the shared capture/test tooling calls it).
+func goto_page(page_name: String, _options: Dictionary = {}) -> void:
+	show_page(page_name)
+
+
 func show_page(page_name: String) -> void:
 	_current = page_name
 	if _nav != null:
@@ -158,6 +175,10 @@ func show_page(page_name: String) -> void:
 		_party.show_character(VfData.shared().selected_ally)
 	if _inventory != null and page_name == "inventory":
 		_inventory.refresh()
+	if _journal != null and page_name == "journal":
+		_journal.refresh()
+	if _map != null and page_name == "map":
+		_map.refresh()
 	_refresh_meta()
 	_refresh_artwork()
 	if _page_host != null and has_page:
@@ -184,7 +205,11 @@ func _refresh_meta() -> void:
 	if _meta_slot != null:
 		_meta_slot.text = "SLOT 1"
 	if _meta_supplies != null:
-		_meta_supplies.text = "%d KOIN  ·  %d TONIK" % [data.coins, data.tonics]
+		# Live values from the RPG session: the VfData snapshot is only filled
+		# when the world syncs it, so a menu action would leave the header stale.
+		var coins := int(rpg.inventory.coins) if rpg != null else data.coins
+		var tonics := int(rpg.inventory.tonics) if rpg != null else data.tonics
+		_meta_supplies.text = "%d KOIN  ·  %d TONIK" % [coins, tonics]
 
 
 func _refresh_artwork() -> void:
@@ -294,3 +319,24 @@ func _refresh_hub_party() -> void:
 		row.add_child(role)
 		row.add_child(hp)
 		_hub_party.add_child(row)
+
+
+## --- Settings services ---------------------------------------------------
+
+## One cue per semantic action; the same AudioService stream as the legacy menu.
+func cue(_kind: String) -> void:
+	if audio_enabled:
+		AudioService.click()
+
+
+func apply_reduced_motion(value: bool) -> void:
+	set_reduced_motion(value)
+
+
+func set_audio_enabled(value: bool) -> void:
+	audio_enabled = value
+
+
+func apply_text_scale(value: float) -> void:
+	get_window().content_scale_factor = value
+	_apply_layout.call_deferred()

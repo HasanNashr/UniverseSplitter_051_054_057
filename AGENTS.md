@@ -62,6 +62,16 @@ Semua penambahan art mengikuti `docs/ASSET_PIPELINE.md` dan dicatat di
 - Jalankan suite Godot yang relevan sebelum mengklaim selesai. Untuk perubahan dunia: world 372 dan bot playthrough main/full.
 - Ekspor `VV_QA_SAVE_ROOT` ke path native Windows yang disposable sebelum menjalankan Godot. Jangan sentuh save asli pengguna.
 - Jangan melemahkan asersi tes yang sudah ada; boleh menambah runner baru.
+- Jumlah check terverifikasi saat ini: world 444, region layout 671, region terrain 335922, combat 154, UI 271, modern battle 39, math 199, pack assets 475, playthrough main/full PASS.
+- Runner yang memakai autoload harus dijalankan sebagai SCENE (mis. `res://tests/combat/CombatTestRunner.tscn`), bukan `-s`.
+
+## Vector Flow V2
+
+- Presentasi V2 ada di `scenes/ui/v2/` + `scripts/ui/v2/` (bukan V3, bukan pengganti shell lama).
+- Status paritas per halaman: `docs/V2_PARITY_CHECKLIST.md`. Menu legacy tetap fallback produksi.
+- Halaman V2 yang sudah ada: Regu, Inventori, Setelan, Jurnal, Peta. Sisanya disabled di nav V2.
+- Toggle `vector_flow/use_v2` (ProjectSetting, default false) di field/world proof.
+- Capture QA: `res://tests/benchmark/V2Capture.tscn -- --shot-dir=... [--page=...] [--logical=WxH]`.
 
 ## Git dan file
 

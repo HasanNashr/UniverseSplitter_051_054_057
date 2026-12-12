@@ -57,13 +57,13 @@ func refresh() -> void:
 		rpg.catalog.map_name(rpg.stage.map_id),
 	]
 	if int(preview["target"]) >= 0:
-		_target.text = "Penerima: %s   HP %d/%d > %d  (+%d)" % [
-			preview["target_name"], preview["before"], preview["max"], preview["after"], preview["heal"],
+		_target.text = "Berikutnya: %s   HP %d/%d > %d/%d  (+%d)" % [
+			preview["target_name"], preview["before"], preview["max"], preview["after"], preview["max"], preview["heal"],
 		]
 		_target_gauge.max_value = maxi(1, int(preview["max"]))
 		_target_gauge.value = int(preview["before"])
 	else:
-		_target.text = "Penerima: tidak ada - semua anggota ber-HP penuh."
+		_target.text = "Berikutnya: tidak ada - semua anggota ber-HP penuh."
 		_target_gauge.max_value = 1
 		_target_gauge.value = 1
 	_rule.text = "Tonik otomatis memilih anggota dengan persentase HP terendah."
@@ -106,7 +106,7 @@ func refresh() -> void:
 
 func _on_use() -> void:
 	var result: Dictionary = rpg.use_tonic()
-	_note.text = "Tonik dipakai: +%d HP untuk %s." % [int(result["heal"]), str(result["target_name"])] if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa memakai tonik."))
+	_note.text = "Hasil: +%d HP untuk %s." % [int(result["heal"]), str(result["target_name"])] if bool(result.get("ok", false)) else "Hasil: " + str(result.get("reason", "Tidak bisa memakai tonik."))
 	if menu_cue.is_valid():
 		menu_cue.call("confirm")
 	refresh()
@@ -115,7 +115,7 @@ func _on_use() -> void:
 
 func _on_buy() -> void:
 	var result: Dictionary = rpg.buy_tonic()
-	_note.text = "Membeli tonik · koin tersisa %d." % int(result["coins"]) if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa membeli."))
+	_note.text = "Hasil: membeli tonik · koin tersisa %d." % int(result["coins"]) if bool(result.get("ok", false)) else "Hasil: " + str(result.get("reason", "Tidak bisa membeli."))
 	if menu_cue.is_valid():
 		menu_cue.call("confirm")
 	refresh()

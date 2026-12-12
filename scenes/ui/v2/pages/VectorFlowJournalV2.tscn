@@ -1,0 +1,84 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_journal_v2.gd" id="1_page"]
+
+[node name="VectorFlowJournalV2" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+script = ExtResource("1_page")
+
+[node name="PageTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 52
+text = "JURNAL"
+
+[node name="MainQuest" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="MainTitle" type="Label" parent="MainQuest"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 26
+
+[node name="MainText" type="Label" parent="MainQuest"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="SideQuest" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="SideTitle" type="Label" parent="SideQuest"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="SideText" type="Label" parent="SideQuest"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="PuzzlesTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "TEKA-TEKI"
+
+[node name="PuzzleRows" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BestiaryTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "BESTIARY"
+
+[node name="BestiaryRows" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Discovery" type="Label" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3

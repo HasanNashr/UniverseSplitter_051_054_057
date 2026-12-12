@@ -181,6 +181,7 @@ offset_top = 128.0
 offset_right = 270.0
 offset_bottom = -120.0
 grow_vertical = 2
+unavailable = Array[String](["gear", "jobs", "save"])
 
 [node name="Content" type="Control" parent="."]
 layout_mode = 1

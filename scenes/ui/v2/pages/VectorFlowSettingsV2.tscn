@@ -1,0 +1,64 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_settings_v2.gd" id="1_page"]
+
+[node name="VectorFlowSettingsV2" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+script = ExtResource("1_page")
+
+[node name="PageTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 52
+text = "SETELAN"
+
+[node name="A11yTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "AKSESIBILITAS"
+
+[node name="A11y" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ReducedMotion" type="CheckButton" parent="A11y"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Kurangi animasi dan efek gerak"
+
+[node name="TextScaleRow" type="HBoxContainer" parent="A11y"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CueAudio" type="CheckButton" parent="A11y"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Cue audio menu"
+
+[node name="SoundTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "SUARA"
+
+[node name="SoundRows" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Info" type="Label" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3

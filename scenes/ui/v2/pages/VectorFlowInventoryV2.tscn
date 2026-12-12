@@ -101,10 +101,14 @@ theme_override_constants/separation = 10
 [node name="Use" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.454902, 0.513726, 0.52549, 1)
+text = "Pakai tonik"
 
 [node name="Buy" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.454902, 0.513726, 0.52549, 1)
+text = "Beli tonik"
 
 [node name="Note" type="Label" parent="Actions"]
 layout_mode = 2

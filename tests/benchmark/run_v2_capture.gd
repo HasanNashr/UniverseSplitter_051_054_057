@@ -66,6 +66,8 @@ func _ready() -> void:
 
 	# Settled character shots: always wait out the 0.22 s wipe first.
 	menu.show_page(page)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("%s_page" % page)
 	for i in (range(VfData.shared().ally_count()) if page == "party" else []):
 		menu.select_character(i)
 		await get_tree().create_timer(0.4).timeout
@@ -83,6 +85,8 @@ func _ready() -> void:
 
 	if page == "inventory":
 		await _inventory_interaction()
+	elif page == "settings":
+		await _settings_interaction()
 
 	# Rapid repeated input: four switches back to back, then settle.
 	menu.select_character(0)
@@ -165,6 +169,20 @@ func _inventory_interaction() -> void:
 		tonics_before, rpg.inventory.tonics, hp_before, int(rpg.party.hp[0]),
 		note.text if note != null else "-"])
 	await _shot("inventory_after_use")
+
+
+## Settings interaction: toggle reduced motion through the real focus/Enter path.
+func _settings_interaction() -> void:
+	var toggle := get_tree().root.find_child("ReducedMotion", true, false) as CheckButton
+	if toggle == null:
+		print("SETTINGS: toggle tidak ditemukan")
+		return
+	var before := menu.reduced_motion
+	toggle.grab_focus()
+	await _press(KEY_SPACE)
+	await get_tree().create_timer(0.2).timeout
+	print("SETTINGS reduced motion: %s -> %s" % [str(before), str(menu.reduced_motion)])
+	await _shot("settings_after_toggle")
 
 
 func _art_progress() -> Variant:
