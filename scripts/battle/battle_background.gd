@@ -16,6 +16,11 @@ const Art = preload("res://scripts/battle/combat_art.gd")
 @export var far_parallax := 0.15
 @export var middle_parallax := 0.35
 @export var near_parallax := 0.6
+## Region presets, assigned in BattleBackground.tscn. A region without a
+## preset keeps the legacy backdrop on the Far layer.
+@export var presets: Array[BattleBackgroundPreset] = []
+## Hard clamp for the parallax offset so layers never reveal an empty edge.
+@export var max_offset := 6.0
 ## Gentle idle drift in pixels (skipped under reduced motion).
 @export var drift_strength := 1.5
 @export var drift_speed := 0.35
@@ -46,13 +51,32 @@ func _ready() -> void:
 ## Called by BattleArena when a battle binds.
 func configure(region: int) -> void:
 	region_index = region
-	var backdrop := Art.backdrop(region)
-	if far != null and far.texture == null:
-		# Existing backdrop as the fallback far layer until external art lands.
-		far.texture = backdrop
+	var preset := _preset_for(region)
+	if preset != null:
+		far_parallax = preset.far_parallax
+		middle_parallax = preset.middle_parallax
+		near_parallax = preset.near_parallax
+		grade_color = preset.grade_color
+		particle_preset = preset.particle_preset
+		if far != null:
+			far.texture = preset.far if preset.far != null else Art.backdrop(region)
+		if middle != null:
+			middle.texture = preset.middle
+		if near != null:
+			near.texture = preset.near
+	elif far != null:
+		# No supplied layers for this region: keep the previous backdrop.
+		far.texture = Art.backdrop(region)
 	if grade != null:
 		grade.color = grade_color
 	_apply_offset()
+
+
+func _preset_for(region: int) -> BattleBackgroundPreset:
+	for preset in presets:
+		if preset != null and preset.region_index == region:
+			return preset
+	return null
 
 
 func set_view_offset(offset: Vector2) -> void:
@@ -61,12 +85,13 @@ func set_view_offset(offset: Vector2) -> void:
 
 
 func _apply_offset() -> void:
+	var clamped := _offset.limit_length(max_offset)
 	if far != null:
-		far.position = -_offset * far_parallax
+		far.position = -clamped * far_parallax
 	if middle != null:
-		middle.position = -_offset * middle_parallax
+		middle.position = -clamped * middle_parallax
 	if near != null:
-		near.position = -_offset * near_parallax
+		near.position = -clamped * near_parallax
 
 
 func _process(delta: float) -> void:

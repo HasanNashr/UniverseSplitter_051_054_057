@@ -1,0 +1,30 @@
+{
+  "id": "chr_vektor_menu_illustration_alt",
+  "file": "artwork/chr_vektor_menu_illustration_alt.png",
+  "dimensions": [
+    1024,
+    1024
+  ],
+  "alpha": "RGBA, antialiased edges",
+  "safe_margin_px": 64,
+  "alpha_bbox_xyxy": [
+    120,
+    64,
+    904,
+    960
+  ],
+  "source": "source/vektor_alternate_source.png",
+  "source_crop_xyxy": [
+    0,
+    0,
+    1254,
+    1254
+  ],
+  "source_subject_dimensions": [
+    1090,
+    1246
+  ],
+  "status": "candidate",
+  "usage": "large right-side character artwork; not 96x96 cards",
+  "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+}

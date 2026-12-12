@@ -22,6 +22,10 @@ var _character_backdrop: VfBackdrop
 var _character_name: Label
 var _character_stats: Label
 var _stage_compact := false
+## Character index currently shown in the stage (to animate only switches).
+var _stage_index := -1
+## Running diagonal-wipe tween, killed when the selection changes again.
+var _stage_tween: Tween
 ## Optional editable layout scene. When set, the head/body/actions nodes are
 ## bound from it instead of being constructed in code.
 var _scene: Node = null
@@ -194,13 +198,56 @@ func _refresh_character_stage() -> void:
 	if _character_art == null or _character_backdrop == null or _character_name == null or _character_stats == null:
 		return
 	var index := clampi(data.selected_ally, 0, maxi(0, data.ally_count() - 1))
-	_character_art.texture = data.hero_art(index)
+	var switched := index != _stage_index
+	var first := _stage_index < 0
+	_stage_index = index
+	_character_art.texture = character_art(index)
 	_character_backdrop.accent = VfTheme.accent_for(index)
 	_character_backdrop.queue_redraw()
 	_character_name.text = data.ally_name(index).to_upper()
 	var stats := rpg.party.effective_stats(index)
-	_character_stats.text = "%s  |  HP %d/%d\nATK %d  /  DEF %d" % [data.ally_role(index), int(rpg.party.hp[index]), int(stats.get("max_hp", 1)), int(stats.get("atk", 0)), int(stats.get("def", 0))]
+	_character_stats.text = character_stats_text(index, stats)
 	_layout_character_stage()
+	if switched and not first:
+		_play_stage_switch()
+	else:
+		_set_stage_progress(1.0)
+
+
+## Supporting line under the big stage name. Pages may trim it so the same
+## value is not repeated across panels; default keeps the full line.
+func character_stats_text(index: int, stats: Dictionary) -> String:
+	return "%s  |  HP %d/%d\nATK %d  /  DEF %d" % [data.ally_role(index), int(rpg.party.hp[index]), int(stats.get("max_hp", 1)), int(stats.get("atk", 0)), int(stats.get("def", 0))]
+
+
+## Artwork shown in the character stage. Pages may override it (the party
+## page uses the Vol.6 menu illustrations); the default is the hub artwork.
+func character_art(index: int) -> Texture2D:
+	return data.hero_art(index)
+
+
+## Diagonal wipe of the artwork when the selected character changes. Fast and
+## interruptible; reduced motion keeps the instant swap.
+func _play_stage_switch() -> void:
+	if _character_art == null or VfMotion.prefers_reduced_motion():
+		_set_stage_progress(1.0)
+		return
+	var material := _character_art.material as ShaderMaterial
+	if material == null:
+		return
+	if _stage_tween != null and _stage_tween.is_valid():
+		_stage_tween.kill()
+	_set_stage_progress(0.0)
+	_stage_tween = create_tween()
+	_stage_tween.tween_method(_set_stage_progress, 0.0, 1.0, 0.22)
+
+
+func _set_stage_progress(value: float) -> void:
+	if _character_art == null:
+		return
+	var material := _character_art.material as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter("progress", value)
 
 
 func _layout_character_stage() -> void:
@@ -257,10 +304,21 @@ func member_bar() -> GridContainer:
 	for i in data.ally_count():
 		var chip := VfWidgets.chip("")
 		chip.toggle_mode = true
-		chip.custom_minimum_size = Vector2(120, 38)
+		chip.custom_minimum_size = Vector2(120, 44)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.clip_text = true
-		chip.add_theme_stylebox_override("pressed", VfTheme.button_box(VfTheme.TEAL_WASH, VfTheme.TEAL))
+		# Underline tab, not another bordered card: the selected member gets a
+		# teal baseline and a bright name, the rest stay quiet.
+		var quiet := StyleBoxFlat.new()
+		quiet.bg_color = Color(0, 0, 0, 0)
+		var selected := StyleBoxFlat.new()
+		selected.bg_color = Color(0.215686, 0.803922, 0.737255, 0.06)
+		selected.border_width_bottom = 2
+		selected.border_color = VfTheme.TEAL
+		chip.add_theme_stylebox_override("normal", quiet)
+		chip.add_theme_stylebox_override("hover", quiet)
+		chip.add_theme_stylebox_override("pressed", selected)
+		chip.add_theme_stylebox_override("focus", quiet)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -279,7 +337,7 @@ func member_bar() -> GridContainer:
 			portrait = tex
 		else:
 			portrait = VfWidgets.icon("status", 18, VfTheme.accent_for(i))
-		var name_label := VfWidgets.label(data.ally_name(i), 13, VfTheme.IVORY)
+		var name_label := VfWidgets.label(data.ally_name(i), 14, VfTheme.IVORY)
 		row.add_child(portrait)
 		row.add_child(name_label)
 		chip.add_child(row)

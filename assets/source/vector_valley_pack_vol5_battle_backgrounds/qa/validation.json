@@ -1,0 +1,147 @@
+{
+  "checks": [
+    {
+      "path": "backgrounds/bg_battle_hutan/far.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        255
+      ],
+      "opaque_fraction": 1.0
+    },
+    {
+      "path": "backgrounds/bg_battle_hutan/middle.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.5103
+    },
+    {
+      "path": "backgrounds/bg_battle_hutan/near.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.0865
+    },
+    {
+      "path": "backgrounds/bg_battle_gua/far.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        255
+      ],
+      "opaque_fraction": 1.0
+    },
+    {
+      "path": "backgrounds/bg_battle_gua/middle.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.4811
+    },
+    {
+      "path": "backgrounds/bg_battle_gua/near.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.0837
+    },
+    {
+      "path": "backgrounds/bg_battle_kampung/far.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        255
+      ],
+      "opaque_fraction": 1.0
+    },
+    {
+      "path": "backgrounds/bg_battle_kampung/middle.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.5404
+    },
+    {
+      "path": "backgrounds/bg_battle_kampung/near.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.081
+    },
+    {
+      "path": "backgrounds/bg_battle_lake/far.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        255
+      ],
+      "opaque_fraction": 1.0
+    },
+    {
+      "path": "backgrounds/bg_battle_lake/middle.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.4851
+    },
+    {
+      "path": "backgrounds/bg_battle_lake/near.png",
+      "dimensions": [
+        480,
+        320
+      ],
+      "alpha_values": [
+        0,
+        255
+      ],
+      "opaque_fraction": 0.0879
+    }
+  ],
+  "godot_tested": false,
+  "source_alpha": "RGB, reconstructed by keying",
+  "visual_status": "candidate; review composites and layer seams"
+}

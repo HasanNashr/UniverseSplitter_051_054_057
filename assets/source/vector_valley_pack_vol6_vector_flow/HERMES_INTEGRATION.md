@@ -1,0 +1,3 @@
+# Integration
+
+Map the four primary artworks to verified party IDs. Start with a single editable Control scene for the hub: TextureRect with aspect ratio preserved, separated text, diagonal masks and geometry, AnimationPlayer or Tween, reduced-motion support. Keep stats and focus visible; artwork must not block inputs. Test at native UI scale and multiple viewport sizes. Do not replace 96px portraits or fabricate assets. Compare the optional Vektor only if it matches the quartet. Capture screenshots, navigation, timings, and WebAssembly behavior; document rejected candidates. Preserve gameplay and editor-first policies. No commit or push without explicit authorization.

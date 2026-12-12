@@ -330,10 +330,10 @@ func _refresh_hints() -> void:
 	if _hints == null:
 		return
 	if _level == LEVEL_PAGE:
-		_hints.text = "Enter konfirmasi · Esc kembali" if _narrow_hint else "WASD/arah pilih · Enter konfirmasi · Esc kembali · gamepad D-pad/A/B"
+		_hints.text = "Enter konfirmasi · Esc kembali" if _narrow_hint else "WASD/arah pilih · Enter konfirmasi · Esc kembali"
 		_back_button.text = "‹ Kembali" if _narrow_hint else "‹ Kembali (Esc)"
 	else:
-		_hints.text = "Enter buka · Esc tutup" if _narrow_hint else "WASD/arah pilih · Enter buka · Esc tutup · gamepad D-pad/A/B"
+		_hints.text = "Enter buka · Esc tutup" if _narrow_hint else "WASD/arah pilih · Enter buka · Esc tutup"
 		_back_button.text = "Tutup" if _narrow_hint else "Tutup (Esc)"
 
 

@@ -1,0 +1,30 @@
+{
+  "id": "chr_bram_menu_illustration",
+  "file": "artwork/chr_bram_menu_illustration.png",
+  "dimensions": [
+    1024,
+    1024
+  ],
+  "alpha": "RGBA, antialiased edges",
+  "safe_margin_px": 64,
+  "alpha_bbox_xyxy": [
+    72,
+    64,
+    951,
+    960
+  ],
+  "source": "source/party_source.png",
+  "source_crop_xyxy": [
+    0,
+    627,
+    627,
+    1254
+  ],
+  "source_subject_dimensions": [
+    611,
+    623
+  ],
+  "status": "candidate",
+  "usage": "large right-side character artwork; not 96x96 cards",
+  "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+}

@@ -62,6 +62,13 @@ Near stay empty on purpose (no replacement artwork generated).
   progression and is explicitly not used for a player-experience claim. No
   browser battle is claimed.
 
+## Git checkpoint
+
+Local commit `8656662` "Integrasikan aset combat Vol.3 dan animasi battle party
+Vol.4A" on branch `godot-engine`, parent `b8241ac`. Not pushed. Evidence
+archives (*.zip) are excluded from the commit; no credentials or caches are
+included.
+
 ## Remaining artwork requirements
 
 - Party walk/run (field), and the rejected attack/cast/defeat states listed

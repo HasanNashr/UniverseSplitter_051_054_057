@@ -15,8 +15,11 @@ const PARTY_BATTLE_FRAMES := [
 ## Presentation layout, tunable per BattleScene in the Inspector. Defaults are
 ## the legacy values, so an untouched scene renders exactly as before.
 @export var formation_points: Array[Vector2] = [
-	Vector2(0.29, 0.86), Vector2(0.13, 0.65), Vector2(0.16, 0.94), Vector2(0.33, 0.66),
+	Vector2(0.33, 0.90), Vector2(0.12, 0.82), Vector2(0.19, 0.95), Vector2(0.26, 0.83),
 ]
+## Per-slot display scale so the back row reads smaller than the front row
+## (perspective) instead of floating at the same size higher up the screen.
+@export var formation_scale: Array[float] = [1.0, 0.90, 1.04, 0.92]
 @export var enemy_anchor := Vector2(0.74, 0.83)
 @export var hero_height_tall := 0.46
 @export var hero_height_compact := 0.50
@@ -234,7 +237,7 @@ func _play_hero(index: int, animation: StringName) -> void:
 			mapped = &"guard"
 	if mapped != &"" and slot.has_frames_animation(mapped):
 		slot.set_frames(PARTY_BATTLE_FRAMES[index], mapped)
-		slot.fit_frames(_hero_height())
+		slot.fit_frames(_hero_height_at(index))
 
 
 ## Party SpriteFrames slot (Vol.4A, one resource per character). Missing or
@@ -243,7 +246,7 @@ func _configure_hero_frames(slot: BattleActorSlot, index: int) -> void:
 	if slot == null or index >= PARTY_BATTLE_FRAMES.size():
 		return
 	if slot.set_frames(PARTY_BATTLE_FRAMES[index], &"battle_idle"):
-		slot.fit_frames(_hero_height())
+		slot.fit_frames(_hero_height_at(index))
 
 
 func _on_hero_frames_finished(_animation: StringName, index: int) -> void:
@@ -305,6 +308,13 @@ func _hero_height() -> float:
 	var ratio := hero_height_compact if compact else hero_height_tall
 	var width_ratio := hero_width_compact if compact else hero_width_tall
 	return _pixel_height(minf(size.y * ratio, size.x * width_ratio), hero_height_cap)
+
+
+## Height for one formation slot: the shared base times the per-slot
+## perspective scale (Inspector editable).
+func _hero_height_at(index: int) -> float:
+	var factor := formation_scale[index] if index >= 0 and index < formation_scale.size() else 1.0
+	return _hero_height() * factor
 
 
 func _enemy_height() -> float:
@@ -410,7 +420,7 @@ func _draw_hero(index: int) -> void:
 	var ally = battle.allies[index]
 	var accent := VfTheme.accent_for(index)
 	var feet := _ally_marker(index)
-	var height := _hero_height()
+	var height := _hero_height_at(index)
 	var slot := _hero_slots[index] if index < _hero_slots.size() else null
 	if slot != null:
 		slot.position = feet

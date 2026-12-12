@@ -199,12 +199,12 @@ menutupi angka damage.
 | ter_kampung_dirt | delivered, benchmark-validated | 4 fill |
 | ter_kampung_fills | delivered, ready | Belum dipakai di scene |
 | chr_*_run/interact/battle/cast/guard/hit/victory/defeat | partial (Vol.4A) | Battle idle/guard/hit/victory/defeat diterima; attack ditolak untuk Vektor/Lina, cast ditolak untuk Sari, defeat Bram ditolak; walk/run belum ada |
-| chr_*_portrait/expr/menu_illustration | partial | Vektor/Lina/Bram accepted; Sari Revision 2: card_96 integrated, neutral accepted (belum ada slot besar) |
+| chr_*_portrait/expr/menu_illustration | partial | Vektor/Lina/Bram accepted; Sari Revision 2: card_96 integrated, neutral accepted (belum ada slot besar); Vol.6: 4 ilustrasi menu 1024x1024 diterima dan dipakai prototipe halaman Regu, varian alt Vektor ditolak |
 | ene_*/boss_* | partial (Vol.3) | 4 enemy idle + boss idle/attack + slime battle diterima; idle lapangan terintegrasi, sisanya staged |
 | ter_forest_set, ter_dungeon_set, ter_interior_set | partial (Vol.3) | 4 atlas transisi 47-mask + fill atlas diterima sebagai material tanah parsial; benchmark terisolasi dibuat, belum dipakai di region |
 | ui_icon_item/skill/status, gauge, prompt, decoration | partial (Batch D) | 33 ikon + 8 prompt transparan delivered; item:tonik terintegrasi di UI, sisanya staged; prompt a/b/mouse tidak dipakai (tidak ada binding) |
 | prop_village (Batch C) | revised | 12 prop delivered, 29 instance terintegrasi di Kampung; revisi flower/fern 1x dari Vol.3 diterima dan terpasang |
-| bg_battle_*, vfx_* | partial (Vol.3) | 9 strip VFX diterima; 4 dipetakan ke SkillKind battle, elemen lain staged; battle background belum ada |
+| bg_battle_*, vfx_* | partial (Vol.3+Vol.5) | 9 strip VFX diterima; 4 dipetakan ke SkillKind battle, elemen lain staged. Background 3 layer Vol.5 terintegrasi untuk Kampung/Hutan/Danau/Gua; region 4-7 belum ada art |
 
 Catatan: batch ini tidak menyelesaikan P0 secara keseluruhan; portrait Sari,
 prop/vegetasi tambahan, decal, ikon transparan dan button prompt tetap pending.

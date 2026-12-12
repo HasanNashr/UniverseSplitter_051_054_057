@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/far.png" id="2_far"]
+[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/middle.png" id="3_middle"]
+[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/near.png" id="4_near"]
+
+[resource]
+script = ExtResource("1_script")
+region_index = 2
+region_name = "Danau Titik"
+far = ExtResource("2_far")
+middle = ExtResource("3_middle")
+near = ExtResource("4_near")
+far_parallax = 0.0
+middle_parallax = 0.02
+near_parallax = 0.04
+grade_color = Color(0.05, 0.07, 0.09, 0.10)

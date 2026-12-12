@@ -283,6 +283,51 @@ dipaint lewat matcher terrain Godot (blob, lubang, jalur 1 tile, kontak
 diagonal) plus galeri mask. Ini material tanah parsial - belum dipakai di
 region playable dan tidak mengubah collision.
 
+## Asset Pack Vol. 5 (battle backgrounds)
+
+Sumber utuh: `assets/source/vector_valley_pack_vol5_battle_backgrounds/`.
+Runtime: `assets/battle/vol5/{kampung,hutan,danau,gua}/{far,middle,near}.png`.
+Preset editable per region: `resources/battle/backgrounds/region_<id>_<slug>.tres`
+(BattleBackgroundPreset) di-assign ke export `presets` pada
+`scenes/battle/BattleBackground.tscn`.
+
+Pemetaan region terverifikasi (maps.json): 0 Kampung, 1 Hutan, 2 Danau,
+3 Gua. Region 4-7 belum punya art dari paket ini dan tetap memakai backdrop
+lama. Review visual komposit resolusi penuh: tidak ada seam, cut edge di area
+main, checkerboard, atau duplikasi yang jelas - keempatnya diterima. Catatan:
+layer Far saja punya smear vertikal di bawah (ditutup Middle pada komposit);
+Gua paling gelap/ramai untuk karakter gelap; Hutan kontras terendah untuk
+musuh hijau; menara terang Kampung di kanan-atas bersaing dengan UI.
+Parallax mengikuti saran paket (0/0.02/0.04), offset di-clamp 6 px agar tidak
+ada tepi kosong, drift mengikuti reduced motion.
+
+## Asset Pack Vol. 6 (Vector Flow menu artwork)
+
+Sumber utuh: `assets/source/vector_valley_pack_vol6_vector_flow/`. Runtime:
+`assets/ui/art/menu_illustrations/{vektor,lina,bram,sari}.png` (1024x1024).
+Diterima: empat ilustrasi utama (satu set konsisten; dipetakan lewat identitas
+ally terverifikasi 0 Vektor, 1 Lina, 2 Bram, 3 Sari). Ditolak: varian
+alternatif Vektor (half-body dinamis, siluet lebar, potongan pinggang kasar -
+tidak cocok dengan kuartet bust). Portrait piksel 96x96 tetap dipakai untuk
+elemen kecil; ilustrasi tidak menggantikan sprite gameplay.
+
+Prototipe halaman Regu: ilustrasi penuh di stage kanan dengan mask diagonal
+(`assets/shaders/vf_diagonal_mask.gdshader`), garis geometri sejajar mask,
+tipografi nama 34 px, plate menyempit ke 62% kiri, dan wipe 0.22 detik saat
+ganti karakter (Tween pada parameter shader, interruptible, reduced-motion
+aware). Scene tetap Control/TextureRect native yang bisa diedit di editor.
+
+### Vol.6B/C - kandidat portrait dan komponen SVG
+
+Sumber: `assets/source/vector_valley_pack_vol6bc_ui/`. Empat portrait 96x96
+(crop ilustrasi, ber-antialias) DITOLAK sebagai set: Bram tidak terbaca di
+32 px, Lina kontras rendah, dan mencampurnya dengan portrait pixel-art yang
+sudah diterima merusak konsistensi. Portrait Sari lama tetap dipakai.
+Komponen SVG runtime: `assets/ui/svg/vol6bc/` (8 file, editable).
+Dipakai: `ui_vf_selection_wedge` (stylebox pressed nav), `ui_vf_vector_orbits`,
+`ui_vf_diagonal_ribbon`, `ui_vf_corner_bracket` (dekorasi latar shell).
+Belum dipakai: focus_cursor, gauge_cap, gauge_track, tab_underline.
+
 ## Tool dan pipeline
 
 - `tools/vector_valley_pack.py` - staging, pembersihan grid atlas, validasi.

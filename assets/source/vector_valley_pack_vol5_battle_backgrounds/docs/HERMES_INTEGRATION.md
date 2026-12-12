@@ -1,0 +1,7 @@
+# Hermes integration — Vol. 5
+
+Continue from checkpoint 8656662 and inspect current changes. Use scenes/battle/BattleBackground.tscn and the existing Far/Middle/Near TextureRects. Each supplied layer shares a 480×320 canvas and top-left origin; do not independently fit to content bounds. Map regions by verified identifiers, not inferred IDs. Start with cave or forest, whichever has a real encounter and cleanest visual result.
+
+At rest, keep layers aligned. Use a uniform aspect-preserving scale; adjust layering so near props do not cover characters, damage numbers or controls. Start with zero parallax and enable small offsets only after checking coverage and seams. Clamp offsets or use overscan; do not let background edges reveal empty space. Honor reduced motion. Avoid changing collision, combat logic, math or saves. Keep prior art as fallback. Reject or stage any background whose visible seams, baked checker remnants, duplicate structures or stretch are worse than existing art. Do not make irreversible modifications to source art.
+
+Capture identical-camera before/after and editor scene tree, actual party and boss battle views, check readability, clipping, aspect ratio and transitions; test native and WebAssembly combat if accessible through normal progression. Run combat, modern battle and UI regressions; report what was not tested. Update per-asset manifest; export VECTOR_VALLEY_VOL5_INTEGRATION_EVIDENCE.zip. Do not commit/push without authorization.

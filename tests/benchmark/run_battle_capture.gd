@@ -13,6 +13,7 @@ const WorldScene = preload("res://scenes/world/WorldPhase9.tscn")
 var shot_dir := ""
 var kind_override := -1
 var action := "quick"
+var map_override := 1
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func _ready() -> void:
 			kind_override = int(arg.substr("--kind=".length()))
 		elif arg.begins_with("--action="):
 			action = arg.substr("--action=".length())
+		elif arg.begins_with("--map="):
+			map_override = int(arg.substr("--map=".length()))
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -32,8 +35,9 @@ func _ready() -> void:
 	add_child(world)
 	await get_tree().process_frame
 	world.controller.encounters_enabled = false
-	world.controller.enter_map(1, Vector2(112, 24))
-	var enemy: Dictionary = world.defs.enemies_on(1)[0]
+	world.controller.enter_map(map_override, Vector2(112, 24))
+	var enemies: Array = world.defs.enemies_on(map_override)
+	var enemy: Dictionary = enemies[0] if not enemies.is_empty() else {"kind": 0, "stable_id": "capture:placeholder"}
 	var kind := int(enemy.get("kind", 0)) if kind_override < 0 else kind_override
 	world.controller.start_battle({"kind": kind, "hp": 45, "stable_id": str(enemy["stable_id"]), "trainer": false})
 	await get_tree().process_frame

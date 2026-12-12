@@ -303,11 +303,27 @@ class PartyPage:
 	func page_title() -> String:
 		return "Regu"
 
+	## Large Vol.6 illustration in the character stage instead of the hub art.
+	func character_art(index: int) -> Texture2D:
+		return data.menu_illustration(index)
+
+	## The stage line keeps only job + level: HP lives on the resource gauge
+	## and ATK/DEF in the statistics block, each shown once.
+	func character_stats_text(index: int, _stats: Dictionary) -> String:
+		var job := int(rpg.party.primary_job(index))
+		var progress: Dictionary = rpg.party.jobs.to_dict()
+		var jp_rows: Array = progress.get("jp", [])
+		var jp := 0
+		if index < jp_rows.size() and job < (jp_rows[index] as Array).size():
+			jp = int(jp_rows[index][job])
+		var level := 1 + jp / maxi(1, rpg.catalog.jp_per_level())
+		return "%s · Lv %d · %d JP" % [rpg.catalog.job_name(job), level, jp]
+
 	func build() -> void:
 		_layout = LAYOUT.instantiate() as VBoxContainer
 		add_child(_layout)
 		bind_layout(_layout)
-		add_head("status", "Regu", "Empat pengembara, satu ekspedisi.")
+		add_head("status", "REGU", "Empat pengembara, satu ekspedisi.")
 		_member_bar = member_bar()
 		place_member_bar(_member_bar)
 		var body := add_scroll_body()

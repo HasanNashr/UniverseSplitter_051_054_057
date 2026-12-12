@@ -1,0 +1,158 @@
+{
+  "version": "6BC",
+  "assets": [
+    {
+      "id": "chr_vektor_portrait_menu_96",
+      "file": "portraits/chr_vektor_portrait_menu_96.png",
+      "size": [
+        96,
+        96
+      ],
+      "source": "chr_vektor_menu_illustration.png",
+      "crop": [
+        220,
+        65,
+        695,
+        540
+      ],
+      "status": "candidate",
+      "style": "cropped menu illustration, not native pixel art",
+      "alpha": "straight RGBA, antialiased"
+    },
+    {
+      "id": "chr_lina_portrait_menu_96",
+      "file": "portraits/chr_lina_portrait_menu_96.png",
+      "size": [
+        96,
+        96
+      ],
+      "source": "chr_lina_menu_illustration.png",
+      "crop": [
+        185,
+        55,
+        705,
+        575
+      ],
+      "status": "candidate",
+      "style": "cropped menu illustration, not native pixel art",
+      "alpha": "straight RGBA, antialiased"
+    },
+    {
+      "id": "chr_bram_portrait_menu_96",
+      "file": "portraits/chr_bram_portrait_menu_96.png",
+      "size": [
+        96,
+        96
+      ],
+      "source": "chr_bram_menu_illustration.png",
+      "crop": [
+        250,
+        55,
+        735,
+        540
+      ],
+      "status": "candidate",
+      "style": "cropped menu illustration, not native pixel art",
+      "alpha": "straight RGBA, antialiased"
+    },
+    {
+      "id": "chr_sari_portrait_menu_96",
+      "file": "portraits/chr_sari_portrait_menu_96.png",
+      "size": [
+        96,
+        96
+      ],
+      "source": "chr_sari_menu_illustration.png",
+      "crop": [
+        225,
+        50,
+        730,
+        555
+      ],
+      "status": "candidate",
+      "style": "cropped menu illustration, not native pixel art",
+      "alpha": "straight RGBA, antialiased"
+    },
+    {
+      "id": "ui_vf_selection_wedge",
+      "file": "svg/ui_vf_selection_wedge.svg",
+      "size": [
+        320,
+        64
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_focus_cursor",
+      "file": "svg/ui_vf_focus_cursor.svg",
+      "size": [
+        32,
+        32
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_tab_underline",
+      "file": "svg/ui_vf_tab_underline.svg",
+      "size": [
+        256,
+        16
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_gauge_track",
+      "file": "svg/ui_vf_gauge_track.svg",
+      "size": [
+        320,
+        24
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_gauge_cap",
+      "file": "svg/ui_vf_gauge_cap.svg",
+      "size": [
+        24,
+        24
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_vector_orbits",
+      "file": "svg/ui_vf_vector_orbits.svg",
+      "size": [
+        512,
+        512
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_diagonal_ribbon",
+      "file": "svg/ui_vf_diagonal_ribbon.svg",
+      "size": [
+        512,
+        256
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    },
+    {
+      "id": "ui_vf_corner_bracket",
+      "file": "svg/ui_vf_corner_bracket.svg",
+      "size": [
+        64,
+        64
+      ],
+      "status": "candidate",
+      "purpose": "optional decoration; not a baked control"
+    }
+  ],
+  "note": "All assets are candidates; Godot untested. Portraits are crops of accepted artwork, not new pixel-art paintings."
+}

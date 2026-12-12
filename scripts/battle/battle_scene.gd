@@ -21,7 +21,7 @@ signal battle_finished(result: Dictionary)
 
 const PARTY_NAMES := ["Vektor", "Lina", "Bram", "Sari"]
 const PARTY_ROLES := ["Penebas", "Penyihir", "Penjaga", "Penyembuh"]
-const HINT_TEXT := "A/Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
+const HINT_TEXT := "Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
 
 # --- Editable tuning (inspector) -----------------------------------------
 
@@ -699,8 +699,15 @@ func _bind_party() -> void:
 		var box := _ensure(card, "Box", _make_party_box) as VBoxContainer
 		var head := _ensure(box, "Head", _make_party_head) as HBoxContainer
 		var portrait := _ensure(head, "Portrait", _make_portrait) as TextureRect
-		var portrait_path := "res://assets/ui/portraits/%s.svg" % member_name.to_lower()
-		if ResourceLoader.exists(portrait_path):
+		# Portraits are mixed SVG/PNG (Sari's is PNG since her revision 2), so
+		# resolve the extension instead of assuming SVG.
+		var portrait_path := ""
+		for ext in ["svg", "png"]:
+			var candidate := "res://assets/ui/portraits/%s.%s" % [member_name.to_lower(), ext]
+			if ResourceLoader.exists(candidate):
+				portrait_path = candidate
+				break
+		if portrait_path != "":
 			portrait.texture = load(portrait_path)
 		_party_portraits.append(portrait)
 		var name_box := _ensure(head, "NameBox", _make_name_box) as VBoxContainer

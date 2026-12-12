@@ -1,0 +1,156 @@
+{
+  "batch": "Vol.6",
+  "assets": [
+    {
+      "id": "chr_vektor_menu_illustration",
+      "file": "artwork/chr_vektor_menu_illustration.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha": "RGBA, antialiased edges",
+      "safe_margin_px": 64,
+      "alpha_bbox_xyxy": [
+        64,
+        77,
+        960,
+        960
+      ],
+      "source": "source/party_source.png",
+      "source_crop_xyxy": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "source_subject_dimensions": [
+        627,
+        618
+      ],
+      "status": "candidate",
+      "usage": "large right-side character artwork; not 96x96 cards",
+      "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+    },
+    {
+      "id": "chr_lina_menu_illustration",
+      "file": "artwork/chr_lina_menu_illustration.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha": "RGBA, antialiased edges",
+      "safe_margin_px": 64,
+      "alpha_bbox_xyxy": [
+        78,
+        64,
+        945,
+        960
+      ],
+      "source": "source/party_source.png",
+      "source_crop_xyxy": [
+        627,
+        0,
+        1254,
+        627
+      ],
+      "source_subject_dimensions": [
+        599,
+        619
+      ],
+      "status": "candidate",
+      "usage": "large right-side character artwork; not 96x96 cards",
+      "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+    },
+    {
+      "id": "chr_bram_menu_illustration",
+      "file": "artwork/chr_bram_menu_illustration.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha": "RGBA, antialiased edges",
+      "safe_margin_px": 64,
+      "alpha_bbox_xyxy": [
+        72,
+        64,
+        951,
+        960
+      ],
+      "source": "source/party_source.png",
+      "source_crop_xyxy": [
+        0,
+        627,
+        627,
+        1254
+      ],
+      "source_subject_dimensions": [
+        611,
+        623
+      ],
+      "status": "candidate",
+      "usage": "large right-side character artwork; not 96x96 cards",
+      "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+    },
+    {
+      "id": "chr_sari_menu_illustration",
+      "file": "artwork/chr_sari_menu_illustration.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha": "RGBA, antialiased edges",
+      "safe_margin_px": 64,
+      "alpha_bbox_xyxy": [
+        75,
+        64,
+        949,
+        960
+      ],
+      "source": "source/party_source.png",
+      "source_crop_xyxy": [
+        627,
+        627,
+        1254,
+        1254
+      ],
+      "source_subject_dimensions": [
+        602,
+        617
+      ],
+      "status": "candidate",
+      "usage": "large right-side character artwork; not 96x96 cards",
+      "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+    },
+    {
+      "id": "chr_vektor_menu_illustration_alt",
+      "file": "artwork/chr_vektor_menu_illustration_alt.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha": "RGBA, antialiased edges",
+      "safe_margin_px": 64,
+      "alpha_bbox_xyxy": [
+        120,
+        64,
+        904,
+        960
+      ],
+      "source": "source/vektor_alternate_source.png",
+      "source_crop_xyxy": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "source_subject_dimensions": [
+        1090,
+        1246
+      ],
+      "status": "candidate",
+      "usage": "large right-side character artwork; not 96x96 cards",
+      "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+    }
+  ],
+  "notes": "All candidates, not Godot tested. Original image sources preserved. Existing pixel portraits remain unchanged."
+}

@@ -239,6 +239,16 @@ func hero_art(index: int) -> Texture2D:
 	return load(path) if path != "" else null
 
 
+## Vol.6 menu illustrations (1024x1024) keyed by the verified ally identity
+## (0 Vektor, 1 Lina, 2 Bram, 3 Sari). Separate from hero_art: these are menu
+## composition artwork, never gameplay sprites or the 96px portraits.
+func menu_illustration(index: int) -> Texture2D:
+	var path := "res://assets/ui/art/menu_illustrations/%s.png" % ally_name(index).to_lower()
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return hero_art(index)
+
+
 # --- Party stats -------------------------------------------------------
 
 func effective_stats(index: int) -> Dictionary:

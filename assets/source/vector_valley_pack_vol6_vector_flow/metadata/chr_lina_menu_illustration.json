@@ -1,0 +1,30 @@
+{
+  "id": "chr_lina_menu_illustration",
+  "file": "artwork/chr_lina_menu_illustration.png",
+  "dimensions": [
+    1024,
+    1024
+  ],
+  "alpha": "RGBA, antialiased edges",
+  "safe_margin_px": 64,
+  "alpha_bbox_xyxy": [
+    78,
+    64,
+    945,
+    960
+  ],
+  "source": "source/party_source.png",
+  "source_crop_xyxy": [
+    627,
+    0,
+    1254,
+    627
+  ],
+  "source_subject_dimensions": [
+    599,
+    619
+  ],
+  "status": "candidate",
+  "usage": "large right-side character artwork; not 96x96 cards",
+  "notes": "Bust crop intentional; generated artwork, not native 1024px detail."
+}

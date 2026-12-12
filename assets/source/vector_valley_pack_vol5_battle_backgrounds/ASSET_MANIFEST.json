@@ -1,0 +1,193 @@
+{
+  "pack": "Vol5 Battle Backgrounds",
+  "assets": [
+    {
+      "asset_id": "bg_battle_hutan",
+      "width": 480,
+      "height": 320,
+      "format": "PNG RGBA",
+      "layers": {
+        "far": "backgrounds/bg_battle_hutan/far.png",
+        "middle": "backgrounds/bg_battle_hutan/middle.png",
+        "near": "backgrounds/bg_battle_hutan/near.png"
+      },
+      "layer_order": [
+        "far",
+        "middle",
+        "near"
+      ],
+      "anchor": "top_left",
+      "parallax_suggested": [
+        0.0,
+        0.02,
+        0.04
+      ],
+      "notes": "Candidate. RGB concept sheet had baked checkerboard; neutral background keyed using connected components; inspect edges. Far bottom is extended with its last row; middle bottom uses mirrored ground. Layer sizes/vertical placement adapted to fit contract. Some straight cut edges and repeated foreground structures are visible; review before production. Do not pan beyond coverage without overscan or clamping. Near may obscure actors; use behind actors or mask as appropriate.",
+      "source_crop_boxes": [
+        [
+          10,
+          7,
+          759,
+          164
+        ],
+        [
+          10,
+          168,
+          759,
+          353
+        ],
+        [
+          10,
+          356,
+          759,
+          502
+        ]
+      ],
+      "removed_source_pixels": {
+        "middle": 36862,
+        "near": 77219
+      }
+    },
+    {
+      "asset_id": "bg_battle_gua",
+      "width": 480,
+      "height": 320,
+      "format": "PNG RGBA",
+      "layers": {
+        "far": "backgrounds/bg_battle_gua/far.png",
+        "middle": "backgrounds/bg_battle_gua/middle.png",
+        "near": "backgrounds/bg_battle_gua/near.png"
+      },
+      "layer_order": [
+        "far",
+        "middle",
+        "near"
+      ],
+      "anchor": "top_left",
+      "parallax_suggested": [
+        0.0,
+        0.02,
+        0.04
+      ],
+      "notes": "Candidate. RGB concept sheet had baked checkerboard; neutral background keyed using connected components; inspect edges. Far bottom is extended with its last row; middle bottom uses mirrored ground. Layer sizes/vertical placement adapted to fit contract. Some straight cut edges and repeated foreground structures are visible; review before production. Do not pan beyond coverage without overscan or clamping. Near may obscure actors; use behind actors or mask as appropriate.",
+      "source_crop_boxes": [
+        [
+          778,
+          7,
+          1527,
+          164
+        ],
+        [
+          778,
+          168,
+          1527,
+          353
+        ],
+        [
+          778,
+          356,
+          1527,
+          502
+        ]
+      ],
+      "removed_source_pixels": {
+        "middle": 44601,
+        "near": 78200
+      }
+    },
+    {
+      "asset_id": "bg_battle_kampung",
+      "width": 480,
+      "height": 320,
+      "format": "PNG RGBA",
+      "layers": {
+        "far": "backgrounds/bg_battle_kampung/far.png",
+        "middle": "backgrounds/bg_battle_kampung/middle.png",
+        "near": "backgrounds/bg_battle_kampung/near.png"
+      },
+      "layer_order": [
+        "far",
+        "middle",
+        "near"
+      ],
+      "anchor": "top_left",
+      "parallax_suggested": [
+        0.0,
+        0.02,
+        0.04
+      ],
+      "notes": "Candidate. RGB concept sheet had baked checkerboard; neutral background keyed using connected components; inspect edges. Far bottom is extended with its last row; middle bottom uses mirrored ground. Layer sizes/vertical placement adapted to fit contract. Some straight cut edges and repeated foreground structures are visible; review before production. Do not pan beyond coverage without overscan or clamping. Near may obscure actors; use behind actors or mask as appropriate.",
+      "source_crop_boxes": [
+        [
+          10,
+          517,
+          759,
+          674
+        ],
+        [
+          10,
+          678,
+          759,
+          864
+        ],
+        [
+          10,
+          867,
+          759,
+          1012
+        ]
+      ],
+      "removed_source_pixels": {
+        "middle": 29121,
+        "near": 78754
+      }
+    },
+    {
+      "asset_id": "bg_battle_lake",
+      "width": 480,
+      "height": 320,
+      "format": "PNG RGBA",
+      "layers": {
+        "far": "backgrounds/bg_battle_lake/far.png",
+        "middle": "backgrounds/bg_battle_lake/middle.png",
+        "near": "backgrounds/bg_battle_lake/near.png"
+      },
+      "layer_order": [
+        "far",
+        "middle",
+        "near"
+      ],
+      "anchor": "top_left",
+      "parallax_suggested": [
+        0.0,
+        0.02,
+        0.04
+      ],
+      "notes": "Candidate. RGB concept sheet had baked checkerboard; neutral background keyed using connected components; inspect edges. Far bottom is extended with its last row; middle bottom uses mirrored ground. Layer sizes/vertical placement adapted to fit contract. Some straight cut edges and repeated foreground structures are visible; review before production. Do not pan beyond coverage without overscan or clamping. Near may obscure actors; use behind actors or mask as appropriate.",
+      "source_crop_boxes": [
+        [
+          778,
+          517,
+          1527,
+          674
+        ],
+        [
+          778,
+          678,
+          1527,
+          864
+        ],
+        [
+          778,
+          867,
+          1527,
+          1012
+        ]
+      ],
+      "removed_source_pixels": {
+        "middle": 43838,
+        "near": 76247
+      }
+    }
+  ]
+}

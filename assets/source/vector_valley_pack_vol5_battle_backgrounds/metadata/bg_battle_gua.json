@@ -1,0 +1,47 @@
+{
+  "asset_id": "bg_battle_gua",
+  "width": 480,
+  "height": 320,
+  "format": "PNG RGBA",
+  "layers": {
+    "far": "backgrounds/bg_battle_gua/far.png",
+    "middle": "backgrounds/bg_battle_gua/middle.png",
+    "near": "backgrounds/bg_battle_gua/near.png"
+  },
+  "layer_order": [
+    "far",
+    "middle",
+    "near"
+  ],
+  "anchor": "top_left",
+  "parallax_suggested": [
+    0.0,
+    0.02,
+    0.04
+  ],
+  "notes": "Candidate. RGB concept sheet had baked checkerboard; neutral background keyed using connected components; inspect edges. Far bottom is extended with its last row; middle bottom uses mirrored ground. Layer sizes/vertical placement adapted to fit contract. Some straight cut edges and repeated foreground structures are visible; review before production. Do not pan beyond coverage without overscan or clamping. Near may obscure actors; use behind actors or mask as appropriate.",
+  "source_crop_boxes": [
+    [
+      778,
+      7,
+      1527,
+      164
+    ],
+    [
+      778,
+      168,
+      1527,
+      353
+    ],
+    [
+      778,
+      356,
+      1527,
+      502
+    ]
+  ],
+  "removed_source_pixels": {
+    "middle": 44601,
+    "near": 78200
+  }
+}

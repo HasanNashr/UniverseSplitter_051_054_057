@@ -1,0 +1,12 @@
+== combat ==
+== 154 checks, 0 failures ==
+== modern battle ==
+MODERN BATTLE INTEGRATION: 39 checks, 0 failures
+== ui ==
+== 271 checks, 0 failures ==
+== math ==
+MATH TESTS: 199 passed, 0 failed
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes
