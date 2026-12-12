@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_ruin_pillar",
+  "category": "ruin",
+  "filename": "props/prop_forest_ruin_pillar.png",
+  "size": [
+    76,
+    100
+  ],
+  "anchor": [
+    38,
+    97
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    63,
+    952,
+    256,
+    1208
+  ]
+}

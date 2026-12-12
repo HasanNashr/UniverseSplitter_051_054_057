@@ -328,6 +328,53 @@ Dipakai: `ui_vf_selection_wedge` (stylebox pressed nav), `ui_vf_vector_orbits`,
 `ui_vf_diagonal_ribbon`, `ui_vf_corner_bracket` (dekorasi latar shell).
 Belum dipakai: focus_cursor, gauge_cap, gauge_track, tab_underline.
 
+## Vector Flow V2 (prototipe presentasi)
+
+Scene native terpisah dari shell lama: `scenes/ui/v2/VectorFlowMenuV2.tscn`,
+`VectorFlowNavigationV2.tscn`, `VectorFlowPartyV2.tscn`,
+`VectorFlowTransitionsV2.tscn`, dan `VectorFlowPreviewV2.tscn` (preview editor
+dengan data contoh, tanpa menyentuh VfData/RpgSession). Theme reusable:
+`resources/ui/vector_flow_v2_theme.tres`. Komposisi 1280x720: navigasi
+x40-270, informasi x300-750, artwork x720-1280 (overlap 30 px), tanpa header
+solid; meta kontekstual di kanan atas. Menu lama tetap jadi fallback fungsional
+dan tidak diubah. ProjectSetting `vector_flow/use_v2` (default false) bisa
+menukar menu pause ke V2.
+
+## Hutan Titik visual terrain
+
+`tools/bake_hutan_visual_terrain.gd` -> `VisualTerrain` di
+`scenes/world/regions/Hutan.tscn` (160x160) memakai atlas Vol.3: forest grass
+47-mask, forest water shore 47-mask, dan fill tanah hutan untuk jalan.
+TileSet gabungan editable: `assets/world/terrain/vol3_hutan_tileset.tres`.
+Layer collision legacy tidak diubah (sumber otoritatif); NPC, portal,
+encounter, quest, puzzle dan save tetap. Batas persegi clearing besar berasal
+dari bentuk map legacy (tile 5), bukan transisi yang hilang.
+
+## Prop hutan Vol.7A
+
+Sumber utuh: `assets/source/vector_valley_pack_vol7a_forest_props/`. Runtime:
+`assets/world/props/forest/`; scene reusable: `scenes/world/props/forest/*.tscn`
+(Node2D + Sprite2D + ContactShadow + prop_visual, collision nonaktif, tanpa
+Body). Diterima 14 dari 16; ditolak wildflower_cluster dan mushroom_cluster
+(tidak terbaca di skala 0.5). Dikomposisikan ke `Decor` (y-sort) Hutan oleh
+`tools/bake_hutan_decor.gd` (seed 7701, 50 instance: 4 oak, 4 moss oak,
+3 pine, 3 gold birch, 2 ruin arch, 3 pillar, 2 crystal shrine, 3 crystal
+cluster, 3 rock besar, 5 rock kecil, 3 log, 3 stump, 6 bush, 8 fern). Aturan:
+hanya sel rumput, jalan/air/marker entitas direservasi, footprint kanopi
+diklaim, pohon hanya dekat tepi hutan. Tidak ada collider baru dan rute
+walkable tidak diubah.
+
+## Jalur hutan Vol.7B
+
+Sumber: `assets/source/vector_valley_pack_vol7b_forest_path/`. Atlas runtime:
+`assets/world/terrain/pack/ter_forest_dirt_path_blob.png` (47 mask x 3 varian,
+tanah foreground di atas rumput). Dipakai sebagai source 3 di
+`tools/bake_hutan_visual_terrain.gd`: sel jalan memilih tile dari mask jalan,
+rumput dan air tetap memakai resource Vol.3 yang sudah ada. TileSet Hutan
+editable: `assets/world/terrain/vol3_hutan_tileset.tres`. Collision legacy
+tidak berubah; topologi map persegi tetap, hanya transisi di dalam sel jalan
+yang membaik.
+
 ## Tool dan pipeline
 
 - `tools/vector_valley_pack.py` - staging, pembersihan grid atlas, validasi.

@@ -70,6 +70,12 @@ not a WASM failure. Screenshot: `web/web-regu-764x429.png`.
 UI 271, modern battle 39, world 444, playthrough main PASS
 (`regression/regression_shell.txt`).
 
+## Git checkpoint
+
+Local commit `5499642` "Bangun ulang shell menu Vector Flow dan integrasikan
+aset Vol.5-Vol.6BC" on branch `godot-engine`, parent `8656662`. Not pushed.
+Evidence archives (*.zip) are excluded; no credentials or caches included.
+
 ## Not done / remaining
 
 - Propagaing the validated language to the other pages and the battle

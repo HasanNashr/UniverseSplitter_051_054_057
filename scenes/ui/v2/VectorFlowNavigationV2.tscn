@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_navigation_v2.gd" id="1_nav"]
+[ext_resource type="Texture2D" path="res://assets/ui/svg/vol6bc/ui_vf_selection_wedge.svg" id="2_wedge"]
+
+[node name="VectorFlowNavigationV2" type="Control"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 230.0
+offset_bottom = 420.0
+script = ExtResource("1_nav")
+
+[node name="Wedge" type="TextureRect" parent="."]
+modulate = Color(0.62, 1, 0.95, 0.85)
+layout_mode = 0
+offset_right = 230.0
+offset_bottom = 46.0
+mouse_filter = 2
+texture = ExtResource("2_wedge")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Entries" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4

@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_fern_large",
+  "category": "vegetation",
+  "filename": "props/prop_forest_fern_large.png",
+  "size": [
+    56,
+    41
+  ],
+  "anchor": [
+    28,
+    38
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    24,
+    405,
+    293,
+    598
+  ]
+}

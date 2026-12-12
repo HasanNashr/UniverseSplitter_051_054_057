@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_mushroom_cluster",
+  "category": "vegetation",
+  "filename": "props/prop_forest_mushroom_cluster.png",
+  "size": [
+    48,
+    38
+  ],
+  "anchor": [
+    24,
+    35
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    669,
+    407,
+    907,
+    593
+  ]
+}

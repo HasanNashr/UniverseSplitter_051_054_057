@@ -40,7 +40,8 @@ var _auto_shots := false
 var _spawn_shot_done := false
 
 var session: RpgSession
-var menu_layer: CanvasLayer
+## Menu presentation root: the legacy hub is a CanvasLayer, V2 is a Control.
+var menu_layer: Node
 var menu_open := false
 var touch_layer: CanvasLayer
 var battle_layer: CanvasLayer
@@ -279,10 +280,18 @@ func open_menu() -> void:
 	# The menu is a pause menu (PROCESS_MODE_WHEN_PAUSED): pause the world so
 	# its input and simulation stop while it is open.
 	get_tree().paused = true
-	var hub_scene := load("res://scenes/boot/MenuHub.tscn") as PackedScene
+	# Presentation is swappable (V2 prototype); the legacy hub is the fallback.
+	var hub_path := "res://scenes/boot/MenuHub.tscn"
+	if bool(ProjectSettings.get_setting("vector_flow/use_v2", false)) and ResourceLoader.exists("res://scenes/ui/v2/VectorFlowMenuV2.tscn"):
+		hub_path = "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
+	print("[MENU] open requested; use_v2=", ProjectSettings.get_setting("vector_flow/use_v2", false), " path=", hub_path)
+	var hub_scene := load(hub_path) as PackedScene
 	menu_layer = hub_scene.instantiate()
+	print("[MENU] instantiated ", menu_layer)
 	_slot("MenuSlot").add_child(menu_layer)
-	menu_layer.closed.connect(close_menu)
+	print("[MENU] added; paused=", get_tree().paused)
+	if menu_layer.has_signal("closed"):
+		menu_layer.closed.connect(close_menu)
 
 
 func close_menu() -> void:

@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_bush_flowering",
+  "category": "vegetation",
+  "filename": "props/prop_forest_bush_flowering.png",
+  "size": [
+    58,
+    40
+  ],
+  "anchor": [
+    29,
+    37
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    341,
+    412,
+    609,
+    589
+  ]
+}

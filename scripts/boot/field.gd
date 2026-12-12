@@ -35,7 +35,8 @@ var audio_label: Label
 var save_label: Label
 var prompt_label: Label
 var toast_label: Label
-var hub_layer: CanvasLayer
+## Menu presentation root: the legacy hub is a CanvasLayer, V2 is a Control.
+var hub_layer: Node
 var hud_ui: VfHud
 
 var _toast_timer := 0.0
@@ -233,10 +234,18 @@ func _open_menu() -> void:
 	menu_open = true
 	AudioService.click()
 	audio_label.text = AudioService.status()
-	var hub_scene := load("res://scenes/boot/MenuHub.tscn") as PackedScene
+	# Presentation is swappable (V2 prototype); the legacy hub is the fallback.
+	var hub_path := "res://scenes/boot/MenuHub.tscn"
+	if bool(ProjectSettings.get_setting("vector_flow/use_v2", false)) and ResourceLoader.exists("res://scenes/ui/v2/VectorFlowMenuV2.tscn"):
+		hub_path = "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
+	print("[MENU] open requested; use_v2=", ProjectSettings.get_setting("vector_flow/use_v2", false), " path=", hub_path)
+	var hub_scene := load(hub_path) as PackedScene
 	hub_layer = hub_scene.instantiate()
+	print("[MENU] instantiated ", hub_layer)
 	add_child(hub_layer)
-	hub_layer.closed.connect(_close_menu)
+	print("[MENU] added; paused=", get_tree().paused)
+	if hub_layer.has_signal("closed"):
+		hub_layer.closed.connect(_close_menu)
 	get_tree().paused = true
 	_publish_qa_state()
 

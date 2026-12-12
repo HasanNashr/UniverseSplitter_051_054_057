@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_tree_pine",
+  "category": "tree",
+  "filename": "props/prop_forest_tree_pine.png",
+  "size": [
+    96,
+    152
+  ],
+  "anchor": [
+    48,
+    149
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    388,
+    23,
+    572,
+    320
+  ]
+}

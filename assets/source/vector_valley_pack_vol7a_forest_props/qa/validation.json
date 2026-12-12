@@ -1,0 +1,165 @@
+{
+  "checks": [
+    {
+      "id": "prop_forest_tree_ancient_oak",
+      "size": [
+        157,
+        160
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 15215
+    },
+    {
+      "id": "prop_forest_tree_pine",
+      "size": [
+        96,
+        152
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 6522
+    },
+    {
+      "id": "prop_forest_tree_moss_oak",
+      "size": [
+        144,
+        148
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 10567
+    },
+    {
+      "id": "prop_forest_tree_gold_birch",
+      "size": [
+        121,
+        148
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 8934
+    },
+    {
+      "id": "prop_forest_fern_large",
+      "size": [
+        56,
+        41
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 1179
+    },
+    {
+      "id": "prop_forest_bush_flowering",
+      "size": [
+        58,
+        40
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 1302
+    },
+    {
+      "id": "prop_forest_mushroom_cluster",
+      "size": [
+        48,
+        38
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 901
+    },
+    {
+      "id": "prop_forest_wildflower_cluster",
+      "size": [
+        52,
+        40
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 892
+    },
+    {
+      "id": "prop_forest_rock_moss_large",
+      "size": [
+        80,
+        60
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 2899
+    },
+    {
+      "id": "prop_forest_rock_moss_cluster",
+      "size": [
+        64,
+        42
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 1415
+    },
+    {
+      "id": "prop_forest_log_hollow",
+      "size": [
+        84,
+        58
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 2403
+    },
+    {
+      "id": "prop_forest_stump_moss",
+      "size": [
+        72,
+        54
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 1929
+    },
+    {
+      "id": "prop_forest_ruin_pillar",
+      "size": [
+        76,
+        100
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 3929
+    },
+    {
+      "id": "prop_forest_ruin_arch",
+      "size": [
+        152,
+        146
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 11490
+    },
+    {
+      "id": "prop_forest_crystal_shrine",
+      "size": [
+        92,
+        83
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 3984
+    },
+    {
+      "id": "prop_forest_crystal_cluster",
+      "size": [
+        80,
+        74
+      ],
+      "binary_alpha": true,
+      "transparent_border": true,
+      "opaque_pixels": 2894
+    }
+  ],
+  "godot_tested": false
+}

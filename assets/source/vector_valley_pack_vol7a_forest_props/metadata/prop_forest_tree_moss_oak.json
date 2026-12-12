@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_tree_moss_oak",
+  "category": "tree",
+  "filename": "props/prop_forest_tree_moss_oak.png",
+  "size": [
+    144,
+    148
+  ],
+  "anchor": [
+    72,
+    145
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    655,
+    32,
+    931,
+    315
+  ]
+}

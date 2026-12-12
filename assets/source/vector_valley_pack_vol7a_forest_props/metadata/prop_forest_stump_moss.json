@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_stump_moss",
+  "category": "wood",
+  "filename": "props/prop_forest_stump_moss.png",
+  "size": [
+    72,
+    54
+  ],
+  "anchor": [
+    36,
+    51
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    967,
+    679,
+    1243,
+    882
+  ]
+}

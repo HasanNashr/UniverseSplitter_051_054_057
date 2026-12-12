@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_tree_gold_birch",
+  "category": "tree",
+  "filename": "props/prop_forest_tree_gold_birch.png",
+  "size": [
+    121,
+    148
+  ],
+  "anchor": [
+    60,
+    145
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    992,
+    23,
+    1229,
+    315
+  ]
+}

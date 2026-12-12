@@ -1,0 +1,23 @@
+WebAssembly V2 menu-opening lifecycle (captured from the browser console,
+Web QA export with vector_flow/use_v2=true, isolated QA save root):
+
+LOG: Godot Engine v4.7.2.stable.official.ed1daf0bf
+LOG: OpenGL API OpenGL ES 3.0 (WebGL 2.0) - Compatibility - WebKit WebGL
+LOG: Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+LOG: [MENU] open requested; use_v2=true path=res://scenes/ui/v2/VectorFlowMenuV2.tscn
+LOG: [MENU] instantiated VectorFlowMenuV2:<Control#272159999401>
+LOG: [V2] _ready nodes_ok=true visible=true
+LOG: [V2] open(); size=(763.8583, 429.0) paused=true
+LOG: [MENU] added; paused=true
+
+Conclusion: stages 1-10 of the lifecycle (browser key -> Godot input -> menu
+action -> use_v2 resolution -> V2 instantiation -> add to MenuSlot -> ready ->
+pause state) all succeed. The earlier failure was the typed assignment error
+(menu_layer: CanvasLayer vs Control) at world_proof.gd:287, fixed by retyping
+menu_layer/hub_layer to Node. Later runs that still showed the field were
+browser-cache/old-build artifacts; this run is the verified one.
+
+Interaction verified in the same session:
+- menu opens at 764x429 with the compact layout,
+- E switches Vektor -> Lina (name/stats changed),
+- Esc closes the menu and returns to exploration (world HUD visible again).

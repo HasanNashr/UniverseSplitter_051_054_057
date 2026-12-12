@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_crystal_shrine",
+  "category": "landmark",
+  "filename": "props/prop_forest_crystal_shrine.png",
+  "size": [
+    92,
+    83
+  ],
+  "anchor": [
+    46,
+    80
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    680,
+    984,
+    910,
+    1190
+  ]
+}

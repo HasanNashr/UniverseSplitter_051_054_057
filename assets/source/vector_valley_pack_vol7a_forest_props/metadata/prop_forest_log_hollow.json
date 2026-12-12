@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_log_hollow",
+  "category": "wood",
+  "filename": "props/prop_forest_log_hollow.png",
+  "size": [
+    84,
+    58
+  ],
+  "anchor": [
+    42,
+    55
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    640,
+    680,
+    927,
+    875
+  ]
+}

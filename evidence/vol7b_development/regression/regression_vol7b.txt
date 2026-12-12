@@ -1,0 +1,6 @@
+== world ==
+WORLD TESTS: 444 passed, 0 failed
+== region terrain ==
+REGION TERRAIN TESTS: 335922 passed, 0 failed
+== playthrough main ==
+PLAYTHROUGH: PASS - Game Baru reached the ending with no teleport or state writes

@@ -1,0 +1,11 @@
+{
+  "mask_count": 47,
+  "variants_per_mask": 3,
+  "occupied_cells": 141,
+  "valid_horizontal_mask_pairs": 169,
+  "material_edge_comparisons": 3042,
+  "material_edge_mismatches": 0,
+  "disconnected_edge_checks": 156,
+  "all_used_cells_opaque": true,
+  "test_scope": "material occupancy only, not exact RGB match, Godot terrain painting, or gameplay"
+}

@@ -50,7 +50,44 @@ func _ready() -> void:
 				await _shot("switch_frame_%d" % step)
 		await get_tree().create_timer(0.5).timeout
 		await _shot("%s_%d_%s" % [page, i, vf.ally_name(i).to_lower()])
+	if page == "inventory":
+		await _inventory_interaction()
 	get_tree().quit(0)
+
+
+## Real button interaction: focus "Pakai tonik" and press Enter through the
+## input pipeline, then read the resulting state from the RPG session.
+func _inventory_interaction() -> void:
+	var use := get_tree().root.find_child("Use", true, false) as Button
+	if use == null:
+		print("INVENTORY: tombol Use tidak ditemukan")
+		return
+	var tonics_before := RpgSession.shared().inventory.tonics
+	use.grab_focus()
+	await _press(KEY_ENTER)
+	await get_tree().create_timer(0.3).timeout
+	var note := get_tree().root.find_child("Note", true, false) as Label
+	print("INVENTORY use: tonik %d -> %d, catatan=%s" % [
+		tonics_before, RpgSession.shared().inventory.tonics,
+		note.text if note != null else "-"])
+	await _shot("inventory_after_use")
+
+
+## One real key press through the input pipeline (press + release frames).
+func _press(code: Key) -> void:
+	var down := InputEventKey.new()
+	down.keycode = code
+	down.physical_keycode = code
+	down.pressed = true
+	Input.parse_input_event(down)
+	await get_tree().process_frame
+	var up := InputEventKey.new()
+	up.keycode = code
+	up.physical_keycode = code
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().process_frame
+	await get_tree().create_timer(0.06).timeout
 
 
 func _shot(key: String) -> void:

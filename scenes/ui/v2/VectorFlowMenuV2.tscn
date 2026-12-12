@@ -1,0 +1,327 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_menu_v2.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/VectorFlowNavigationV2.tscn" id="3_nav"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/VectorFlowTransitionsV2.tscn" id="4_trans"]
+[ext_resource type="Texture2D" path="res://assets/ui/svg/vol6bc/ui_vf_vector_orbits.svg" id="5_orbits"]
+[ext_resource type="Shader" path="res://assets/shaders/vf_diagonal_mask.gdshader" id="6_mask"]
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.0235294, 0.0588235, 0.0941176, 1, 0.0392157, 0.0941176, 0.137255, 1, 0.054902, 0.137255, 0.196078, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+width = 256
+height = 256
+fill_from = Vector2(0, 0)
+fill_to = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_art"]
+shader = ExtResource("6_mask")
+shader_parameter/progress = 1.0
+shader_parameter/softness = 0.18
+shader_parameter/direction = Vector2(1, -0.55)
+
+[node name="VectorFlowMenuV2" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_menu")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BgGradient" type="TextureRect" parent="Background"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Orbits" type="TextureRect" parent="Background"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -720.0
+offset_top = -360.0
+offset_right = 40.0
+offset_bottom = 360.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.09)
+texture = ExtResource("5_orbits")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WedgeTeal" type="ColorRect" parent="Background"]
+layout_mode = 1
+offset_left = 620.0
+offset_top = 210.0
+offset_right = 1260.0
+offset_bottom = 420.0
+rotation = -0.503
+mouse_filter = 2
+color = Color(0.215686, 0.803922, 0.737255, 0.05)
+
+[node name="WedgeGold" type="ColorRect" parent="Background"]
+layout_mode = 1
+offset_left = 560.0
+offset_top = 420.0
+offset_right = 1200.0
+offset_bottom = 422.0
+rotation = -0.503
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.3)
+
+[node name="CoordH" type="ColorRect" parent="Background"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 112.0
+offset_bottom = 113.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.12)
+
+[node name="CoordV" type="ColorRect" parent="Background"]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 286.0
+offset_right = 287.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.847059, 0.705882, 0.470588, 0.1)
+
+[node name="Brand" type="VBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 18.0
+offset_right = 320.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="BrandTitle" type="Label" parent="Brand"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 34
+text = "VECTOR FLOW"
+
+[node name="BrandSub" type="Label" parent="Brand"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 11
+text = "VECTOR VALLEY  //  EKSPEDISI"
+
+[node name="Meta" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 42.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 2
+
+[node name="MetaLocation" type="Label" parent="Meta"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="MetaSlot" type="Label" parent="Meta"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 11
+text = "SLOT 1"
+
+[node name="MetaSupplies" type="Label" parent="Meta"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Navigation" parent="." instance=ExtResource("3_nav")]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 128.0
+offset_right = 270.0
+offset_bottom = -120.0
+grow_vertical = 2
+
+[node name="Content" type="Control" parent="."]
+layout_mode = 1
+anchor_right = 0.58
+anchor_bottom = 1.0
+offset_left = 300.0
+offset_top = 128.0
+offset_right = -16.0
+offset_bottom = -88.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Hub" type="Control" parent="Content"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HubTitle" type="Label" parent="Content/Hub"]
+layout_mode = 1
+offset_right = 420.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 52
+text = "EKSPEDISI"
+
+[node name="Objective" type="Label" parent="Content/Hub"]
+layout_mode = 1
+offset_top = 84.0
+offset_right = 420.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="PartyHeading" type="Label" parent="Content/Hub"]
+layout_mode = 1
+offset_top = 156.0
+offset_right = 420.0
+offset_bottom = 176.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "REGU"
+
+[node name="HubParty" type="VBoxContainer" parent="Content/Hub"]
+layout_mode = 1
+offset_top = 184.0
+offset_right = 420.0
+offset_bottom = 360.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PageScroll" type="ScrollContainer" parent="Content"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="PageHost" type="VBoxContainer" parent="Content/PageScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Artwork" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.56
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 80.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Illustration" type="TextureRect" parent="Artwork"]
+material = SubResource("ShaderMaterial_art")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Artwork"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -188.0
+offset_right = 540.0
+offset_bottom = -96.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 96
+
+[node name="Role" type="Label" parent="Artwork"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -92.0
+offset_right = 400.0
+offset_bottom = -64.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Hints" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -38.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 14
+text = "WASD/arah pilih  ·  Enter buka  ·  Esc tutup  ·  Q/E ganti karakter"
+vertical_alignment = 1
+
+[node name="Transitions" parent="." instance=ExtResource("4_trans")]
+layout_mode = 1

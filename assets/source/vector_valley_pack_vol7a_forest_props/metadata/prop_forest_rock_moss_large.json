@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_rock_moss_large",
+  "category": "rock",
+  "filename": "props/prop_forest_rock_moss_large.png",
+  "size": [
+    80,
+    60
+  ],
+  "anchor": [
+    40,
+    57
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    30,
+    681,
+    297,
+    879
+  ]
+}

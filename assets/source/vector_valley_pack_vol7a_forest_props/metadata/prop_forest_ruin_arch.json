@@ -1,0 +1,23 @@
+{
+  "id": "prop_forest_ruin_arch",
+  "category": "ruin",
+  "filename": "props/prop_forest_ruin_arch.png",
+  "size": [
+    152,
+    146
+  ],
+  "anchor": [
+    76,
+    143
+  ],
+  "scale_suggestion": 0.5,
+  "collision": "none_by_default",
+  "anchor_status": "estimated_bottom_center_verify_in_editor",
+  "status": "candidate",
+  "source_bbox": [
+    338,
+    944,
+    612,
+    1207
+  ]
+}

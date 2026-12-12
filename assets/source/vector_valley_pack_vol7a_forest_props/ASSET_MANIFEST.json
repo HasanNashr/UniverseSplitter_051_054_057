@@ -1,0 +1,375 @@
+{
+  "pack": "Vol7A Forest Props",
+  "assets": [
+    {
+      "id": "prop_forest_tree_ancient_oak",
+      "category": "tree",
+      "filename": "props/prop_forest_tree_ancient_oak.png",
+      "size": [
+        157,
+        160
+      ],
+      "anchor": [
+        78,
+        157
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        13,
+        18,
+        320,
+        331
+      ]
+    },
+    {
+      "id": "prop_forest_tree_pine",
+      "category": "tree",
+      "filename": "props/prop_forest_tree_pine.png",
+      "size": [
+        96,
+        152
+      ],
+      "anchor": [
+        48,
+        149
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        388,
+        23,
+        572,
+        320
+      ]
+    },
+    {
+      "id": "prop_forest_tree_moss_oak",
+      "category": "tree",
+      "filename": "props/prop_forest_tree_moss_oak.png",
+      "size": [
+        144,
+        148
+      ],
+      "anchor": [
+        72,
+        145
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        655,
+        32,
+        931,
+        315
+      ]
+    },
+    {
+      "id": "prop_forest_tree_gold_birch",
+      "category": "tree",
+      "filename": "props/prop_forest_tree_gold_birch.png",
+      "size": [
+        121,
+        148
+      ],
+      "anchor": [
+        60,
+        145
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        992,
+        23,
+        1229,
+        315
+      ]
+    },
+    {
+      "id": "prop_forest_fern_large",
+      "category": "vegetation",
+      "filename": "props/prop_forest_fern_large.png",
+      "size": [
+        56,
+        41
+      ],
+      "anchor": [
+        28,
+        38
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        24,
+        405,
+        293,
+        598
+      ]
+    },
+    {
+      "id": "prop_forest_bush_flowering",
+      "category": "vegetation",
+      "filename": "props/prop_forest_bush_flowering.png",
+      "size": [
+        58,
+        40
+      ],
+      "anchor": [
+        29,
+        37
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        341,
+        412,
+        609,
+        589
+      ]
+    },
+    {
+      "id": "prop_forest_mushroom_cluster",
+      "category": "vegetation",
+      "filename": "props/prop_forest_mushroom_cluster.png",
+      "size": [
+        48,
+        38
+      ],
+      "anchor": [
+        24,
+        35
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        669,
+        407,
+        907,
+        593
+      ]
+    },
+    {
+      "id": "prop_forest_wildflower_cluster",
+      "category": "vegetation",
+      "filename": "props/prop_forest_wildflower_cluster.png",
+      "size": [
+        52,
+        40
+      ],
+      "anchor": [
+        26,
+        37
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        975,
+        397,
+        1237,
+        594
+      ]
+    },
+    {
+      "id": "prop_forest_rock_moss_large",
+      "category": "rock",
+      "filename": "props/prop_forest_rock_moss_large.png",
+      "size": [
+        80,
+        60
+      ],
+      "anchor": [
+        40,
+        57
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        30,
+        681,
+        297,
+        879
+      ]
+    },
+    {
+      "id": "prop_forest_rock_moss_cluster",
+      "category": "rock",
+      "filename": "props/prop_forest_rock_moss_cluster.png",
+      "size": [
+        64,
+        42
+      ],
+      "anchor": [
+        32,
+        39
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        359,
+        704,
+        592,
+        853
+      ]
+    },
+    {
+      "id": "prop_forest_log_hollow",
+      "category": "wood",
+      "filename": "props/prop_forest_log_hollow.png",
+      "size": [
+        84,
+        58
+      ],
+      "anchor": [
+        42,
+        55
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        640,
+        680,
+        927,
+        875
+      ]
+    },
+    {
+      "id": "prop_forest_stump_moss",
+      "category": "wood",
+      "filename": "props/prop_forest_stump_moss.png",
+      "size": [
+        72,
+        54
+      ],
+      "anchor": [
+        36,
+        51
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        967,
+        679,
+        1243,
+        882
+      ]
+    },
+    {
+      "id": "prop_forest_ruin_pillar",
+      "category": "ruin",
+      "filename": "props/prop_forest_ruin_pillar.png",
+      "size": [
+        76,
+        100
+      ],
+      "anchor": [
+        38,
+        97
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        63,
+        952,
+        256,
+        1208
+      ]
+    },
+    {
+      "id": "prop_forest_ruin_arch",
+      "category": "ruin",
+      "filename": "props/prop_forest_ruin_arch.png",
+      "size": [
+        152,
+        146
+      ],
+      "anchor": [
+        76,
+        143
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        338,
+        944,
+        612,
+        1207
+      ]
+    },
+    {
+      "id": "prop_forest_crystal_shrine",
+      "category": "landmark",
+      "filename": "props/prop_forest_crystal_shrine.png",
+      "size": [
+        92,
+        83
+      ],
+      "anchor": [
+        46,
+        80
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        680,
+        984,
+        910,
+        1190
+      ]
+    },
+    {
+      "id": "prop_forest_crystal_cluster",
+      "category": "landmark",
+      "filename": "props/prop_forest_crystal_cluster.png",
+      "size": [
+        80,
+        74
+      ],
+      "anchor": [
+        40,
+        71
+      ],
+      "scale_suggestion": 0.5,
+      "collision": "none_by_default",
+      "anchor_status": "estimated_bottom_center_verify_in_editor",
+      "status": "candidate",
+      "source_bbox": [
+        987,
+        975,
+        1219,
+        1190
+      ]
+    }
+  ],
+  "terrain_included": false,
+  "notes": "Source art is AI-generated; extracted largest connected alpha component per object, hard alpha threshold 128, nearest-neighbor resized; no runtime testing."
+}

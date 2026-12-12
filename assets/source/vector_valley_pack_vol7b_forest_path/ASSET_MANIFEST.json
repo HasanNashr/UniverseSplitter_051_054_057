@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ter_forest_dirt_path_blob",
+    "path": "terrain/ter_forest_dirt_path_blob.png",
+    "metadata": "terrain/ter_forest_dirt_path_blob.json",
+    "width": 384,
+    "height": 384,
+    "sha256": "a096af0366bf0ac9f674a7280a9a2918a1b1f78b73b53852a00b1d767fffc49e",
+    "status": "candidate"
+  }
+]
