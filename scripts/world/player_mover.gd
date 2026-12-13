@@ -122,6 +122,34 @@ static func camera_follow(cam: Vector2, target: Vector2) -> Vector2:
 	return next
 
 
+## Adds a constant wind/current force to an intended motion. The force is a
+## plain vector in pixels per tick, exactly like the velocity model.
+static func with_wind(motion: Vector2, wind: Vector2) -> Vector2:
+	return motion + wind
+
+
+## One ice step: keeps momentum, blends toward the input direction with a small
+## grip factor, and decays toward zero when there is no input. `friction` is the
+## fraction of the previous velocity kept per tick.
+static func ice_velocity(velocity: Vector2, dir: Vector2, sprinting: bool, friction := 0.9) -> Vector2:
+	var target := dir.normalized() * (SPRINT_SPEED if sprinting else WALK_SPEED)
+	var next := velocity * friction + target * (1.0 - friction)
+	if target.length_squared() < 0.000001 and next.length() < 0.05:
+		return Vector2.ZERO
+	return next
+
+
+## Removes the velocity component that points into an axis-aligned wall (the
+## normal projection), so a slide along the wall keeps its tangential speed.
+static func project_on_normal(velocity: Vector2, blocked_x: bool, blocked_y: bool) -> Vector2:
+	var out := velocity
+	if blocked_x:
+		out.x = 0.0
+	if blocked_y:
+		out.y = 0.0
+	return out
+
+
 ## Centre a fixed-aspect logical rect inside a real viewport (letterbox).
 static func fit_rect(viewport: Vector2, logical: Vector2) -> Rect2:
 	if viewport.x <= 0.0 or viewport.y <= 0.0 or logical.x <= 0.0 or logical.y <= 0.0:

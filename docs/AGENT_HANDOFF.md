@@ -305,6 +305,41 @@ collision, camera or combat rule changed; M7 not complete.
   0 -> 1 -> 0 portal trip.
 - Evidence: `Vector_Valley_M7_6_7_Field_Review.zip`.
 
+### Field vector features - Opsi Tantangan Bab 3 (2026-12-13)
+
+Implemented from the Chapter 3 challenge table on top of the merged jobsheet
+work. No other character, combat rule or save schema changed.
+
+- Trainer patrol (Opsi 2): trainers now walk between `patrol.a` and
+  `patrol.b`. The phase is derived from the global tick in
+  `WorldController.trainer_position()` / `trainer_direction()`, so the actor
+  sprite, the minimap dot and the encounter FOV cone all use the same
+  position and the same normalized direction. No extra save state.
+  `@export var trainer_patrol_speed := 0.9` px/tick.
+- Facing/velocity vector (Opsi 4): `FacingVector` node in
+  `scenes/world/entities/PlayerActor.tscn` (`scripts/world/facing_vector.gd`)
+  draws the normalized facing from the character, yellow while walking and
+  teal/longer while sprinting. Purely visual; hide the node in the editor to
+  turn it off.
+- Ice and wind zones (Opsi 1 & 3): `WorldController` has `ice_tiles`,
+  `wind_tiles` and `wind_force` exports (all empty by default, so every legacy
+  map keeps its exact old movement). On ice the player keeps momentum, and a
+  blocked axis is removed with a wall-normal projection so the slide keeps its
+  tangential speed; wind adds a constant force to the intended motion. The
+  math lives in `PlayerMover.with_wind()`, `ice_velocity()` and
+  `project_on_normal()`. No map was repurposed as an ice puzzle yet: tile 2/3
+  are already normal map content, so opting a region in needs a map design
+  decision.
+- Verified: `tests/world/run_tests.gd` 567 passed, `run_region_layout_tests.gd`
+  671 passed, new `tests/world/run_movement_zone_tests.gd` 0 failures,
+  `M7CandidateTestRunner` headless 0 failures. Field capture shows the trainer
+  at map1 moving from (104.4,72) to (160.2,72) with its direction flipping at
+  the endpoint, and the facing overlay switching (0,1) -> (1,0), teal while
+  sprinting.
+- Still missing from the jobsheet audit: slime capture/collection (Bab 5) and
+  the WASM build + SQLite migration (those belong to the separate Rust starter
+  project, not this Godot repository).
+
 ### Remaining work
 
 - Integrate the four missing battle states as soon as approved files arrive

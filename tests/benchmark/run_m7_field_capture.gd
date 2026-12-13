@@ -50,6 +50,11 @@ func _ready() -> void:
 	_anim.frame_changed.connect(_on_frame_changed)
 	print("FIELD frames=", _anim.sprite_frames.resource_path)
 	print("FIELD animations=", _anim.sprite_frames.get_animation_names())
+	_print_feature_state("start")
+	if "--probe" in OS.get_cmdline_user_args():
+		await get_tree().create_timer(0.6).timeout
+		get_tree().quit(0)
+		return
 	await _run("idle", 0, 6, 2000)
 	await _run_direction("walk_right", Vector2i.RIGHT, PlayerMover.BTN_RIGHT, 8, 4)
 	await _run_direction("walk_left", Vector2i.LEFT, PlayerMover.BTN_LEFT, 8, 4)
@@ -61,12 +66,14 @@ func _ready() -> void:
 	await _run_direction("run_down", Vector2i.DOWN, PlayerMover.BTN_DOWN | PlayerMover.BTN_SPRINT, 10, 8)
 	await _run_sprint_release()
 	await _run_blocked()
+	_print_feature_state("mid")
 	await _run_interaction()
 	if "--only-portal" in OS.get_cmdline_user_args():
 		await _run_portal()
 		get_tree().quit(0)
 		return
 	await _run_portal()
+	_print_feature_state("end")
 	print("M7 FIELD CAPTURE DONE: ", shot_dir)
 	get_tree().quit(0)
 
@@ -78,6 +85,27 @@ func _on_frame_changed() -> void:
 	var animation := _anim.animation
 	var elapsed := Time.get_ticks_msec() - _start_ms
 	_capture_frame(String(animation), index, elapsed)
+
+
+## Minimal evidence for the patrol and facing-vector features: the trainer
+## positions move with the tick, and the facing overlay follows the input.
+func _print_feature_state(tag: String) -> void:
+	var trainers: Array = _world.defs.trainers_on(0)
+	var positions: Array = []
+	for trainer in trainers:
+		positions.append(str(_world.controller.trainer_position(trainer)))
+	# Map 0 has no trainer; sample the first one anywhere to show the patrol.
+	for map in 8:
+		var list: Array = _world.defs.trainers_on(map)
+		if list.is_empty():
+			continue
+		var sample: Dictionary = list[0]
+		positions.append("map%d %s dir=%s" % [map, str(_world.controller.trainer_position(sample)), str(_world.controller.trainer_direction(sample))])
+		break
+	var overlay: Node = _world.view.player_node.get_node_or_null("FacingVector")
+	print("FIELD FEATURE %s ticks=%d trainers=%s facing_overlay=%s" % [
+		tag, int(_world.controller.state.ticks), str(positions),
+		"none" if overlay == null else str(overlay.get("_direction"))])
 
 
 func _capture_frame(animation: String, index: int, elapsed: int) -> void:

@@ -39,6 +39,15 @@ var director: StoryDirector
 
 ## -1 reads the real keyboard; >= 0 is a QA/route override (legacy mask bits).
 var external_mask := -1
+## Optional movement zones (Opsi Tantangan 1 & 3). Empty by default, so every
+## legacy map keeps exactly its old movement; a region can opt in by listing
+## tile ids in the Inspector.
+@export var ice_tiles: Array[int] = []
+@export var wind_tiles: Array[int] = []
+## Constant wind force in pixels per tick applied while standing on a wind tile.
+@export var wind_force := Vector2.ZERO
+## Momentum carried on ice; reset the moment the player leaves an ice tile.
+var _ice_velocity := Vector2.ZERO
 var portal_lock := 0
 var nearest: Dictionary = {}
 
@@ -120,10 +129,26 @@ func fixed_tick() -> void:
 	var stam := PlayerMover.tick_stamina(state.stamina, sprint_held, state.sprinting)
 	state.stamina = float(stam["stamina"])
 	state.sprinting = bool(stam["sprinting"])
-	var motion := PlayerMover.velocity(dir, state.sprinting)
+	var motion := PlayerMover.with_wind(PlayerMover.velocity(dir, state.sprinting), _wind_at())
+	var on_ice := _ice_at()
+	if on_ice:
+		_ice_velocity = PlayerMover.ice_velocity(_ice_velocity, dir, state.sprinting)
+		var before := state.player_pos
+		var next := PlayerMover.move_with_collision(before, _ice_velocity, _solid_callable)
+		var delta := next - before
+		# A blocked axis loses its velocity component: the slide keeps the
+		# tangential speed along the wall instead of stopping dead.
+		_ice_velocity = PlayerMover.project_on_normal(_ice_velocity,
+			absf(_ice_velocity.x) > 0.001 and absf(delta.x) < absf(_ice_velocity.x) - 0.001,
+			absf(_ice_velocity.y) > 0.001 and absf(delta.y) < absf(_ice_velocity.y) - 0.001)
+		motion = _ice_velocity
+		state.player_pos = next
+	else:
+		_ice_velocity = Vector2.ZERO
 	if motion != Vector2.ZERO:
-		_try_push_crate(dir)
-		state.player_pos = PlayerMover.move_with_collision(state.player_pos, motion, _solid_callable)
+		if not on_ice:
+			_try_push_crate(dir)
+			state.player_pos = PlayerMover.move_with_collision(state.player_pos, motion, _solid_callable)
 		if absf(dir.x) >= absf(dir.y) and dir.x != 0.0:
 			state.facing = Vector2(signf(dir.x), 0.0)
 		elif dir.y != 0.0:
@@ -217,6 +242,20 @@ func player_center() -> Vector2:
 
 func tile_of(px: Vector2) -> Vector2i:
 	return Vector2i(int(floor(px.x / 16.0)), int(floor(px.y / 16.0)))
+
+
+## Tile id under the player's centre, used by the optional ice/wind zones.
+func _zone_tile() -> int:
+	var t := tile_of(player_center())
+	return defs.tile_at(state.map_index, t.x, t.y)
+
+
+func _ice_at() -> bool:
+	return ice_tiles.has(_zone_tile())
+
+
+func _wind_at() -> Vector2:
+	return wind_force if wind_tiles.has(_zone_tile()) else Vector2.ZERO
 
 
 func _is_solid_point(px: float, py: float) -> bool:
@@ -360,12 +399,50 @@ func _center_of(rec: Dictionary) -> Vector2:
 		var p: Array = rec["position"]
 		return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
 	if rec.has("patrol"):
-		# Trainers carry only their patrol segment: the actor stands at "a"
-		# (the view and minimap draw it there too), so encounters must use it
-		# rather than falling back to the map origin.
-		var a: Array = (rec["patrol"] as Dictionary).get("a", [0, 0])
-		return Vector2(float(a[0]) + 8.0, float(a[1]) + 8.0)
+		# Trainers carry only their patrol segment; the live position comes
+		# from the shared patrol phase below.
+		return trainer_position(rec)
 	return Vector2.ZERO
+
+
+## Trainer patrol speed in pixels per tick (same unit as PlayerMover speeds).
+@export var trainer_patrol_speed := 0.9
+
+
+## Trainer actor position: walks between patrol.a and patrol.b. The phase is
+## derived from the global tick, so it is deterministic, needs no extra save
+## state, and the encounter FOV, sprite and minimap agree with each other.
+func trainer_position(rec: Dictionary) -> Vector2:
+	var patrol: Dictionary = rec.get("patrol", {})
+	if patrol.is_empty():
+		return _center_of(rec)
+	var pa := _patrol_point(patrol, "a")
+	var pb := _patrol_point(patrol, "b")
+	var span := pa.distance_to(pb)
+	if span < 1.0:
+		return pa
+	var travel := fmod(float(state.ticks) * trainer_patrol_speed, span * 2.0)
+	var t := travel / span if travel <= span else (span * 2.0 - travel) / span
+	return pa.lerp(pb, t)
+
+
+## Unit direction of the current patrol leg (used for facing and the FOV cone).
+func trainer_direction(rec: Dictionary) -> Vector2:
+	var patrol: Dictionary = rec.get("patrol", {})
+	if patrol.is_empty():
+		return Vector2.ZERO
+	var pa := _patrol_point(patrol, "a")
+	var pb := _patrol_point(patrol, "b")
+	var span := pa.distance_to(pb)
+	if span < 1.0:
+		return Vector2.ZERO
+	var travel := fmod(float(state.ticks) * trainer_patrol_speed, span * 2.0)
+	return (pb - pa).normalized() if travel <= span else (pa - pb).normalized()
+
+
+func _patrol_point(patrol: Dictionary, key: String) -> Vector2:
+	var p: Array = patrol.get(key, [0, 0])
+	return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
 
 
 func interact() -> void:
@@ -600,14 +677,11 @@ func _check_encounters() -> void:
 	for trainer in defs.trainers_on(state.map_index):
 		if not director.trainer_spawn_allowed(trainer):
 			continue
-		var tc := _center_of(trainer)
+		var tc := trainer_position(trainer)
 		var to := c - tc
 		if to.length() > TUNING.trainer_range:
 			continue
-		var patrol: Dictionary = trainer.get("patrol", {})
-		var a: Array = patrol.get("a", [0, 0])
-		var b: Array = patrol.get("b", [0, 0])
-		var facing := (Vector2(float(b[0]), float(b[1])) - Vector2(float(a[0]), float(a[1])))
+		var facing := trainer_direction(trainer)
 		var spotted := true
 		if facing.length() > 0.001 and to.length() > 0.001:
 			spotted = to.normalized().dot(facing.normalized()) >= TUNING.trainer_fov_cos

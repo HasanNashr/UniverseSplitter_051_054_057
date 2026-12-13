@@ -119,8 +119,8 @@ func _draw() -> void:
 	for tr in defs.trainers_on(map_index):
 		if controller != null and not controller.director.trainer_spawn_allowed(tr):
 			continue
-		var p: Array = tr["patrol"]["a"]
-		_marker(Vector2(float(p[0]) / TILE, float(p[1]) / TILE), COL_TRAINER, s)
+		var center: Vector2 = controller.trainer_position(tr) if controller != null else _center_of(tr)
+		_marker(center / TILE - Vector2(0.5, 0.5), COL_TRAINER, s)
 	if not defs.crates_on(map_index).is_empty():
 		var ct: Vector2i = state.crate_tile(map_index)
 		_marker(Vector2(float(ct.x), float(ct.y)), COL_CRATE, s)

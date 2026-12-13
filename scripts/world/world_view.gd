@@ -627,7 +627,8 @@ func _build_actors() -> void:
 	for tr in defs.trainers_on(state.map_index):
 		var patrol: Array = tr["patrol"]["a"]
 		var art := CombatArt.foe(3)
-		var node := _actor_node(Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0), art if art != null else WorldArt.trainer_texture(), 25.0 if art != null else 16.0, "trainer")
+		var trainer_center: Vector2 = controller.trainer_position(tr) if controller != null else Vector2(float(patrol[0]) + 8.0, float(patrol[1]) + 8.0)
+		var node := _actor_node(trainer_center, art if art != null else WorldArt.trainer_texture(), 25.0 if art != null else 16.0, "trainer")
 		node.name = str(tr["stable_id"]).replace(":", "_")
 		actors.add_child(node)
 		_trainer_nodes[str(tr["stable_id"])] = {"node": node, "data": tr}
@@ -1117,6 +1118,9 @@ func sync(delta: float) -> void:
 		player_node.position = Vector2(center.x, center.y + 8.0)
 	_emit_movement_dust(center)
 	_rebuild_player_texture()
+	var facing_overlay := player_node.get_node_or_null("FacingVector") as Node2D if player_node != null else null
+	if facing_overlay != null:
+		facing_overlay.call("set_vector", state.facing, state.sprinting)
 	_update_npc_facing(center)
 	if camera != null:
 		_sync_camera(center, delta, map_switched)
@@ -1163,7 +1167,14 @@ func sync(delta: float) -> void:
 		(entry["node"] as Node2D).visible = controller.director.enemy_spawn_allowed(entry["data"])
 	for sid in _trainer_nodes.keys():
 		var entry: Dictionary = _trainer_nodes[sid]
-		(entry["node"] as Node2D).visible = controller.director.trainer_spawn_allowed(entry["data"])
+		var trainer_node := entry["node"] as Node2D
+		var trainer_data: Dictionary = entry["data"]
+		trainer_node.visible = controller.director.trainer_spawn_allowed(trainer_data)
+		if trainer_node.visible:
+			trainer_node.position = controller.trainer_position(trainer_data) + Vector2(0, 8)
+			var trainer_sprite := trainer_node.get_node_or_null("Sprite") as Sprite2D
+			if trainer_sprite != null:
+				trainer_sprite.flip_h = controller.trainer_direction(trainer_data).x < 0.0
 	if _crate_node != null:
 		var crate_tile: Vector2i = state.crate_tile(state.map_index)
 		_crate_node.position = Vector2(float(crate_tile.x) * TILE + 8.0, float(crate_tile.y) * TILE + 16.0)
