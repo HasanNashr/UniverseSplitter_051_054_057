@@ -4,8 +4,10 @@ extends RefCounted
 ## A region scene under scenes/world/regions/ holds one Marker2D per entity,
 ## grouped by kind. Each marker carries the legacy stable id as metadata:
 ##   metadata/entity_kind = "npcs" | "signs" | "chests" | "portals" |
-##                          "gates" | "enemies" | "trainers" | "plates"
+##                          "gates" | "enemies" | "trainers" | "plates" |
+##                          "puzzles"
 ##   metadata/entity_id   = stable id from data/legacy/v1/entities.json
+##                          (or the authored puzzle id for "puzzles")
 ## Its position is the entity's logical centre (the point the field
 ## interactor measures):
 ##   npcs                 position + (8, 8)

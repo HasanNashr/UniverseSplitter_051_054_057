@@ -89,6 +89,8 @@ var _portal_nodes: Array[Node2D] = []
 var _canopy: Array[Sprite2D] = []
 var _chest_nodes: Dictionary = {}
 var _gate_nodes: Dictionary = {}
+## Bab 4: whether the finished bridge planks are already painted on this map.
+var _bridge_painted := false
 var _enemy_nodes: Dictionary = {}
 var _trainer_nodes: Dictionary = {}
 var _crate_node: Node2D = null
@@ -338,11 +340,28 @@ func _rebuild_map() -> void:
 				var terrain_atlas: Vector2i = terrain_authored if terrain_authored is Vector2i else Vector2i(id, row)
 				terrain.set_cell(cell, 0, terrain_atlas)
 
+	_bridge_painted = false
+	if controller != null and controller.director != null and controller.director.bridge_open():
+		_paint_bridge()
+
 	_build_props()
 	_build_actors()
 	_build_canopy()
 	_update_scenery(true)
 	_rebuild_player_texture(true)
+
+
+## Bab 4: once the basis bridge is solved, replace the four water cells with
+## the authored dock/plank terrain tile so the crossing is visible and walkable.
+func _paint_bridge() -> void:
+	_bridge_painted = true
+	var rect: Rect2i = controller.director.basis_bridge.data.bridge_rect
+	for ty in range(rect.position.y, rect.position.y + rect.size.y):
+		for tx in range(rect.position.x, rect.position.x + rect.size.x):
+			var cell := Vector2i(tx, ty)
+			var row: int = int(state.map_index) * 8 + posmod(hash(cell), 8) if _modern_terrain else 0
+			water.erase_cell(cell)
+			terrain.set_cell(cell, 0, Vector2i(10, row))
 
 
 func _build_props() -> void:
@@ -830,6 +849,12 @@ func sync(delta: float) -> void:
 	var map_switched: bool = built_map != int(state.map_index)
 	if map_switched:
 		_rebuild_map()
+	var bridge_open: bool = controller.director != null and controller.director.bridge_open()
+	if bridge_open != _bridge_painted:
+		if bridge_open:
+			_paint_bridge()
+		else:
+			_rebuild_map()
 	var center: Vector2 = controller.player_center()
 	if player_node != null:
 		player_node.position = Vector2(center.x, center.y + 8.0)

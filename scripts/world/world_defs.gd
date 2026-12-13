@@ -437,6 +437,14 @@ func plates_on(index: int) -> Array:
 	return entities_on("plates", index)
 
 
+## Authored puzzle marker (`entity_kind = "puzzles"`) in the region scene, or
+## null when the region has no such marker (callers use their resource fallback).
+func puzzle_point(index: int, puzzle_id: String) -> Variant:
+	if region_layout == null:
+		return null
+	return region_layout.anchor(index, "puzzles", puzzle_id)
+
+
 func crates_on(index: int) -> Array:
 	return entities_on("crates", index)
 

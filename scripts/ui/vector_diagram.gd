@@ -1,8 +1,8 @@
 extends Control
 ## Puzzle visuals only: coordinate grid and colored arrows for the public
 ## terms. The expected result is never passed in, so it can never be drawn.
-const COLORS := [Color("#62e0d2"), Color("#f0cc83"), Color("#b5a5f7")]
-const LETTERS: Array[String] = ["A", "B", "C"]
+const COLORS := [Color("#62e0d2"), Color("#f0cc83"), Color("#b5a5f7"), Color("#e08ab0")]
+const LETTERS: Array[String] = ["A", "B", "C", "D"]
 const BACKGROUND := Color("#071925")
 const GRID_LINE := Color("#16394a")
 const AXIS_LINE := Color("#3f7186")
@@ -68,11 +68,22 @@ func set_preview(value: Vector2i, visible := false) -> void:
 func _span() -> int:
 	var reach := min_reach
 	for term in terms:
-		var value: Vector2i = term
+		var value := _vec2i(term)
 		reach = maxi(reach, maxi(absi(value.x), absi(value.y)))
 	if has_preview:
 		reach = maxi(reach, maxi(absi(preview.x), absi(preview.y)))
 	return reach + span_padding
+
+
+## Terms arrive as Vector2i from the legacy puzzles and as Vector2 from the
+## authored Bab 4 resource; the grid only needs their rounded integer cell.
+func _vec2i(term: Variant) -> Vector2i:
+	if term is Vector2i:
+		return term
+	if term is Vector2:
+		var value: Vector2 = term
+		return Vector2i(roundi(value.x), roundi(value.y))
+	return Vector2i.ZERO
 
 func _draw() -> void:
 	if size.x < min_draw_size or size.y < min_draw_size:
@@ -126,7 +137,7 @@ func _draw_grid(font: Font, center: Vector2, unit: float, span: int) -> void:
 			draw_string(font, Vector2(center.x - 8.0 - y_size.x, y + 4.0), y_text, HORIZONTAL_ALIGNMENT_LEFT, -1, tick_size, VfTheme.MUTED)
 
 func _draw_term(font: Font, index: int, center: Vector2, unit: float) -> void:
-	var term: Vector2i = terms[index]
+	var term := _vec2i(terms[index])
 	var endpoint := center + Vector2(term.x, -term.y) * unit
 	if endpoint.is_equal_approx(center):
 		return
@@ -157,8 +168,8 @@ func _draw_extra(font: Font, center: Vector2, value: Vector2i, unit: float, colo
 	_label_near(font, endpoint, label, color, 11)
 
 func _draw_angle(font: Font, center: Vector2, unit: float) -> void:
-	var a: Vector2i = terms[0]
-	var b: Vector2i = terms[1]
+	var a := _vec2i(terms[0])
+	var b := _vec2i(terms[1])
 	if a == Vector2i.ZERO or b == Vector2i.ZERO:
 		return
 	var start := Vector2(a.x, -a.y).angle()
@@ -185,6 +196,8 @@ func _draw_captions(font: Font, center: Vector2, extent: float) -> void:
 			top = "A . B = ?"
 		"forest":
 			top = "Pilih dua arus"
+		"basis":
+			top = "B = [a b]  ·  pilih 2 vektor"
 	# Keep clear of the Y axis label on short grids.
 	if top != "" and center.y - extent - 13.0 > 24.0:
 		draw_string(font, Vector2(8.0, 15.0), top, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, VfTheme.MUTED)

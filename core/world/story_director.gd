@@ -14,6 +14,10 @@ extends RefCounted
 const VectorGate = preload("res://core/math_model/vector_gate.gd")
 const ForestCurrent = preload("res://core/math_model/forest_current.gd")
 const HarborChart = preload("res://core/math_model/harbor_chart.gd")
+const BasisBridge = preload("res://core/math_model/basis_bridge.gd")
+const BasisBridgeData = preload("res://core/math_model/basis_bridge_data.gd")
+const WeatherChain = preload("res://core/math_model/weather_chain.gd")
+const BASIS_DATA_PATH := "res://resources/math/basis_bridge.tres"
 
 const FOUR_EVIDENCE := ["FLAG_QUEST", "FLAG_KEY", "FLAG_RELIC", "FLAG_TOKEN"]
 const SIDE_QUEST_TITLE := "Gema yang Hilang"
@@ -24,6 +28,10 @@ var state: RefCounted
 var vector_gate: VectorGate
 var forest_current: ForestCurrent
 var harbor_chart: HarborChart
+var basis_bridge: BasisBridge
+## The authored Bab 4 board resource (resources/math/basis_bridge.tres), loaded
+## once so tools/tests can still run when the file is not imported yet.
+var basis_data: BasisBridgeData
 
 var last_events: Array = []
 
@@ -31,6 +39,7 @@ var last_events: Array = []
 func _init(p_defs: RefCounted, p_state: RefCounted) -> void:
 	defs = p_defs
 	state = p_state
+	basis_data = load(BASIS_DATA_PATH) if ResourceLoader.exists(BASIS_DATA_PATH) else BasisBridgeData.new()
 	var vg_def: Dictionary = defs.vector_gate_def()
 	vector_gate = VectorGate.new(vg_def.get("terms", VectorGate.LEGACY_TERMS))
 	var fc_def: Dictionary = defs.forest_current_def()
@@ -39,6 +48,7 @@ func _init(p_defs: RefCounted, p_state: RefCounted) -> void:
 	forest_current.setup(fc_def.get("currents", ForestCurrent.LEGACY_CURRENTS), Vector2i(int(target[0]), int(target[1])))
 	var hc_def: Dictionary = defs.harbor_chart_def()
 	harbor_chart = HarborChart.new(hc_def.get("terms", HarborChart.LEGACY_TERMS))
+	basis_bridge = BasisBridge.new(basis_data)
 	sync_from_stage()
 
 
@@ -53,6 +63,10 @@ func sync_from_stage() -> void:
 	})
 	if state.stage.is_enemy_cleared("enemy:07-pelabuhan-titik:00"):
 		harbor_chart.mark_enemy_cleared()
+	basis_bridge.from_dict({
+		"basis_open": 1 if state.basis_open else 0,
+		"basis_pair": state.basis_pair,
+	})
 
 
 # --- Gates ---------------------------------------------------------------
@@ -436,6 +450,146 @@ func submit_harbor_report() -> Array:
 	else:
 		last_events.append({"type": "toast", "text": "Temui Kapten Perahu untuk melapor."})
 	return last_events
+
+
+# --- Basis bridge (Bab 4) ------------------------------------------------
+
+## The authored board marker in Hutan, with the resource fallback when the
+## region scene has no marker.
+func basis_board_tile() -> Vector2i:
+	var point: Variant = null
+	if defs.has_method("puzzle_point"):
+		point = defs.puzzle_point(basis_data.map_index, basis_data.marker_id)
+	var px: Vector2 = basis_data.board_fallback
+	if point is Vector2:
+		px = point
+	return Vector2i(floori(px.x / 16.0), floori(px.y / 16.0))
+
+
+func near_basis_board() -> bool:
+	return state.map_index == basis_data.map_index and near_tile(basis_board_tile())
+
+
+func bridge_open() -> bool:
+	return basis_bridge.is_open()
+
+
+## Water tiles covered by the bridge, in pixels. Used by the controller for
+## collision and by the view for the plank art.
+func bridge_rect_px() -> Rect2:
+	var rect: Rect2i = basis_data.bridge_rect
+	return Rect2(
+		Vector2(float(rect.position.x), float(rect.position.y)) * 16.0,
+		Vector2(float(rect.size.x), float(rect.size.y)) * 16.0,
+	)
+
+
+## True when the tile is water under the bridge and the bridge is still closed.
+## The water itself is already solid, so only the open state changes collision.
+func bridge_blocks_tile(map_index: int, tile: Vector2i) -> bool:
+	if map_index != basis_data.map_index or basis_bridge.is_open():
+		return false
+	return basis_data.bridge_rect.has_point(tile)
+
+
+## True when the finished bridge turns that water tile into a walkable plank.
+func bridge_walkable_tile(map_index: int, tile: Vector2i) -> bool:
+	if map_index != basis_data.map_index or not basis_bridge.is_open():
+		return false
+	return basis_data.bridge_rect.has_point(tile)
+
+
+## Drop the selected columns when the player deselects one in the panel.
+func clear_basis_pair() -> void:
+	basis_bridge.clear_pair()
+	state.basis_pair = basis_bridge.pair_indices()
+
+
+func select_basis_pair(first: int, second: int) -> Array:
+	last_events = []
+	if basis_bridge.is_open():
+		last_events.append({"type": "toast", "text": "Jembatan vektor sudah terbuka."})
+		return last_events
+	var result := basis_bridge.select_pair(first, second)
+	state.basis_pair = basis_bridge.pair_indices()
+	var letters := BasisBridgeData.letters()
+	match str(result.get("reason", "")):
+		"ok":
+			last_events.append({
+				"type": "toast",
+				"text": "%s dan %s membentuk basis: det = %.0f. Tentukan koordinat target." % [
+					letters[first], letters[second], float(result.get("determinant", 0.0)),
+				],
+			})
+		"dependent":
+			last_events.append({
+				"type": "toast",
+				"text": "%s dan %s sejajar, determinan 0: pasangan ini tidak membentuk basis." % [
+					letters[first], letters[second],
+				],
+			})
+		"same_vector":
+			last_events.append({"type": "toast", "text": "Pilih dua vektor yang berbeda."})
+		_:
+			last_events.append({"type": "toast", "text": "Pasangan vektor tidak dikenal."})
+	return last_events
+
+
+## Submit c = (c1, c2) for B c = t. Only accepted next to the board, exactly
+## like the other field puzzles.
+func submit_basis_coordinates(coordinates: Vector2) -> Array:
+	last_events = []
+	if basis_bridge.is_open():
+		last_events.append({"type": "toast", "text": "Jembatan vektor sudah terbuka."})
+		return last_events
+	var near: bool = near_basis_board()
+	var result := basis_bridge.submit_coordinates(coordinates, near)
+	if bool(result.get("accepted", false)):
+		state.basis_open = true
+		state.basis_pair = []
+		state.stage.coins += int(basis_data.reward_coins)
+		last_events.append({"type": "reward", "coins": int(basis_data.reward_coins), "tonics": 0})
+		last_events.append({"type": "toast", "text": "Koordinat tepat. Jembatan vektor terbuka!"})
+		return last_events
+	match str(result.get("reason", "")):
+		"not_near":
+			last_events.append({"type": "toast", "text": "Tulis jawaban saat dekat papan jembatan."})
+		"no_pair":
+			last_events.append({"type": "toast", "text": "Pilih dulu dua vektor basis."})
+		"dependent_basis":
+			last_events.append({"type": "toast", "text": "Pasangan itu dependen: pilih basis lain."})
+		"wrong_first":
+			last_events.append({"type": "toast", "text": "Koordinat pertama belum tepat."})
+		"wrong_second":
+			last_events.append({"type": "toast", "text": "Koordinat kedua belum tepat."})
+		"wrong_both":
+			last_events.append({"type": "toast", "text": "Koordinat belum tepat."})
+		_:
+			last_events.append({"type": "toast", "text": "Jawaban ditolak."})
+	return last_events
+
+
+# --- Weather (Bab 5) -----------------------------------------------------
+
+func weather_label() -> String:
+	return WeatherChain.label(int(state.weather_index))
+
+
+func weather_tint() -> Color:
+	return WeatherChain.tint(int(state.weather_index))
+
+
+func weather_odds() -> Array:
+	return WeatherChain.next_odds(int(state.weather_index))
+
+
+## One Markov step for the weather. `roll` keeps the call deterministic in
+## tests; the live field passes randf().
+func advance_weather(roll: float) -> int:
+	var next_index: int = WeatherChain.next_index(int(state.weather_index), roll)
+	state.weather_index = next_index
+	state.weather_turn += 1
+	return next_index
 
 
 # --- Encounters / boss ---------------------------------------------------

@@ -127,3 +127,10 @@ metadata/entity_kind = "trainers"
 metadata/entity_id = "trainer:01-hutan-titik:02"
 
 [node name="Plates" type="Node2D" parent="." unique_id=1005977768]
+
+[node name="Puzzles" type="Node2D" parent="."]
+
+[node name="puzzle_basis_bridge" type="Marker2D" parent="Puzzles"]
+position = Vector2(1032, 728)
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "puzzle:basis-bridge"

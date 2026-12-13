@@ -187,8 +187,8 @@ func _test_all_region_scenes() -> void:
 					var want := _legacy_anchor(kind, rec)
 					_check((anchor as Vector2).is_equal_approx(want),
 						"map %d %s %s anchor %s == legacy %s" % [map_index, kind, stable_id, str(anchor), str(want)])
-		_check(layout.count(map_index) == expected,
-			"map %d: one marker per entity (%d vs %d)" % [map_index, layout.count(map_index), expected])
+		_check(layout.count(map_index) - layout.ids(map_index, "puzzles").size() == expected,
+			"map %d: one marker per entity (%d vs %d)" % [map_index, layout.count(map_index) - layout.ids(map_index, "puzzles").size(), expected])
 		for kind in KINDS:
 			for stable_id in layout.ids(map_index, kind):
 				_check(not defs.entity_by_stable_id(kind, stable_id).is_empty(),

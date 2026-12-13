@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BasisBridgeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/math_model/basis_bridge_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+vector_a = Vector2(1, 2)
+vector_b = Vector2(2, 4)
+vector_c = Vector2(1, 1)
+vector_d = Vector2(1, -1)
+target = Vector2(4, 2)
+epsilon = 1e-06
+coordinate_tolerance = 1e-06
+reward_coins = 20
+map_index = 1
+bridge_rect = Rect2i(65, 44, 1, 4)
+marker_id = "puzzle:basis-bridge"
+board_fallback = Vector2(1032, 728)

@@ -51,6 +51,7 @@ var _foe_label: Label
 var _weak_label: Label
 var _enemy_hp_bar: ProgressBar
 var _enemy_hp_label: Label
+var _stance_label: Label
 var _break_row: HBoxContainer
 var _break_pips: Array = []
 var _break_word: Label
@@ -371,6 +372,13 @@ func _make_weak() -> Label:
 	return VfWidgets.muted("Lemah: ?", 12)
 
 
+## Bab 5: shows x(1), x(2), ... of the Markov stance chain next to the foe.
+func _make_stance() -> Label:
+	var label := VfWidgets.label("", 12, VfTheme.TEAL)
+	label.tooltip_text = "Peluang aksi lawan pada giliran berikutnya (rantai Markov)."
+	return label
+
+
 func _make_break_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -591,6 +599,7 @@ func _bind_header() -> void:
 	_foe_label = _ensure(foe_box, "FoeName", _make_foe_name) as Label
 	var meta := _ensure(foe_box, "Meta", _make_meta) as HBoxContainer
 	_weak_label = _ensure(meta, "Weak", _make_weak) as Label
+	_stance_label = _ensure(meta, "StanceOdds", _make_stance) as Label
 	_break_row = _ensure(meta, "BreakRow", _make_break_row) as HBoxContainer
 	_break_word = _ensure(meta, "BreakWord", _make_break_word) as Label
 	_hp_box = _ensure(header, "Hp", _make_hp_box) as VBoxContainer
@@ -739,6 +748,7 @@ func _refresh(force := false) -> void:
 	_enemy_hp_bar.value = maxi(state.enemy_hp, 0)
 	_enemy_hp_label.text = "HP %d/%d" % [maxi(state.enemy_hp, 0), state.enemy_max]
 	_update_break_pips()
+	_update_stance_label()
 	_ap_label.text = "AP %d" % state.ap
 	_bp_label.text = "BP %d" % state.bp
 	_boost_label.text = "Boost x%d" % state.boost
@@ -763,6 +773,24 @@ func _update_break_pips() -> void:
 		var pip: ColorRect = _break_pips[i]
 		pip.color = VfTheme.GOLD if i < state.break_gauge else Color("#d8b47855")
 	_break_word.text = "BREAK!" if state.break_recovery else ""
+
+
+## Bab 5: show the next stance probabilities of the Markov chain. Hidden when
+## the chain is off (standalone/legacy battles) so the legacy layout is intact.
+func _update_stance_label() -> void:
+	if _stance_label == null:
+		return
+	if not state.markov_enabled:
+		_stance_label.visible = false
+		_stance_label.text = ""
+		return
+	var odds: Dictionary = state.stance_odds()
+	var attack := float(odds.get("attack", 1.0))
+	var defend := float(odds.get("defend", 0.0))
+	_stance_label.visible = true
+	_stance_label.text = "Serang %.0f%% / Bertahan %.0f%%" % [
+		attack * 100.0, defend * 100.0,
+	]
 
 
 func _order_text() -> String:
