@@ -4,7 +4,8 @@ signal closed
 const Diagram = preload("res://scripts/ui/vector_diagram.gd")
 const MathRules = preload("res://core/math_model/math_rules.gd")
 const AnswerCheck = preload("res://core/math_model/answer_check.gd")
-const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan"}
+const BasisBridge = preload("res://core/math_model/basis_bridge.gd")
+const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan", "basis": "Jembatan Vektor"}
 const OPERATIONS := {"vector_gate": "A + B + C", "harbor": "A · B", "forest": "Pilih 2 arus"}
 
 # --- Editable tuning (inspector) -----------------------------------------
@@ -186,19 +187,34 @@ func _populate_problem() -> void:
 		terms = controller.director.vector_gate.terms()
 	elif kind == "harbor":
 		terms = controller.director.harbor_chart.terms()
+	elif kind == "basis":
+		terms = controller.director.basis_bridge.data.vectors()
 	else:
 		terms = controller.director.forest_current.currents()
-	for i in terms.size():
-		var v: Vector2i = terms[i]
-		var title := "%s   (%d, %d)" % [["A", "B", "C"][i], v.x, v.y]
-		if kind == "forest":
-			var b := VfWidgets.button(title, false, 42)
-			b.toggle_mode = true
-			b.pressed.connect(_toggle.bind(i))
-			legend.add_child(b)
-			choices.append(b)
-		else:
-			legend.add_child(VfWidgets.label(title, 16, Diagram.COLORS[i]))
+	if kind == "basis":
+		var basis_letters: Array[String] = ["A", "B", "C", "D"]
+		for i in terms.size():
+			var v: Vector2 = terms[i]
+			var title := "%s   (%s, %s)" % [
+				basis_letters[i], _number(v.x), _number(v.y),
+			]
+			var choice := VfWidgets.button(title, false, 42)
+			choice.toggle_mode = true
+			choice.pressed.connect(_toggle_basis.bind(i))
+			legend.add_child(choice)
+			choices.append(choice)
+	else:
+		for i in terms.size():
+			var v: Vector2i = terms[i]
+			var title := "%s   (%d, %d)" % [["A", "B", "C"][i], v.x, v.y]
+			if kind == "forest":
+				var b := VfWidgets.button(title, false, 42)
+				b.toggle_mode = true
+				b.pressed.connect(_toggle.bind(i))
+				legend.add_child(b)
+				choices.append(b)
+			else:
+				legend.add_child(VfWidgets.label(title, 16, Diagram.COLORS[i]))
 	var authored_x := fields.get_node_or_null("X") as VBoxContainer
 	var authored_y := fields.get_node_or_null("Y") as VBoxContainer
 	if authored_x != null:
@@ -209,6 +225,9 @@ func _populate_problem() -> void:
 		y_input = _field(fields, "Komponen Y", authored_y)
 	elif kind == "harbor":
 		x_input = _field(fields, "Hasil perkalian titik", authored_x)
+	elif kind == "basis":
+		x_input = _field(fields, "Koordinat c1")
+		y_input = _field(fields, "Koordinat c2")
 	if x_input != null:
 		x_input.text_changed.connect(_on_input_changed)
 	if y_input != null:
@@ -218,6 +237,7 @@ func _instruction() -> String:
 	match kind:
 		"vector_gate": return "Jumlahkan tiga arah arus. Hitung perpindahan mendatar (X) dan tegak (Y) secara terpisah."
 		"harbor": return "Kalikan komponen X dengan X, dan Y dengan Y. Jumlahkan kedua hasilnya."
+		"basis": return "Pilih dua vektor yang membentuk basis (determinan bukan nol), lalu tulis koordinat target t pada basis itu: B c = t."
 		_: return "Pilih tepat dua arus untuk mengarahkan aliran. Coba lagi gratis bila belum cocok."
 
 func _field(parent: Control, title: String, existing: VBoxContainer = null) -> LineEdit:
@@ -277,6 +297,13 @@ func _refresh() -> void:
 		for i in choices.size():
 			choices[i].set_pressed_no_signal(active.has(i))
 			choices[i].disabled = solved
+	elif kind == "basis":
+		var bridge = controller.director.basis_bridge
+		active = controller.state.basis_pair
+		solved = bridge.is_open()
+		for i in choices.size():
+			choices[i].set_pressed_no_signal(active.has(i))
+			choices[i].disabled = solved
 	elif kind == "vector_gate":
 		solved = bool(controller.state.stage.vg)
 	else:
@@ -326,6 +353,24 @@ func _reveal_feedback() -> void:
 	if _body_scroll != null and feedback != null:
 		_body_scroll.ensure_control_visible.call_deferred(feedback)
 
+
+## Bab 4: keep at most two columns selected, then let StoryDirector validate
+## the pair (dependent pairs report det = 0 and stay selected for inspection).
+func _toggle_basis(index: int) -> void:
+	var active: Array = []
+	for i in choices.size():
+		if choices[i].button_pressed:
+			active.append(i)
+	while active.size() > 2:
+		var drop: int = active.pop_front()
+		choices[drop].set_pressed_no_signal(false)
+	if active.size() == 2:
+		controller.select_basis_pair(active[0], active[1])
+	else:
+		controller.clear_basis_pair()
+	_show_feedback()
+	_refresh()
+
 func _submit() -> void:
 	if solved or _submitted:
 		return
@@ -341,6 +386,7 @@ func _submit() -> void:
 	match kind:
 		"vector_gate": controller.submit_vector_gate(answer)
 		"harbor": controller.submit_harbor_chart(answer.x)
+		"basis": controller.submit_basis_coordinates(Vector2(float(answer.x), float(answer.y)))
 		"forest": controller.try_forest_current()
 	# Hints are advisory only: acceptance still happens in StoryDirector.
 	_hint_lines = _educative_hints(answer)
@@ -401,6 +447,35 @@ func _educative_hints(answer: Vector2i) -> Array[String]:
 			else:
 				_mark_fields(AnswerCheck.STATUS_WRONG, "")
 				lines.append("Hasil titik: %s. Hitung X.X + Y.Y dari kedua panah lalu bandingkan." % _direction_word(answer.x, expected_scalar))
+		"basis":
+			var bridge = controller.director.basis_bridge
+			var pair: Array = controller.state.basis_pair
+			if bridge.is_open():
+				_mark_fields(AnswerCheck.STATUS_CORRECT, AnswerCheck.STATUS_CORRECT)
+				return lines
+			if pair.size() != 2:
+				_clear_field_marks()
+				lines.append("Pilih dulu dua vektor basis di kiri sebelum mengirim koordinat.")
+				return lines
+			var want: Variant = BasisBridge.coordinates_in_basis(
+				bridge.vector(int(pair[0])), bridge.vector(int(pair[1])), bridge.target(), bridge.data.epsilon)
+			if want == null:
+				_clear_field_marks()
+				lines.append("Pasangan itu dependen, jadi target tidak punya koordinat tunggal. Pilih basis lain.")
+				return lines
+			var expected: Vector2 = want
+			var tolerance: float = float(bridge.data.coordinate_tolerance)
+			var first_ok: bool = absf(float(answer.x) - expected.x) <= tolerance
+			var second_ok: bool = absf(float(answer.y) - expected.y) <= tolerance
+			_mark_fields(
+				AnswerCheck.STATUS_CORRECT if first_ok else AnswerCheck.STATUS_WRONG,
+				AnswerCheck.STATUS_CORRECT if second_ok else AnswerCheck.STATUS_WRONG)
+			if first_ok and second_ok:
+				lines.append("Koordinat sudah cocok, tetapi jembatan belum terbuka: dekati papan jembatan lalu kirim lagi.")
+			elif not first_ok:
+				lines.append("c1 belum tepat. Selesaikan B c = t; coba arah " + _direction_word(answer.x, int(expected.x)) + ".")
+			else:
+				lines.append("c2 belum tepat. Selesaikan B c = t; coba arah " + _direction_word(answer.y, int(expected.y)) + ".")
 		"forest":
 			_clear_field_marks()
 			if int(controller.state.stage.fc) < 2:
@@ -440,7 +515,7 @@ func _clear_field_marks() -> void:
 		_style_field(y_input, "")
 
 func _parse_answer() -> Dictionary:
-	if kind == "vector_gate":
+	if kind == "vector_gate" or kind == "basis":
 		if x_input == null or y_input == null:
 			return {"valid": false, "value": Vector2i.ZERO}
 		var px := AnswerCheck.parse_int(x_input.text)
@@ -476,6 +551,19 @@ func _update_readout() -> void:
 		else:
 			readout.text = "Pilih dua arus untuk melihat jumlah X dan Y."
 			readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		return
+	if kind == "basis":
+		var status: Dictionary = controller.director.basis_bridge.pair_status()
+		match str(status.get("reason", "none")):
+			"basis":
+				readout.text = "det(B) = %s  ->  kedua kolom membentuk basis." % _number(float(status.get("determinant", 0.0)))
+				readout.add_theme_color_override("font_color", VfTheme.TEAL)
+			"dependent":
+				readout.text = "det(B) = 0  ->  kolom sejajar, pasangan ini bukan basis."
+				readout.add_theme_color_override("font_color", VfTheme.GOLD)
+			_:
+				readout.text = "Pilih dua dari empat vektor A-D. Pasangan independent membentuk basis."
+				readout.add_theme_color_override("font_color", VfTheme.MUTED)
 		return
 	var parsed := _parse_answer()
 	if not bool(parsed["valid"]):
@@ -515,6 +603,14 @@ func _sync_diagram_preview() -> void:
 
 func _letter(index: int) -> String:
 	return Diagram.LETTERS[index] if index < Diagram.LETTERS.size() else str(index + 1)
+
+
+## Print an integer when the value is whole, otherwise two decimals (the basis
+## vectors are authored as whole numbers, but designers may tweak them).
+func _number(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return "%.2f" % value
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:

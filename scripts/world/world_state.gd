@@ -25,6 +25,16 @@ var clues: Dictionary = {}
 var talked: Dictionary = {}
 var portal_uses := 0
 var ticks := 0
+## Bab 4: the basis bridge stays open once solved, and the selected columns
+## survive a reload so the panel reopens exactly where the player left it.
+var basis_open := false
+var basis_pair: Array = []
+## Bab 5: weather state of the Markov chain plus the number of steps taken.
+var weather_index := 0
+var weather_turn := 0
+## Bab 5: battle turn log keyed by a unique id ("<encounter>:<turn>") so a
+## retried save can never append the same record twice.
+var battle_log: Dictionary = {}
 
 ## Views over the stage payload (kept for Phase 4 call sites and tests).
 var flags: int:
@@ -61,6 +71,11 @@ func reset() -> void:
 	talked = {}
 	portal_uses = 0
 	ticks = 0
+	basis_open = false
+	basis_pair = []
+	weather_index = 0
+	weather_turn = 0
+	battle_log = {}
 	stage.reset()
 	party.reset()
 
@@ -209,6 +224,11 @@ func to_dict() -> Dictionary:
 		"talked": talked.keys(),
 		"portal_uses": portal_uses,
 		"ticks": ticks,
+		"basis_open": basis_open,
+		"basis_pair": basis_pair.duplicate(),
+		"weather_index": weather_index,
+		"weather_turn": weather_turn,
+		"battle_log": battle_log.duplicate(true),
 	}
 
 
@@ -243,5 +263,33 @@ func from_dict(data: Dictionary) -> bool:
 		talked[str(id)] = true
 	portal_uses = int(data.get("portal_uses", 0))
 	ticks = int(data.get("ticks", 0))
+	basis_open = bool(data.get("basis_open", false))
+	basis_pair = []
+	for value in data.get("basis_pair", []):
+		basis_pair.append(int(value))
+	weather_index = clampi(int(data.get("weather_index", 0)), 0, 2)
+	weather_turn = maxi(0, int(data.get("weather_turn", 0)))
+	battle_log = {}
+	var raw_log: Variant = data.get("battle_log", {})
+	if raw_log is Dictionary:
+		for key in (raw_log as Dictionary):
+			var row: Variant = raw_log[key]
+			if row is Dictionary:
+				battle_log[str(key)] = (row as Dictionary).duplicate(true)
 	_sync_chests_from_flags()
 	return true
+
+
+# --- Bab 4 / Bab 5 persistence -------------------------------------------
+
+## Append one battle stance record under a unique key. Returns false when the
+## key already exists, so retrying the same save is idempotent.
+func record_battle_entry(key: String, row: Dictionary) -> bool:
+	if key == "" or battle_log.has(key):
+		return false
+	battle_log[key] = row.duplicate(true)
+	return true
+
+
+func battle_log_size() -> int:
+	return battle_log.size()

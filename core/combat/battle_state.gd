@@ -10,6 +10,7 @@ extends RefCounted
 
 const NO_JOB := 255
 const ENEMY := TurnScheduler.ENEMY
+const MarkovChain = preload("res://core/math_model/markov_chain.gd")
 ## Pacing and damage tuning, editable in res://core/tuning/game_tuning.tres.
 const TUNING := preload("res://core/tuning/game_tuning.tres")
 
@@ -97,6 +98,15 @@ var outcome := "" ## "", "won", "lost"
 var reward_pending: Dictionary = {}
 var reward_taken := false
 var encounter_id := ""
+
+## Bab 5 - Markov stance chain. Disabled by default so the legacy combat
+## baseline (golden replays and the existing tests) stays byte-identical; the
+## world controller enables it for real field battles.
+var markov_enabled := false
+var stance := MarkovChain.ATTACK
+var stance_vector := Vector2(1.0, 0.0)
+var stance_history: Array[Dictionary] = []
+var _stance_rng := RandomNumberGenerator.new()
 
 ## Edge detection, mirroring GameEngine::prev_* booleans.
 var _prev_a := false
@@ -204,6 +214,9 @@ func _start_battle(start_phase: int, start_message: String, ally_hp: Array) -> v
 	remove_enemy = false
 	burn = 0
 	poison = 0
+	stance = MarkovChain.ATTACK
+	stance_vector = Vector2(1.0, 0.0)
+	stance_history.clear()
 	weak = BattleRules.weakness_for(kind)
 	revealed = 0
 	message = start_message
@@ -530,6 +543,15 @@ func _enemy_turn() -> void:
 		message = "Break! Musuh kehilangan giliran."
 		events.append({"type": "break"})
 		return
+	# Bab 5: one Markov step decides Serang / Bertahan before the windup.
+	if markov_enabled and _roll_stance():
+		break_recovery = false
+		phase = CombatTypes.Phase.ENEMY_ANIM
+		timer = TUNING.enemy_attack_anim_timer
+		reaction = CombatTypes.Reaction.PENDING
+		message = "Musuh memasang kuda-kuda (Bertahan)."
+		events.append({"type": "enemy_guard", "stance": stance})
+		return
 	# Target: round-robin among living allies (`min_by_key` distance in order).
 	var best := -1
 	var best_key := 1 << 30
@@ -571,6 +593,46 @@ func _tick_status(status: int, is_burn: bool) -> int:
 func next_turn() -> void:
 	turn += 1
 	begin_turn()
+
+
+# --- Bab 5: Markov stance chain -----------------------------------------
+
+## Turn the Markov stance chain on for this battle. `rng_seed` keeps a field
+## encounter reproducible (0 = leave the generator alone).
+func set_markov_stance(enabled: bool, rng_seed := 0) -> void:
+	markov_enabled = enabled
+	stance = MarkovChain.ATTACK
+	stance_vector = Vector2(1.0, 0.0)
+	stance_history.clear()
+	if enabled and rng_seed != 0:
+		_stance_rng.seed = rng_seed
+
+
+## Probabilities of the next enemy stance WITHOUT committing the step, so the
+## HUD can show the odds before the enemy acts (x(1), x(2), ...).
+func stance_odds() -> Dictionary:
+	if not markov_enabled:
+		return {}
+	var next := MarkovChain.advance(MarkovChain.ATTACK_DEFEND, stance_vector)
+	return {"attack": next.x, "defend": next.y}
+
+
+## Commit x(n+1) = P x(n) and sample the stance. Returns true when the enemy
+## chose Bertahan (skip the attack this turn).
+func _roll_stance() -> bool:
+	var odds := stance_odds()
+	var next := MarkovChain.advance(MarkovChain.ATTACK_DEFEND, stance_vector)
+	stance_vector = next
+	stance = MarkovChain.sample([next.x, next.y], _stance_rng.randf())
+	stance_history.append({
+		"turn": stance_history.size() + 1,
+		"stance": stance,
+		"stance_name": MarkovChain.STANCE_NAMES[clampi(stance, 0, 1)],
+		"odds_attack": float(odds.get("attack", next.x)),
+		"odds_defend": float(odds.get("defend", next.y)),
+	})
+	events.append({"type": "stance", "stance": stance, "odds": odds})
+	return stance == MarkovChain.DEFEND
 
 
 func _begin_won(text: String) -> void:

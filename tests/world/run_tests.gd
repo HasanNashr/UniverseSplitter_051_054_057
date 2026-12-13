@@ -41,6 +41,9 @@ func _init() -> void:
 	_test_region_routes()
 	_test_gates()
 	_test_phase9_puzzles()
+	_test_basis_bridge_world()
+	_test_markov_world()
+	_test_bab45_persistence()
 	_test_side_quest_and_boss()
 	_test_save_reload_no_drift()
 	_test_full_story_checkpoints()
@@ -72,6 +75,14 @@ func _check_near(actual: float, expected: float, tol: float, what: String) -> vo
 	else:
 		failed += 1
 		print("FAIL [%s] %s: actual=%f expected=%f tol=%f" % [_current, what, actual, expected, tol])
+
+
+func _check_eq(actual: Variant, expected: Variant, what: String) -> void:
+	if actual == expected:
+		passed += 1
+	else:
+		failed += 1
+		print("FAIL [%s] %s: actual=%s expected=%s" % [_current, what, str(actual), str(expected)])
 
 
 # --- 1. Legacy contract --------------------------------------------------
@@ -709,7 +720,131 @@ func _test_phase9_puzzles() -> void:
 	ctl.free()
 
 
-# --- 18. Side quest and boss ---------------------------------------------
+# --- 17b. Basis bridge (Bab 4) -------------------------------------------
+
+func _test_basis_bridge_world() -> void:
+	_begin("basis-bridge-world")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	var director = ctl.director
+	# The board anchor comes from the Hutan region scene when the layout is
+	# wired (world_proof does; bare test harnesses fall back to the resource).
+	var authored: Variant = defs.puzzle_point(1, "puzzle:basis-bridge")
+	if authored is Vector2:
+		_check_eq(director.basis_board_tile(), Vector2i(floori((authored as Vector2).x / 16.0), floori((authored as Vector2).y / 16.0)),
+			"board tile follows the authored marker")
+	else:
+		var fallback: Vector2 = director.basis_data.board_fallback
+		_check_eq(director.basis_board_tile(), Vector2i(floori(fallback.x / 16.0), floori(fallback.y / 16.0)),
+			"board tile falls back to the resource position")
+	var board: Vector2i = director.basis_board_tile()
+	_stand_near_tile(ctl, defs, 1, board)
+	_check_eq(ctl.puzzle_kind(), "basis", "F opens the basis puzzle at the board")
+	# A parallel pair is rejected with det 0 and stays selected for feedback.
+	ctl.run_command("basis_pair:0,1")
+	_check_eq(state.basis_pair, [0, 1], "dependent pair stays selected")
+	ctl.run_command("basis:3,1")
+	_check(not state.basis_open, "coordinates without a valid pair do not open the bridge")
+	ctl.run_command("basis_pair:2,3")
+	_check_eq(state.basis_pair, [2, 3], "basis pair stored in the world state")
+	var coins := int(state.stage.coins)
+	_stand_near_tile(ctl, defs, 1, Vector2i(0, 0))
+	ctl.run_command("basis:3,1")
+	_check(not state.basis_open, "coordinates far from the board are rejected")
+	_stand_near_tile(ctl, defs, 1, board)
+	ctl.run_command("basis:1,3")
+	_check(not state.basis_open, "swapped coordinates are rejected")
+	ctl.run_command("basis:3,1")
+	_check(state.basis_open, "c = (3,1) opens the bridge")
+	_check(director.bridge_open(), "director reports the bridge open")
+	_check(int(state.stage.coins) == coins + int(director.basis_data.reward_coins), "bridge pays its reward once")
+	ctl.run_command("basis:3,1")
+	_check(int(state.stage.coins) == coins + int(director.basis_data.reward_coins), "bridge cannot pay twice")
+	# The water tiles under the bridge become walkable once it is open.
+	var rect: Rect2i = director.basis_data.bridge_rect
+	var cell := Vector2i(rect.position.x, rect.position.y)
+	_check(defs.is_solid_tile(1, cell.x, cell.y), "bridge cells are water (solid) in the map data")
+	_check(not ctl._is_solid_point(float(cell.x) * 16.0 + 8.0, float(cell.y) * 16.0 + 8.0), "open bridge is walkable")
+	_check(ctl._walkable_tile(cell), "pathfinding crosses the open bridge")
+	# Closing again (fresh state) restores the water collision.
+	director.basis_bridge.from_dict({"basis_open": 0, "basis_pair": []})
+	_check(ctl._is_solid_point(float(cell.x) * 16.0 + 8.0, float(cell.y) * 16.0 + 8.0), "closed bridge stays solid")
+	ctl.free()
+
+
+# --- 17c. Markov weather and stance (Bab 5) -------------------------------
+
+func _test_markov_world() -> void:
+	_begin("markov-world")
+	var made := _fresh_world()
+	var defs: WorldDefs = made[0]
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	var director = ctl.director
+	_check_eq(state.weather_index, 0, "weather starts clear")
+	_stand_near_tile(ctl, defs, 0, Vector2i(10, 10))
+	var map_before := int(state.map_index)
+	ctl.run_command("weather:0.71")
+	_check_eq(state.weather_index, 1, "roll 0.71 turns clear into drizzle")
+	_check_eq(state.weather_turn, 1, "weather step counted")
+	_check_eq(director.weather_label(), "Gerimis", "HUD label follows the weather state")
+	ctl.run_command("weather:0.1")
+	_check_eq(state.weather_index, 0, "roll 0.1 brings the drizzle back to clear")
+	# Crossing a region advances the chain exactly once; a same-map teleport does not.
+	var turn_before := int(state.weather_turn)
+	ctl.enter_map(1, defs.spawn(1))
+	_check_eq(state.weather_turn, turn_before + 1, "crossing a region advances the weather")
+	ctl.enter_map(1, defs.spawn(1))
+	_check_eq(state.weather_turn, turn_before + 1, "same-map teleport does not advance the weather")
+	# Battle stance chain: enabled only for real field battles.
+	ctl.start_battle({"kind": 0, "hp": 40, "stable_id": "enemy:01-hutan-titik:00", "trainer": false, "trainer_index": 0, "boss": false})
+	var bs = ctl.battle_controller.state
+	_check(bs.markov_enabled, "field battle enables the stance chain")
+	var odds: Dictionary = bs.stance_odds()
+	_check_near(float(odds.get("attack", 0.0)), 0.8, 1e-5, "first stance odds attack = 0.8")
+	_check_near(float(odds.get("defend", 0.0)), 0.2, 1e-5, "first stance odds defend = 0.2")
+	ctl.resolve_battle_auto()
+	_check(not ctl.battle_active, "auto battle finishes")
+	_check(state.battle_log_size() > 0, "battle stance log is stored under unique keys")
+	var size := state.battle_log_size()
+	# Resolving the same encounter log twice never appends duplicates.
+	for key in state.battle_log.keys():
+		_check(not state.record_battle_entry(str(key), {}), "unique key %s rejects a duplicate" % key)
+	_check_eq(state.battle_log_size(), size, "log size unchanged after retried saves")
+	_check_eq(map_before, 0, "weather checks did not move the world")
+	ctl.free()
+
+
+# --- 17d. Bab 4/5 save round-trip -----------------------------------------
+
+func _test_bab45_persistence() -> void:
+	_begin("bab45-persistence")
+	var made := _fresh_world()
+	var state: WorldState = made[1]
+	var ctl: WorldController = made[2]
+	state.basis_open = true
+	state.basis_pair = []
+	state.weather_index = 2
+	state.weather_turn = 5
+	state.record_battle_entry("enemy:1#1:1", {"turn": 1, "stance": 1})
+	var payload: Dictionary = JSON.parse_string(JSON.stringify(ctl.save_payload()))
+	var made2 := _fresh_world()
+	var state2: WorldState = made2[1]
+	var ctl2: WorldController = made2[2]
+	_check(ctl2.load_payload(payload), "Bab 4/5 payload loads")
+	_check(state2.basis_open, "basis bridge restored")
+	_check_eq(state2.weather_index, 2, "weather index restored")
+	_check_eq(state2.weather_turn, 5, "weather turn restored")
+	_check(state2.battle_log.has("enemy:1#1:1"), "battle log restored")
+	_check(ctl2.director.bridge_open(), "director rebuilt the open bridge after reload")
+	_check(not state2.record_battle_entry("enemy:1#1:1", {"turn": 9}), "restored key still dedupes")
+	ctl.free()
+	ctl2.free()
+
+
+
 
 func _test_side_quest_and_boss() -> void:
 	_begin("side-quest-boss")

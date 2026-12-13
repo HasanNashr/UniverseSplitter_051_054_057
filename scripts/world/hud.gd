@@ -6,6 +6,7 @@ extends CanvasLayer
 ## fixed 240x160 SubViewport, so text stays crisp at every window size.
 
 const Minimap = preload("res://scripts/world/minimap.gd")
+const WeatherChain = preload("res://core/math_model/weather_chain.gd")
 
 const COL_IVORY := Color("#f1e9d8")
 const COL_GOLD := Color("#d8b478")
@@ -43,6 +44,8 @@ var side_label: Label
 var meta_label: Label
 var clue_label: Label
 var region_label: Label
+## Bab 5: weather state of the Markov chain shown under the minimap.
+var weather_label: Label
 var minimap: Control
 var prompt_label: Label
 var battle_panel: PanelContainer
@@ -133,6 +136,9 @@ func build(defs: RefCounted, controller: Node) -> void:
 	region_label = _label("Kampung Vektor", 12, COL_GOLD)
 	region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mvbox.add_child(region_label)
+	weather_label = _label("", 11, COL_MUTED)
+	weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mvbox.add_child(weather_label)
 	minimap = Minimap.new()
 	minimap.setup(defs)
 	mvbox.add_child(minimap)
@@ -293,6 +299,8 @@ func refresh(controller: Node) -> void:
 		clue_label.text = "Petunjuk: " + str(state.clues[last_key])
 		clue_label.show()
 	region_label.text = defs.map_name(state.map_index)
+	if weather_label != null:
+		weather_label.text = _weather_text(controller)
 	minimap.refresh(state, controller)
 	var stage: RefCounted = state.stage
 	meta_label.text = "%d koin · %d tonik" % [int(stage.coins), int(stage.tonics)]
@@ -345,9 +353,25 @@ func apply_layout(view_size: Vector2) -> void:
 		label.custom_minimum_size.x = width
 	region_label.add_theme_font_size_override("font_size", 10 if compact else 12)
 	region_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if weather_label != null:
+		weather_label.add_theme_font_size_override("font_size", 9 if compact else 11)
 	objective_label.add_theme_font_size_override("font_size", 13 if compact else 14)
 	help_label.visible = not compact
 	minimap.set_compact(compact)
+
+
+## Bab 5: current weather plus the next-step Markov odds, read from the same
+## WeatherChain the director advances when the player crosses a region.
+func _weather_text(controller: Node) -> String:
+	var director = controller.director
+	if director == null:
+		return ""
+	var odds: Array = director.weather_odds()
+	var names: Array[String] = WeatherChain.STATES
+	var parts: Array[String] = []
+	for i in mini(odds.size(), names.size()):
+		parts.append("%s %d%%" % [names[i], roundi(float(odds[i]) * 100.0)])
+	return "Cuaca: %s  ·  besok %s" % [director.weather_label(), " / ".join(parts)]
 
 
 func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:

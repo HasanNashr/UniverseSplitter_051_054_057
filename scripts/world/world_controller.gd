@@ -222,6 +222,9 @@ func tile_of(px: Vector2) -> Vector2i:
 func _is_solid_point(px: float, py: float) -> bool:
 	var tx := int(floor(px / 16.0))
 	var ty := int(floor(py / 16.0))
+	# An open basis bridge turns its water tiles into walkable planks.
+	if director != null and director.bridge_walkable_tile(state.map_index, Vector2i(tx, ty)):
+		return false
 	if defs.is_solid_tile(state.map_index, tx, ty):
 		return true
 	var crate := state.crate_tile(state.map_index)
@@ -294,11 +297,16 @@ func _check_portal() -> void:
 
 
 func enter_map(index: int, pos: Vector2) -> void:
+	var previous_map := state.map_index
 	state.map_index = index
 	state.player_pos = pos
 	state.mark_visited(index)
 	state.stage.set_map(index)
 	portal_lock = TUNING.portal_lock_ticks
+	# Bab 5: the weather takes one Markov step whenever the player crosses into
+	# another region (not on a save/teleport inside the same map).
+	if director != null and index != previous_map:
+		director.advance_weather(randf())
 	route_path.clear()
 	route_index = 0
 	_close_dialogue(false)
@@ -398,6 +406,9 @@ func puzzle_kind() -> String:
 		1:
 			if c.distance_to(Vector2(43 * 16 + 8, 20 * 16 + 8)) < TUNING.puzzle_radius:
 				return "forest"
+			var board := director.basis_board_tile()
+			if c.distance_to(Vector2(board.x * 16 + 8, board.y * 16 + 8)) < TUNING.puzzle_radius:
+				return "basis"
 	return ""
 
 
@@ -458,6 +469,21 @@ func toggle_forest_current(index: int) -> void:
 
 func try_forest_current() -> void:
 	_apply_events(director.try_forest_current())
+
+
+## Bab 4: pick the two columns of B = [a b].
+func select_basis_pair(first: int, second: int) -> void:
+	_apply_events(director.select_basis_pair(first, second))
+
+
+## Bab 4: clear the columns when the player deselects one.
+func clear_basis_pair() -> void:
+	director.clear_basis_pair()
+
+
+## Bab 4: submit c = (c1, c2) for B c = t.
+func submit_basis_coordinates(coordinates: Vector2) -> void:
+	_apply_events(director.submit_basis_coordinates(coordinates))
 
 
 func _apply_events(events: Array) -> void:
@@ -610,6 +636,9 @@ func start_battle(info: Dictionary) -> void:
 	combat_state.talisman = state.party.talisman
 	combat_state.job_progress = state.party.jobs.jp.duplicate(true)
 	combat_state.job_learned = state.party.jobs.learned.duplicate(true)
+	# Bab 5: the enemy stance follows the Markov chain for real field battles
+	# (the standalone combat tests keep their legacy deterministic baseline).
+	combat_state.set_markov_stance(true, hash(str(info.get("stable_id", ""))) + state.ticks)
 	state.party.in_battle = true
 	var ally_hp: Array = []
 	for hp in state.party.hp:
@@ -683,7 +712,31 @@ func _finish_battle(result: Dictionary) -> void:
 		for i in range(state.party.hp.size()):
 			state.party.hp[i] = state.party.max_hp(i)
 		toast.emit("Kalah... regu bangkit di pintu masuk wilayah.")
+	_record_stance_log(outcome)
 	battle_ended.emit(result)
+
+
+## Bab 5 persistence: one row per enemy turn, keyed by the unique encounter id.
+## The unique key makes a retried save idempotent (no duplicate turn records).
+func _record_stance_log(outcome: String) -> void:
+	if battle_controller == null:
+		return
+	var bs: BattleState = battle_controller.state
+	if bs == null or not bs.markov_enabled:
+		return
+	for row in bs.stance_history:
+		var index := int(row.get("turn", 0))
+		var key := "%s:%d" % [bs.encounter_id, index]
+		state.record_battle_entry(key, {
+			"encounter": bs.encounter_id,
+			"turn": index,
+			"stance": int(row.get("stance", 0)),
+			"stance_name": str(row.get("stance_name", "")),
+			"odds_attack": float(row.get("odds_attack", 0.0)),
+			"odds_defend": float(row.get("odds_defend", 0.0)),
+			"outcome": outcome,
+			"weather": state.weather_index,
+		})
 
 
 ## Deterministic battle policy used by the headless route/save tests.
@@ -882,7 +935,8 @@ func _build_path(goal: Vector2i) -> void:
 
 func _walkable_tile(t: Vector2i) -> bool:
 	if defs.is_solid_tile(state.map_index, t.x, t.y):
-		return false
+		if director == null or not director.bridge_walkable_tile(state.map_index, t):
+			return false
 	var c := Vector2(float(t.x) * 16.0 + 8.0, float(t.y) * 16.0 + 8.0)
 	return not closed_gate_at(c.x, c.y)
 
@@ -1007,6 +1061,19 @@ func run_command(cmd: String) -> bool:
 				try_forest_current()
 			else:
 				toggle_forest_current(int(arg))
+		"basis_pair":
+			if arg == "clear":
+				clear_basis_pair()
+			else:
+				var ij := arg.split(",")
+				if ij.size() == 2:
+					select_basis_pair(int(ij[0]), int(ij[1]))
+		"basis":
+			var coord := arg.split(",")
+			if coord.size() == 2:
+				submit_basis_coordinates(Vector2(float(coord[0]), float(coord[1])))
+		"weather":
+			director.advance_weather(float(arg) if arg.is_valid_float() else randf())
 		"chart":
 			submit_harbor_chart(int(arg))
 		"report":

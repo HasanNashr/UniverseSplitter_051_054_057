@@ -1027,3 +1027,10 @@ scale = Vector2(0.52930427, 0.52930427)
 script = ExtResource("6_2tiks")
 prop_id = &"prop:forest:fern_large"
 collision_enabled = false
+
+[node name="Puzzles" type="Node2D" parent="."]
+
+[node name="puzzle_basis_bridge" type="Marker2D" parent="Puzzles"]
+position = Vector2(1032, 728)
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "puzzle:basis-bridge"

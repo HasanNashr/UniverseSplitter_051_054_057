@@ -15,6 +15,9 @@ const AnswerCheck = preload("res://core/math_model/answer_check.gd")
 const VectorGate = preload("res://core/math_model/vector_gate.gd")
 const ForestCurrent = preload("res://core/math_model/forest_current.gd")
 const HarborChart = preload("res://core/math_model/harbor_chart.gd")
+const BasisBridge = preload("res://core/math_model/basis_bridge.gd")
+const MarkovChain = preload("res://core/math_model/markov_chain.gd")
+const WeatherChain = preload("res://core/math_model/weather_chain.gd")
 
 const QUESTS_PATH := "res://data/legacy/v1/quests.json"
 const FORMULAS_PATH := "res://data/legacy/v1/formulas.json"
@@ -41,6 +44,9 @@ func _init() -> void:
 	_test_vector_gate()
 	_test_forest_current()
 	_test_harbor_chart()
+	_test_basis_bridge()
+	_test_markov_chain()
+	_test_weather_chain()
 	_test_persistence()
 	_test_no_answer_leak()
 	print("")
@@ -398,7 +404,131 @@ func _test_harbor_chart() -> void:
 	_check(hb.report_claimed(), "report claimed")
 
 
-# --- 9. Save / reload ----------------------------------------------------
+# --- 9. Basis bridge (Bab 4) ---------------------------------------------
+
+func _test_basis_bridge() -> void:
+	_begin("basis-bridge")
+	# Determinant / span rules on the authored A-D vectors.
+	_check_near(BasisBridge.determinant(Vector2(1, 2), Vector2(2, 4)), 0.0, 1e-9, "det(A,B) = 0")
+	_check(not BasisBridge.spans_plane(Vector2(1, 2), Vector2(2, 4)), "A and B do not span R^2")
+	_check_near(BasisBridge.determinant(Vector2(1, 1), Vector2(1, -1)), -2.0, 1e-9, "det(C,D) = -2")
+	_check(BasisBridge.spans_plane(Vector2(1, 1), Vector2(1, -1)), "C and D span R^2")
+	_check(BasisBridge.spans_plane(Vector2(1, 2), Vector2(1, -1)), "A and D span R^2")
+	var c: Variant = BasisBridge.coordinates_in_basis(Vector2(1, 1), Vector2(1, -1), Vector2(4, 2))
+	_check(c is Vector2, "coordinates exist for a basis")
+	if c is Vector2:
+		_check_near((c as Vector2).x, 3.0, 1e-6, "c1 = 3")
+		_check_near((c as Vector2).y, 1.0, 1e-6, "c2 = 1")
+	var swapped: Variant = BasisBridge.coordinates_in_basis(Vector2(1, -1), Vector2(1, 1), Vector2(4, 2))
+	if swapped is Vector2:
+		_check_near((swapped as Vector2).x, 1.0, 1e-6, "swapped basis c1 = 1")
+		_check_near((swapped as Vector2).y, 3.0, 1e-6, "swapped basis c2 = 3")
+	else:
+		_check(false, "swapped basis has coordinates")
+	_check(BasisBridge.coordinates_in_basis(Vector2(1, 2), Vector2(2, 4), Vector2(4, 2)) == null,
+		"dependent columns have no unique coordinates")
+
+	# Pair selection rejects parallel vectors and keeps them for feedback.
+	var bridge := BasisBridge.new()
+	var dependent := bridge.select_pair(0, 1)
+	_check(not bool(dependent.get("accepted", true)), "A + B rejected")
+	_check_eq(str(dependent.get("reason", "")), "dependent", "dependent pair reason")
+	_check_eq(bridge.pair_indices(), [0, 1], "dependent pair stays selected for inspection")
+	_check_eq(str(bridge.select_pair(2, 2).get("reason", "")), "same_vector", "same vector rejected")
+	_check_eq(str(bridge.select_pair(0, 9).get("reason", "")), "invalid", "out-of-range index rejected")
+	var basis := bridge.select_pair(2, 3)
+	_check(bool(basis.get("accepted", false)), "C + D accepted")
+	_check_near(float(basis.get("determinant", 0.0)), -2.0, 1e-9, "pair determinant reported")
+	_check_eq(bridge.pair_letters(), "C D", "pair letters")
+	_check_eq(str(bridge.pair_status().get("reason", "")), "basis", "pair status names the basis")
+	_check(bool(bridge.pair_status().get("span", false)), "pair status reports the span")
+
+	# Coordinate submission.
+	_check_eq(str(bridge.submit_coordinates(Vector2(3, 1), false).get("reason", "")), "not_near", "far coordinates rejected")
+	_check_eq(str(bridge.submit_coordinates(Vector2(2, 1), true).get("reason", "")), "wrong_first", "wrong c1 flagged")
+	_check_eq(str(bridge.submit_coordinates(Vector2(3, 0), true).get("reason", "")), "wrong_second", "wrong c2 flagged")
+	_check_eq(str(bridge.submit_coordinates(Vector2(0, 0), true).get("reason", "")), "wrong_both", "both components flagged")
+	var solved := bridge.submit_coordinates(Vector2(3, 1), true)
+	_check(bool(solved.get("accepted", false)), "c = (3,1) opens the bridge")
+	_check(bridge.is_open(), "bridge state is open")
+	_check_eq(str(bridge.select_pair(2, 3).get("reason", "")), "already_open", "pair locked after solving")
+	_check_eq(str(bridge.submit_coordinates(Vector2(3, 1), true).get("reason", "")), "already_open", "submit locked after solving")
+
+	# No target coordinates leak in the diagram payload.
+	var diagram := bridge.diagram()
+	_check(not _has_forbidden_key(diagram, ANSWER_KEYS), "basis diagram has no coordinate answer")
+	_check_eq((diagram["vectors"] as Array).size(), 4, "basis diagram has four candidate arrows")
+
+	# Persistence: partial selection and the solved bit.
+	var pair_saved := BasisBridge.new()
+	pair_saved.select_pair(2, 3)
+	_check_eq(pair_saved.to_dict(), {"basis_open": 0, "basis_pair": [2, 3]}, "basis save keys")
+	var clearable := BasisBridge.new()
+	clearable.select_pair(2, 3)
+	clearable.clear_pair()
+	_check_eq(clearable.pair_indices(), [], "clearing drops the pair")
+	var pair_loaded := BasisBridge.new()
+	_check(pair_loaded.from_dict(pair_saved.to_dict()), "basis pair from_dict accepts")
+	_check_eq(pair_loaded.pair_indices(), [2, 3], "basis pair restored")
+	var open_loaded := BasisBridge.new()
+	_check(open_loaded.from_dict({"basis_open": 1, "basis_pair": [2, 3]}), "solved basis from_dict accepts")
+	_check(open_loaded.is_open() and open_loaded.pair_indices().is_empty(), "solved basis clears the pair")
+	var bad_loaded := BasisBridge.new()
+	bad_loaded.from_dict({"basis_pair": [1]})
+	_check_eq(bad_loaded.pair_indices(), [], "incomplete pair is dropped")
+
+
+# --- 10. Markov chain (Bab 5) --------------------------------------------
+
+func _test_markov_chain() -> void:
+	_begin("markov")
+	var matrix: Array = MarkovChain.ATTACK_DEFEND
+	_check(MarkovChain.columns_sum_to_one(matrix), "stance matrix is column stochastic")
+	# Vector2 is 32-bit in Godot, so the vector results are checked at 1e-6.
+	var x1 := MarkovChain.advance(matrix, Vector2(1, 0))
+	_check_near(x1.x, 0.8, 1e-6, "x(1) attack = 0.8")
+	_check_near(x1.y, 0.2, 1e-6, "x(1) defend = 0.2")
+	_check_near(x1.x + x1.y, 1.0, 1e-6, "x(1) sums to one")
+	var x2 := MarkovChain.advance(matrix, x1)
+	_check_near(x2.x, 0.7, 1e-6, "x(2) attack = 0.7")
+	_check_near(x2.y, 0.3, 1e-6, "x(2) defend = 0.3")
+	var pi := MarkovChain.stationary(matrix)
+	_check_near(float(pi[0]), 0.6, 1e-6, "stationary attack = 0.6")
+	_check_near(float(pi[1]), 0.4, 1e-6, "stationary defend = 0.4")
+	_check_near(float(pi[0]) + float(pi[1]), 1.0, 1e-9, "stationary sums to one")
+	_check_near(MarkovChain.distance(MarkovChain.advance_state(matrix, pi), pi), 0.0, 1e-6, "P pi = pi")
+	_check_eq(MarkovChain.sample([0.8, 0.2], 0.0), 0, "roll 0 picks attack")
+	_check_eq(MarkovChain.sample([0.8, 0.2], 0.79), 0, "roll 0.79 picks attack")
+	_check_eq(MarkovChain.sample([0.8, 0.2], 0.81), 1, "roll 0.81 picks defend")
+	_check_eq(MarkovChain.sample([0.8, 0.2], 0.999), 1, "roll 0.999 picks the last state")
+	var bad: Array = [[0.5, 0.5], [0.2, 0.2]]
+	_check(not MarkovChain.columns_sum_to_one(bad), "non-stochastic matrix rejected")
+	_check_eq(MarkovChain.stationary(bad), [0.5, 0.5], "invalid matrix falls back to uniform")
+
+
+# --- 11. Weather chain (Bab 5) -------------------------------------------
+
+func _test_weather_chain() -> void:
+	_begin("weather")
+	_check(MarkovChain.columns_sum_to_one(WeatherChain.MATRIX), "weather matrix is column stochastic")
+	_check_eq(WeatherChain.STATES.size(), 3, "three weather states")
+	var odds := WeatherChain.next_odds(0)
+	_check_near(float(odds[0]), 0.7, 1e-9, "clear to clear = 0.7")
+	_check_near(float(odds[1]), 0.2, 1e-9, "clear to drizzle = 0.2")
+	_check_near(float(odds[2]), 0.1, 1e-9, "clear to storm = 0.1")
+	_check_eq(WeatherChain.next_index(0, 0.69), 0, "roll 0.69 stays clear")
+	_check_eq(WeatherChain.next_index(0, 0.71), 1, "roll 0.71 turns to drizzle")
+	_check_eq(WeatherChain.next_index(0, 0.91), 2, "roll 0.91 turns to storm")
+	var pi := WeatherChain.stationary()
+	_check_near(float(pi[0]), 22.0 / 47.0, 1e-5, "stationary clear")
+	_check_near(float(pi[1]), 16.0 / 47.0, 1e-5, "stationary drizzle")
+	_check_near(float(pi[2]), 9.0 / 47.0, 1e-5, "stationary storm")
+	_check_near(MarkovChain.distance(MarkovChain.advance_state(WeatherChain.MATRIX, pi), pi), 0.0, 1e-5, "weather pi is a fixed point")
+	_check_eq(WeatherChain.label(-1), "Cerah", "low state clamps to clear")
+	_check_eq(WeatherChain.label(99), "Badai", "high state clamps to storm")
+
+
+# --- 12. Save / reload ---------------------------------------------------
 
 func _test_persistence() -> void:
 	_begin("persistence")
@@ -445,7 +575,7 @@ func _test_persistence() -> void:
 	_check_eq(str(hb3.solve_chart(0, true, false)["reason"]), "invalid_terms", "harbor needs two terms")
 
 
-# --- 10. No answer leak --------------------------------------------------
+# --- 13. No answer leak --------------------------------------------------
 
 func _test_no_answer_leak() -> void:
 	_begin("no-leak")
