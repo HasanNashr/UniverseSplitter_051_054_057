@@ -380,8 +380,9 @@ func _educative_hints(answer: Vector2i) -> Array[String]:
 				lines.append("Pasangan itu dependen, jadi target tidak punya koordinat tunggal. Pilih basis lain.")
 				return lines
 			var expected: Vector2 = want
-			var first_ok := absf(float(answer.x) - expected.x) <= bridge.data.coordinate_tolerance
-			var second_ok := absf(float(answer.y) - expected.y) <= bridge.data.coordinate_tolerance
+			var tolerance: float = float(bridge.data.coordinate_tolerance)
+			var first_ok: bool = absf(float(answer.x) - expected.x) <= tolerance
+			var second_ok: bool = absf(float(answer.y) - expected.y) <= tolerance
 			_mark_fields(
 				AnswerCheck.STATUS_CORRECT if first_ok else AnswerCheck.STATUS_WRONG,
 				AnswerCheck.STATUS_CORRECT if second_ok else AnswerCheck.STATUS_WRONG)
