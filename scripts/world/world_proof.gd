@@ -17,6 +17,7 @@ const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
 
 const LOGICAL_SIZE := Vector2(240.0, 160.0)
 const WORLD_RENDER_SCALE := 2
+const FOOTSTEPS := preload("res://resources/world/footsteps.tres")
 
 var defs: WorldDefs
 var state: WorldState
@@ -43,15 +44,35 @@ var session: RpgSession
 ## Menu presentation root: the legacy hub is a CanvasLayer, V2 is a Control.
 var menu_layer: Node
 var menu_open := false
+## Set from the chosen hub path instead of `menu_layer is VfMenuV2`: the type
+## check would compile the whole V2 menu graph during world load.
+var _menu_is_v2 := false
 var touch_layer: CanvasLayer
 var battle_layer: CanvasLayer
-var battle_scene: BattleScene
+## Battle/cinematic scenes are loaded on first use: their scripts are heavy
+## (battle alone compiles ~230 ms) and the world scene must stay inside the
+## 500 ms load budget. The types stay loose on purpose so GDScript does not
+## resolve the global classes at compile time.
+var battle_scene: Control
 var cinematic_layer: CanvasLayer
-var cinematic: CinematicPlayer
+var cinematic: Node
 var _footstep_time := 0.0
 var _audio_position := Vector2.ZERO
 var puzzle_layer: CanvasLayer
-const VectorPuzzle = preload("res://scripts/ui/vector_puzzle.gd")
+var _exploration_v2 := false
+var _region_reveal: Control
+var _exploration_dialogue: Control
+var _fade_layer: CanvasLayer
+var _fade_rect: ColorRect
+var _fade_tween: Tween
+const BATTLE_SCENE_PATH := "res://scenes/battle/BattleScene.tscn"
+const CINEMATIC_SCENE_PATH := "res://scenes/cinematics/KristalTimur.tscn"
+const VECTOR_PUZZLE_SCRIPT := "res://scripts/ui/vector_puzzle.gd"
+const EXPLORATION_HUD := "res://scenes/world/v2/ExplorationHudV2.tscn"
+const EXPLORATION_DIALOGUE := "res://scenes/ui/v2/ExplorationDialogue.tscn"
+const REGION_REVEAL := "res://scenes/ui/v2/RegionEntranceV2.tscn"
+const VECTOR_PUZZLE_V2 := "res://scenes/ui/v2/VectorPuzzleV2.tscn"
+const EXPLORATION_TOUCH := "res://scenes/world/v2/ExplorationTouchV2.tscn"
 
 
 func _ready() -> void:
@@ -74,12 +95,14 @@ func _ready() -> void:
 	session.field_snapshot_source = Callable(controller, "save_payload")
 
 	_build_display()
+	_build_screen_fade()
 
+	_exploration_v2 = bool(ProjectSettings.get_setting(App.EXPLORATION_V2_SETTING, false))
+	_build_hud()
 	view = _part(sub_viewport, "WorldView", WorldView.new()) as WorldView
+	view.exploration_camera_v2 = _exploration_v2
 	view.build(defs, controller)
 
-	hud = _part(self, "HUD", Hud.new()) as Hud
-	hud.build(defs, controller)
 	_build_touch_controls()
 
 	_connect_signals()
@@ -92,6 +115,53 @@ func _ready() -> void:
 	if App.pending_load:
 		App.pending_load = false
 		_load_pending_save()
+	else:
+		_present_region(state.map_index)
+
+
+func _build_hud() -> void:
+	if _exploration_v2:
+		var candidate := _instantiate_presentation(EXPLORATION_HUD)
+		hud = candidate as Hud
+		if hud == null and candidate != null:
+			candidate.free()
+	if hud == null:
+		_exploration_v2 = false
+		hud = _part(self, "HUD", Hud.new()) as Hud
+	else:
+		var legacy_hud := get_node_or_null("HUD") as CanvasLayer
+		if legacy_hud != null:
+			legacy_hud.hide()
+			legacy_hud.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(hud)
+	hud.build(defs, controller)
+	if not _exploration_v2:
+		return
+	_region_reveal = _instantiate_presentation(REGION_REVEAL) as Control
+	if _region_reveal != null:
+		hud.root.add_child(_region_reveal)
+	_exploration_dialogue = _instantiate_presentation(EXPLORATION_DIALOGUE) as Control
+	if _exploration_dialogue != null:
+		hud.root.add_child(_exploration_dialogue)
+		_exploration_dialogue.setup(controller)
+		hud.set_external_dialogue(true)
+
+
+func _instantiate_presentation(path: String) -> Node:
+	if not ResourceLoader.exists(path):
+		return null
+	var scene := load(path) as PackedScene
+	return scene.instantiate() if scene != null else null
+
+
+func _present_region(index: int) -> void:
+	if _region_reveal != null and not menu_open and battle_layer == null:
+		_region_reveal.present(defs.map_name(index), VfTheme.session_reduced_motion or VfMotion.prefers_reduced_motion())
+
+
+func _dismiss_region() -> void:
+	if _region_reveal != null:
+		_region_reveal.dismiss()
 
 
 func _build_display() -> void:
@@ -105,6 +175,34 @@ func _build_display() -> void:
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	display.stretch_mode = TextureRect.STRETCH_SCALE
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Short black veil over region and battle changes: masks the one-frame rebuild
+## without delaying gameplay. Reduced motion skips it entirely.
+func _build_screen_fade() -> void:
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.name = "ScreenFade"
+	_fade_layer.layer = 60
+	_slot("FadeSlot").add_child(_fade_layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.name = "Fade"
+	_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.color = Color(0, 0, 0, 0)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_fade_rect)
+
+
+func play_transition(strength := 0.55, seconds := 0.32) -> void:
+	if _fade_rect == null:
+		return
+	if VfMotion.prefers_reduced_motion() or VfTheme.session_reduced_motion:
+		return
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_rect.color = Color(0, 0, 0, strength)
+	_fade_tween = create_tween()
+	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade_tween.tween_property(_fade_rect, "color:a", 0.0, seconds)
 
 
 ## Stable scene parts are bound when present; a bare WorldProof node (tests,
@@ -127,7 +225,13 @@ func _slot(slot_name: String) -> Node:
 
 
 func _layout() -> void:
-	VfTheme.sync_window_scale(get_window())
+	if not _menu_is_v2 and (battle_layer == null or not controller.battle_uses_ui_commands):
+		if not _exploration_v2:
+			VfTheme.sync_window_scale(get_window())
+		elif get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+			var factor := VfTheme.responsive_scale_factor() * VfTheme.session_text_scale
+			if not is_equal_approx(get_window().content_scale_factor, factor):
+				get_window().content_scale_factor = factor
 	var vp := get_viewport().get_visible_rect().size
 	var logical := LOGICAL_SIZE
 	if vp.x < vp.y and vp.x > 0.0:
@@ -143,23 +247,44 @@ func _layout() -> void:
 		hud.apply_layout(vp)
 	if touch_layer == null and _touch_enabled():
 		_build_touch_controls()
-	if touch_layer != null:
-		touch_layer.visible = _touch_enabled() and not menu_open and puzzle_layer == null and battle_layer == null
+	_refresh_touch_visibility()
+
+
+func _refresh_touch_visibility() -> void:
+	if touch_layer == null:
+		return
+	var custom_dialogue := _exploration_dialogue != null and controller.dialogue_active
+	touch_layer.visible = (_touch_enabled() and not menu_open and puzzle_layer == null
+		and battle_layer == null and cinematic_layer == null and not custom_dialogue)
 
 
 func _connect_signals() -> void:
 	controller.toast.connect(func(text: String) -> void: hud.show_toast(text))
 	controller.map_changed.connect(_on_map_changed)
 	controller.coins_changed.connect(func(_coins: int) -> void: session.sync_supplies_from_stage())
-	controller.clue_added.connect(func(_id: String, text: String) -> void: hud.show_toast("Petunjuk baru: " + text))
+	controller.clue_added.connect(func(_id: String, text: String) -> void:
+		hud.show_toast("Petunjuk baru: " + text)
+		AudioService.cue("quest_update")
+		view.burst("quest", controller.player_center()))
 	controller.portal_used.connect(func(from_map: int, to_map: int) -> void:
-		hud.show_toast("Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]))
+		AudioService.cue("portal")
+		play_transition(0.5, 0.36)
+		view.burst("portal", controller.player_center())
+		if _region_reveal == null:
+			hud.show_toast("Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]))
 	controller.save_requested.connect(save_world)
 	controller.load_requested.connect(load_world)
 	controller.battle_started.connect(_open_battle_scene)
 	controller.battle_ended.connect(_battle_result_ready)
 	controller.route_stage_changed.connect(_on_route_stage)
 	controller.dialogue_opened.connect(_on_story_dialogue_opened)
+	controller.dialogue_opened.connect(func(_speaker: String, _pages: Array, _id: String) -> void:
+		AudioService.cue("npc_talk")
+		_dismiss_region()
+		_refresh_touch_visibility())
+	controller.dialogue_closed.connect(func(_source: String) -> void:
+		AudioService.cue("dialogue_advance")
+		_refresh_touch_visibility())
 	controller.dialogue_opened.connect(func(_s: String, _p: Array, _id: String) -> void:
 		if _auto_shots:
 			var sid := _id.get_slice(":", 1)
@@ -179,7 +304,10 @@ func _on_map_changed(index: int) -> void:
 	session.sync_supplies_from_stage()
 	AudioService.play_field(index)
 	_audio_position = state.player_pos
-	hud.show_toast(defs.map_name(index))
+	if _region_reveal != null:
+		_present_region(index)
+	else:
+		hud.show_toast(defs.map_name(index))
 	if debug_log:
 		print("[WORLD] map=%d %s" % [index, defs.map_name(index)])
 	if _auto_shots:
@@ -207,14 +335,20 @@ func _process(delta: float) -> void:
 	_poll_commands()
 	_footstep_time = maxf(0.0, _footstep_time - delta)
 	if state != null:
-		if not controller.battle_active and not controller.dialogue_active and not menu_open and state.player_pos.distance_squared_to(_audio_position) > 0.01 and _footstep_time <= 0.0:
-			AudioService.sfx("footstep", -13.0, 1.12 if state.sprinting else 0.94)
-			_footstep_time = 0.21 if state.sprinting else 0.31
+		var stepped: bool = state.player_pos.distance_squared_to(_audio_position) > 0.01
+		if stepped and not controller.battle_active and not controller.dialogue_active and not menu_open and _footstep_time <= 0.0:
+			var tile := controller.tile_of(state.player_pos)
+			var surface := FOOTSTEPS.find(defs.tile_at(state.map_index, tile.x, tile.y))
+			var jitter := randf_range(-surface.pitch_jitter, surface.pitch_jitter)
+			AudioService.sfx("footstep", surface.volume_db, surface.step_pitch(state.sprinting, jitter))
+			_footstep_time = surface.step_interval(state.sprinting)
 		_audio_position = state.player_pos
 	if view != null:
 		view.sync(delta)
 	if hud != null:
 		hud.refresh(controller)
+	if _exploration_dialogue != null:
+		_exploration_dialogue.refresh(controller)
 	_publish_timer += delta
 	if _publish_timer >= 0.25:
 		_publish_timer = 0.0
@@ -271,9 +405,11 @@ func open_menu() -> void:
 	session.set_map(state.map_index)
 	session.sync_supplies_from_stage()
 	session.field_snapshot = controller.save_payload()
-	session.merchant_override = 1 if controller.nearest.get("kind", "") == "npc" and "pedagang" in str(controller.nearest.get("name", "")).to_lower() else 0
+	session.merchant_override = 1 if controller.is_near_merchant() else 0
 	session.sync_context()
 	menu_open = true
+	_qa_flag("Menu", true)
+	_dismiss_region()
 	if touch_layer != null:
 		touch_layer.hide()
 	hud.hide()
@@ -284,6 +420,7 @@ func open_menu() -> void:
 	var hub_path := "res://scenes/boot/MenuHub.tscn"
 	if bool(ProjectSettings.get_setting("vector_flow/use_v2", false)) and ResourceLoader.exists("res://scenes/ui/v2/VectorFlowMenuV2.tscn"):
 		hub_path = "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
+	_menu_is_v2 = hub_path == "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
 	print("[MENU] open requested; use_v2=", ProjectSettings.get_setting("vector_flow/use_v2", false), " path=", hub_path)
 	var hub_scene := load(hub_path) as PackedScene
 	menu_layer = hub_scene.instantiate()
@@ -295,11 +432,16 @@ func open_menu() -> void:
 
 
 func close_menu() -> void:
+	var reset_v2_scale := _menu_is_v2
 	menu_open = false
+	_qa_flag("Menu", false)
+	_menu_is_v2 = false
 	if is_instance_valid(menu_layer):
 		menu_layer.queue_free()
 	menu_layer = null
 	get_tree().paused = false
+	if reset_v2_scale or _exploration_v2:
+		_layout()
 	hud.show()
 	if touch_layer != null:
 		touch_layer.visible = _touch_enabled()
@@ -321,6 +463,12 @@ func _build_touch_controls(force := false) -> void:
 	touch_layer.name = "TouchControls"
 	touch_layer.layer = 19
 	_slot("TouchSlot").add_child(touch_layer)
+	if _exploration_v2:
+		var deck := _instantiate_presentation(EXPLORATION_TOUCH)
+		if deck != null:
+			touch_layer.add_child(deck)
+			_bind_exploration_touch(deck)
+			return
 	var root := Control.new()
 	root.name = "TouchRoot"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -366,6 +514,22 @@ func _build_touch_controls(force := false) -> void:
 			_close_puzzle()
 		else:
 			_open_puzzle())
+
+
+func _bind_exploration_touch(deck: Node) -> void:
+	for direction in ["Up", "Left", "Down", "Right"]:
+		var button := deck.get_node(direction) as Button
+		var action := "move_" + str(direction).to_lower()
+		button.button_down.connect(_press_action.bind(action))
+		button.button_up.connect(_release_action.bind(action))
+	var interact := deck.get_node("Interact") as Button
+	interact.pressed.connect(controller.press_interact)
+	var path := deck.get_node("Path") as Button
+	path.pressed.connect(controller.press_path)
+	var menu := deck.get_node("Menu") as Button
+	menu.pressed.connect(open_menu)
+	var puzzle := deck.get_node("Puzzle") as Button
+	puzzle.pressed.connect(_open_puzzle)
 
 
 func _touch_button(parent: Control, text: String, size_px: float) -> Button:
@@ -415,10 +579,10 @@ func _on_story_dialogue_opened(speaker: String, _pages: Array, _id: String) -> v
 	cinematic_layer.name = "StoryCinematic"
 	cinematic_layer.layer = 50
 	_slot("CinematicSlot").add_child(cinematic_layer)
-	cinematic = preload("res://scenes/cinematics/KristalTimur.tscn").instantiate() as CinematicPlayer
+	cinematic = load(CINEMATIC_SCENE_PATH).instantiate()
 	cinematic_layer.add_child(cinematic)
 	cinematic.audio = AudioService.director
-	cinematic.reduced_motion = VfMotion.prefers_reduced_motion()
+	cinematic.reduced_motion = VfMotion.prefers_reduced_motion() or (_exploration_v2 and VfTheme.session_reduced_motion)
 	var ledger := CinematicLedger.new()
 	ledger.host = state
 	cinematic.finished.connect(_on_story_cinematic_finished)
@@ -431,13 +595,14 @@ func _on_story_cinematic_finished(_did_skip: bool, _first_time: bool) -> void:
 	cinematic = null
 	hud.show()
 	AudioService.play_field(state.map_index)
-	if touch_layer != null: touch_layer.visible = _touch_enabled()
+	_refresh_touch_visibility()
 
 
 # --- Integrated battle presentation (world owns the one simulation) -------
 func _open_battle_scene(info: Dictionary) -> void:
 	if battle_layer != null:
 		return
+	_dismiss_region()
 	session.set_in_battle(true)
 	AudioService.play_battle()
 	session.journal.mark_enemy_seen(str(info.get("stable_id", "")))
@@ -449,7 +614,7 @@ func _open_battle_scene(info: Dictionary) -> void:
 	battle_layer.name = "IntegratedBattle"
 	battle_layer.layer = 40
 	_slot("BattleSlot").add_child(battle_layer)
-	battle_scene = preload("res://scenes/battle/BattleScene.tscn").instantiate() as BattleScene
+	battle_scene = load(BATTLE_SCENE_PATH).instantiate() as Control
 	battle_scene.attach_world(controller, state.map_index)
 	battle_layer.add_child(battle_scene)
 	battle_scene.battle_finished.connect(_close_battle_scene)
@@ -459,7 +624,11 @@ func _battle_result_ready(_result: Dictionary) -> void:
 	session.set_in_battle(false)
 	session.journal.sync_from_stage(session.stage)
 	session.sync_supplies_from_stage()
-	if str(_result.get("outcome", "")) == "won": AudioService.sfx("crystal_chime", -3.0)
+	var outcome := str(_result.get("outcome", ""))
+	if outcome == "won":
+		AudioService.cue("victory")
+	elif outcome == "lost":
+		AudioService.cue("defeat")
 	# Hold the world until the player dismisses the result overlay.
 	if battle_layer != null:
 		controller.set_physics_process(false)
@@ -468,9 +637,13 @@ func _battle_result_ready(_result: Dictionary) -> void:
 func _close_battle_scene(_result: Dictionary) -> void:
 	if battle_layer == null:
 		return
+	play_transition(0.45, 0.3)
+	if str(_result.get("outcome", "")) == "won":
+		view.burst("quest", controller.player_center())
 	battle_layer.queue_free()
 	battle_layer = null
 	battle_scene = null
+	_layout()
 	for action in ["move_up", "move_down", "move_left", "move_right", "interact", "ui_accept"]:
 		Input.action_release(action)
 	controller.set_physics_process(true)
@@ -499,18 +672,30 @@ func _open_puzzle() -> void:
 	puzzle_layer.layer = 30
 	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_slot("PuzzleSlot").add_child(puzzle_layer)
-	var puzzle := VectorPuzzle.new()
+	var puzzle: Control
+	if _exploration_v2:
+		_dismiss_region()
+		hud.hide()
+		puzzle = _instantiate_presentation(VECTOR_PUZZLE_V2) as Control
+	if puzzle == null:
+		puzzle = (load(VECTOR_PUZZLE_SCRIPT) as GDScript).new()
 	puzzle_layer.add_child(puzzle)
 	puzzle.setup(controller, kind)
 	puzzle.closed.connect(_close_puzzle)
+	_qa_flag("Puzzle", true)
+	AudioService.cue("menu_open")
 
 
 func _close_puzzle() -> void:
 	if puzzle_layer == null:
 		return
+	AudioService.cue("menu_close")
 	puzzle_layer.queue_free()
 	puzzle_layer = null
+	_qa_flag("Puzzle", false)
 	get_tree().paused = false
+	if _exploration_v2:
+		hud.show()
 	if touch_layer != null:
 		touch_layer.visible = _touch_enabled()
 
@@ -621,7 +806,16 @@ func _qa_init() -> void:
 		JavaScriptBridge.eval("window.__vvReady = false;")
 		JavaScriptBridge.eval("window.__vvCmd = function(c){ (window.__vvCmdQueue = window.__vvCmdQueue || []).push(String(c)); };")
 		JavaScriptBridge.eval("window.__vvState = {};")
+		JavaScriptBridge.eval("window.__vvMenu = false; window.__vvPuzzle = false;")
 		JavaScriptBridge.eval("window.__vvShots = window.__vvShots || {}; window.__vvShotKeys = window.__vvShotKeys || [];")
+
+
+## Modal flags for Web QA. The world pauses while a modal is open, so the
+## periodic __vvState publisher cannot report them; these mirror the modal
+## ownership at the moment it changes and are QA-build only.
+func _qa_flag(key: String, value: bool) -> void:
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+		JavaScriptBridge.eval("window.__vv%s = %s;" % [key, "true" if value else "false"])
 
 
 func _poll_commands() -> void:
@@ -651,9 +845,32 @@ func _run_command(cmd: String) -> void:
 			save_world()
 		"load":
 			load_world()
+		"vf2fixture":
+			if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+				# Exercise the real controls from a reproducible action-ready state.
+				var job := int(session.party.primary_job(0))
+				session.party.jobs.jp[0][job] = 6
+				session.party.hp[0] = maxi(1, session.party.max_hp(0) - 30)
+				state.stage.coins = 100
+				state.stage.tonics = 1
+				session.sync_supplies_from_stage()
+		"battleui":
+			# Web QA only: choose the battle presentation before an encounter.
+			if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+				ProjectSettings.set_setting("vector_flow/use_battle_v2", arg != "legacy")
+		"encounter":
+			# Web QA only: enter a representative encounter through the same
+			# start_battle entry the world uses for real encounters.
+			if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+				controller.start_battle({"kind": int(arg), "hp": 4, "stable_id": "browser-qa"})
 		"touch":
 			if arg == "on" and touch_layer == null:
 				_build_touch_controls(true)
+		"env":
+			# Web/native QA: toggle the living-world presentation for A/B shots.
+			if view != null and view.environment != null:
+				view.environment.enabled = arg != "off"
+				print("[ENV] ", view.environment.debug_summary())
 		_:
 			if not controller.run_command(cmd):
 				print("[WORLD] unknown QA command: ", cmd)
@@ -683,6 +900,12 @@ func _publish_state() -> void:
 	st["hud_root_w"] = hud.root.size.x
 	st["hud_root_h"] = hud.root.size.y
 	st["debug_log"] = debug_log
+	st["exploration_v2"] = _exploration_v2
+	st["puzzle_open"] = puzzle_layer != null
+	st["menu_open"] = menu_open
+	var result_node: Node = battle_scene.find_child("Result", true, false) if battle_scene != null else null
+	st["battle_v2"] = battle_scene != null and battle_scene.find_child("BattleInterfaceV2", true, false) != null
+	st["battle_result"] = result_node != null and (result_node as Control).visible
 	JavaScriptBridge.eval("window.__vvState = %s;" % JSON.stringify(st))
 
 

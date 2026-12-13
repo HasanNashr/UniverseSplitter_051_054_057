@@ -1,0 +1,24 @@
+{
+  "asset_id": "chr_vektor_run",
+  "frame_w": 96,
+  "frame_h": 96,
+  "columns": 4,
+  "rows": 4,
+  "row_order": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "fps": 11,
+  "loop": true,
+  "anchor": [
+    48,
+    88
+  ],
+  "opaque_baseline_y": 87,
+  "frame_count": 16,
+  "state": "run",
+  "status": "candidate",
+  "source_sha256": "a136959c4c46a22d439ccd1430d56e96f27a426bcaf787c3e41d2e2f098696f4"
+}

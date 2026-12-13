@@ -3,6 +3,23 @@
 Concise, verified handoff so a new agent can resume without the old
 conversation. Written at checkpoint `5499642`+ (see "Git checkpoint").
 
+## Landscape-only policy (2026-12-13)
+
+Active development targets landscape only: 1280x720 design resolution, with
+1920x1080 and 1366x768 mandatory and 960x540/mobile landscape secondary.
+Desktop and landscape WebAssembly are primary. Portrait (e.g. 390x844) is
+deferred: existing portrait code and tests stay, but portrait is not a release
+gate and must not constrain landscape composition. `project.godot` handheld
+orientation is landscape; `scenes/boot/OrientationNotice.tscn` shows a
+non-blocking rotate hint in portrait on web/mobile. See AGENTS.md and the M3.11
+entry in [Agent handoff](AGENT_HANDOFF.md) for the battle composition work.
+
+## M2 continuation
+
+[M2.6 checkpoint](AGENT_HANDOFF.md#m26-visual-polish-checkpoint) records the visual polish and final native, browser and performance verification. The next action is Development Lead review of `Vector_Valley_M2_6_Visual_Polish.zip`.
+
+[Agent handoff](AGENT_HANDOFF.md) holds the current M2 evidence and reproduction instructions. The remaining sections preserve the M1 context. For the current parity matrix, use [V2 parity](V2_PARITY_CHECKLIST.md). Continue using the opt-in flag, and wait for Development Lead review before starting M3.
+
 ## 1. Project architecture
 
 Educational JRPG, Godot 4.7.2, GDScript, Compatibility renderer, WebAssembly
@@ -28,12 +45,17 @@ Layers:
 ## 2. Git checkpoint
 
 - Branch `godot-engine`; latest local checkpoint before this handoff was
-  `2358fe5` "Checkpoint pengembangan Vol.5-Vol.7B dan halaman Inventori V2".
-- This handoff adds a new checkpoint (see the session report for its hash);
+  `081b157` "Handoff V2 dan checkpoint pekerjaan setelah 2358fe5".
+- The M1 V2 page work in this session is uncommitted in the working tree;
   nothing is pushed.
 - `project.godot` has an uncommitted machine-generated diff (features 4.7 ->
   4.8 and a reformatted InputMap) that was NOT created by the agent; it is
   left untouched and uncommitted.
+- M2 integration (2026-12-12): the recovered M2 patch is applied to this
+  working tree (uncommitted), plus local fixes in
+  `scripts/world/world_proof.gd` (lazy battle/cinematic/puzzle loads) and
+  `scripts/world/region_layout.gd` (template ownership). PerfRunner is green
+  (149/0, world load 362-370 ms). Nothing is committed or pushed.
 
 ## 3. Completed development milestones
 
@@ -78,12 +100,14 @@ Layers:
 
 ## 6. Implemented V2 menu pages
 
-Regu, Inventori, Setelan, Jurnal, Peta.
+All eight: Regu, Inventori, Perlengkapan, Skill & Job, Jurnal, Peta, Setelan,
+Simpan.
 
 ## 7. Remaining V2 menu pages
 
-Perlengkapan, Skill & Job, Simpan (currently disabled in the V2 navigation;
-the legacy menu is their functional fallback).
+None. The remaining V2 work is M2: browser re-verification of every page after
+a fresh Web QA export, then deciding whether to enable `vector_flow/use_v2` by
+default. The legacy menu remains the production fallback until then.
 
 ## 8. Legacy gameplay services to reuse
 
@@ -99,9 +123,10 @@ the legacy menu is their functional fallback).
 
 ## 9. Known bugs and limitations
 
-- V2: only 5/8 pages; no browser re-verification of the newest pages; buy
-  tonic wired but untested; text scale and cue audio are session-level (same
-  as legacy, no persistent config).
+- V2: all 8 pages exist; the newest three (Perlengkapan, Skill & Job, Simpan)
+  were verified natively through the capture harness with real input, not yet
+  in the browser. Buy tonic wired but untested; text scale and cue audio are
+  session-level (same as legacy, no persistent config).
 - 1920x1080 V2 layout has unused vertical space; the editor preview clips the
   third skill row.
 - Hutan Titik rectangular clearings remain (map topology); the forest path
@@ -115,7 +140,7 @@ the legacy menu is their functional fallback).
 
 - Web QA export works; V2 menu open/switch/close was verified in Chromium
   earlier (logs in `evidence/continuation/web/`).
-- The newest V2 pages were not re-exported/tested in the browser yet.
+- For the fresh 4.8 M2 Web QA export and browser evidence, see the agent handoff.
 - Native viewport strategy: project keeps a 1280x720 logical viewport
   (canvas_items + expand); compact-layout tests disable content scaling.
 
@@ -134,6 +159,8 @@ godot --headless --path . res://tests/ui/ModernBattleRunner.tscn          # 39
 godot --headless --path . -s res://tests/math/run_tests.gd                # 199
 godot --headless --path . -s res://tests/assets/run_pack_asset_tests.gd   # 475
 godot --headless --path . res://tests/world/PlaythroughRunner.tscn -- --plan=main
+godot --headless --path . res://tests/perf/PerfRunner.tscn                # 149/0
+godot --path . --resolution 1280x720 res://tests/ui/V2ReadinessRunner.tscn -- --shot-dir=<dir>  # 78 checks
 # V2 visual capture:
 godot --path . res://tests/benchmark/V2Capture.tscn -- --shot-dir=<dir> --page=party
 ```
@@ -159,14 +186,9 @@ overwrite them. Tools that regenerate content need `--force`.
 
 ## 14. Exact next implementation tasks
 
-1. Perlengkapan V2: member select, equipment slots, equipped items, available
-   equipment with attribute compare, equip/unequip, talisman (reuse
-   `rpg.party.equipped`, `rpg.catalog.equipment_entry`, the legacy GearPage
-   handlers).
-2. Skill & Job V2: member select, skill tree rows with JP state, learn
-   action, secondary job (reuse `rpg.party.jobs`, `skill_state`,
-   `secondary_options`).
-3. Simpan V2: 3 slots, metadata, save/load/clear, confirmation.
+1. ~~Perlengkapan V2~~ - done (`VectorFlowGearV2.tscn`, `vf_gear_v2.gd`).
+2. ~~Skill & Job V2~~ - done (`VectorFlowJobsV2.tscn`, `vf_jobs_v2.gd`).
+3. ~~Simpan V2~~ - done (`VectorFlowSaveV2.tscn`, `vf_save_v2.gd`).
 4. Re-test all pages in the browser after a fresh Web QA export; then decide
    on enabling V2 by default.
 5. Battle Interface V2 (contextual commands, compact resources, turn order,
@@ -174,11 +196,12 @@ overwrite them. Tools that regenerate content need `--force`.
 
 ## 15. Prioritized backlog
 
-- **M1**: Complete Equipment, Skill & Job, and Save V2 pages.
-- **M2**: Complete V2 interaction testing, WebAssembly verification, and
-  production activation.
-- **M3**: Battle Interface V2.
+- **M1**: Complete Equipment, Skill & Job, and Save V2 pages. (done)
+- **M2**: Complete V2 interaction testing, WebAssembly verification, and production readiness review. Keep activation opt-in until authorized.
+- **M2.6**: Contextual Vector Flow V2 visual polish. Implemented and verified locally, awaiting visual acceptance.
+- **M3**: Battle Interface V2. Starts after M2.6 visual acceptance.
 - **M4**: Exploration HUD and game feel.
 - **M5**: Regional environment completion.
-- **M6**: Character animation completion.
-- **M7**: Audio and final polishing.
+- **M6**: Game feel, audio and living world. Provisionally accepted as functionally complete; performance optimization deferred to M11 (budgets unchanged, PerfRunner not passing).
+- **M7**: Character sprite and animation. In progress: presentation consistency, animation recovery, equipment attachment readiness and refreshed artwork request packages.
+- **M11**: Performance recovery (deferred dependency-graph optimization; see the M6.10 measurements in the agent handoff).

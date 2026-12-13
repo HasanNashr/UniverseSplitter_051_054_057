@@ -22,6 +22,8 @@ signal battle_finished(result: Dictionary)
 const PARTY_NAMES := ["Vektor", "Lina", "Bram", "Sari"]
 const PARTY_ROLES := ["Penebas", "Penyihir", "Penjaga", "Penyembuh"]
 const HINT_TEXT := "Enter: pilih · B: serang cepat · P: tangkis · Atas/Bawah: boost · Kiri/Kanan: skill · Klik/sentuh tombol"
+const V2_SETTING := "vector_flow/use_battle_v2"
+const V2_SCENE := "res://scenes/battle/v2/BattleInterfaceV2.tscn"
 
 # --- Editable tuning (inspector) -----------------------------------------
 
@@ -89,15 +91,18 @@ var _role_labels: Array = []
 var _lower_deck: BoxContainer
 var _resources_layout: BoxContainer
 var _turn_order: Label
+var _interface_v2: Control
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = VfTheme.load_theme()
-	VfTheme.sync_window_scale(get_window())
-	get_window().size_changed.connect(func() -> void: VfTheme.sync_window_scale(get_window()))
 	_bind_ui()
 	_wire_ui()
+	if ProjectSettings.get_setting(V2_SETTING, false):
+		_mount_interface_v2()
+	_sync_battle_scale()
+	get_window().size_changed.connect(_sync_battle_scale)
 	resized.connect(_apply_responsive)
 	_apply_responsive()
 	if world_source == null:
@@ -110,6 +115,40 @@ func _ready() -> void:
 		_refresh(true)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__vvReady = true;")
+
+
+func _mount_interface_v2() -> void:
+	var presentation := load(V2_SCENE) as PackedScene
+	if presentation == null:
+		return
+	_interface_v2 = presentation.instantiate() as Control
+	# The V2 interface owns its own margins and HUD geometry; it must cover the
+	# whole battle root so the battlefield is full-bleed instead of inset by the
+	# legacy Margin container.
+	add_child(_interface_v2)
+	_interface_v2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_interface_v2.command_requested.connect(activate_command)
+	_interface_v2.continued.connect(_on_overlay_continue)
+	var backdrop := arena.get_node_or_null("BattleBackground") as BattleBackground
+	if backdrop != null:
+		backdrop.registered_landscape = true
+	_interface_v2.mount(arena, _timing_panel)
+	arena.apply_reduced_motion(VfTheme.session_reduced_motion)
+	for legacy in ["Header", "Resources", "LowerDeck", "Hint"]:
+		_column.get_node(legacy).hide()
+	if world_source != null:
+		world_source.battle_uses_ui_commands = true
+
+
+func _sync_battle_scale() -> void:
+	if _presentation_closed:
+		return
+	if _interface_v2 == null:
+		VfTheme.sync_window_scale(get_window())
+	elif get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		var factor := VfTheme.responsive_scale_factor() * VfTheme.session_text_scale
+		if not is_equal_approx(get_window().content_scale_factor, factor):
+			get_window().content_scale_factor = factor
 
 
 ## Configure before the scene enters the tree; the field owns the combat clock.
@@ -158,7 +197,7 @@ func _process(delta: float) -> void:
 	var ticks := 0
 	while _accum >= tick_seconds and ticks < max_ticks_per_frame:
 		_accum -= tick_seconds
-		controller.tick(_keyboard_mask())
+		controller.tick(0 if _interface_v2 != null else _keyboard_mask())
 		ticks += 1
 	if ticks > 0:
 		_after_step()
@@ -168,11 +207,31 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if state == null or state.ended:
 		return
+	if _interface_v2 != null:
+		_handle_v2_timing_input(event)
+		return
 	if event is InputEventKey or event is InputEventJoypadButton:
 		for action in ["ui_accept", "ui_up", "ui_down", "ui_left", "ui_right"]:
 			if event.is_action(action):
 				get_viewport().set_input_as_handled()
 				return
+
+
+func _handle_v2_timing_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	var command := ""
+	if state.phase == CombatTypes.Phase.PLAYER_PREP and event.is_action_pressed("ui_accept"):
+		command = "timing"
+	elif state.phase == CombatTypes.Phase.ENEMY_WINDUP and event is InputEventKey:
+		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		if key in [KEY_B, KEY_Q, KEY_X, KEY_J]:
+			command = "dodge"
+		elif key in [KEY_P, KEY_G]:
+			command = "parry"
+	if not command.is_empty():
+		get_viewport().set_input_as_handled()
+		activate_command(command)
 
 
 func _keyboard_mask() -> int:
@@ -242,7 +301,7 @@ func _spawn_combat_vfx() -> void:
 	if phase == _last_vfx_phase:
 		return
 	_last_vfx_phase = phase
-	if VfMotion.prefers_reduced_motion():
+	if arena.effects_reduced():
 		return
 	var effect := ""
 	var at := Vector2.ZERO
@@ -254,7 +313,7 @@ func _spawn_combat_vfx() -> void:
 		at = arena.hero_feet(state.active_ally())
 	if effect == "":
 		return
-	var host := get_node_or_null("Margin/Column/Arena/CombatVfx") as Node2D
+	var host := arena.get_node_or_null("CombatVfx") as Node2D
 	var packed := load("res://scenes/vfx/VfxStrip.tscn") as PackedScene
 	if host == null or packed == null:
 		return
@@ -794,6 +853,10 @@ func _on_overlay_continue() -> void:
 func _refresh(force := false) -> void:
 	if state == null:
 		return
+	if _interface_v2 != null:
+		_update_timing()
+		_interface_v2.refresh(state)
+		return
 	_foe_label.text = state.foe_name()
 	_weak_label.text = "Lemah: " + BattleRules.weakness_text(state.weak, state.revealed)
 	_enemy_hp_bar.max_value = maxi(state.enemy_max, 1)
@@ -941,6 +1004,9 @@ func _update_timing() -> void:
 
 
 func _show_overlay() -> void:
+	if _interface_v2 != null:
+		_interface_v2.show_result(state, controller.last_reward, world_source != null)
+		return
 	if _overlay.visible:
 		return
 	_overlay.visible = true
@@ -962,12 +1028,16 @@ func _show_overlay() -> void:
 
 
 func _hide_overlay() -> void:
+	if _interface_v2 != null:
+		_interface_v2.hide_result()
 	if _overlay != null:
 		_overlay.visible = false
 
 
 func _apply_responsive() -> void:
 	if _margin == null:
+		return
+	if _interface_v2 != null:
 		return
 	var compact := size.x < 680 or size.y < 460
 	var short := size.y < 500

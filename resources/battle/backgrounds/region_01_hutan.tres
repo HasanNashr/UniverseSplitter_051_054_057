@@ -1,9 +1,15 @@
-[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/battle/vol5/hutan/far.png" id="2_far"]
 [ext_resource type="Texture2D" path="res://assets/battle/vol5/hutan/middle.png" id="3_middle"]
 [ext_resource type="Texture2D" path="res://assets/battle/vol5/hutan/near.png" id="4_near"]
+[ext_resource type="Texture2D" path="res://assets/battle/biomes.png" id="5_biomes"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_forest"]
+atlas = ExtResource("5_biomes")
+region = Rect2(0, 0, 836, 470)
+filter_clip = true
 
 [resource]
 script = ExtResource("1_script")
@@ -16,3 +22,5 @@ far_parallax = 0.0
 middle_parallax = 0.02
 near_parallax = 0.04
 grade_color = Color(0.04, 0.09, 0.12, 0.12)
+landscape_plate = SubResource("AtlasTexture_forest")
+horizon_haze = Color(0.38, 0.66, 0.41, 0.11)

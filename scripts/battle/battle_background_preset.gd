@@ -12,6 +12,15 @@ extends Resource
 @export var far: Texture2D
 @export var middle: Texture2D
 @export var near: Texture2D
+## A complete approved illustration for landscape when the source layers
+## have incompatible silhouettes or perspective.
+@export var landscape_plate: Texture2D
+## Reversible old-art override: false restores the far/middle/near layers
+## while the plate stays assigned.
+@export var landscape_plate_enabled := true
+@export var landscape_middle_material: Material
+@export_range(0.0, 1.0) var landscape_crop_y := 0.5
+@export var horizon_haze := Color.TRANSPARENT
 @export var far_parallax := 0.0
 @export var middle_parallax := 0.02
 @export var near_parallax := 0.04

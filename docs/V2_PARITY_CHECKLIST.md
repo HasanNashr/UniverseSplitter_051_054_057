@@ -1,27 +1,20 @@
-# Vector Flow V2 - functional parity checklist
+# Vector Flow V2 functional parity
 
-Audited from the legacy implementations (`scripts/ui/vf_pages_world.gd`,
-`vf_pages_data.gd`, `vf_pages_system.gd`) and the V2 scenes in
-`scenes/ui/v2/`. A page counts as V2-complete only when its content renders,
-its gameplay functions work, keyboard navigation works, compact layout stays
-usable and runtime evidence exists.
+M2.6 introduces contextual portrait, hybrid and information layouts over the same V2 routes. The native readiness runner passed 97/97 desktop and 94/94 compact, including 100%, 125% and 150% horizontal fit. Hardware-accelerated Edge passed 32/32 on a fresh Web QA export, including the compact gear scroll flow at 150%. Vector Flow UI 271/271 and Save Continuity 174/174 also passed. See the [M2.6 checkpoint](AGENT_HANDOFF.md#m26-visual-polish-checkpoint) for capture and report paths.
 
-| Page | Legacy functionality (audited) | V2 status |
+M2 candidate based on `081b157` plus the Hermes M1 working tree. Legacy and V2 use the same RpgSession services. The production default remains legacy. See [AGENT_HANDOFF.md](AGENT_HANDOFF.md) for test commands and browser evidence.
+
+Re-verified on the integrated local tree (Godot 4.8, 2026-12-12): V2ReadinessRunner 78/78 checks at both 1280×720 and 390×844, and a fresh Web QA export passed the Edge actions/saves/legacy browser lanes with zero runtime errors. A hardware-accelerated Edge pass (verified NVIDIA RTX 2060 SUPER, D3D11) passed 32/32 browser cases with world and V2 idle RAF p50/p95 at 5.6/5.6 ms.
+
+| Page | Legacy behavior and V2 evidence | Remaining verification |
 | --- | --- | --- |
-| Jurnal | quest list, objective, bestiary | COMPLETE - `VectorFlowJournalV2.tscn`: main/side quest, puzzle rows, bestiary, discovery line from the same `rpg.journal` services |
-| Peta | region map, markers, location | COMPLETE - `VectorFlowMapV2.tscn`: reuses `VfPagesWorld.RegionMap` and `MapPreview` controls, region chips, selected region name, enemy/trainer detail |
-| Inventori | tonik count, purse, auto-target preview, use tonic, buy tonic, party HP | COMPLETE - `VectorFlowInventoryV2.tscn`: same services (`use_preview`, `use_tonic`, `buy_preview`, `buy_tonic`), segmented gauge, party HP rows; use verified with real Enter input (tonik 1->0, HP 60->80); header meta now reads live session values (it showed a stale 1 TONIK), buttons labelled, "Berikutnya" (next-action preview) separated from "Hasil" (last result) |
-| Perlengkapan | equipment options, compare, equip/unequip, talisman | NOT migrated - nav entry disabled in V2, legacy menu is the functional fallback |
-| Skill & Job | member select, skill tree, JP/mastery, learn, secondary job | NOT migrated - nav entry disabled in V2, legacy menu is the functional fallback |
-| Setelan | audio toggles, text size, reduced motion, cue audio | COMPLETE - `VectorFlowSettingsV2.tscn`: reduced-motion toggle (verified via real Space input: false -> true), text scale chips via `content_scale_factor`, cue audio toggle, music/SFX sliders and mute through the same `AudioService.director` (rows only exist when a director is available, like legacy). Persistence is session-level exactly as the legacy page |
-| Simpan | save slots, metadata, save/load, confirmation | NOT migrated - nav entry disabled in V2, legacy menu is the functional fallback |
-| Regu | member select, portrait, stats, skills, progression | COMPLETE - `VectorFlowPartyV2.tscn` with Vol.6 illustrations, grouped info; HP gauge live |
+| Regu | Member, HP, stats, skills, XP/JP and job information. V2 now has real focusable and touchable member choices and identifies the active secondary job. Native selection and browser keyboard/pointer selection exercised. | No outstanding gap in inspected routes. |
+| Inventori | Purse, tonic auto-target and healing, HP rows, merchant purchase via RpgSession. Native and browser confirmed coins debit and tonic/HP updates. Result note uses full width beneath wrapping actions. | The legacy member bar is informational here. V2 provides member selection on Regu and uses the same automatic tonic target. |
+| Perlengkapan | Authoritative ATK/DEF preview, HP and SPD display, equip, unequip, cancel, talisman. Native checked preview against the service and exercised the actions. Chromium repeated preview, cancel, equip and talisman. | None for this flow. |
+| Skill & Job | Job view, skill tree and mastery, insufficient JP, learn, secondary changes. Native checked no learn at 0 JP, cost 5 from 6 JP, then secondary equip. Chromium checked insufficient JP, learned the skill and equipped a secondary job. V2 labels the current job separately from a viewed tree. | None for this flow. |
+| Jurnal | Objective, side quest, puzzle rows, bestiary and discovery. Native and browser inspected. Native save/load exercised non-default discovery and puzzle progress. | All quest routes are covered by existing Main/Full suites. |
+| Peta | Route drawing, map chips, selected-region metadata and preview from the shared world controls. Portrait reserves preview height so the details follow it. Chromium selected a different region. | None for this flow. |
+| Setelan | Cue audio, music/SFX volume and master mute through existing AudioService. Reduced motion, 125% and 150% tested natively. | Audio audibility needs listening assessment. |
+| Simpan | Profile, three slots, metadata, overwrite/clear confirmation, and save/load. Native round-trip exercised full party, items, JP/jobs, journal, stage, position and clue history. Tested keyboard Escape, confirmation, independent slots, and a non-Kampung slot heading. Chromium verified IndexedDB round-trip, second context isolation and title Continue. | See the agent handoff for exact builds and reports. |
 
-Notes:
-- Unmigrated entries (Perlengkapan, Skill & Job, Simpan) are now disabled in
-The V2 navigation with a marker instead of showing unrelated hub content
-while a page appears active; the legacy menu remains the functional fallback.
-- The legacy Inventori also shows the member bar; V2 keeps the character
-  selection on the Regu page instead (documented difference, not a lost
-  function).
-- Buy tonic is wired to the same service but was not exercised in the capture.
+Both native windows exercised all eight page selections, scroll bounds and horizontal fit at 100% and 150%. Gear, Jobs, and Save retain their HFlow action rows. Desktop rail and portrait grid are navigable. Real mouse input closed the paused menu and returned to exploration, and the default route opened and closed the legacy menu.

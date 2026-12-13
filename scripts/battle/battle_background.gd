@@ -1,6 +1,7 @@
 class_name BattleBackground
 extends Control
-## Editable three-layer battle background.
+## Editable battle background. Landscape V2 uses registered scenery or a
+## single original plate, with the arena owning cinematic camera transforms.
 ##
 ## Far / Middle / Near are plain TextureRect layers (480x320 artwork each when
 ## the external art arrives) that the script offsets at different rates for
@@ -30,14 +31,17 @@ const Art = preload("res://scripts/battle/combat_art.gd")
 @export var particle_preset := ""
 
 var region_index := 0
+var registered_landscape := false
 var _reduced := false
 var _time := 0.0
 var _offset := Vector2.ZERO
+var _active_preset: BattleBackgroundPreset
 
 @onready var far := get_node_or_null("Far") as TextureRect
 @onready var middle := get_node_or_null("Middle") as TextureRect
 @onready var near := get_node_or_null("Near") as TextureRect
 @onready var grade := get_node_or_null("Grade") as ColorRect
+@onready var horizon := get_node_or_null("Horizon") as TextureRect
 @onready var particles := get_node_or_null("Particles") as Node2D
 
 
@@ -46,18 +50,15 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_reduced = VfMotion.prefers_reduced_motion()
 	set_process(true)
+	resized.connect(_fit_landscape_layers)
 
 
 ## Called by BattleArena when a battle binds.
 func configure(region: int) -> void:
 	region_index = region
 	var preset := _preset_for(region)
+	_active_preset = preset
 	if preset != null:
-		far_parallax = preset.far_parallax
-		middle_parallax = preset.middle_parallax
-		near_parallax = preset.near_parallax
-		grade_color = preset.grade_color
-		particle_preset = preset.particle_preset
 		if far != null:
 			far.texture = preset.far if preset.far != null else Art.backdrop(region)
 		if middle != null:
@@ -65,11 +66,66 @@ func configure(region: int) -> void:
 		if near != null:
 			near.texture = preset.near
 	elif far != null:
-		# No supplied layers for this region: keep the previous backdrop.
 		far.texture = Art.backdrop(region)
+		if middle != null:
+			middle.texture = null
+		if near != null:
+			near.texture = null
 	if grade != null:
-		grade.color = grade_color
+		grade.color = preset.grade_color if preset != null else grade_color
+	if registered_landscape:
+		_configure_landscape()
+		return
 	_apply_offset()
+
+
+func _configure_landscape() -> void:
+	set_process(false)
+	var plate := _active_preset.landscape_plate if _active_preset != null and _active_preset.landscape_plate_enabled else null
+	if plate != null:
+		if far != null:
+			far.texture = plate
+		if middle != null:
+			middle.texture = null
+		if near != null:
+			near.texture = null
+	else:
+		# Reversible old-art override: restore the preset's layers, so disabling
+		# the plate at runtime really brings the previous artwork back.
+		if far != null:
+			far.texture = _active_preset.far if _active_preset != null else Art.backdrop(region_index)
+		if middle != null:
+			middle.texture = _active_preset.middle if _active_preset != null else null
+		if near != null:
+			near.texture = _active_preset.near if _active_preset != null else null
+	var using_plate := plate != null or _active_preset == null
+	if middle != null:
+		middle.material = _active_preset.landscape_middle_material if _active_preset != null else null
+	for layer in [far, middle, near]:
+		if layer == null:
+			continue
+		layer.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		layer.stretch_mode = TextureRect.STRETCH_SCALE
+		layer.texture_filter = TEXTURE_FILTER_LINEAR if using_plate else TEXTURE_FILTER_NEAREST
+	if horizon != null:
+		var tint := _active_preset.horizon_haze if _active_preset != null else Color(0.37, 0.33, 0.52, 0.10)
+		horizon.modulate = tint
+		horizon.visible = tint.a > 0.0
+	_fit_landscape_layers()
+
+
+func _fit_landscape_layers() -> void:
+	if not registered_landscape or far == null or far.texture == null:
+		return
+	var source := far.texture.get_size()
+	var cover := maxf(size.x / source.x, size.y / source.y)
+	var frame_size := (source * cover).ceil()
+	var crop_y := _active_preset.landscape_crop_y if _active_preset != null else 0.5
+	var frame_position := ((size - frame_size) * Vector2(0.5, crop_y)).floor()
+	for layer in [far, middle, near]:
+		if layer != null:
+			layer.size = frame_size
+			layer.position = frame_position
 
 
 func _preset_for(region: int) -> BattleBackgroundPreset:
@@ -80,6 +136,8 @@ func _preset_for(region: int) -> BattleBackgroundPreset:
 
 
 func set_view_offset(offset: Vector2) -> void:
+	if registered_landscape:
+		return
 	_offset = offset
 	_apply_offset()
 
@@ -87,11 +145,11 @@ func set_view_offset(offset: Vector2) -> void:
 func _apply_offset() -> void:
 	var clamped := _offset.limit_length(max_offset)
 	if far != null:
-		far.position = -clamped * far_parallax
+		far.position = -clamped * (_active_preset.far_parallax if _active_preset != null else far_parallax)
 	if middle != null:
-		middle.position = -clamped * middle_parallax
+		middle.position = -clamped * (_active_preset.middle_parallax if _active_preset != null else middle_parallax)
 	if near != null:
-		near.position = -clamped * near_parallax
+		near.position = -clamped * (_active_preset.near_parallax if _active_preset != null else near_parallax)
 
 
 func _process(delta: float) -> void:

@@ -1,0 +1,643 @@
+{
+  "asset_id": "eq_bram_cloak",
+  "character": "bram",
+  "equipment_id": 2,
+  "attachment": "rear_shoulder",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 7,
+  "row_order": [
+    "battle_idle",
+    "attack",
+    "cast",
+    "guard",
+    "hit",
+    "victory",
+    "defeat"
+  ],
+  "anchor": [
+    64,
+    120
+  ],
+  "opaque_base_baseline": 119,
+  "z": 0,
+  "behind_body": false,
+  "filter": "NEAREST",
+  "source_revision": "rev4_complete_armed",
+  "offsets": [
+    0,
+    0
+  ],
+  "target_resource": "resources/characters/equipment_bram_jubah.tres",
+  "states": [
+    {
+      "name": "battle_idle",
+      "frames": 2,
+      "fps": 4,
+      "loop": true,
+      "regions": [
+        [
+          0,
+          0,
+          128,
+          128
+        ],
+        [
+          128,
+          0,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "attack",
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "regions": [
+        [
+          0,
+          128,
+          128,
+          128
+        ],
+        [
+          128,
+          128,
+          128,
+          128
+        ],
+        [
+          256,
+          128,
+          128,
+          128
+        ],
+        [
+          384,
+          128,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "cast",
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "regions": [
+        [
+          0,
+          256,
+          128,
+          128
+        ],
+        [
+          128,
+          256,
+          128,
+          128
+        ],
+        [
+          256,
+          256,
+          128,
+          128
+        ],
+        [
+          384,
+          256,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "guard",
+      "frames": 2,
+      "fps": 6,
+      "loop": true,
+      "regions": [
+        [
+          0,
+          384,
+          128,
+          128
+        ],
+        [
+          128,
+          384,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "hit",
+      "frames": 2,
+      "fps": 8,
+      "loop": false,
+      "regions": [
+        [
+          0,
+          512,
+          128,
+          128
+        ],
+        [
+          128,
+          512,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "victory",
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "regions": [
+        [
+          0,
+          640,
+          128,
+          128
+        ],
+        [
+          128,
+          640,
+          128,
+          128
+        ],
+        [
+          256,
+          640,
+          128,
+          128
+        ],
+        [
+          384,
+          640,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "name": "defeat",
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "regions": [
+        [
+          0,
+          768,
+          128,
+          128
+        ],
+        [
+          128,
+          768,
+          128,
+          128
+        ],
+        [
+          256,
+          768,
+          128,
+          128
+        ],
+        [
+          384,
+          768,
+          128,
+          128
+        ]
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "state": "battle_idle",
+      "frame": 0,
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "fps": 4,
+      "loop": true,
+      "source_sha256": "cddfefbdff5b766c6f6477651b1b3a442dce7d54c4f7c3e129f95dec69e6cf59",
+      "anchor_points": [
+        33,
+        60,
+        108
+      ],
+      "visible_pixels": 712
+    },
+    {
+      "state": "battle_idle",
+      "frame": 1,
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "fps": 4,
+      "loop": true,
+      "source_sha256": "cddfefbdff5b766c6f6477651b1b3a442dce7d54c4f7c3e129f95dec69e6cf59",
+      "anchor_points": [
+        32,
+        62,
+        108
+      ],
+      "visible_pixels": 604
+    },
+    {
+      "state": "attack",
+      "frame": 0,
+      "rect": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "fps": 10,
+      "loop": false,
+      "source_sha256": "1c466439d8fcf93cc298a453dc8ab84ccb220a6fd89d7fd544987f27b0036c85",
+      "anchor_points": [
+        34,
+        59,
+        108
+      ],
+      "visible_pixels": 483
+    },
+    {
+      "state": "attack",
+      "frame": 1,
+      "rect": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "fps": 10,
+      "loop": false,
+      "source_sha256": "1c466439d8fcf93cc298a453dc8ab84ccb220a6fd89d7fd544987f27b0036c85",
+      "anchor_points": [
+        34,
+        58,
+        108
+      ],
+      "visible_pixels": 565
+    },
+    {
+      "state": "attack",
+      "frame": 2,
+      "rect": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "fps": 10,
+      "loop": false,
+      "source_sha256": "1c466439d8fcf93cc298a453dc8ab84ccb220a6fd89d7fd544987f27b0036c85",
+      "anchor_points": [
+        34,
+        61,
+        107
+      ],
+      "visible_pixels": 725
+    },
+    {
+      "state": "attack",
+      "frame": 3,
+      "rect": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "fps": 10,
+      "loop": false,
+      "source_sha256": "1c466439d8fcf93cc298a453dc8ab84ccb220a6fd89d7fd544987f27b0036c85",
+      "anchor_points": [
+        32,
+        68,
+        110
+      ],
+      "visible_pixels": 668
+    },
+    {
+      "state": "cast",
+      "frame": 0,
+      "rect": [
+        0,
+        256,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "b46038c0f8f1f50bc4fbb12f8ba1e55ec7aeba8f0601a7f452ce52066f021942",
+      "anchor_points": [
+        34,
+        60,
+        108
+      ],
+      "visible_pixels": 513
+    },
+    {
+      "state": "cast",
+      "frame": 1,
+      "rect": [
+        128,
+        256,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "b46038c0f8f1f50bc4fbb12f8ba1e55ec7aeba8f0601a7f452ce52066f021942",
+      "anchor_points": [
+        35,
+        57,
+        108
+      ],
+      "visible_pixels": 544
+    },
+    {
+      "state": "cast",
+      "frame": 2,
+      "rect": [
+        256,
+        256,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "b46038c0f8f1f50bc4fbb12f8ba1e55ec7aeba8f0601a7f452ce52066f021942",
+      "anchor_points": [
+        31,
+        60,
+        109
+      ],
+      "visible_pixels": 404
+    },
+    {
+      "state": "cast",
+      "frame": 3,
+      "rect": [
+        384,
+        256,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "b46038c0f8f1f50bc4fbb12f8ba1e55ec7aeba8f0601a7f452ce52066f021942",
+      "anchor_points": [
+        32,
+        60,
+        110
+      ],
+      "visible_pixels": 533
+    },
+    {
+      "state": "guard",
+      "frame": 0,
+      "rect": [
+        0,
+        384,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": true,
+      "source_sha256": "41387123c4a3f01b925eafd2478a908bfeccbb9b360f66325ff9fe707606f77b",
+      "anchor_points": [
+        34,
+        60,
+        108
+      ],
+      "visible_pixels": 425
+    },
+    {
+      "state": "guard",
+      "frame": 1,
+      "rect": [
+        128,
+        384,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": true,
+      "source_sha256": "41387123c4a3f01b925eafd2478a908bfeccbb9b360f66325ff9fe707606f77b",
+      "anchor_points": [
+        31,
+        63,
+        108
+      ],
+      "visible_pixels": 414
+    },
+    {
+      "state": "hit",
+      "frame": 0,
+      "rect": [
+        0,
+        512,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "8d592c0a74a9daa1bb2a2858f80baf676ad3ec0a298b3ebfbdcc9e3cf0d1a781",
+      "anchor_points": [
+        31,
+        59,
+        110
+      ],
+      "visible_pixels": 299
+    },
+    {
+      "state": "hit",
+      "frame": 1,
+      "rect": [
+        128,
+        512,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "8d592c0a74a9daa1bb2a2858f80baf676ad3ec0a298b3ebfbdcc9e3cf0d1a781",
+      "anchor_points": [
+        34,
+        65,
+        110
+      ],
+      "visible_pixels": 390
+    },
+    {
+      "state": "victory",
+      "frame": 0,
+      "rect": [
+        0,
+        640,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "5190cb10573e1d036b3bc0f5dddc88b688cbab56fa7ea3cb63281b93e08c6fa4",
+      "anchor_points": [
+        34,
+        60,
+        108
+      ],
+      "visible_pixels": 401
+    },
+    {
+      "state": "victory",
+      "frame": 1,
+      "rect": [
+        128,
+        640,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "5190cb10573e1d036b3bc0f5dddc88b688cbab56fa7ea3cb63281b93e08c6fa4",
+      "anchor_points": [
+        34,
+        60,
+        108
+      ],
+      "visible_pixels": 483
+    },
+    {
+      "state": "victory",
+      "frame": 2,
+      "rect": [
+        256,
+        640,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "5190cb10573e1d036b3bc0f5dddc88b688cbab56fa7ea3cb63281b93e08c6fa4",
+      "anchor_points": [
+        31,
+        60,
+        108
+      ],
+      "visible_pixels": 441
+    },
+    {
+      "state": "victory",
+      "frame": 3,
+      "rect": [
+        384,
+        640,
+        128,
+        128
+      ],
+      "fps": 8,
+      "loop": false,
+      "source_sha256": "5190cb10573e1d036b3bc0f5dddc88b688cbab56fa7ea3cb63281b93e08c6fa4",
+      "anchor_points": [
+        32,
+        60,
+        108
+      ],
+      "visible_pixels": 473
+    },
+    {
+      "state": "defeat",
+      "frame": 0,
+      "rect": [
+        0,
+        768,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": false,
+      "source_sha256": "4c8e47bbde9f75bfe2497e8723fbf071150bb42e352aa52a3b9f61f329e7918b",
+      "anchor_points": [
+        37,
+        61,
+        111
+      ],
+      "visible_pixels": 777
+    },
+    {
+      "state": "defeat",
+      "frame": 1,
+      "rect": [
+        128,
+        768,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": false,
+      "source_sha256": "4c8e47bbde9f75bfe2497e8723fbf071150bb42e352aa52a3b9f61f329e7918b",
+      "anchor_points": [
+        34,
+        65,
+        113
+      ],
+      "visible_pixels": 804
+    },
+    {
+      "state": "defeat",
+      "frame": 2,
+      "rect": [
+        256,
+        768,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": false,
+      "source_sha256": "4c8e47bbde9f75bfe2497e8723fbf071150bb42e352aa52a3b9f61f329e7918b",
+      "anchor_points": [
+        34,
+        77,
+        118
+      ],
+      "visible_pixels": 565
+    },
+    {
+      "state": "defeat",
+      "frame": 3,
+      "rect": [
+        384,
+        768,
+        128,
+        128
+      ],
+      "fps": 6,
+      "loop": false,
+      "source_sha256": "4c8e47bbde9f75bfe2497e8723fbf071150bb42e352aa52a3b9f61f329e7918b",
+      "anchor_points": [
+        38,
+        81,
+        118
+      ],
+      "visible_pixels": 485
+    }
+  ]
+}

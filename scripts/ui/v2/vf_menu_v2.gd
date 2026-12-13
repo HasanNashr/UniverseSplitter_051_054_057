@@ -18,17 +18,26 @@ signal closed
 @export var reduced_motion := false
 @export var artwork_switch_time := 0.22
 @export var entrance_time := 0.32
+## Desktop center column ends here in character and hybrid compositions.
+@export_range(0.5, 0.9, 0.01) var character_split := 0.69
+@export_range(0.5, 0.95, 0.01) var hybrid_split := 0.81
+@export var character_pages: Array[String] = ["party", "gear"]
+@export var hybrid_pages: Array[String] = ["inventory", "jobs"]
 
 var data: VfData
 var rpg: RpgSession
 var _nav: VfNavigationV2
 var _page_host: Control
+var _page_scroll: ScrollContainer
 var _hub: Control
 var _party: VfPartyV2
 var _inventory: VfInventoryV2
 var _settings: VfSettingsV2
 var _journal: VfJournalV2
 var _map: VfMapV2
+var _gear: VfGearV2
+var _jobs: VfJobsV2
+var _save: VfSaveV2
 ## Menu cue audio, toggled from the settings page (same stream as legacy).
 var audio_enabled := true
 var _pages: Dictionary = {}
@@ -44,17 +53,27 @@ var _hub_party: VBoxContainer
 var _transitions: VfTransitionsV2
 var _art_tween: Tween
 var _entrance_tween: Tween
+var _page_tween: Tween
+var _close_tween: Tween
+var _text_scale := 1.0
+var _qa_snapshot_callback: JavaScriptObject
 var _open := false
 var _current := ""
 
 
 func _ready() -> void:
+	_text_scale = VfTheme.session_text_scale
+	reduced_motion = reduced_motion or VfTheme.session_reduced_motion
 	# Same pause-menu contract as the legacy shell.
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	print("[V2] _ready nodes_ok=", get_node_or_null("Navigation") != null, " visible=", visible)
 	data = VfData.shared()
 	rpg = RpgSession.shared()
+	rpg.changed.connect(_refresh_meta)
+	var close_button := get_node_or_null("CloseMenu") as Button
+	if close_button != null:
+		close_button.pressed.connect(close)
 	_nav = get_node_or_null("Navigation") as VfNavigationV2
+	_page_scroll = get_node_or_null("Content/PageScroll") as ScrollContainer
 	_page_host = get_node_or_null("Content/PageScroll/PageHost") as Control
 	_hub = get_node_or_null("Content/Hub") as Control
 	_art = get_node_or_null("Artwork/Illustration") as TextureRect
@@ -70,19 +89,55 @@ func _ready() -> void:
 	if _nav != null:
 		_nav.page_selected.connect(show_page)
 	if _page_host != null:
-		_party = preload("res://scenes/ui/v2/VectorFlowPartyV2.tscn").instantiate() as VfPartyV2
-		_page_host.add_child(_party)
-		_inventory = preload("res://scenes/ui/v2/pages/VectorFlowInventoryV2.tscn").instantiate() as VfInventoryV2
-		_page_host.add_child(_inventory)
+		_party = _page_host.get_node_or_null("VectorFlowPartyV2") as VfPartyV2
+		if _party == null:
+			_party = preload("res://scenes/ui/v2/VectorFlowPartyV2.tscn").instantiate() as VfPartyV2
+		_party.member_selected.connect(select_character)
+		if _party.get_parent() == null:
+			_page_host.add_child(_party)
+		_inventory = _page_host.get_node_or_null("VectorFlowInventoryV2") as VfInventoryV2
+		if _inventory == null:
+			_inventory = preload("res://scenes/ui/v2/pages/VectorFlowInventoryV2.tscn").instantiate() as VfInventoryV2
+		if _inventory.get_parent() == null:
+			_page_host.add_child(_inventory)
+		_inventory.menu_cue = cue
 		_inventory.state_changed.connect(_refresh_meta)
-		_settings = preload("res://scenes/ui/v2/pages/VectorFlowSettingsV2.tscn").instantiate() as VfSettingsV2
+		_settings = _page_host.get_node_or_null("VectorFlowSettingsV2") as VfSettingsV2
+		if _settings == null:
+			_settings = preload("res://scenes/ui/v2/pages/VectorFlowSettingsV2.tscn").instantiate() as VfSettingsV2
 		_settings.menu = self
-		_page_host.add_child(_settings)
-		_journal = preload("res://scenes/ui/v2/pages/VectorFlowJournalV2.tscn").instantiate() as VfJournalV2
-		_page_host.add_child(_journal)
-		_map = preload("res://scenes/ui/v2/pages/VectorFlowMapV2.tscn").instantiate() as VfMapV2
-		_page_host.add_child(_map)
-		_pages = {"party": _party, "inventory": _inventory, "settings": _settings, "journal": _journal, "map": _map}
+		if _settings.get_parent() == null:
+			_page_host.add_child(_settings)
+		_settings.sync_reduced_motion()
+		_journal = _page_host.get_node_or_null("VectorFlowJournalV2") as VfJournalV2
+		if _journal == null:
+			_journal = preload("res://scenes/ui/v2/pages/VectorFlowJournalV2.tscn").instantiate() as VfJournalV2
+		if _journal.get_parent() == null:
+			_page_host.add_child(_journal)
+		_map = _page_host.get_node_or_null("VectorFlowMapV2") as VfMapV2
+		if _map == null:
+			_map = preload("res://scenes/ui/v2/pages/VectorFlowMapV2.tscn").instantiate() as VfMapV2
+		if _map.get_parent() == null:
+			_page_host.add_child(_map)
+		_gear = _page_host.get_node_or_null("VectorFlowGearV2") as VfGearV2
+		if _gear == null:
+			_gear = preload("res://scenes/ui/v2/pages/VectorFlowGearV2.tscn").instantiate() as VfGearV2
+		_gear.menu = self
+		if _gear.get_parent() == null:
+			_page_host.add_child(_gear)
+		_jobs = _page_host.get_node_or_null("VectorFlowJobsV2") as VfJobsV2
+		if _jobs == null:
+			_jobs = preload("res://scenes/ui/v2/pages/VectorFlowJobsV2.tscn").instantiate() as VfJobsV2
+		_jobs.menu = self
+		if _jobs.get_parent() == null:
+			_page_host.add_child(_jobs)
+		_save = _page_host.get_node_or_null("VectorFlowSaveV2") as VfSaveV2
+		if _save == null:
+			_save = preload("res://scenes/ui/v2/pages/VectorFlowSaveV2.tscn").instantiate() as VfSaveV2
+		_save.menu = self
+		if _save.get_parent() == null:
+			_page_host.add_child(_save)
+		_pages = {"party": _party, "inventory": _inventory, "settings": _settings, "journal": _journal, "map": _map, "gear": _gear, "jobs": _jobs, "save": _save}
 		for key in _pages:
 			(_pages[key] as Control).visible = false
 	resized.connect(_apply_layout)
@@ -90,6 +145,9 @@ func _ready() -> void:
 	_refresh_meta()
 	show_page("party")
 	open()
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+		_qa_snapshot_callback = JavaScriptBridge.create_callback(_qa_snapshot)
+		JavaScriptBridge.get_interface("window").__vvV2Snapshot = _qa_snapshot_callback
 
 
 ## Shows the prototype again (also used by the reopen-after-close test).
@@ -97,8 +155,13 @@ func open() -> void:
 	if _open:
 		return
 	_open = true
-	visible = true
-	print("[V2] open(); size=", size, " paused=", get_tree().paused if is_inside_tree() else "no-tree")
+	if _close_tween != null and _close_tween.is_valid():
+		_close_tween.kill()
+	show()
+	cue("open")
+	_apply_layout()
+	if _nav != null:
+		_nav.focus_first()
 	if _transitions != null:
 		_transitions.play_in()
 	_play_entrance()
@@ -106,6 +169,18 @@ func open() -> void:
 
 func set_reduced_motion(value: bool) -> void:
 	reduced_motion = value
+	if _settings != null:
+		_settings.sync_reduced_motion()
+	if _transitions != null:
+		_transitions.reduced_motion = value
+		if value and _open:
+			_transitions.play_in()
+	if _nav != null:
+		_nav.reduced_motion = value
+	if value and _art != null and _art.material is ShaderMaterial:
+		if _art_tween != null and _art_tween.is_valid():
+			_art_tween.kill()
+		(_art.material as ShaderMaterial).set_shader_parameter("progress", 1.0)
 
 
 ## Q/E switch characters on the party page; Esc closes the prototype with the
@@ -114,11 +189,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var key := event as InputEventKey
+	if not _open:
+		return
 	if key.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
 		return
-	if _current != "party":
+	if _current != "party" and _current != "gear" and _current != "jobs":
 		return
 	var vf := VfData.shared()
 	var count := maxi(1, vf.ally_count())
@@ -134,27 +211,33 @@ func close() -> void:
 	if not _open:
 		return
 	_open = false
-	if _transitions != null:
-		_transitions.play_out()
-	var tween := create_tween()
-	tween.tween_interval(0.24)
-	tween.tween_callback(_finish_close)
+	cue("back")
+	if _uses_reduced_motion() or _transitions == null:
+		_finish_close()
+		return
+	_transitions.play_out()
+	_close_tween = create_tween()
+	_close_tween.tween_interval(_transitions.duration_out)
+	_close_tween.tween_callback(_finish_close)
 
 
 func _finish_close() -> void:
 	hide()
+	if get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		VfTheme.sync_window_scale(get_window())
 	closed.emit()
 
 
-## Opens one of the existing page identifiers. Only the party page has a V2
-## composition; the others keep the legacy menu and say so in the hub copy.
-## Legacy-compatible entry point (the shared capture/test tooling calls it).
+## Compatibility entry point for callers of the legacy menu API.
 func goto_page(page_name: String, _options: Dictionary = {}) -> void:
 	show_page(page_name)
 
 
 func show_page(page_name: String) -> void:
+	var changed_page := _current != page_name
 	_current = page_name
+	if changed_page:
+		_apply_layout()
 	if _nav != null:
 		_nav.set_active(page_name)
 	var target := _pages.get(page_name) as Control
@@ -169,7 +252,7 @@ func show_page(page_name: String) -> void:
 		_page_host.visible = has_page
 	if _objective != null and data != null:
 		_objective.text = data.main_quest_text() if data.has_method("main_quest_text") else ""
-	if _hub_party != null:
+	if _hub_party != null and not has_page:
 		_refresh_hub_party()
 	if _party != null and page_name == "party":
 		_party.show_character(VfData.shared().selected_ally)
@@ -179,21 +262,39 @@ func show_page(page_name: String) -> void:
 		_journal.refresh()
 	if _map != null and page_name == "map":
 		_map.refresh()
+	if _gear != null and page_name == "gear":
+		_gear.refresh()
+	if _jobs != null and page_name == "jobs":
+		_jobs.refresh()
+	if _save != null and page_name == "save":
+		_save.refresh()
 	_refresh_meta()
 	_refresh_artwork()
-	if _page_host != null and has_page:
-		_animate_page_switch(_page_host)
+	if changed_page and _page_scroll != null:
+		_page_scroll.scroll_vertical = 0
+	if changed_page and _page_host != null and has_page:
+		_animate_page_switch(target)
 
 
 ## Character switching for the party page: updates the artwork and the page.
 func select_character(index: int) -> void:
 	var vf := VfData.shared()
 	if index == vf.selected_ally:
+		if _party != null and _current == "party":
+			_party.show_character(index)
 		return
 	vf.select_ally(index)
 	if _party != null:
 		_party.show_character(index)
+	if _gear != null and _current == "gear":
+		_gear.refresh()
+	if _jobs != null and _current == "jobs":
+		_jobs.refresh()
 	_refresh_artwork()
+	_refresh_meta()
+
+
+func refresh_context() -> void:
 	_refresh_meta()
 
 
@@ -201,9 +302,9 @@ func _refresh_meta() -> void:
 	if data == null:
 		return
 	if _meta_location != null:
-		_meta_location.text = "KAMPUNG VEKTOR"
+		_meta_location.text = rpg.catalog.map_name(rpg.stage.map_id).to_upper()
 	if _meta_slot != null:
-		_meta_slot.text = "SLOT 1"
+		_meta_slot.text = "SLOT %d" % rpg.current_slot
 	if _meta_supplies != null:
 		# Live values from the RPG session: the VfData snapshot is only filled
 		# when the world syncs it, so a menu action would leave the header stale.
@@ -213,7 +314,7 @@ func _refresh_meta() -> void:
 
 
 func _refresh_artwork() -> void:
-	if data == null or _art == null:
+	if data == null or _art == null or not (_art.get_parent() as Control).visible:
 		return
 	var index := clampi(data.selected_ally, 0, maxi(0, data.ally_count() - 1))
 	_art.texture = data.menu_illustration(index)
@@ -236,17 +337,16 @@ func _refresh_artwork() -> void:
 
 
 func _animate_page_switch(target: Control) -> void:
-	if target == null:
-		return
+	if _page_tween != null and _page_tween.is_valid():
+		_page_tween.kill()
+	for page in _pages.values():
+		(page as Control).modulate.a = 1.0
 	if reduced_motion or VfMotion.prefers_reduced_motion():
 		target.modulate.a = 1.0
-		target.position.x = 0.0
 		return
 	target.modulate.a = 0.0
-	target.position.x = 14.0
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(target, "modulate:a", 1.0, 0.18)
-	tween.tween_property(target, "position:x", 0.0, 0.18)
+	_page_tween = create_tween()
+	_page_tween.tween_property(target, "modulate:a", 1.0, 0.18)
 
 
 func _play_entrance() -> void:
@@ -260,35 +360,105 @@ func _play_entrance() -> void:
 		_entrance_tween.tween_property(_nav, "position:x", _nav.position.x + 18.0, entrance_time)
 
 
-## Compact layout below 900 px: the decorative artwork column yields the space
-## to the information column; labels stay at full readable size.
+## Responsive layout: below 900 px the decorative artwork column yields its
+## space to the information column; below 560 px (phone portrait) the
+## navigation moves to a top rail so the page keeps a full-width column.
 func _apply_layout() -> void:
-	var compact := size.x < 900.0
+	# Same responsive contract as the legacy menu: on phone-sized windows the
+	# project scale is compensated so 1 logical px = 1 physical px, which makes
+	# the compact branch actually reachable in the web build.
+	if _open and visible and get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		var factor := VfTheme.responsive_scale_factor() * _text_scale
+		if not is_equal_approx(get_window().content_scale_factor, factor):
+			get_window().content_scale_factor = factor
+	var width := size.x
+	var compact := width < 900.0
+	var narrow := width < 560.0
+	var very_narrow := width < 320.0
+	var character_layout := character_pages.has(_current) or not _pages.has(_current)
+	var hybrid_layout := hybrid_pages.has(_current)
+	var split := 1.0
+	if not compact:
+		if character_layout:
+			split = character_split
+		elif hybrid_layout:
+			split = hybrid_split
 	var art := get_node_or_null("Artwork") as Control
 	if art != null:
-		art.visible = not compact
-	var content := get_node_or_null("Content") as Control
-	if content != null:
-		content.offset_left = 250.0 if compact else 300.0
-		content.anchor_right = 1.0 if compact else 0.58
-		content.offset_right = -16.0
+		var art_was_visible := art.visible
+		art.visible = split < 1.0
+		art.anchor_left = split
+		art.offset_top = 112.0 if character_layout else 176.0
+		art.modulate.a = 1.0 if character_layout else 0.62
+		var caption := art.get_node_or_null("CaptionSurface") as Control
+		if caption != null:
+			caption.visible = character_layout
+		if _art_name != null:
+			_art_name.visible = character_layout
+		if _art_role != null:
+			_art_role.visible = character_layout
+		if art.visible and not art_was_visible:
+			_refresh_artwork()
 	var nav := get_node_or_null("Navigation") as VfNavigationV2
 	if nav != null:
-		nav.offset_left = 16.0 if compact else 40.0
-		nav.offset_right = 226.0 if compact else 270.0
-		nav.offset_top = 96.0 if compact else 128.0
-		nav.set_compact(compact)
+		nav.set_compact(compact, narrow)
+		nav.offset_left = 12.0 if narrow else (16.0 if compact else 40.0)
+		nav.offset_right = (width - 12.0) if narrow else (226.0 if compact else 270.0)
+		nav.offset_top = 78.0 if narrow else (96.0 if compact else 128.0)
+		# The rail is anchored to the bottom in the scene; in the narrow top-rail
+		# layout the bottom anchor is dropped so offset_bottom is a real height.
+		nav.anchor_bottom = 0.0 if narrow else 1.0
+		nav.offset_bottom = 218.0 if narrow else -70.0
+	var content := get_node_or_null("Content") as Control
 	if content != null:
-		content.offset_top = 96.0 if compact else 128.0
+		content.offset_left = 12.0 if narrow else (250.0 if compact else 300.0)
+		content.offset_top = 228.0 if narrow else (96.0 if compact else 128.0)
+		content.anchor_right = split
+		content.offset_right = -12.0 if narrow else -24.0
+		content.offset_bottom = -12.0 if narrow else -60.0
+	var rail_divider := get_node_or_null("Background/CoordV") as Control
+	if rail_divider != null:
+		rail_divider.visible = not narrow
+		rail_divider.offset_left = 238.0 if compact else 286.0
+		rail_divider.offset_right = rail_divider.offset_left + 1.0
+	var header_divider := get_node_or_null("Background/CoordH") as Control
+	if header_divider != null:
+		header_divider.offset_top = 72.0 if narrow else (84.0 if compact else 112.0)
+		header_divider.offset_bottom = header_divider.offset_top + 1.0
 	var brand := get_node_or_null("Brand/BrandTitle") as Label
 	if brand != null:
-		brand.add_theme_font_size_override("font_size", 24 if compact else 34)
+		brand.add_theme_font_size_override("font_size", 18 if very_narrow else (24 if compact else 34))
+	var close_button := get_node_or_null("CloseMenu") as Button
+	if close_button != null:
+		close_button.offset_left = -82.0 if very_narrow else -104.0
 	var meta := get_node_or_null("Meta") as Control
 	if meta != null:
-		meta.offset_left = -300.0 if compact else -460.0
+		meta.offset_left = 12.0 - width if narrow else (-405.0 if compact else -565.0)
+		meta.offset_right = -12.0 if narrow else -121.0
+		meta.offset_top = 56.0 if narrow else 20.0
+		meta.offset_bottom = 78.0 if narrow else 42.0
+		(meta as HBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if narrow else BoxContainer.ALIGNMENT_END
+	var brand_box := get_node_or_null("Brand") as Control
+	if brand_box != null:
+		brand_box.offset_left = 12.0 if narrow else 40.0
+	var brand_subtitle := get_node_or_null("Brand/BrandSub") as Label
+	if brand_subtitle != null:
+		brand_subtitle.visible = not very_narrow
 	var meta_slot := get_node_or_null("Meta/MetaSlot") as Control
 	if meta_slot != null:
 		meta_slot.visible = not compact
+	var hints := get_node_or_null("Hints") as Label
+	if hints != null:
+		hints.visible = not narrow
+	# The page titles are authored at display size; at phone width they are
+	# overridden (never edited in the scene) so the longest one still fits.
+	for key in _pages:
+		var page := _pages[key] as Control
+		if page == null:
+			continue
+		var title := page.get_node_or_null("PageTitle") as Label
+		if title != null:
+			title.add_theme_font_size_override("font_size", 28 if very_narrow else (34 if narrow else 46))
 
 
 ## Compact party status for the pause menu: real HP from the RPG session.
@@ -324,12 +494,24 @@ func _refresh_hub_party() -> void:
 ## --- Settings services ---------------------------------------------------
 
 ## One cue per semantic action; the same AudioService stream as the legacy menu.
-func cue(_kind: String) -> void:
-	if audio_enabled:
-		AudioService.click()
+func cue(kind: String) -> void:
+	if not audio_enabled:
+		return
+	match kind:
+		"open":
+			AudioService.cue("menu_open")
+		"back":
+			AudioService.cue("menu_cancel")
+		"confirm":
+			AudioService.cue("menu_confirm")
+		"select":
+			AudioService.cue("menu_move")
+		_:
+			AudioService.click()
 
 
 func apply_reduced_motion(value: bool) -> void:
+	VfTheme.session_reduced_motion = value
 	set_reduced_motion(value)
 
 
@@ -338,5 +520,58 @@ func set_audio_enabled(value: bool) -> void:
 
 
 func apply_text_scale(value: float) -> void:
-	get_window().content_scale_factor = value
+	VfTheme.session_text_scale = value
+	_text_scale = value
 	_apply_layout.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _qa_snapshot_callback != null:
+		JavaScriptBridge.get_interface("window").__vvV2Snapshot = null
+
+
+# Query only, so observing the paused menu needs no production frame loop.
+func _qa_snapshot(_args: Array) -> void:
+	var rects := {}
+	var controls := {}
+	var dialog: String = ""
+	for child in find_children("*", "Control", true, false):
+		var control := child as Control
+		if not control.is_visible_in_tree():
+			continue
+		var rect := control.get_global_rect()
+		var window := control.get_window()
+		if window != get_window():
+			rect.position += Vector2(window.position)
+		var key := str(control.name)
+		rects[key] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+		if control is Button:
+			controls[key] = {"text": control.text, "disabled": control.disabled, "pressed": control.button_pressed}
+		elif control is Label:
+			controls[key] = {"text": control.text}
+	var dialog_buttons := {}
+	for child in find_children("*", "ConfirmationDialog", true, false):
+		var modal := child as ConfirmationDialog
+		if not modal.visible:
+			continue
+		dialog = modal.title
+		for button in [modal.get_ok_button(), modal.get_cancel_button()]:
+			var rect: Rect2 = button.get_global_rect()
+			rect.position += Vector2(modal.position)
+			dialog_buttons[button.text] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+	var focused := get_viewport().gui_get_focus_owner()
+	var viewport_size := get_viewport_rect().size
+	var payload := {
+		"page": _current, "rects": rects, "controls": controls, "vp": [viewport_size.x, viewport_size.y],
+		"focus": str(focused.name) if focused != null else "",
+		"selected": data.selected_ally, "party": rpg.party.to_dict(),
+		"inventory": {"coins": rpg.inventory.coins, "tonics": rpg.inventory.tonics},
+		"slot": rpg.current_slot, "dialog": dialog, "dialog_buttons": dialog_buttons,
+		"fps": Engine.get_frames_per_second(), "scale": get_window().content_scale_factor,
+		"scroll": _page_scroll.scroll_vertical,
+	}
+	JavaScriptBridge.eval("window.__vvV2 = %s;" % JSON.stringify(payload))
+
+
+func _uses_reduced_motion() -> bool:
+	return reduced_motion or VfMotion.prefers_reduced_motion()

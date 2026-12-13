@@ -27,12 +27,14 @@ signal page_selected(page_name: String)
 var active_page := ""
 var _buttons: Array[Button] = []
 var _wedge: TextureRect
-var _entries: VBoxContainer
+var _entries: GridContainer
+var _wedge_tween: Tween
+var reduced_motion := false
 
 
 func _ready() -> void:
 	_wedge = get_node_or_null("Wedge") as TextureRect
-	_entries = get_node_or_null("Entries") as VBoxContainer
+	_entries = get_node_or_null("Entries") as GridContainer
 	if _entries == null:
 		return
 	for page_name in page_order:
@@ -41,6 +43,7 @@ func _ready() -> void:
 		button.text = str(page_labels.get(page_name, page_name.capitalize()))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_ALL
+		button.theme_type_variation = &"VfRail"
 		button.toggle_mode = true
 		button.add_theme_font_size_override("font_size", label_size)
 		button.add_theme_color_override("font_color", Color("94a8ab"))
@@ -52,7 +55,8 @@ func _ready() -> void:
 			button.disabled = true
 			button.text = str(button.text) + "  -"
 			button.tooltip_text = "Belum tersedia di menu V2; buka menu lama untuk halaman ini."
-		button.focus_entered.connect(_on_focus.bind(button))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.item_rect_changed.connect(_on_item_rect_changed.bind(button))
 		button.pressed.connect(_on_pressed.bind(page_name))
 		_entries.add_child(button)
 		_buttons.append(button)
@@ -67,21 +71,27 @@ func set_active(page_name: String) -> void:
 	active_page = page_name
 	for button in _buttons:
 		button.set_pressed_no_signal(str(button.get_meta("page")) == page_name)
+	_update_wedge()
 
 
-## The wedge is re-targeted every frame against the live layout, so a resize,
-## a deferred layout or a scroll can never leave it on the wrong row.
-func _process(delta: float) -> void:
-	if _wedge == null or active_page == "":
-		return
+func _on_item_rect_changed(button: Button) -> void:
+	if str(button.get_meta("page")) == active_page:
+		_update_wedge()
+
+
+func _update_wedge() -> void:
 	var button := _button_for(active_page)
-	if button == null or button.size.y <= 0.0:
+	if _wedge == null or button == null or button.size.y <= 0.0:
 		return
-	var target_y := button.position.y + (button.size.y - _wedge.size.y) * 0.5
-	if VfMotion.prefers_reduced_motion():
-		_wedge.position.y = target_y
+	if _wedge_tween != null and _wedge_tween.is_valid():
+		_wedge_tween.kill()
+	_wedge.size.x = button.size.x
+	var target := button.position + Vector2(0.0, (button.size.y - _wedge.size.y) * 0.5)
+	if reduced_motion or VfMotion.prefers_reduced_motion():
+		_wedge.position = target
 	else:
-		_wedge.position.y = lerpf(_wedge.position.y, target_y, clampf(delta * 14.0, 0.0, 1.0))
+		_wedge_tween = create_tween()
+		_wedge_tween.tween_property(_wedge, "position", target, 0.18).set_ease(Tween.EASE_OUT)
 
 
 func _button_for(page_name: String) -> Button:
@@ -101,12 +111,6 @@ func focus_first() -> void:
 		_buttons[0].grab_focus()
 
 
-func _on_focus(_button: Button) -> void:
-	# Focus feedback is the theme underline; the wedge belongs to the active
-	# page so a focused-but-not-open entry never looks selected.
-	pass
-
-
 func _on_pressed(page_name: String) -> void:
 	if unavailable.has(page_name):
 		return
@@ -115,9 +119,13 @@ func _on_pressed(page_name: String) -> void:
 
 ## Compact layout: the rail must fit a short viewport (764x429 => 181 px), so
 ## labels shrink but stay full text - never truncated.
-func set_compact(compact: bool) -> void:
+func set_compact(compact: bool, narrow: bool) -> void:
+	if _entries == null:
+		return
+	_entries.columns = 2 if narrow else 1
 	for button in _buttons:
-		button.add_theme_font_size_override("font_size", 17 if compact else label_size)
-		button.custom_minimum_size = Vector2(0, 20 if compact else 0)
+		button.add_theme_font_size_override("font_size", (14 if narrow else 17) if compact else label_size)
+		button.custom_minimum_size = Vector2(0, 31 if narrow else (24 if compact else 42))
 	if _wedge != null:
 		_wedge.size.y = 22.0 if compact else 46.0
+	_update_wedge()

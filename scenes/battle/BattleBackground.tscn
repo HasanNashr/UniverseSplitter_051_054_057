@@ -1,10 +1,20 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_background.gd" id="1_bg"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_00_kampung.tres" id="2_p0"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_01_hutan.tres" id="3_p1"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_02_danau.tres" id="4_p2"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_03_gua.tres" id="5_p3"]
+
+[sub_resource type="Gradient" id="Gradient_horizon"]
+offsets = PackedFloat32Array(0, 0.4, 0.59, 0.79, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_horizon"]
+gradient = SubResource("Gradient_horizon")
+width = 4
+height = 128
+fill_to = Vector2(0, 1)
 
 [node name="BattleBackground" type="Control"]
 layout_mode = 3
@@ -14,6 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+clip_contents = true
 script = ExtResource("1_bg")
 presets = Array[BattleBackgroundPreset]([ExtResource("2_p0"), ExtResource("3_p1"), ExtResource("4_p2"), ExtResource("5_p3")])
 
@@ -59,6 +70,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.04, 0.09, 0.12, 0.18)
+
+[node name="Horizon" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+texture = SubResource("GradientTexture2D_horizon")
 
 [node name="Particles" type="Node2D" parent="."]
 

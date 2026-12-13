@@ -234,6 +234,85 @@ def ambience_forest() -> list[float]:
     return buf
 
 
+def ambience_lake() -> list[float]:
+    """Lapping water with slow swells and distant drops."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_noise(buf, 0.0, dur, 0.09, Lcg(211), attack=0.6, release=1.0, lowpass=0.03)
+    for i in range(6):
+        add_noise(buf, i * 1.3, 0.9, 0.05, Lcg(300 + i), attack=0.25,
+                  release=0.6, lowpass=0.05)
+    for at, f in ((0.9, 880.0), (3.4, 740.0), (5.8, 988.0), (7.1, 660.0)):
+        add_tone(buf, at, 0.35, f, 0.02, "sine", attack=0.005, release=0.3,
+                 end_freq=f * 0.75)
+    return buf
+
+
+def ambience_cave() -> list[float]:
+    """Low resonant drone with echoing drips."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_noise(buf, 0.0, dur, 0.06, Lcg(307), attack=0.8, release=1.2, lowpass=0.02)
+    add_tone(buf, 0.0, dur, 55.0, 0.05, "triangle", attack=1.0, release=1.5)
+    add_tone(buf, 0.0, dur, 82.5, 0.03, "sine", attack=1.2, release=1.8)
+    for i, at in enumerate((0.8, 2.6, 4.1, 6.2)):
+        f = (1240.0, 980.0, 1120.0, 860.0)[i]
+        add_bell(buf, at, 1.8, f, 0.03, ((1.0, 1.0), (2.0, 0.3)))
+    return buf
+
+
+def ambience_ruins() -> list[float]:
+    """Wind through stone, a low resonance and settling rubble."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_noise(buf, 0.0, dur, 0.08, Lcg(601), attack=0.6, release=1.0, lowpass=0.03)
+    add_tone(buf, 0.0, dur, 73.42, 0.04, "triangle", attack=1.2, release=1.6)
+    for at in (1.8, 4.9, 6.6):
+        add_noise(buf, at, 0.3, 0.06, Lcg(int(at * 10)), attack=0.01,
+                  release=0.25, lowpass=0.08)
+    return buf
+
+
+def ambience_tower() -> list[float]:
+    """Prismatic hum with slow crystal bells."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_tone(buf, 0.0, dur, 110.0, 0.035, "triangle", attack=0.9, release=1.4)
+    add_tone(buf, 0.0, dur, 164.81, 0.025, "sine", attack=1.1, release=1.6)
+    for i, f in enumerate((1318.5, 1568.0, 1760.0, 1318.5)):
+        add_bell(buf, 1.0 + i * 1.7, 2.2, f, 0.025)
+    return buf
+
+
+def ambience_market() -> list[float]:
+    """Crowd murmur with wooden clinks and a vendor bell."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_noise(buf, 0.0, dur, 0.08, Lcg(401), attack=0.4, release=0.8, lowpass=0.08)
+    add_noise(buf, 0.0, dur, 0.05, Lcg(402), attack=0.4, release=0.8, lowpass=0.2)
+    for i, at in enumerate((0.7, 1.9, 3.2, 4.4, 5.6, 6.9)):
+        add_tone(buf, at, 0.08, 700.0 + (i % 3) * 180.0, 0.025, "square",
+                 attack=0.002, release=0.06)
+    add_bell(buf, 4.9, 1.2, 1568.0, 0.02)
+    return buf
+
+
+def ambience_harbor() -> list[float]:
+    """Sea wash, gull cries and a mooring creak."""
+    dur = 8.0
+    buf = buffer(dur)
+    add_noise(buf, 0.0, dur, 0.10, Lcg(503), attack=0.5, release=0.9, lowpass=0.04)
+    for at, f in ((1.1, 1900.0), (3.6, 2200.0), (6.0, 1700.0)):
+        add_tone(buf, at, 0.25, f, 0.02, "sine", attack=0.02, release=0.2,
+                 end_freq=f * 0.8)
+        add_tone(buf, at + 0.28, 0.2, f * 0.92, 0.015, "sine", attack=0.02,
+                 release=0.16, end_freq=f * 0.7)
+    for at in (2.2, 5.1):
+        add_tone(buf, at, 0.6, 140.0, 0.03, "soft_saw", attack=0.1,
+                 release=0.4, end_freq=120.0)
+    return buf
+
+
 # ----------------------------------------------------------------------- SFX
 
 def sfx_ui_click() -> list[float]:
@@ -291,6 +370,12 @@ def main() -> None:
     write_wav("bgm_cinematic_east.wav", bgm_cinematic_east(), 0.65)
     write_wav("ambience_village.wav", ambience_village(), 0.5)
     write_wav("ambience_forest.wav", ambience_forest(), 0.5)
+    write_wav("ambience_lake.wav", ambience_lake(), 0.5)
+    write_wav("ambience_cave.wav", ambience_cave(), 0.5)
+    write_wav("ambience_ruins.wav", ambience_ruins(), 0.5)
+    write_wav("ambience_tower.wav", ambience_tower(), 0.5)
+    write_wav("ambience_market.wav", ambience_market(), 0.5)
+    write_wav("ambience_harbor.wav", ambience_harbor(), 0.5)
     write_wav("sfx_ui_click.wav", sfx_ui_click(), 0.6)
     write_wav("sfx_crystal_chime.wav", sfx_crystal_chime(), 0.6)
     write_wav("sfx_wind_gust.wav", sfx_wind_gust(), 0.5)

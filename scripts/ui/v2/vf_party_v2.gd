@@ -7,15 +7,19 @@ extends Control
 ## fills representative data for the isolated editor preview and never touches
 ## the real services or save data.
 
+signal member_selected(index: int)
+
 @export var sample_mode := false
 
 var _rows: Dictionary = {}
+var _members: Array[Button] = []
 
 
 func _ready() -> void:
 	_rows = {
 		"name": get_node_or_null("Identity/Name"),
 		"role": get_node_or_null("Identity/Role"),
+		"secondary": get_node_or_null("Identity/Secondary"),
 		"level": get_node_or_null("Identity/Level"),
 		"hp_gauge": get_node_or_null("Resources/HpGauge"),
 		"hp_value": get_node_or_null("Resources/HpValue"),
@@ -29,6 +33,18 @@ func _ready() -> void:
 		"jobs": get_node_or_null("JobRows"),
 	}
 	if not sample_mode:
+		var members := get_node_or_null("Members") as HFlowContainer
+		if members != null:
+			var data := VfData.shared()
+			for index in data.ally_count():
+				var button := Button.new()
+				button.name = "PartyMember%d" % index
+				button.text = data.ally_name(index)
+				button.toggle_mode = true
+				button.theme_type_variation = "VfChoice"
+				button.pressed.connect(member_selected.emit.bind(index))
+				members.add_child(button)
+				_members.append(button)
 		show_character(VfData.shared().selected_ally)
 
 
@@ -37,7 +53,10 @@ func show_character(index: int) -> void:
 	var data := VfData.shared()
 	var rpg := RpgSession.shared()
 	index = clampi(index, 0, maxi(0, data.ally_count() - 1))
+	for member in _members.size():
+		_members[member].set_pressed_no_signal(member == index)
 	var job := int(rpg.party.primary_job(index))
+	var secondary := int(rpg.party.secondary[index])
 	var progress: Dictionary = rpg.party.jobs.to_dict()
 	var jp_rows: Array = progress.get("jp", [])
 	var jp := 0
@@ -59,8 +78,9 @@ func show_character(index: int) -> void:
 	_fill({
 		"name": data.ally_name(index).to_upper(),
 		"role": data.ally_role(index),
-		"level": "LV %d" % [1 + jp / per_level],
-		"jp_line": "%d JP  ·  mastery %d JP" % [jp, rpg.catalog.mastery_threshold()],
+		"secondary": "Sekunder: %s" % rpg.catalog.job_name(secondary) if secondary != 255 else "",
+		"level": "Lv %d" % [1 + jp / per_level],
+		"jp_line": "%d JP · Mastery %d JP" % [jp, rpg.catalog.mastery_threshold()],
 		"hp": int(rpg.party.hp[index]),
 		"hp_max": int(rpg.party.max_hp(index)),
 		"atk": int(stats.get("atk", 0)),
@@ -103,14 +123,18 @@ func show_sample() -> void:
 func _fill(values: Dictionary) -> void:
 	_set_label("name", values.get("name", ""))
 	_set_label("role", values.get("role", ""))
+	_set_label("secondary", values.get("secondary", ""))
+	var secondary := _rows.get("secondary") as Label
+	if secondary != null:
+		secondary.visible = not secondary.text.is_empty()
 	_set_label("level", values.get("level", ""))
 	_set_label("hp_value", "HP %d/%d" % [int(values.get("hp", 0)), int(values.get("hp_max", 1))])
 	_set_label("jp_value", str(values.get("jp_line", "")))
 	_set_label("atk", str(values.get("atk", 0)))
 	_set_label("def", str(values.get("def", 0)))
 	_set_label("spd", str(values.get("spd", 0)))
-	_set_label("equip", str(values.get("equip", "-")))
-	_set_label("talisman", str(values.get("talisman", "-")))
+	_set_label("equip", "Perlengkapan · %s" % values.get("equip", "—"))
+	_set_label("talisman", "Talisman · %s" % values.get("talisman", "—"))
 	var gauge := _rows.get("hp_gauge") as ProgressBar
 	if gauge != null:
 		gauge.max_value = maxi(1, int(values.get("hp_max", 1)))
@@ -124,10 +148,16 @@ func _fill(values: Dictionary) -> void:
 			jobs.remove_child(child)
 			child.queue_free()
 		for entry in values.get("jobs", []):
-			var row := Label.new()
-			row.text = "%s%s   %d JP" % ["> " if bool(entry.get("active", false)) else "   ", str(entry.get("name", "?")), int(entry.get("jp", 0))]
-			row.add_theme_font_size_override("font_size", 16)
-			row.add_theme_color_override("font_color", Color("37cdbc") if bool(entry.get("active", false)) else Color("94a8ab"))
+			var row := HBoxContainer.new()
+			var caption := Label.new()
+			var active := bool(entry.get("active", false))
+			caption.text = str(entry.get("name", "—")) + (" · Utama" if active else "")
+			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			caption.add_theme_color_override("font_color", Color("37cdbc") if active else Color("94a8ab"))
+			var jp := Label.new()
+			jp.text = "%d JP" % int(entry.get("jp", 0))
+			row.add_child(caption)
+			row.add_child(jp)
 			jobs.add_child(row)
 
 

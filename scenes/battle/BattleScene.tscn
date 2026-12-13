@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_scene.gd" id="1_battle"]
 [ext_resource type="Script" path="res://scripts/battle/battle_arena.gd" id="2_arena"]
@@ -6,6 +6,20 @@
 [ext_resource type="Script" path="res://scripts/battle/battle_arena_overlay.gd" id="4_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/battle/ActorSlot.tscn" id="5_slot"]
 [ext_resource type="PackedScene" path="res://scenes/battle/BattleBackground.tscn" id="6_background"]
+[ext_resource type="Script" path="res://scripts/battle/battle_ground_fx.gd" id="7_ground_fx"]
+[ext_resource type="Resource" path="res://resources/battle/profiles/region_00_kampung.tres" id="8_profile_kampung"]
+[ext_resource type="Resource" path="res://resources/battle/profiles/region_01_hutan.tres" id="9_profile_hutan"]
+[ext_resource type="Resource" path="res://resources/battle/profiles/region_02_danau.tres" id="10_profile_danau"]
+[ext_resource type="Resource" path="res://resources/battle/profiles/region_03_gua.tres" id="11_profile_gua"]
+[ext_resource type="Resource" path="res://resources/battle/profiles/region_default.tres" id="12_profile_default"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_vektor_daya.tres" id="13_vektor_daya"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_vektor_jubah.tres" id="14_vektor_jubah"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_lina_daya.tres" id="15_lina_daya"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_lina_jubah.tres" id="16_lina_jubah"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_bram_daya.tres" id="17_bram_daya"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_bram_jubah.tres" id="18_bram_jubah"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_sari_daya.tres" id="19_sari_daya"]
+[ext_resource type="Resource" path="res://resources/characters/equipment_sari_jubah.tres" id="20_sari_jubah"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_command_panel"]
 content_margin_left = 18.0
@@ -366,18 +380,27 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_arena")
+presentation_profiles = Array[BattlefieldProfile]([ExtResource("8_profile_kampung"), ExtResource("9_profile_hutan"), ExtResource("10_profile_danau"), ExtResource("11_profile_gua")])
+default_profile = ExtResource("12_profile_default")
 
 [node name="BattleBackground" parent="Margin/Column/Arena" instance=ExtResource("6_background")]
+
+[node name="GroundFx" type="Node2D" parent="Margin/Column/Arena"]
+script = ExtResource("7_ground_fx")
 
 [node name="HeroArt" type="Node2D" parent="Margin/Column/Arena"]
 
 [node name="Hero0" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+equipment_visuals = Array[BattleEquipmentVisual]([ExtResource("13_vektor_daya"), ExtResource("14_vektor_jubah")])
 
 [node name="Hero1" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+equipment_visuals = Array[BattleEquipmentVisual]([ExtResource("15_lina_daya"), ExtResource("16_lina_jubah")])
 
 [node name="Hero2" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+equipment_visuals = Array[BattleEquipmentVisual]([ExtResource("17_bram_daya"), ExtResource("18_bram_jubah")])
 
 [node name="Hero3" parent="Margin/Column/Arena/HeroArt" instance=ExtResource("5_slot")]
+equipment_visuals = Array[BattleEquipmentVisual]([ExtResource("19_sari_daya"), ExtResource("20_sari_jubah")])
 
 [node name="EnemyArt" parent="Margin/Column/Arena" instance=ExtResource("5_slot")]
 

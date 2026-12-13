@@ -1,0 +1,27 @@
+{
+  "asset_id": "chr_vektor_attack",
+  "file": "sprites/chr_vektor_attack.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "attack"
+  ],
+  "fps": 10,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "source/variant_B.png",
+  "source_slots": [
+    2,
+    3,
+    4,
+    5
+  ]
+}

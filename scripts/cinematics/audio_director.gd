@@ -41,7 +41,38 @@ const BGM := {
 const AMBIENCE := {
 	"village_dawn": "ambience_village.wav",
 	"forest": "ambience_forest.wav",
+	"lake": "ambience_lake.wav",
+	"cave": "ambience_cave.wav",
+	"ruins": "ambience_ruins.wav",
+	"tower": "ambience_tower.wav",
+	"market": "ambience_market.wav",
+	"harbor": "ambience_harbor.wav",
 }
+## Semantic one-shots built from the existing SFX samples. A cue is the stable
+## name gameplay code uses; the sample table can be re-tuned without touching
+## call sites.
+const CUES := {
+	"menu_open": {"sfx": "whoosh", "volume_db": -10.0, "pitch": 1.05},
+	"menu_close": {"sfx": "whoosh", "volume_db": -12.0, "pitch": 0.82},
+	"menu_move": {"sfx": "ui_click", "volume_db": -16.0, "pitch": 1.32},
+	"menu_confirm": {"sfx": "ui_click", "volume_db": -8.0, "pitch": 1.0},
+	"menu_cancel": {"sfx": "ui_click", "volume_db": -12.0, "pitch": 0.8},
+	"menu_invalid": {"sfx": "crystal_dim", "volume_db": -14.0, "pitch": 0.9},
+	"npc_talk": {"sfx": "ui_click", "volume_db": -14.0, "pitch": 0.92},
+	"dialogue_advance": {"sfx": "ui_click", "volume_db": -18.0, "pitch": 1.18},
+	"shop": {"sfx": "ui_click", "volume_db": -8.0, "pitch": 1.12},
+	"portal": {"sfx": "whoosh", "volume_db": -6.0, "pitch": 1.15},
+	"puzzle_input": {"sfx": "ui_click", "volume_db": -14.0, "pitch": 1.24},
+	"puzzle_correct": {"sfx": "crystal_chime", "volume_db": -4.0, "pitch": 1.0},
+	"puzzle_wrong": {"sfx": "crystal_dim", "volume_db": -8.0, "pitch": 0.72},
+	"quest_update": {"sfx": "crystal_chime", "volume_db": -8.0, "pitch": 1.18},
+	"quest_complete": {"sfx": "crystal_chime", "volume_db": -2.0, "pitch": 1.0},
+	"victory": {"sfx": "crystal_chime", "volume_db": -3.0, "pitch": 1.08},
+	"defeat": {"sfx": "crystal_dim", "volume_db": -4.0, "pitch": 0.62},
+}
+## A repeated cue inside this window is dropped (rapid key repeat, doubled
+## event handlers) instead of stacking voices.
+const CUE_DEDUPE_MS := 60
 const SFX := {
 	"ui_click": "sfx_ui_click.wav",
 	"crystal_chime": "sfx_crystal_chime.wav",
@@ -65,11 +96,16 @@ var pending_bgm := ""
 var pending_ambience := ""
 
 var _previous_bgm := ""
-var _music_player: AudioStreamPlayer
-var _ambience_player: AudioStreamPlayer
+var _music_players: Array[AudioStreamPlayer] = []
+var _music_active := 0
+var _music_tween: Tween
+var _ambience_players: Array[AudioStreamPlayer] = []
+var _ambience_active := 0
+var _ambience_tween: Tween
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor := 0
 var _streams: Dictionary = {}
+var _cue_last_ms: Dictionary = {}
 
 
 func _ready() -> void:
@@ -78,15 +114,21 @@ func _ready() -> void:
 	_ensure_bus(SFX_BUS)
 	_ensure_bus(AMBIENCE_BUS)
 
-	_music_player = AudioStreamPlayer.new()
-	_music_player.name = "MusicPlayer"
-	_music_player.bus = MUSIC_BUS
-	add_child(_music_player)
+	_music_players.clear()
+	for i in 2:
+		var music := AudioStreamPlayer.new()
+		music.name = "MusicPlayer%d" % i
+		music.bus = MUSIC_BUS
+		add_child(music)
+		_music_players.append(music)
 
-	_ambience_player = AudioStreamPlayer.new()
-	_ambience_player.name = "AmbiencePlayer"
-	_ambience_player.bus = AMBIENCE_BUS
-	add_child(_ambience_player)
+	_ambience_players.clear()
+	for i in 2:
+		var ambience := AudioStreamPlayer.new()
+		ambience.name = "AmbiencePlayer%d" % i
+		ambience.bus = AMBIENCE_BUS
+		add_child(ambience)
+		_ambience_players.append(ambience)
 
 	for i in SFX_VOICES:
 		var voice := AudioStreamPlayer.new()
@@ -105,7 +147,7 @@ func _ready() -> void:
 
 # --- Public API ---------------------------------------------------------
 
-func play_bgm(track_id: String, remember_previous := true) -> bool:
+func play_bgm(track_id: String, remember_previous := true, fade_seconds := 0.35) -> bool:
 	if track_id == "":
 		return false
 	if track_id == current_bgm:
@@ -119,15 +161,17 @@ func play_bgm(track_id: String, remember_previous := true) -> bool:
 	if remember_previous and current_bgm != "":
 		_previous_bgm = current_bgm
 	current_bgm = track_id
-	_music_player.stream = stream
-	_music_player.play()
+	_music_tween = _crossfade(_music_players, _music_active, stream, fade_seconds)
+	_music_active = (_music_active + 1) % maxi(1, _music_players.size())
 	bgm_changed.emit(track_id)
 	return true
 
 
 func stop_bgm() -> void:
-	if _music_player != null:
-		_music_player.stop()
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	for player in _music_players:
+		player.stop()
 	current_bgm = ""
 
 
@@ -143,7 +187,7 @@ func restore_previous_bgm() -> bool:
 	return play_bgm(previous, false)
 
 
-func play_ambience(track_id: String) -> bool:
+func play_ambience(track_id: String, fade_seconds := 0.6) -> bool:
 	if track_id == "":
 		return false
 	if track_id == current_ambience:
@@ -155,15 +199,17 @@ func play_ambience(track_id: String) -> bool:
 	if stream == null:
 		return false
 	current_ambience = track_id
-	_ambience_player.stream = stream
-	_ambience_player.play()
+	_ambience_tween = _crossfade(_ambience_players, _ambience_active, stream, fade_seconds)
+	_ambience_active = (_ambience_active + 1) % maxi(1, _ambience_players.size())
 	ambience_changed.emit(track_id)
 	return true
 
 
 func stop_ambience() -> void:
-	if _ambience_player != null:
-		_ambience_player.stop()
+	if _ambience_tween != null and _ambience_tween.is_valid():
+		_ambience_tween.kill()
+	for player in _ambience_players:
+		player.stop()
 	current_ambience = ""
 
 
@@ -180,6 +226,19 @@ func play_sfx(sfx_id: String, volume_offset_db := 0.0, pitch := 1.0) -> AudioStr
 	voice.play()
 	sfx_played.emit(sfx_id)
 	return voice
+
+
+## Named semantic cue (see CUES). Repeats inside CUE_DEDUPE_MS are dropped so
+## rapid input or doubled handlers cannot stack the same sound.
+func play_cue(cue_id: String) -> AudioStreamPlayer:
+	var entry: Dictionary = CUES.get(cue_id, {})
+	if entry.is_empty():
+		return null
+	var now := Time.get_ticks_msec()
+	if now - int(_cue_last_ms.get(cue_id, -1000)) < CUE_DEDUPE_MS:
+		return null
+	_cue_last_ms[cue_id] = now
+	return play_sfx(str(entry["sfx"]), float(entry.get("volume_db", 0.0)), float(entry.get("pitch", 1.0)))
 
 
 func set_music_volume(db: float) -> void:
@@ -297,6 +356,28 @@ func _apply_buses() -> void:
 	AudioServer.set_bus_volume_db(_ensure_bus(SFX_BUS), sfx_db)
 	AudioServer.set_bus_volume_db(_ensure_bus(AMBIENCE_BUS), sfx_db - 4.0)
 	AudioServer.set_bus_mute(0, muted)
+
+
+## Fade the active player out while the other fades the new stream in.
+## Returns the running tween (null when the switch is instant).
+func _crossfade(players: Array[AudioStreamPlayer], active: int, stream: AudioStream, fade_seconds: float) -> Tween:
+	if players.is_empty():
+		return null
+	var outgoing := players[active % players.size()]
+	var incoming := players[(active + 1) % players.size()]
+	incoming.stream = stream
+	incoming.volume_db = -40.0 if fade_seconds > 0.0 else 0.0
+	incoming.play()
+	if fade_seconds <= 0.0:
+		outgoing.stop()
+		return null
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(incoming, "volume_db", 0.0, fade_seconds)
+	if outgoing.playing:
+		tween.parallel().tween_property(outgoing, "volume_db", -40.0, fade_seconds)
+	tween.chain().tween_callback(outgoing.stop)
+	return tween
 
 
 func _free_sfx_voice() -> AudioStreamPlayer:

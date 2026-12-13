@@ -1,0 +1,24 @@
+{
+  "asset_id": "chr_lina_battle_idle",
+  "file": "sprites/chr_lina_battle_idle.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 2,
+  "rows": 1,
+  "row_order": [
+    "battle_idle"
+  ],
+  "fps": 4,
+  "loop": true,
+  "anchor": [
+    64,
+    120
+  ],
+  "opaque_baseline_y": 119,
+  "facing": "right_3_4",
+  "frame_count": 2,
+  "status": "preserved_visually_accepted_candidate",
+  "source_atlas": "Rev3 Anchor Fix (visual acceptance in M7.3.2; pixel data unchanged)",
+  "source_slots": null,
+  "revision": "vol4b_4e_complete_candidate"
+}

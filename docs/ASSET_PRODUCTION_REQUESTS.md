@@ -76,6 +76,44 @@ Empat baris animasi pertama diulang untuk Lina, Bram, Sari dengan ID
 Portrait per karakter: 512x640 RGBA, bust shot, latar transparan, gaya
 painterly anime konsisten satu sama lain. Referensi wajah: atlas kanonik.
 
+### 3.1 Overlay perlengkapan visual (M3.9, P0)
+
+Hasil investigasi M3.9: perlengkapan di Vector Valley saat ini hanya berupa
+stat - `equipment:0` Tanpa perlengkapan, `equipment:1` Lencana Daya (+4 ATK),
+`equipment:2` Jubah Pelindung (+4 DEF). Tidak ada artwork perlengkapan yang
+menempel pada karakter dan tidak ada sistem attachment. Battle idle memakai
+`resources/characters/party_<nama>_battle_frames.tres` (cell 128x128, kaki di
+(64,120), `anchor_margin` 8) yang tidak memuat senjata atau aksesori. Frame
+eksplorasi (`pack_<nama>_frames.tres`) adalah resource terpisah dan tidak
+dipakai di battle. Karena aset kanonik belum ada, tidak ada placeholder yang
+dipasang dan nama perlengkapan ditampilkan di panel status battle.
+
+Common spec: cell 128x128 px, RGBA transparan, filter NEAREST, kaki (64,120),
+menghadap 3/4 ke kanan, satu sheet overlay per karakter per perlengkapan,
+nama animasi sama dengan resource dasar, plus metadata JSON (`attachment`,
+`frame_w`, `frame_h`, `anchor`, `z`, `states`). Overlay digambar di atas body;
+untuk jubah boleh `z=-1` (di belakang body).
+
+| Asset ID | Karakter | Tampilan perlengkapan | State animasi | Referensi sprite sekarang | Frame | Jumlah frame | Arah | Ground anchor | Target resource |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| eq_vektor_badge | Vektor | Lencana Daya emas kecil di dada/kiri atas | battle_idle, guard, hit, cast, victory, defeat | `assets/world/actors/vol4a/chr_vektor_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_vektor_daya.tres` |
+| eq_lina_badge | Lina | Lencana Daya emas di kerah | battle_idle, guard, hit, cast, victory, defeat | `assets/world/actors/vol4a/chr_lina_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_lina_daya.tres` |
+| eq_bram_badge | Bram | Lencana Daya pada sabuk/dada berbulu | battle_idle, guard, hit, cast, victory, attack | `assets/world/actors/vol4a/chr_bram_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_bram_daya.tres` |
+| eq_sari_badge | Sari | Lencana Daya pada bros topi/dada | battle_idle, guard, hit, victory, defeat, attack | `assets/world/actors/vol4a/chr_sari_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_sari_daya.tres` |
+| eq_vektor_cloak | Vektor | Jubah Pelindung biru-gelap bertepi emas | battle_idle, guard, hit, cast, victory, defeat | `assets/world/actors/vol4a/chr_vektor_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_vektor_jubah.tres` |
+| eq_lina_cloak | Lina | Jubah Pelindung di atas mantel hijau | battle_idle, guard, hit, cast, victory, defeat | `assets/world/actors/vol4a/chr_lina_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_lina_jubah.tres` |
+| eq_bram_cloak | Bram | Jubah Pelindung lebar menutup mantel bulu | battle_idle, guard, hit, cast, victory, attack | `assets/world/actors/vol4a/chr_bram_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_bram_jubah.tres` |
+| eq_sari_cloak | Sari | Jubah Pelindung pendek di atas rok | battle_idle, guard, hit, victory, defeat, attack | `assets/world/actors/vol4a/chr_sari_battle_idle.png` | 128x128 | 2/2/2/4/4/4 | 3/4 kanan | (64,120) | `resources/characters/equipment_sari_jubah.tres` |
+
+Overlay wajib sinkron 1:1 dengan animasi dasar. Jumlah frame dasar yang terverifikasi:
+
+| Karakter | battle_idle | attack | cast | guard | hit | victory | defeat |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vektor | 2 | - (ditolak) | 4 | 2 | 2 | 4 | 4 |
+| Lina | 2 | - (ditolak) | 4 | 2 | 2 | 4 | 4 |
+| Bram | 2 | 4 | 4 | 2 | 2 | 4 | - (ditolak) |
+| Sari | 2 | 4 | - (ditolak) | 2 | 2 | 4 | 4 |
+
 ## 4. Enemy dan boss
 
 Kategori `enemy_field` / `enemy_battle`. Prioritas P1.
@@ -340,3 +378,130 @@ Sari 512x640 sudah diterima dan menunggu slot UI yang sesuai.
 
 Cara kirim: satu folder per batch berisi PNG + metadata JSON + README singkat
 yang menyebut asset ID dari dokumen ini.
+## Landscape battle background reconstruction
+
+Priority requests for ChatGPT artwork review. Reference package:
+`Vector_Valley_Battle_Background_Artwork_Request.zip`. Approved existing
+regional art remains in use while these plates are outstanding.
+
+| Region | Brief | Design horizon and clear feet band | Target runtime path |
+| --- | --- | --- | --- |
+| Kampung Vektor | Village square with canonical timber houses, windmill and stone path. Keep roofs and duplicated building silhouettes out of the dueling lane. Warm upper-left daylight. | Horizon 0.58–0.63; continuous stone/dirt ground at y=0.73–0.91. | `assets/battle/vol5/kampung/landscape_plate.png` |
+| Danau Titik | Dry embankment at the lake, with the dock and water behind the actors. Keep the bank readable all the way across the combat lane. Cool upper-left daylight with subdued reflected water highlights. | Horizon 0.50–0.57; uninterrupted dry bank at y=0.74–0.91. | `assets/battle/vol5/lake/landscape_plate.png` |
+
+Deliver 1920×1080 RGBA PNG, 16:9, with an opaque, complete landscape plate.
+Use a shallow elevated three-quarter view and consistent pixel clusters at
+the sprite scale. Keep the unobstructed party footprint within x=0.10–0.46
+and reserve x=0.63–0.84 for a boss with visible feet. Keep foreground props
+near the corners, above-ground labels absent, and the upper-left command
+area readable. Coordinates are normalized to the full image.
+
+An optional true layered delivery may include independently painted,
+same-size far scenery, transparent midground, continuous ground, and
+transparent foreground. Supply both a perfectly aligned composite and at
+least 5% painted overscan behind moving layers. Do not split, mirror, or
+stretch rows from the plate. Keep the source pack intact; stage approved
+runtime copies and bind `landscape_plate` in the regional preset, then
+review grounding and camera recovery at all landscape target resolutions.
+
+## 12. Audio M6 dan prop lingkungan (Desember 2026)
+
+Ambience per region sudah memakai loop prosedural original dari
+`assets/audio/generate_audio.py` (village, forest, lake, cave, ruins, tower,
+market, harbor). Langkah kaki per permukaan saat ini memakai satu sampel
+`sfx_footstep.wav` dengan pitch, volume dan irama berbeda per permukaan -
+belum ada sampel terpisah yang disetujui. Semua entri di bawah adalah
+permintaan baru; tidak ada yang boleh dianggap selesai sebelum file asli
+disetujui dan didaftarkan di `AudioDirector`.
+
+| Nama suara | Event gameplay | Durasi | Loop | Format | Kategori volume | Target path |
+| --- | --- | --- | --- | --- | --- | --- |
+| `footstep_grass` | langkah di rumput (tile 0, 4) | 0.10-0.15 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_grass.wav` |
+| `footstep_dirt` | langkah di jalan tanah (tile 5) | 0.10-0.15 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_dirt.wav` |
+| `footstep_stone` | langkah di batu/reruntuhan (tile 8) | 0.12-0.18 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_stone.wav` |
+| `footstep_wood` | langkah di papan/dermaga (tile 9, 10) | 0.10-0.16 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_wood.wav` |
+| `footstep_sand` | langkah di pasir (tile 11) | 0.12-0.18 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_sand.wav` |
+| `footstep_ice` | langkah di es (tile 2) | 0.08-0.14 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_footstep_ice.wav` |
+| `bgm_field_<region>` | loop field per region (opsional, 8 region) | 16-32 s | ya | WAV/OGG loop-ready | Music | `assets/audio/bgm_field_<region>.wav` |
+| `sfx_puzzle_correct` | jawaban benar / teka-teki selesai | 1.0-2.0 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_puzzle_correct.wav` |
+| `sfx_puzzle_wrong` | jawaban salah | 0.5-1.0 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_puzzle_wrong.wav` |
+| `sfx_quest_update` | petunjuk baru / progres quest | 0.8-1.5 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_quest_update.wav` |
+| `sfx_menu_move` | pindah pilihan | 0.04-0.08 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_menu_move.wav` |
+| `sfx_menu_confirm` | konfirmasi | 0.06-0.12 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_menu_confirm.wav` |
+| `sfx_menu_cancel` | batal / kembali | 0.06-0.12 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_menu_cancel.wav` |
+| `sfx_portal` | masuk portal | 0.5-1.0 s | tidak | WAV mono 16-bit | SFX | `assets/audio/sfx_portal.wav` |
+
+Prop lingkungan: sumber asap cerobong belum bisa dipasang karena map utama
+belum memiliki rumah ber-cerobong (prop `house_red`/`house_thatch` hanya ada
+di benchmark). Dibutuhkan prop rumah dengan marker cerobong di
+`scenes/world/props/kampung/` agar `smoke_points` RegionEnvironment bisa
+diisi dari data, bukan koordinat tebakan.
+
+## 13. Armed battle animation (M7.3.2, Desember 2026)
+
+Paket `Vector_Valley_M7_Armed_Battle_Candidates.zip` (Rev3) menambahkan senjata
+sebagai identitas kelas: Vektor pedang, Lina busur, Bram perisai + gauntlet,
+Sari tongkat kristal. Ini presentasi visual, bukan item equipment: tidak ada
+stat, equipment ID, atau aturan combat yang berubah. Kandidat Rev3 dipreview
+lewat `--m7-preview` (QA-only) dan belum dipromosikan.
+
+Spesifikasi dasar tetap: sel 128x128, RGBA binary alpha, kaki (64,120)
+(`anchor_margin` 8), 3/4 menghadap kanan, tanpa efek sihir yang dibakar ke
+sprite.
+
+### 13.1 Perbaikan strip Rev3
+
+| Asset | Masalah terukur | Permintaan |
+| --- | --- | --- |
+| semua 8 strip Rev3 | baris opaque terbawah y=120; resource resmi berjangkar pada y=119 (margin 8) | ekspor ulang digeser 1 px ke atas agar baseline sama dengan animasi resmi |
+| chr_vektor_attack frame 2 | pusat kaki ~x=57.5-60.2, strip lain ~64 | re-center frame ke x≈64 tanpa memotong pedang di tepi sel |
+| chr_lina_attack | bentuk busur, string dan arrow berubah/hilang antar frame | satu siluet busur, titik string dan nock arrow yang konsisten di 4 frame |
+| chr_sari_battle_idle | kostum/rambut/mata berbeda dari desain resmi (color blocking terbalik) | kembalikan ke desain resmi, atau ajukan redesign eksplisit untuk disetujui |
+| chr_bram_battle_idle | rambut dan cape bergeser dari desain resmi | selaraskan rambut/cape; massa tubuh dan perisai sudah baik |
+
+### 13.2 State yang belum punya versi armed (senjata hilang saat transisi)
+
+Semua state di bawah masih memakai artwork lama tanpa senjata. Saat battle
+berpindah ke state ini, senjata menghilang lalu muncul lagi ketika kembali ke
+armed idle. Semua diminta P1 dengan sel, anchor, arah dan gaya yang sama.
+
+| Karakter | State yang diminta | Frame | FPS | Loop |
+| --- | --- | --- | --- | --- |
+| Vektor | cast, defeat, guard, hit, victory | 4/4/2/2/4 | 8/6/6/8/8 | tidak/pegang/tidak/tidak/tidak |
+| Lina | cast, defeat, guard, hit, victory | 4/4/2/2/4 | 8/6/6/8/8 | tidak/pegang/tidak/tidak/tidak |
+| Bram | attack, cast, guard, hit, victory | 4/4/2/2/4 | 10/8/6/8/8 | tidak/tidak/tidak/tidak/tidak |
+| Sari | attack, defeat, guard, hit, victory | 4/4/2/2/4 | 10/6/6/8/8 | tidak/pegang/tidak/tidak/tidak |
+
+`defeat` dipegang pada frame terakhir (tidak kembali ke idle). Jumlah frame
+harus sama dengan resource dasar agar `BattleEquipmentVisual` dan
+`frames_finished` tetap sinkron. Overlay equipment (bagian 3.1) tetap ditunda
+sampai set armed ini disetujui.
+
+### 13.3 Kriteria terima
+
+- Tinggi dan proporsi armed idle sama dengan idle resmi per karakter.
+- Senjata yang sama (bentuk, panjang, warna) di semua frame dan semua state.
+- Kaki menempel baseline yang sama dengan animasi resmi.
+- Tidak ada senjata yang menembus anggota party lain pada formasi 2x2.
+- Transisi armed idle -> state lain -> armed idle tidak menghilangkan senjata.
+
+### 13.4 Update M7.3.4 (Vol.4B-4E complete armed candidates)
+
+Paket `Vector_Valley_M7_Complete_Armed_Candidates.zip` mengirim 28 strip / 88
+slot untuk 7 state x 4 karakter dengan baseline opaque y=119. Empat strip yang
+sudah diterima (Vektor/Lina/Bram battle_idle, Bram defeat) dipertahankan
+byte-for-byte. Integrasi preview Rev4 mencakup semua state, jadi tidak ada lagi
+state yang kembali ke artwork tanpa senjata. Sisa permintaan:
+
+| Asset | Temuan terukur | Permintaan |
+| --- | --- | --- |
+| chr_vektor_attack frame 2 | pusat kaki x=52.7 (frame lain 65.3-65.6) | re-center ke x~64 |
+| chr_vektor (hit, victory, defeat) | fringe putih pada tepi rambut/cape/boot | matte ulang, hilangkan sisa warna terang |
+| chr_vektor sword (semua state) | panjang/lebar/hilt berubah antar state | satu geometri pedang kanonik |
+| chr_lina (attack, hit, defeat) | string/arrow tidak terbaca; defeat terlihat seperti idle | string dan nock konsisten; pose defeat jelas |
+| chr_bram shield (attack, cast, hit, victory) | emblem dan rim berubah tergantung sudut | emblem perisai kanonik yang sama di semua state |
+| chr_bram victory | tinggi 114 vs idle 108, massa berkurang | kembalikan massa tubuh idle |
+| chr_sari (attack, hit) | sequence memakai slot lain (provisional) | frame orisinal 4/2 frame |
+| chr_sari battle_idle | proporsi tubuh sedikit berbeda dari idle resmi | selaraskan proporsi |
+
+Verdict per state ada di `Vector_Valley_M7_3_4_Complete_Armed_Review.zip`.

@@ -136,6 +136,8 @@ func equipment_preview(ally: int, candidate: int) -> Dictionary:
 	var preview := {
 		"atk": base_atk(ally) + _equipment_atk(target),
 		"def": base_def(ally) + _equipment_def(target),
+		"max_hp": max_hp(ally),
+		"speed": base_speed(ally),
 	}
 	return {
 		"current": current,
@@ -143,7 +145,12 @@ func equipment_preview(ally: int, candidate: int) -> Dictionary:
 		"changed": target != current,
 		"now": now,
 		"preview": preview,
-		"delta": {"atk": int(preview["atk"]) - int(now["atk"]), "def": int(preview["def"]) - int(now["def"])},
+		"delta": {
+			"atk": int(preview["atk"]) - int(now["atk"]),
+			"def": int(preview["def"]) - int(now["def"]),
+			"max_hp": int(preview["max_hp"]) - int(now["max_hp"]),
+			"speed": float(preview["speed"]) - float(now["speed"]),
+		},
 		"item": catalog.equipment_entry(target).get("name", "Perlengkapan %d" % target),
 		"reason": equipment_reason(ally, target),
 	}

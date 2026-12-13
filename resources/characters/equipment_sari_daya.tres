@@ -1,0 +1,231 @@
+[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_sari_badge.png" id="1_y3g3u"]
+[ext_resource type="Script" path="res://scripts/battle/battle_equipment_visual.gd" id="2_bt4ar"]
+[ext_resource type="SpriteFrames" path="res://resources/characters/candidates/party_sari_battle_frames_candidate.tres" id="3_2hpos"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kjpag"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_orkgq"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r5c71"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(256, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v444a"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(384, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vhi7i"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y5tg3"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5quay"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s7b46"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h0cwp"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(256, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_neif1"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(384, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c55os"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_53pt6"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qscve"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(256, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_df75q"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(384, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cgs4f"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ont0s"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fi6xv"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e87pg"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k8t0p"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(0, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1cbfg"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(128, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iupfn"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(256, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1njtn"]
+atlas = ExtResource("1_y3g3u")
+region = Rect2(384, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_emisl"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kjpag")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_orkgq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r5c71")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v444a")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vhi7i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y5tg3")
+}],
+"loop": 1,
+"name": &"battle_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5quay")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s7b46")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h0cwp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_neif1")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c55os")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_53pt6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qscve")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_df75q")
+}],
+"loop": 0,
+"name": &"defeat",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cgs4f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ont0s")
+}],
+"loop": 1,
+"name": &"guard",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fi6xv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e87pg")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k8t0p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1cbfg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_iupfn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1njtn")
+}],
+"loop": 0,
+"name": &"victory",
+"speed": 8.0
+}]
+metadata/anchor_margin = 8
+metadata/source_revision = "rev4_complete_armed"
+metadata/candidate_asset_id = "eq_sari_badge"
+
+[resource]
+script = ExtResource("2_bt4ar")
+equipment_id = &"equipment:1"
+frames = SubResource("SpriteFrames_emisl")
+target_frames = ExtResource("3_2hpos")
+metadata/source_revision = "rev4_complete_armed"
+metadata/candidate_asset_id = "eq_sari_badge"
+metadata/attachment = "upper_chest"

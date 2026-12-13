@@ -4,6 +4,9 @@ extends RefCounted
 ## Palette mirrors the web Vector Flow scene: navy field, teal active data,
 ## ivory text, gold for rewards/structure, muted blue-grey for metadata.
 
+static var session_text_scale := 1.0
+static var session_reduced_motion := false
+
 const NAVY := Color("#081725")
 const SURFACE := Color("#10283b")
 const SURFACE_DEEP := Color("#0b1d2c")

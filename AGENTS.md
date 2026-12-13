@@ -2,6 +2,35 @@
 
 Berlaku untuk semua penambahan kode di repo ini, termasuk sesi agent berikutnya.
 
+## Prioritas implementasi dan pembagian kerja
+
+- ChatGPT memimpin arah teknis, UI/UX, produksi artwork, perencanaan, dan review eksternal. Codex menangani implementasi fitur, desain teknis, integrasi visual, dan perbaikan bug. Hermes menangani regresi menyeluruh, QA browser, performa, dokumentasi, pengelolaan Git, dan kesiapan rilis.
+- Codex memprioritaskan perubahan yang berdampak langsung. Baca sumber dan dokumentasi yang relevan dengan tugas, gunakan arsitektur dan layanan gameplay yang sudah ada, serta gunakan subagent bila tersedia dan bermanfaat.
+- Setelah perubahan bermakna, pastikan GDScript berhasil diparse, scene dan resource termuat, dan fitur berjalan melalui smoke test terfokus tanpa error langsung. Tambah tes terarah sesuai risiko atau kompleksitas. Hermes menjalankan regresi penuh, playthrough, audit paritas, QA browser, benchmark berulang, paket bukti visual besar, dan evaluasi rilis, kecuali pengguna meminta pembagian lain.
+- Catat checkpoint implementasi di `docs/AGENT_HANDOFF.md` selama pengerjaan. Sertakan hasil, file yang berubah, keputusan penting, validasi, isu atau perilaku yang belum diperiksa, serta langkah berikutnya secara spesifik untuk Hermes. Laporan Codex tetap ringkas.
+- Pertahankan perubahan pengguna dan buat checkpoint nondestruktif sebelum perubahan arsitektur besar. Reset atau membuang perubahan memerlukan izin pengguna.
+
+## Orientasi layar: landscape-only (kebijakan permanen)
+
+- Vector Valley dikembangkan dan diterima untuk **landscape saja**. Resolusi
+  desain utama 1280x720. Target wajib: 1280x720, 1920x1080, 1366x768. Target
+  sekunder: 960x540 dan mobile landscape.
+- Desktop dan WebAssembly landscape adalah platform utama. Dukungan potret
+  (mis. 390x844) **ditunda**: kode dan tes potret yang sudah ada dipertahankan,
+  tetapi tidak menjadi gate rilis dan tidak boleh menghambat kualitas visual
+  landscape. Jangan melemahkan asersi tes potret untuk mendapatkan hasil lulus.
+- Prioritaskan komposisi 16:9. Jangan meregangkan seluruh antarmuka secara
+  tidak proporsional; skala teks aksesibilitas 100%, 125% dan 150% tetap
+  didukung.
+- Jangan mengandalkan penguncian orientasi browser (tidak tersedia di semua
+  perangkat). Bila perlu, tampilkan notice ringan di viewport potret
+  (`scenes/boot/OrientationNotice.tscn`); notice tidak boleh mengubah state
+  gameplay, menghapus progres, atau memblokir input.
+- `window/handheld/orientation` di `project.godot` harus landscape.
+- Kebijakan ini berlaku untuk HUD eksplorasi, menu, battle interface, dialog,
+  toko, puzzle vektor, setelan dan build WebAssembly. Terapkan saat sistem itu
+  disentuh; jangan merombak semuanya sekaligus.
+
 ## Di mana sesuatu ditaruh
 
 - Konten dan layout baru: node di scene `.tscn`, atau resource `.tres`. Contoh: posisi entitas, tile peta, struktur UI, teks, art, angka tuning.
@@ -19,6 +48,18 @@ Berlaku untuk semua penambahan kode di repo ini, termasuk sesi agent berikutnya.
 - Tool generasi tidak boleh menimpa hasil editan manusia tanpa persetujuan eksplisit (contoh: `tools/bake_region_terrain.gd` butuh `--force`).
 - Tool khusus pengembangan tidak ikut ke build produksi.
 - Prosedur lengkap: `docs/GODOT_EDITOR_GUIDE.md`.
+
+## Visibilitas fitur pengembangan (kebijakan permanen)
+
+- Fitur pengembangan yang sudah selesai atau diterima sementara harus terlihat
+  lewat F5 editor normal tanpa flag tambahan. Jangan menyembunyikan hasil kerja
+  di balik argumen QA khusus kecuali fitur itu belum lengkap atau berbahaya.
+- Default rilis produksi dikendalikan terpisah: build export produksi tetap
+  memakai aset dan perilaku yang disetujui, dan otomatisasi editor/qa_bridge
+  tidak boleh bocor ke sana.
+- Sediakan override eksplisit dan terdokumentasi untuk kembali ke perilaku lama
+  (contoh: `--legacy-art` mengembalikan artwork karakter tanpa senjata), serta
+  catat di handoff.
 
 ## Pola wajib saat memindahkan sesuatu dari script ke scene
 
@@ -59,7 +100,7 @@ Semua penambahan art mengikuti `docs/ASSET_PIPELINE.md` dan dicatat di
 
 ## Verifikasi
 
-- Jalankan suite Godot yang relevan sebelum mengklaim selesai. Untuk perubahan dunia: world 372 dan bot playthrough main/full.
+- Codex menjalankan validasi terfokus sesuai bagian prioritas implementasi. Untuk QA menyeluruh atas perubahan dunia, Hermes menjalankan suite World dan bot playthrough main/full.
 - Ekspor `VV_QA_SAVE_ROOT` ke path native Windows yang disposable sebelum menjalankan Godot. Jangan sentuh save asli pengguna.
 - Jangan melemahkan asersi tes yang sudah ada; boleh menambah runner baru.
 - Jumlah check terverifikasi saat ini: world 444, region layout 671, region terrain 335922, combat 154, UI 271, modern battle 39, math 199, pack assets 475, playthrough main/full PASS.
@@ -69,7 +110,7 @@ Semua penambahan art mengikuti `docs/ASSET_PIPELINE.md` dan dicatat di
 
 - Presentasi V2 ada di `scenes/ui/v2/` + `scripts/ui/v2/` (bukan V3, bukan pengganti shell lama).
 - Status paritas per halaman: `docs/V2_PARITY_CHECKLIST.md`. Menu legacy tetap fallback produksi.
-- Halaman V2 yang sudah ada: Regu, Inventori, Setelan, Jurnal, Peta. Sisanya disabled di nav V2.
+- Halaman V2: Regu, Inventori, Perlengkapan, Skill & Job, Jurnal, Peta, Setelan, Simpan - semuanya sudah ada; menu legacy tetap fallback produksi sampai V2 divalidasi di browser.
 - Toggle `vector_flow/use_v2` (ProjectSetting, default false) di field/world proof.
 - Capture QA: `res://tests/benchmark/V2Capture.tscn -- --shot-dir=... [--page=...] [--logical=WxH]`.
 

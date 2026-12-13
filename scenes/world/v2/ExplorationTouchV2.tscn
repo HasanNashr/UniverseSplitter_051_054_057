@@ -1,0 +1,164 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/ui/hud_glyph.gd" id="2_glyph"]
+
+[node name="TouchRoot" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("1_theme")
+
+[node name="Up" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 54.0
+offset_top = -110.0
+offset_right = 98.0
+offset_bottom = -68.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+accessibility_name = "Naik"
+
+[node name="Glyph" type="Control" parent="Up"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_glyph")
+shape = 0
+
+[node name="Left" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = -65.0
+offset_right = 53.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+accessibility_name = "Kiri"
+
+[node name="Glyph" type="Control" parent="Left"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_glyph")
+shape = 1
+
+[node name="Down" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 54.0
+offset_top = -65.0
+offset_right = 98.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+accessibility_name = "Turun"
+
+[node name="Glyph" type="Control" parent="Down"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_glyph")
+shape = 2
+
+[node name="Right" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 99.0
+offset_top = -65.0
+offset_right = 143.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+accessibility_name = "Kanan"
+
+[node name="Glyph" type="Control" parent="Right"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_glyph")
+shape = 3
+
+[node name="Interact" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -58.0
+offset_top = -110.0
+offset_right = -12.0
+offset_bottom = -68.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "A"
+accessibility_name = "Interaksi"
+
+[node name="Puzzle" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -105.0
+offset_top = -110.0
+offset_right = -61.0
+offset_bottom = -68.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "F"
+accessibility_name = "Teka-teki"
+
+[node name="Path" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -58.0
+offset_top = -65.0
+offset_right = -12.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "P"
+accessibility_name = "Aksi jalur"
+
+[node name="Menu" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -105.0
+offset_top = -65.0
+offset_right = -61.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "M"
+accessibility_name = "Menu"

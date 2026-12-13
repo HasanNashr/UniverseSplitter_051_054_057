@@ -1,0 +1,292 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_gear_v2.gd" id="1_page"]
+
+[node name="VectorFlowGearV2" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_page")
+
+[node name="PageTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 52
+text = "PERLENGKAPAN"
+
+[node name="MemberBar" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+
+[node name="Current" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 15
+text = "Terpasang: -"
+autowrap_mode = 3
+
+[node name="Options" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PreviewCard" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Preview" type="Label" parent="PreviewCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Compare" type="GridContainer" parent="PreviewCard"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+columns = 4
+
+[node name="StatHeader" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 12
+text = "Stat"
+
+[node name="CurrentHeader" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 12
+text = "Kini"
+horizontal_alignment = 2
+
+[node name="PreviewHeader" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 12
+text = "Calon"
+horizontal_alignment = 2
+
+[node name="DeltaHeader" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 12
+text = "Selisih"
+horizontal_alignment = 2
+
+[node name="Rule0" type="HSeparator" parent="PreviewCard/Compare"]
+layout_mode = 2
+
+[node name="Rule1" type="HSeparator" parent="PreviewCard/Compare"]
+layout_mode = 2
+
+[node name="Rule2" type="HSeparator" parent="PreviewCard/Compare"]
+layout_mode = 2
+
+[node name="Rule3" type="HSeparator" parent="PreviewCard/Compare"]
+layout_mode = 2
+
+[node name="AtkName" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "ATK"
+
+[node name="AtkCurrent" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "12"
+horizontal_alignment = 2
+
+[node name="AtkPreview" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "15"
+horizontal_alignment = 2
+
+[node name="AtkDelta" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "+3"
+horizontal_alignment = 2
+
+[node name="DefName" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "DEF"
+
+[node name="DefCurrent" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "6"
+horizontal_alignment = 2
+
+[node name="DefPreview" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "4"
+horizontal_alignment = 2
+
+[node name="DefDelta" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "-2"
+horizontal_alignment = 2
+
+[node name="HpName" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "HP"
+
+[node name="HpCurrent" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "90"
+horizontal_alignment = 2
+
+[node name="HpPreview" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "90"
+horizontal_alignment = 2
+
+[node name="HpDelta" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "0"
+horizontal_alignment = 2
+
+[node name="SpdName" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "SPD"
+
+[node name="SpdCurrent" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "6.0"
+horizontal_alignment = 2
+
+[node name="SpdPreview" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "6.0"
+horizontal_alignment = 2
+
+[node name="SpdDelta" type="Label" parent="PreviewCard/Compare"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 17
+text = "0"
+horizontal_alignment = 2
+
+[node name="Actions" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="Confirm" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+text = "Pasang"
+
+[node name="Cancel" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(90, 40)
+layout_mode = 2
+text = "Batal"
+
+[node name="TalismanRule" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="TalismanHeading" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "TALISMAN"
+
+[node name="TalismanOptions" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="TalismanPreview" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="TalismanActions" type="HFlowContainer" parent="."]
+layout_mode = 2
+
+[node name="TalismanConfirm" type="Button" parent="TalismanActions"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+text = "Pasang talisman"
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3

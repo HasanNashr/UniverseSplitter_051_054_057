@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BattlefieldProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battlefield_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+region_index = 2
+region_name = "Danau Titik"
+ground_horizon = 0.60
+ground_depth = Vector2(0.78, 0.862)
+party_anchor = Vector2(0.274, 0.82)
+enemy_anchor = Vector2(0.725, 0.84)
+camera_pivot = Vector2(0.50, 0.79)
+ground_grade = Color(0.019, 0.054, 0.081, 0.16)

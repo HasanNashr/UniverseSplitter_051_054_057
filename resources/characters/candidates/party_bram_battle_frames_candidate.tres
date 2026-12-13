@@ -1,0 +1,234 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_attack.png" id="1_rom1p"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_battle_idle.png" id="2_j6t6p"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_cast.png" id="3_atuwb"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_defeat.png" id="4_rxenl"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_guard.png" id="5_yuehf"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_hit.png" id="6_k2s3w"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_victory.png" id="7_1e1iq"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fkk4k"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yg5ja"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_knm2l"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nb2dr"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6jtp8"]
+atlas = ExtResource("2_j6t6p")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vlb0c"]
+atlas = ExtResource("2_j6t6p")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7ww27"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gxpgc"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a8pje"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6fv3d"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pje5t"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fbcpx"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fds3x"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k2hcx"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ewst4"]
+atlas = ExtResource("5_yuehf")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gnnts"]
+atlas = ExtResource("5_yuehf")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pwjvc"]
+atlas = ExtResource("6_k2s3w")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o3tif"]
+atlas = ExtResource("6_k2s3w")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yto40"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ljq1r"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cnfpk"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y1hyy"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fkk4k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yg5ja")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_knm2l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nb2dr")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6jtp8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vlb0c")
+}],
+"loop": 1,
+"name": &"battle_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7ww27")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gxpgc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a8pje")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6fv3d")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pje5t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fbcpx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fds3x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k2hcx")
+}],
+"loop": 0,
+"name": &"defeat",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ewst4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gnnts")
+}],
+"loop": 1,
+"name": &"guard",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pwjvc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o3tif")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yto40")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ljq1r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cnfpk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y1hyy")
+}],
+"loop": 0,
+"name": &"victory",
+"speed": 8.0
+}]
+metadata/anchor_margin = 8
+metadata/character = "ally:02-bram"
+metadata/source = "vol4b_4e_complete_armed_candidate"
+metadata/candidate_of = "res://resources/characters/party_bram_battle_frames.tres"
+metadata/candidate_revision = "rev4_complete_armed"
+metadata/candidate_state_source = "res://assets/world/actors/vol4a_candidates/rev4_complete_armed"
+metadata/candidate_armed_states = 7
+metadata/candidate_status = "pending_visual_and_runtime_approval"
+metadata/candidate_anchor = Vector2i(64, 120)
+metadata/candidate_opaque_baseline = 119
+metadata/candidate_weapon = "shield+gauntlet"

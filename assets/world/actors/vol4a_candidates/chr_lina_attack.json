@@ -1,0 +1,28 @@
+{
+  "asset_id": "chr_lina_attack",
+  "file": "sprites/chr_lina_attack.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "attack"
+  ],
+  "fps": 10,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "master_candidate.png",
+  "source_row": 1,
+  "source_columns": [
+    0,
+    1,
+    2,
+    3
+  ]
+}

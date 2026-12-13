@@ -54,6 +54,8 @@ var last_dialogue_id := ""
 ## Battle session (core/combat via its public BattleController API).
 var battle_controller: BattleController
 var battle_active := false
+## A battle presentation can dispatch discrete actions through battle_ui_command.
+var battle_uses_ui_commands := false
 var battle_info: Dictionary = {}
 var battle_elapsed := 0
 var _battle_prev_mask := 0
@@ -98,7 +100,7 @@ func fixed_tick() -> void:
 		return
 	portal_lock = maxi(0, portal_lock - 1)
 	if battle_active:
-		_battle_tick(read_mask())
+		_battle_tick(0 if battle_uses_ui_commands else read_mask())
 		state.ticks += 1
 		return
 	if route_active:
@@ -399,6 +401,43 @@ func puzzle_kind() -> String:
 	return ""
 
 
+## Presentation readout of the same interaction targets used by field input.
+func interaction_context() -> Dictionary:
+	if dialogue_active or battle_active:
+		return {}
+	var puzzle := puzzle_kind()
+	var puzzle_name := str({
+		"vector_gate": "Gerbang Vektor",
+		"harbor": "Peta Arus",
+		"forest": "Teka-teki Arus",
+	}.get(puzzle, ""))
+	if nearest.is_empty():
+		if puzzle_name.is_empty():
+			return {}
+		return {"action": "Periksa", "name": puzzle_name, "key": "F"}
+	var kind := str(nearest.get("kind", ""))
+	var name := str(nearest.get("name", ""))
+	var action := str({"npc": "Bicara", "sign": "Baca", "chest": "Buka"}.get(kind, ""))
+	var context := {"action": action, "name": name, "key": "E"}
+	var alternate: Array[String] = []
+	if not puzzle_name.is_empty():
+		alternate.append("F · " + puzzle_name)
+	if is_near_merchant():
+		alternate.append("M · Belanja di Inventori")
+	elif kind == "npc":
+		var npc: Dictionary = nearest["data"]
+		var path: Dictionary = npc.get("path_action", {})
+		if not str(path.get("name", "")).is_empty():
+			alternate.append("P · " + str(path["name"]))
+	if not alternate.is_empty():
+		context["alternate"] = "   ".join(alternate)
+	return context
+
+
+func is_near_merchant() -> bool:
+	return nearest.get("kind", "") == "npc" and "pedagang" in str(nearest.get("name", "")).to_lower()
+
+
 func submit_vector_gate(answer: Vector2i) -> void:
 	_apply_events(director.submit_vector_gate(answer))
 
@@ -561,6 +600,7 @@ func _check_encounters() -> void:
 func start_battle(info: Dictionary) -> void:
 	if battle_active:
 		return
+	battle_uses_ui_commands = false
 	battle_info = info.duplicate()
 	battle_controller = BattleController.new()
 	# One authoritative party: load chosen equipment, jobs, learned skills and talisman before AP/BP initialization.

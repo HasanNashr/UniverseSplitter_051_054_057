@@ -46,6 +46,9 @@ func _init() -> void:
 	_test_full_story_checkpoints()
 	_test_entity_scenes()
 	_test_atmosphere_presets()
+	_test_footstep_surfaces()
+	_test_region_environment()
+	_test_party_battle_frames()
 	print("")
 	print("WORLD TESTS: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -949,3 +952,110 @@ func _test_atmosphere_presets() -> void:
 		_check(presets.top_tint(i).a > 0.0, "top tint %d visible" % i)
 	_check(presets.tint_strength >= 0.0 and presets.tint_strength <= 1.0, "tint strength in range")
 	_check(presets.vignette_strength >= 0.0 and presets.vignette_strength <= 1.0, "vignette strength in range")
+
+
+# --- Terrain-aware footsteps ---------------------------------------------
+
+func _test_footstep_surfaces() -> void:
+	_begin("footstep surfaces")
+	var set_res := load("res://resources/world/footsteps.tres") as FootstepSurfaceSet
+	_check(set_res != null, "footstep set loads")
+	if set_res == null:
+		return
+	_check(set_res.surfaces.size() >= 5, "at least five surfaces authored")
+	_check(set_res.surface_name(0) == "grass", "grass tile")
+	_check(set_res.surface_name(4) == "grass", "tall grass tile")
+	_check(set_res.surface_name(5) == "dirt", "road tile")
+	_check(set_res.surface_name(8) == "stone", "ruins tile")
+	_check(set_res.surface_name(9) == "wood", "stall tile")
+	_check(set_res.surface_name(10) == "wood", "dock tile")
+	_check(set_res.surface_name(11) == "sand", "sand tile")
+	_check(set_res.surface_name(2) == "ice", "ice tile")
+	_check(set_res.surface_name(99) == set_res.default_surface, "unknown tile falls back to default")
+	var grass := set_res.find(0)
+	_check(grass.step_interval(true) < grass.step_interval(false), "sprint steps faster than walk")
+	_check(grass.step_pitch(true, 0.0) > grass.step_pitch(false, 0.0), "sprint step is higher")
+	_check(grass.step_pitch(false, 0.0) > 0.0, "pitch is positive")
+	_check(grass.volume_db <= 0.0, "volume is an attenuation")
+
+
+## M7: every hero must keep the mandatory battle states. Optional/outstanding
+## states (Vektor attack, Lina attack, Bram defeat, Sari cast) are documented in
+## the agent handoff and must arrive as approved artwork, never a fabricated one.
+func _test_party_battle_frames() -> void:
+	_begin("party battle frames")
+	var required: Array[StringName] = [&"battle_idle", &"guard", &"hit", &"victory"]
+	for hero in ["vektor", "lina", "bram", "sari"]:
+		var frames := load("res://resources/characters/party_%s_battle_frames.tres" % hero) as SpriteFrames
+		_check(frames != null, hero + " battle frames load")
+		if frames == null:
+			continue
+		for animation in required:
+			_check(frames.has_animation(animation) and frames.get_frame_count(animation) > 0,
+				"%s has %s" % [hero, animation])
+
+func _test_region_environment() -> void:
+	_begin("region environment")
+	var set_res := load("res://resources/world/region_environment.tres") as RegionEnvironmentSet
+	_check(set_res != null, "environment set loads")
+	if set_res == null:
+		return
+	_check(set_res.profiles.size() == 8, "one profile per region")
+	for i in 8:
+		var profile := set_res.profile_for(i)
+		_check(profile != null, "profile %d exists" % i)
+		if profile == null:
+			continue
+		_check(profile.map_index == i, "profile %d map index" % i)
+		_check(profile.region_name != "", "profile %d named" % i)
+		_check(profile.particle_preset != "", "profile %d has a particle preset" % i)
+		_check(profile.ambient_color.a > 0.0, "profile %d ambient colour visible" % i)
+	_check(set_res.profile_for(1).particle_preset != set_res.profile_for(2).particle_preset, "regions do not share one look")
+	_check(set_res.profile_for(2).water_shimmer, "lake shimmers its water")
+	_check(not set_res.profile_for(1).water_shimmer, "forest does not shimmer water")
+	_check(set_res.profile_for(3).glow_points.size() > 0, "cave has crystal glow points")
+	_check(set_res.profile_for(99) == null, "unknown region has no profile")
+	_test_region_environment_lifecycle(set_res)
+
+
+## Region changes rebuild the environment; cycling maps must not accumulate
+## nodes (clear() frees the old emitters).
+func _test_region_environment_lifecycle(set_res: RegionEnvironmentSet) -> void:
+	var env := RegionEnvironment.new()
+	env.profile_set = set_res
+	env.tier = VfxTier.Tier.MEDIUM
+	root.add_child(env)
+	env.apply_region(0, Rect2(0, 0, 240, 160), null)
+	var first := _live_children(env)
+	var first_particles := env.particle_total()
+	_check(first_particles > 0, "environment builds particles for the village")
+	for cycle in 4:
+		for map_index in [1, 2, 3, 0]:
+			env.apply_region(map_index, Rect2(0, 0, 240, 160), null)
+	env.apply_region(0, Rect2(0, 0, 240, 160), null)
+	_check(_live_children(env) <= first, "region cycles do not accumulate nodes (%d -> %d)" % [first, _live_children(env)])
+	_check(env.particle_total() == first_particles, "region return rebuilds the same particle budget")
+	env.reduced_motion = true
+	var layers: AmbientParticles = null
+	for child in env.get_children():
+		if not child.is_queued_for_deletion() and child is AmbientParticles:
+			layers = child
+	if layers != null:
+		var still := true
+		for child in layers.get_children():
+			if child.is_queued_for_deletion():
+				continue
+			if child is CPUParticles2D and (child as CPUParticles2D).emitting:
+				still = false
+		_check(still, "reduced motion stops ambient emission")
+	env.queue_free()
+
+
+## queue_free() nodes stay children until the frame ends; the test has no
+## frames, so count only the live set.
+func _live_children(node: Node) -> int:
+	var live := 0
+	for child in node.get_children():
+		if not child.is_queued_for_deletion():
+			live += 1
+	return live

@@ -1,0 +1,25 @@
+{
+  "asset_id": "chr_lina_battle_idle",
+  "file": "sprites/chr_lina_battle_idle.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 2,
+  "rows": 1,
+  "row_order": [
+    "battle_idle"
+  ],
+  "fps": 4,
+  "loop": true,
+  "anchor": [
+    64,
+    120
+  ],
+  "facing": "right_3_4",
+  "frame_count": 2,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "source/variant_A.png",
+  "source_slots": [
+    0,
+    1
+  ]
+}

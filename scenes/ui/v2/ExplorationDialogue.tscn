@@ -1,0 +1,129 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/exploration_dialogue.gd" id="1"]
+[ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/kakek.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/vektor.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/lina.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/bram.svg" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/sari.png" id="7"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
+content_margin_left = 14.0
+content_margin_top = 11.0
+content_margin_right = 14.0
+content_margin_bottom = 9.0
+bg_color = Color(0.031, 0.076, 0.12, 0.97)
+border_width_top = 1
+border_width_left = 3
+border_color = Color(0.36, 0.67, 0.65, 0.86)
+
+[node name="ExplorationDialogue" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+speaker_portraits = Dictionary[String, Texture2D]({
+"Bram": ExtResource("6"),
+"Kakek Vektor": ExtResource("3"),
+"Lina": ExtResource("5"),
+"Sari": ExtResource("7"),
+"Vektor": ExtResource("4")
+})
+
+[node name="Frame" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 18
+
+[node name="Bottom" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Panel" type="PanelContainer" parent="Frame/Bottom"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue")
+
+[node name="Conversation" type="HBoxContainer" parent="Frame/Bottom/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 13
+
+[node name="Portrait" type="TextureRect" parent="Frame/Bottom/Panel/Conversation"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Copy" type="VBoxContainer" parent="Frame/Bottom/Panel/Conversation"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Speaker" type="Label" parent="Frame/Bottom/Panel/Conversation/Copy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.74, 0.47, 1)
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+text = "Kakek Vektor"
+
+[node name="BodyScroll" type="ScrollContainer" parent="Frame/Bottom/Panel/Conversation/Copy"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Body" type="Label" parent="Frame/Bottom/Panel/Conversation/Copy/BodyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 16
+visible_characters_behavior = 1
+
+[node name="Shop" type="Label" parent="Frame/Bottom/Panel/Conversation/Copy"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.91, 0.74, 0.47, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Actions" type="HFlowContainer" parent="Frame/Bottom/Panel/Conversation/Copy"]
+layout_mode = 2
+theme_override_constants/h_separation = 9
+theme_override_constants/v_separation = 4
+alignment = 2
+
+[node name="Position" type="Label" parent="Frame/Bottom/Panel/Conversation/Copy/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52, 0.77, 0.73, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Key" type="Label" parent="Frame/Bottom/Panel/Conversation/Copy/Actions"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "E / Spasi"
+
+[node name="Next" type="Button" parent="Frame/Bottom/Panel/Conversation/Copy/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 31)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Lanjut ›"

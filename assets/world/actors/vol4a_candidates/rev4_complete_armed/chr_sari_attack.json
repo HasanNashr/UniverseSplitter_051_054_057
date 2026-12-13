@@ -1,0 +1,30 @@
+{
+  "asset_id": "chr_sari_attack",
+  "file": "sprites/chr_sari_attack.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "attack"
+  ],
+  "fps": 10,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "opaque_baseline_y": 119,
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "source/sari_master.png",
+  "source_slots": [
+    1,
+    2,
+    3,
+    7
+  ],
+  "revision": "vol4b_4e_complete_candidate",
+  "note": "Temporary pose reuse from same Sari atlas; review as a provisional sequence, not independently authored action frames."
+}

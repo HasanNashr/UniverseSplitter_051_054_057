@@ -1,0 +1,75 @@
+[gd_resource type="Resource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/footstep_surface_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://scripts/world/footstep_surface.gd" id="2_surface"]
+
+[sub_resource type="Resource" id="Resource_grass"]
+script = ExtResource("2_surface")
+surface_name = "grass"
+tile_ids = Array[int]([0, 4])
+pitch = 1.08
+pitch_jitter = 0.04
+volume_db = -14.0
+walk_interval = 0.33
+sprint_interval = 0.23
+sprint_pitch = 1.14
+
+[sub_resource type="Resource" id="Resource_road"]
+script = ExtResource("2_surface")
+surface_name = "dirt"
+tile_ids = Array[int]([5])
+pitch = 0.96
+pitch_jitter = 0.03
+volume_db = -13.0
+walk_interval = 0.31
+sprint_interval = 0.21
+sprint_pitch = 1.12
+
+[sub_resource type="Resource" id="Resource_stone"]
+script = ExtResource("2_surface")
+surface_name = "stone"
+tile_ids = Array[int]([8])
+pitch = 0.86
+pitch_jitter = 0.03
+volume_db = -12.0
+walk_interval = 0.32
+sprint_interval = 0.22
+sprint_pitch = 1.1
+
+[sub_resource type="Resource" id="Resource_wood"]
+script = ExtResource("2_surface")
+surface_name = "wood"
+tile_ids = Array[int]([9, 10])
+pitch = 1.18
+pitch_jitter = 0.04
+volume_db = -15.0
+walk_interval = 0.29
+sprint_interval = 0.2
+sprint_pitch = 1.16
+
+[sub_resource type="Resource" id="Resource_sand"]
+script = ExtResource("2_surface")
+surface_name = "sand"
+tile_ids = Array[int]([11])
+pitch = 0.92
+pitch_jitter = 0.05
+volume_db = -17.0
+walk_interval = 0.35
+sprint_interval = 0.24
+sprint_pitch = 1.08
+
+[sub_resource type="Resource" id="Resource_ice"]
+script = ExtResource("2_surface")
+surface_name = "ice"
+tile_ids = Array[int]([2])
+pitch = 1.3
+pitch_jitter = 0.02
+volume_db = -16.0
+walk_interval = 0.27
+sprint_interval = 0.19
+sprint_pitch = 1.2
+
+[resource]
+script = ExtResource("1_set")
+surfaces = Array[Resource]([SubResource("Resource_grass"), SubResource("Resource_road"), SubResource("Resource_stone"), SubResource("Resource_wood"), SubResource("Resource_sand"), SubResource("Resource_ice")])
+default_surface = "dirt"

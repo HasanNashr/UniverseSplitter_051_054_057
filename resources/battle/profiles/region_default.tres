@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BattlefieldProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battlefield_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+region_index = -1
+region_name = "Default (regions without a layered background)"
+ground_horizon = 0.69
+ground_depth = Vector2(0.774, 0.859)
+party_anchor = Vector2(0.277, 0.814)
+enemy_anchor = Vector2(0.72, 0.83)
+camera_pivot = Vector2(0.50, 0.78)
+ground_grade = Color(0.025, 0.040, 0.065, 0.15)

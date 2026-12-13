@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/v2/vf_menu_v2.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2_theme"]
@@ -6,6 +6,15 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/v2/VectorFlowTransitionsV2.tscn" id="4_trans"]
 [ext_resource type="Texture2D" path="res://assets/ui/svg/vol6bc/ui_vf_vector_orbits.svg" id="5_orbits"]
 [ext_resource type="Shader" path="res://assets/shaders/vf_diagonal_mask.gdshader" id="6_mask"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/VectorFlowPartyV2.tscn" id="page_party"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowInventoryV2.tscn" id="page_inventory"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowSettingsV2.tscn" id="page_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowJournalV2.tscn" id="page_journal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowMapV2.tscn" id="page_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowGearV2.tscn" id="page_gear"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowJobsV2.tscn" id="page_jobs"]
+[ext_resource type="PackedScene" path="res://scenes/ui/v2/pages/VectorFlowSaveV2.tscn" id="page_save"]
 
 [sub_resource type="Gradient" id="Gradient_bg"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -146,7 +155,7 @@ anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -460.0
 offset_top = 20.0
-offset_right = -24.0
+offset_right = -121.0
 offset_bottom = 42.0
 grow_horizontal = 0
 mouse_filter = 2
@@ -172,6 +181,18 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
 theme_override_font_sizes/font_size = 11
 
+[node name="CloseMenu" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -104.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 52.0
+text = "Tutup"
+tooltip_text = "Tutup menu (Esc)"
+
 [node name="Navigation" parent="." instance=ExtResource("3_nav")]
 layout_mode = 1
 anchors_preset = 9
@@ -181,21 +202,21 @@ offset_top = 128.0
 offset_right = 270.0
 offset_bottom = -120.0
 grow_vertical = 2
-unavailable = Array[String](["gear", "jobs", "save"])
 
 [node name="Content" type="Control" parent="."]
 layout_mode = 1
-anchor_right = 0.58
+anchor_right = 0.69
 anchor_bottom = 1.0
 offset_left = 300.0
 offset_top = 128.0
 offset_right = -16.0
-offset_bottom = -88.0
+offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
 [node name="Hub" type="Control" parent="Content"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -256,12 +277,43 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
+[node name="VectorFlowPartyV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_party")]
+layout_mode = 2
+
+[node name="VectorFlowInventoryV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_inventory")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowSettingsV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_settings")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowJournalV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_journal")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowMapV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_map")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowGearV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_gear")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowJobsV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_jobs")]
+visible = false
+layout_mode = 2
+
+[node name="VectorFlowSaveV2" parent="Content/PageScroll/PageHost" instance=ExtResource("page_save")]
+visible = false
+layout_mode = 2
+
 [node name="Artwork" type="Control" parent="."]
 layout_mode = 1
-anchor_left = 0.56
+anchor_left = 0.69
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 80.0
+offset_top = 112.0
 offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -280,27 +332,39 @@ texture_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="CaptionSurface" type="ColorRect" parent="Artwork"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -88.0
+offset_right = -28.0
+offset_bottom = -18.0
+mouse_filter = 2
+color = Color(0.026, 0.066, 0.099, 0.94)
+
 [node name="Name" type="Label" parent="Artwork"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = -188.0
-offset_right = 540.0
-offset_bottom = -96.0
+offset_left = 26.0
+offset_top = -85.0
+offset_right = 0.0
+offset_bottom = -42.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
-theme_override_font_sizes/font_size = 96
+theme_override_font_sizes/font_size = 40
 
 [node name="Role" type="Label" parent="Artwork"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 22.0
-offset_top = -92.0
-offset_right = 400.0
-offset_bottom = -64.0
+offset_left = 28.0
+offset_top = -45.0
+offset_right = 0.0
+offset_bottom = -22.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
@@ -321,7 +385,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
 theme_override_font_sizes/font_size = 14
-text = "WASD/arah pilih  ·  Enter buka  ·  Esc tutup  ·  Q/E ganti karakter"
+text = "Arah pilih  ·  Tab pindah fokus  ·  Enter buka  ·  Esc tutup"
 vertical_alignment = 1
 
 [node name="Transitions" parent="." instance=ExtResource("4_trans")]

@@ -1,0 +1,24 @@
+{
+  "asset_id": "chr_vektor_walk",
+  "frame_w": 96,
+  "frame_h": 96,
+  "columns": 4,
+  "rows": 4,
+  "row_order": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "fps": 7,
+  "loop": true,
+  "anchor": [
+    48,
+    88
+  ],
+  "opaque_baseline_y": 87,
+  "frame_count": 16,
+  "state": "walk",
+  "status": "candidate",
+  "source_sha256": "ed467dcd8e1ccb3cd855cc0925225268834e1c08f3a2621d6c826d600045bbfe"
+}

@@ -43,6 +43,11 @@ func _ready() -> void:
 		get_window().size = logical
 		await get_tree().process_frame
 	await get_tree().process_frame
+	# Keep the save page's writes out of the real player store: the QA run uses
+	# a disposable root from VV_QA_SAVE_ROOT when it is set.
+	var qa_root := OS.get_environment("VV_QA_SAVE_ROOT")
+	if qa_root != "":
+		RpgSession.install_shared(RpgSession.new(null, RpgSaveStore.new(qa_root)))
 	menu = MENU.instantiate() as VfMenuV2
 	add_child(menu)
 	# The V2 menu is a pause menu (PROCESS_MODE_WHEN_PAUSED); mirror the game so
@@ -68,6 +73,16 @@ func _ready() -> void:
 	menu.show_page(page)
 	await get_tree().create_timer(0.3).timeout
 	await _shot("%s_page" % page)
+	if page == "gear":
+		var sc := menu.get_node_or_null("Content/PageScroll") as ScrollContainer
+		var ph := sc.get_child(0) as Control if sc != null else null
+		var gear_node := get_tree().root.find_child("VectorFlowGearV2", true, false) as Control
+		var title := gear_node.get_node_or_null("PageTitle") as Control if gear_node != null else null
+		print("NARROW DIAG: scroll_h=%d pagehost=%s gear=%s title=%s" % [
+			int(sc.scroll_horizontal) if sc != null else -1,
+			str(ph.get_global_rect()) if ph != null else "-",
+			str(gear_node.get_global_rect()) if gear_node != null else "-",
+			str(title.get_global_rect()) if title != null else "-"])
 	for i in (range(VfData.shared().ally_count()) if page == "party" else []):
 		menu.select_character(i)
 		await get_tree().create_timer(0.4).timeout
@@ -87,6 +102,12 @@ func _ready() -> void:
 		await _inventory_interaction()
 	elif page == "settings":
 		await _settings_interaction()
+	elif page == "gear":
+		await _gear_interaction()
+	elif page == "jobs":
+		await _jobs_interaction()
+	elif page == "save":
+		await _save_interaction()
 
 	# Rapid repeated input: four switches back to back, then settle.
 	menu.select_character(0)
@@ -183,6 +204,120 @@ func _settings_interaction() -> void:
 	await get_tree().create_timer(0.2).timeout
 	print("SETTINGS reduced motion: %s -> %s" % [str(before), str(menu.reduced_motion)])
 	await _shot("settings_after_toggle")
+
+
+## Equipment interaction: select another item, equip it, then swap talisman,
+## all through real focus + Enter events and the same services the page uses.
+func _gear_interaction() -> void:
+	var rpg := RpgSession.shared()
+	var item1 := get_tree().root.find_child("Item1", true, false) as Button
+	if item1 == null:
+		print("GEAR: opsi item tidak ditemukan")
+		return
+	var before := int(rpg.party.equipped[0])
+	item1.grab_focus()
+	await _press(KEY_ENTER)
+	await get_tree().create_timer(0.1).timeout
+	var member0 := get_tree().root.find_child("Member0", true, false) as Button
+	if member0 != null:
+		print("GEAR style: variation=%s pressed=%s style=%s" % [
+			member0.theme_type_variation, str(member0.button_pressed), member0.get_theme_stylebox("pressed").get_class()])
+	var confirm := get_tree().root.find_child("Confirm", true, false) as Button
+	if confirm != null:
+		confirm.grab_focus()
+		await _press(KEY_ENTER)
+		await get_tree().create_timer(0.2).timeout
+	print("GEAR equip: %d -> %d (pilih Item1), confirm_disabled=%s" % [
+		before, int(rpg.party.equipped[0]), str(confirm.disabled) if confirm != null else "-"])
+	await _shot("gear_after_equip")
+	var talisman_before := int(rpg.party.talisman)
+	var talisman1 := get_tree().root.find_child("Talisman1", true, false) as Button
+	var talisman_confirm := get_tree().root.find_child("TalismanConfirm", true, false) as Button
+	if talisman1 != null:
+		talisman1.grab_focus()
+		await _press(KEY_ENTER)
+	if talisman_confirm != null:
+		talisman_confirm.grab_focus()
+		await _press(KEY_ENTER)
+		await get_tree().create_timer(0.2).timeout
+	print("GEAR talisman: %d -> %d" % [talisman_before, int(rpg.party.talisman)])
+	await _shot("gear_after_talisman")
+
+
+## Skill interaction: select a tree row, grant QA JP (fixture, printed), learn
+## it, then install a secondary job through the real buttons.
+func _jobs_interaction() -> void:
+	var rpg := RpgSession.shared()
+	var ally := VfData.shared().selected_ally
+	var job := int(rpg.party.primary_job(ally))
+	# Disposable QA fixture: the capture session starts with no earned JP and
+	# the first Penebas skill costs 5, so grant 6 to exercise a real learn.
+	rpg.party.jobs.jp[ally][job] = maxi(6, int(rpg.party.jobs.jp[ally][job]))
+	menu.show_page("jobs")
+	await get_tree().create_timer(0.2).timeout
+	var skill0 := get_tree().root.find_child("Skill0", true, false) as Button
+	var learn := get_tree().root.find_child("Learn", true, false) as Button
+	var page_node := get_tree().root.find_child("VectorFlowJobsV2", true, false) as VfJobsV2
+	var avail_before := int(rpg.party.jobs.available_jp(ally, job))
+	var mask_before := int(rpg.party.jobs.learned[ally][job])
+	if skill0 != null:
+		skill0.grab_focus()
+		await _press(KEY_ENTER)
+	print("JOBS skill0: text=%s learn_disabled=%s learn_text=%s" % [
+		skill0.text if skill0 != null else "-", str(learn.disabled) if learn != null else "-", learn.text if learn != null else "-"])
+	if learn != null and not learn.disabled:
+		learn.grab_focus()
+		await _press(KEY_ENTER)
+		await get_tree().create_timer(0.2).timeout
+	print("JOBS learn: JP tersedia %d -> %d, mask %d -> %d, catatan=%s" % [
+		avail_before, int(rpg.party.jobs.available_jp(ally, job)), mask_before, int(rpg.party.jobs.learned[ally][job]),
+		(page_node.get_node("Note") as Label).text if page_node != null else "-"])
+	await _shot("jobs_after_learn")
+	var secondary_before := int(rpg.party.secondary[ally])
+	var option: Button = null
+	for child in (get_tree().root.find_child("JobOptions", true, false) as HFlowContainer).get_children():
+		var chip := child as Button
+		if chip != null and not chip.disabled and int(chip.get_meta("vf_job", 255)) != secondary_before and int(chip.get_meta("vf_job", 255)) != 255:
+			option = chip
+			break
+	if option != null:
+		option.grab_focus()
+		await _press(KEY_ENTER)
+		var job_confirm := get_tree().root.find_child("JobConfirm", true, false) as Button
+		if job_confirm != null and not job_confirm.disabled:
+			job_confirm.grab_focus()
+			await _press(KEY_ENTER)
+			await get_tree().create_timer(0.2).timeout
+	print("JOBS secondary: %d -> %d" % [secondary_before, int(rpg.party.secondary[ally])])
+	await _shot("jobs_after_secondary")
+
+
+## Save interaction against the disposable QA root: clear slot 2, write it,
+## then load it back through the real buttons.
+func _save_interaction() -> void:
+	var rpg := RpgSession.shared()
+	rpg.clear_slot(2)
+	menu.show_page("save")
+	await get_tree().create_timer(0.2).timeout
+	var slot2 := get_tree().root.find_child("Slot2", true, false) as Button
+	if slot2 != null:
+		slot2.grab_focus()
+		await _press(KEY_ENTER)
+	var save := get_tree().root.find_child("Save", true, false) as Button
+	if save != null:
+		save.grab_focus()
+		await _press(KEY_ENTER)
+		await get_tree().create_timer(0.3).timeout
+	var status := get_tree().root.find_child("Status", true, false) as Label
+	print("SAVE slot2: status=%s" % [status.text if status != null else "-"])
+	await _shot("save_after_write")
+	var load := get_tree().root.find_child("Load", true, false) as Button
+	if load != null and not load.disabled:
+		load.grab_focus()
+		await _press(KEY_ENTER)
+		await get_tree().create_timer(0.3).timeout
+	print("SAVE load: status=%s, revisi=%d" % [status.text if status != null else "-", rpg.revision])
+	await _shot("save_after_load")
 
 
 func _art_progress() -> Variant:

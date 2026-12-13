@@ -451,17 +451,30 @@ func _animate_page(target: Control, _direction_value: int) -> void:
 ## One cue per semantic action; the stream is the AudioService click WAV.
 func cue(kind: String) -> void:
 	_cue_counts[kind] = int(_cue_counts.get(kind, 0)) + 1
-	if audio_enabled:
-		AudioService.click()
+	if not audio_enabled:
+		return
+	match kind:
+		"open":
+			AudioService.cue("menu_open")
+		"back":
+			AudioService.cue("menu_cancel")
+		"confirm":
+			AudioService.cue("menu_confirm")
+		"select":
+			AudioService.cue("menu_move")
+		_:
+			AudioService.click()
 
 
 func apply_reduced_motion(value: bool) -> void:
+	VfTheme.session_reduced_motion = value
 	motion.reduced = value
 	_hub.set_reduced(value)
 	_publish()
 
 
 func apply_text_scale(value: float) -> void:
+	VfTheme.session_text_scale = value
 	get_window().content_scale_factor = value
 	_apply_layout.call_deferred()
 

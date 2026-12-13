@@ -1,0 +1,232 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_attack.png" id="1_rom1p"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_battle_idle.png" id="2_j6t6p"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_cast.png" id="3_atuwb"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/chr_bram_defeat.png" id="4_rxenl"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_guard.png" id="5_yuehf"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_hit.png" id="6_k2s3w"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_victory.png" id="7_1e1iq"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x55tt"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n8u6a"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o6ut0"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dvhhe"]
+atlas = ExtResource("1_rom1p")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fbv4j"]
+atlas = ExtResource("2_j6t6p")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8p0ct"]
+atlas = ExtResource("2_j6t6p")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_21dtj"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bgt43"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rx5hb"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vudnq"]
+atlas = ExtResource("3_atuwb")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fkk4k"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yg5ja"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_knm2l"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nb2dr"]
+atlas = ExtResource("4_rxenl")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0ijth"]
+atlas = ExtResource("5_yuehf")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ia4u"]
+atlas = ExtResource("5_yuehf")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i3pu4"]
+atlas = ExtResource("6_k2s3w")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bqvsq"]
+atlas = ExtResource("6_k2s3w")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6ddwy"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3x8wy"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8c106"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ffd2w"]
+atlas = ExtResource("7_1e1iq")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x55tt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n8u6a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o6ut0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dvhhe")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fbv4j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8p0ct")
+}],
+"loop": 1,
+"name": &"battle_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_21dtj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bgt43")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rx5hb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vudnq")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fkk4k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yg5ja")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_knm2l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nb2dr")
+}],
+"loop": 0,
+"name": &"defeat",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0ijth")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ia4u")
+}],
+"loop": 1,
+"name": &"guard",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i3pu4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bqvsq")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6ddwy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3x8wy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8c106")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ffd2w")
+}],
+"loop": 0,
+"name": &"victory",
+"speed": 8.0
+}]
+metadata/anchor_margin = 8
+metadata/character = "ally:02-bram"
+metadata/source = "vol4a_rev2_candidate"
+metadata/candidate_of = "res://resources/characters/party_bram_battle_frames.tres"
+metadata/candidate_asset_id = "chr_bram_defeat"
+metadata/candidate_animation = "defeat"
+metadata/candidate_status = "pending_visual_and_runtime_approval"
+metadata/candidate_fps = 6.0
+metadata/candidate_anchor = Vector2i(64, 120)

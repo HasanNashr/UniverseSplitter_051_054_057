@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BattlefieldProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battlefield_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+region_index = 0
+region_name = "Kampung Vektor"
+ground_horizon = 0.67
+ground_depth = Vector2(0.775, 0.855)
+party_anchor = Vector2(0.278, 0.8125)
+enemy_anchor = Vector2(0.721, 0.828)
+camera_pivot = Vector2(0.50, 0.78)
+ground_grade = Color(0.06, 0.038, 0.025, 0.13)

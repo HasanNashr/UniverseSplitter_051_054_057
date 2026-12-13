@@ -1,0 +1,83 @@
+[gd_resource type="Resource" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/region_environment_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://scripts/world/region_environment_profile.gd" id="2_profile"]
+
+[sub_resource type="Resource" id="Resource_kampung"]
+script = ExtResource("2_profile")
+map_index = 0
+region_name = "Kampung Vektor"
+region_kind = "village"
+particle_preset = "leaves"
+particle_strength = 1.0
+ambient_color = Color(1, 0.957, 0.878, 1)
+
+[sub_resource type="Resource" id="Resource_hutan"]
+script = ExtResource("2_profile")
+map_index = 1
+region_name = "Hutan Titik"
+region_kind = "forest"
+particle_preset = "pollen"
+ambient_color = Color(0.933, 0.98, 0.894, 1)
+
+[sub_resource type="Resource" id="Resource_danau"]
+script = ExtResource("2_profile")
+map_index = 2
+region_name = "Danau Titik"
+region_kind = "lake"
+particle_preset = "fireflies"
+particle_strength = 0.9
+water_shimmer = true
+ambient_color = Color(0.894, 0.96, 1, 1)
+
+[sub_resource type="Resource" id="Resource_gua"]
+script = ExtResource("2_profile")
+map_index = 3
+region_name = "Gua Proyeksi"
+region_kind = "cave"
+particle_preset = "dust"
+ambient_color = Color(0.863, 0.831, 0.949, 1)
+glow_points = Array[Vector2]([Vector2(208, 120), Vector2(216, 72)])
+glow_color = Color(0.42, 0.95, 0.82, 1)
+glow_radius = 34.0
+
+[sub_resource type="Resource" id="Resource_reruntuhan"]
+script = ExtResource("2_profile")
+map_index = 4
+region_name = "Reruntuhan Resonansi"
+region_kind = "ruins"
+particle_preset = "embers"
+particle_strength = 0.7
+ambient_color = Color(0.949, 0.91, 0.855, 1)
+
+[sub_resource type="Resource" id="Resource_menara"]
+script = ExtResource("2_profile")
+map_index = 5
+region_name = "Menara Prisma"
+region_kind = "tower"
+particle_preset = "fireflies"
+particle_strength = 0.8
+ambient_color = Color(0.914, 0.925, 1, 1)
+
+[sub_resource type="Resource" id="Resource_pasar"]
+script = ExtResource("2_profile")
+map_index = 6
+region_name = "Pasar Titik"
+region_kind = "market"
+particle_preset = "petals"
+particle_strength = 0.6
+ambient_color = Color(1, 0.941, 0.847, 1)
+
+[sub_resource type="Resource" id="Resource_pelabuhan"]
+script = ExtResource("2_profile")
+map_index = 7
+region_name = "Pelabuhan Titik"
+region_kind = "harbor"
+particle_preset = "dust"
+particle_strength = 0.8
+water_shimmer = true
+ambient_color = Color(0.91, 0.957, 1, 1)
+
+[resource]
+script = ExtResource("1_set")
+profiles = Array[Resource]([SubResource("Resource_kampung"), SubResource("Resource_hutan"), SubResource("Resource_danau"), SubResource("Resource_gua"), SubResource("Resource_reruntuhan"), SubResource("Resource_menara"), SubResource("Resource_pasar"), SubResource("Resource_pelabuhan")])

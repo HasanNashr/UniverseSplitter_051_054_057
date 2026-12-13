@@ -1,0 +1,235 @@
+class_name RegionEnvironment
+extends Node2D
+## Resource-driven living-world presentation for the field.
+##
+## One node owns everything atmospheric that is not terrain art: the region's
+## ambient particles, optional water shimmer, a subtle ambient colour and a
+## bounded set of warm/crystal glows. Profiles are editable Resources
+## (resources/world/region_environment.tres), so a region's mood is data, not
+## code in the world controller.
+##
+## Bounded by design: at most one ambient layer, three glows and two smoke
+## sources per region, all freed when the region changes. Reduced motion turns
+## emitters off and freezes flicker instead of moving things slowly.
+
+const MAX_GLOWS := 3
+const MAX_SMOKE := 2
+
+@export var profile_set: RegionEnvironmentSet
+@export var tier := VfxTier.Tier.MEDIUM
+@export var reduced_motion := false:
+	set(value):
+		reduced_motion = value
+		_apply_reduced_motion()
+@export var enabled := true:
+	set(value):
+		enabled = value
+		if not enabled:
+			clear()
+
+var _ambient: AmbientParticles
+var _glows: Array[CrystalLight] = []
+var _smoke: Array[CPUParticles2D] = []
+var _modulate: CanvasModulate
+var _water: CanvasItem
+var _water_material: ShaderMaterial
+var _profile: RegionEnvironmentProfile
+var _map_index := -1
+var _view := Rect2(0, 0, 240, 160)
+var _runtime_glows: Array[Vector2] = []
+var _runtime_glow_color := Color(1.0, 0.82, 0.45)
+var _runtime_glow_radius := 26.0
+
+
+func _ready() -> void:
+	# Purely reactive: WorldView calls apply_region/update_view.
+	set_process(false)
+
+
+## Extra glow points discovered at runtime (for example authored lamp posts).
+func set_runtime_glows(points: Array[Vector2], color: Color, radius: float) -> void:
+	_runtime_glows = points.duplicate()
+	_runtime_glow_color = color
+	_runtime_glow_radius = radius
+
+
+func apply_region(map_index: int, view: Rect2, water_layer: CanvasItem = null) -> void:
+	if not enabled:
+		return
+	_view = view
+	_water = water_layer
+	var changed := map_index != _map_index
+	_map_index = map_index
+	_profile = _profile_for(map_index)
+	if _profile == null:
+		clear()
+		return
+	_apply_ambient_color()
+	_apply_water()
+	if changed:
+		_rebuild()
+
+
+func update_view(view: Rect2) -> void:
+	if view == _view:
+		return
+	_view = view
+	if _ambient != null:
+		_ambient.set_view_area(view)
+
+
+func active_preset() -> String:
+	return "" if _profile == null else _profile.particle_preset
+
+
+func glow_count() -> int:
+	return _glows.size()
+
+
+func smoke_count() -> int:
+	return _smoke.size()
+
+
+func particle_total() -> int:
+	return 0 if _ambient == null else _ambient.particle_total()
+
+
+func clear() -> void:
+	if _ambient != null:
+		_ambient.queue_free()
+		_ambient = null
+	for glow in _glows:
+		if is_instance_valid(glow):
+			glow.queue_free()
+	_glows.clear()
+	for puff in _smoke:
+		if is_instance_valid(puff):
+			puff.queue_free()
+	_smoke.clear()
+	if _modulate != null:
+		_modulate.color = Color.WHITE
+	_profile = null
+	_map_index = -1
+
+
+func _profile_for(index: int) -> RegionEnvironmentProfile:
+	if profile_set == null:
+		return null
+	return profile_set.profile_for(index)
+
+
+func _rebuild() -> void:
+	# clear() resets the current profile, so keep the one we are building for.
+	var profile := _profile
+	clear()
+	if profile == null:
+		return
+	_profile = profile
+	_map_index = profile.map_index
+	if profile.particle_strength > 0.0:
+		_ambient = AmbientParticles.new()
+		_ambient.name = "Ambient"
+		_ambient.density = profile.particle_strength
+		add_child(_ambient)
+		_ambient.configure(profile.particle_preset, _view, tier)
+		_ambient.reduced_motion = reduced_motion
+	# Authored glows plus runtime-discovered ones (lamps), capped.
+	var points: Array[Vector2] = []
+	var colors: Array[Color] = []
+	var radii: Array[float] = []
+	for point in profile.glow_points:
+		points.append(point)
+		colors.append(profile.glow_color)
+		radii.append(profile.glow_radius)
+	# Nearest runtime glows first: the cap should drop far-away lamps, not the
+	# one the player is standing next to.
+	var sorted_glows := _runtime_glows.duplicate()
+	var view_center := _view.get_center()
+	sorted_glows.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(view_center) < b.distance_squared_to(view_center))
+	for point in sorted_glows:
+		points.append(point)
+		colors.append(_runtime_glow_color)
+		radii.append(_runtime_glow_radius)
+	for i in mini(points.size(), MAX_GLOWS):
+		var glow := CrystalLight.new()
+		glow.name = "RegionGlow%d" % i
+		glow.position = points[i]
+		glow.light_color = colors[i]
+		glow.radius = radii[i]
+		glow.flicker = 0.06
+		glow.reduced_motion = reduced_motion
+		# Sit above actors but under the foreground canopy: the host node is
+		# an air layer, its light pools belong near the ground.
+		glow.z_index = -5
+		add_child(glow)
+		_glows.append(glow)
+	for i in mini(profile.smoke_points.size(), MAX_SMOKE):
+		_add_smoke(profile.smoke_points[i])
+	_apply_reduced_motion()
+
+
+func _add_smoke(at: Vector2) -> void:
+	var puff := CPUParticles2D.new()
+	puff.name = "Smoke%d" % _smoke.size()
+	puff.position = at
+	puff.amount = 5
+	puff.one_shot = false
+	puff.lifetime = 4.5
+	puff.preprocess = 2.0
+	puff.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	puff.emission_sphere_radius = 3.0
+	puff.direction = Vector2(0, -1)
+	puff.spread = 18.0
+	puff.initial_velocity_min = 3.0
+	puff.initial_velocity_max = 6.0
+	puff.gravity = Vector2(1.2, -2.5)
+	puff.damping_min = 0.4
+	puff.damping_max = 1.0
+	puff.scale_amount_min = 0.5
+	puff.scale_amount_max = 1.4
+	puff.texture = VfxTextures.radial_soft(6, Color(0.78, 0.78, 0.74, 0.55), 1.6, 0.15)
+	puff.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	puff.color = Color(0.86, 0.86, 0.82, 0.55)
+	puff.emitting = not reduced_motion
+	add_child(puff)
+	_smoke.append(puff)
+
+
+func _apply_reduced_motion() -> void:
+	if _ambient != null:
+		_ambient.reduced_motion = reduced_motion
+	for glow in _glows:
+		if is_instance_valid(glow):
+			glow.reduced_motion = reduced_motion
+	for puff in _smoke:
+		if is_instance_valid(puff):
+			puff.emitting = not reduced_motion
+
+
+func _apply_ambient_color() -> void:
+	if _profile == null:
+		return
+	if _modulate == null:
+		_modulate = CanvasModulate.new()
+		_modulate.name = "RegionAmbientColor"
+		add_child(_modulate)
+	_modulate.color = _profile.ambient_color
+
+
+func _apply_water() -> void:
+	if _water == null:
+		return
+	if _profile != null and _profile.water_shimmer:
+		if _water_material == null:
+			_water_material = WaterVfx.make_material(reduced_motion)
+		_water.material = _water_material
+	elif _water_material != null and _water.material == _water_material:
+		# Only remove our own shimmer material, never the base water shader.
+		_water.material = null
+
+
+func debug_summary() -> String:
+	var preset := "" if _profile == null else _profile.particle_preset
+	return "map=%d preset=%s particles=%d glows=%d smoke=%d runtime_glows=%d" % [
+		_map_index, preset, particle_total(), _glows.size(), _smoke.size(), _runtime_glows.size()]

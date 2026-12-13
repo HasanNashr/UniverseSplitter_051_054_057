@@ -1,0 +1,29 @@
+{
+  "asset_id": "chr_bram_victory",
+  "file": "sprites/chr_bram_victory.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 4,
+  "rows": 1,
+  "row_order": [
+    "victory"
+  ],
+  "fps": 8,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "opaque_baseline_y": 119,
+  "facing": "right_3_4",
+  "frame_count": 4,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "source/bram_master.png",
+  "source_slots": [
+    12,
+    13,
+    14,
+    15
+  ],
+  "revision": "vol4b_4e_complete_candidate"
+}

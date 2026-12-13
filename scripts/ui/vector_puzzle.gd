@@ -5,6 +5,7 @@ const Diagram = preload("res://scripts/ui/vector_diagram.gd")
 const MathRules = preload("res://core/math_model/math_rules.gd")
 const AnswerCheck = preload("res://core/math_model/answer_check.gd")
 const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan"}
+const OPERATIONS := {"vector_gate": "A + B + C", "harbor": "A · B", "forest": "Pilih 2 arus"}
 
 # --- Editable tuning (inspector) -----------------------------------------
 
@@ -47,18 +48,73 @@ var x_input: LineEdit
 var y_input: LineEdit
 var choices: Array[Button] = []
 var readout: Label
+var dismiss: Button
+var _body_scroll: ScrollContainer
 var solved := false
 var _closing := false
 var _submitted := false
+## Verdict of the last submission ("correct"/"wrong"/""), shown by the diagram.
+var _last_verdict := ""
 var _hint_lines: Array[String] = []
 
 func setup(world: Node, puzzle: String) -> void:
 	controller = world
 	kind = puzzle
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	theme = VfTheme.build_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if not _bind_authored():
+		_build_fallback()
+	heading.text = str(TITLES.get(kind, "Teka-teki"))
+	instruction.text = _instruction()
+	var operation := get_node_or_null("%Operation") as Label
+	if operation != null:
+		operation.text = str(OPERATIONS.get(kind, ""))
+	submit.text = "Coba arus" if kind == "forest" else "Kirim jawaban"
+	_populate_problem()
+	submit.pressed.connect(_submit)
+	dismiss.pressed.connect(_close)
+	if report_button != null:
+		report_button.pressed.connect(_report)
+	resized.connect(_layout)
+	_layout()
+	_refresh()
+	var body_scroll := get_node_or_null("VectorPuzzlePanel/PuzzleContent/BodyScroll") as ScrollContainer
+	if body_scroll != null and form.vertical:
+		body_scroll.grab_focus.call_deferred()
+	elif x_input != null and not solved:
+		x_input.grab_focus.call_deferred()
+	elif choices.size() > 0 and not solved:
+		choices[0].grab_focus.call_deferred()
+	else:
+		dismiss.grab_focus.call_deferred()
+
+
+func _bind_authored() -> bool:
+	panel = get_node_or_null("VectorPuzzlePanel") as PanelContainer
+	if panel == null:
+		return false
+	content = get_node("%PuzzleContent") as VBoxContainer
+	heading = get_node("%PuzzleTitle") as Label
+	instruction = get_node("%Instruction") as Label
+	form = get_node("%Form") as BoxContainer
+	grid = get_node("%Diagram") as Control
+	legend = get_node("%Legend") as BoxContainer
+	fields = get_node("%Fields") as BoxContainer
+	readout = get_node("%Readout") as Label
+	feedback = get_node("%Feedback") as Label
+	submit = get_node("%Submit") as Button
+	dismiss = get_node("%Dismiss") as Button
+	_body_scroll = get_node_or_null("VectorPuzzlePanel/PuzzleContent/BodyScroll") as ScrollContainer
+	var report := get_node("%Report") as Button
+	report.visible = kind == "harbor"
+	if report.visible:
+		report_button = report
+	return true
+
+
+func _build_fallback() -> void:
+	theme = VfTheme.build_theme()
 	var shade := ColorRect.new()
 	shade.color = Color("#081725cb")
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -80,9 +136,9 @@ func setup(world: Node, puzzle: String) -> void:
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 	box.add_child(VfWidgets.eyebrow("Eksplorasi  /  Geometri kristal"))
-	heading = VfWidgets.heading(str(TITLES.get(kind, "Teka-teki")), 25)
+	heading = VfWidgets.heading("", 25)
 	box.add_child(heading)
-	instruction = VfWidgets.wrapped(_instruction(), 14, VfTheme.IVORY)
+	instruction = VfWidgets.wrapped("", 14, VfTheme.IVORY)
 	box.add_child(instruction)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -107,6 +163,25 @@ func setup(world: Node, puzzle: String) -> void:
 	fields = BoxContainer.new()
 	fields.add_theme_constant_override("separation", 8)
 	info.add_child(fields)
+	readout = VfWidgets.wrapped("", 13, VfTheme.MUTED)
+	info.add_child(readout)
+	feedback = VfWidgets.wrapped("", 15, VfTheme.IVORY)
+	feedback.custom_minimum_size.y = 44
+	box.add_child(feedback)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	submit = VfWidgets.button("", true, 44)
+	submit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(submit)
+	if kind == "harbor":
+		report_button = VfWidgets.button("Lapor bagan", false, 44)
+		actions.add_child(report_button)
+	dismiss = VfWidgets.button("Tutup (Esc)", false, 44)
+	actions.add_child(dismiss)
+	box.add_child(actions)
+
+
+func _populate_problem() -> void:
 	if kind == "vector_gate":
 		terms = controller.director.vector_gate.terms()
 	elif kind == "harbor":
@@ -124,43 +199,20 @@ func setup(world: Node, puzzle: String) -> void:
 			choices.append(b)
 		else:
 			legend.add_child(VfWidgets.label(title, 16, Diagram.COLORS[i]))
+	var authored_x := fields.get_node_or_null("X") as VBoxContainer
+	var authored_y := fields.get_node_or_null("Y") as VBoxContainer
+	if authored_x != null:
+		authored_x.visible = kind != "forest"
+		authored_y.visible = kind == "vector_gate"
 	if kind == "vector_gate":
-		x_input = _field(fields, "Komponen X")
-		y_input = _field(fields, "Komponen Y")
+		x_input = _field(fields, "Komponen X", authored_x)
+		y_input = _field(fields, "Komponen Y", authored_y)
 	elif kind == "harbor":
-		x_input = _field(fields, "Hasil perkalian titik")
-	readout = VfWidgets.wrapped("", 13, VfTheme.MUTED)
-	info.add_child(readout)
+		x_input = _field(fields, "Hasil perkalian titik", authored_x)
 	if x_input != null:
 		x_input.text_changed.connect(_on_input_changed)
 	if y_input != null:
 		y_input.text_changed.connect(_on_input_changed)
-	feedback = VfWidgets.wrapped("", 15, VfTheme.IVORY)
-	feedback.custom_minimum_size.y = 44
-	box.add_child(feedback)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	submit = VfWidgets.button("Coba arus" if kind == "forest" else "Kirim jawaban", true, 44)
-	submit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	submit.pressed.connect(_submit)
-	actions.add_child(submit)
-	if kind == "harbor":
-		report_button = VfWidgets.button("Lapor bagan", false, 44)
-		report_button.pressed.connect(_report)
-		actions.add_child(report_button)
-	var dismiss := VfWidgets.button("Tutup (Esc)", false, 44)
-	dismiss.pressed.connect(_close)
-	actions.add_child(dismiss)
-	box.add_child(actions)
-	resized.connect(_layout)
-	_layout()
-	_refresh()
-	if x_input != null and not solved:
-		x_input.grab_focus.call_deferred()
-	elif choices.size() > 0 and not solved:
-		choices[0].grab_focus.call_deferred()
-	else:
-		dismiss.grab_focus.call_deferred()
 
 func _instruction() -> String:
 	match kind:
@@ -168,7 +220,14 @@ func _instruction() -> String:
 		"harbor": return "Kalikan komponen X dengan X, dan Y dengan Y. Jumlahkan kedua hasilnya."
 		_: return "Pilih tepat dua arus untuk mengarahkan aliran. Coba lagi gratis bila belum cocok."
 
-func _field(parent: Control, title: String) -> LineEdit:
+func _field(parent: Control, title: String, existing: VBoxContainer = null) -> LineEdit:
+	if existing != null:
+		(existing.get_node("Caption") as Label).text = title
+		var authored := existing.get_node("Entry") as LineEdit
+		authored.accessibility_name = title
+		authored.max_length = input_max_length
+		authored.text_submitted.connect(func(_value: String) -> void: _submit())
+		return authored
 	var container := VBoxContainer.new()
 	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	container.add_theme_constant_override("separation", 4)
@@ -197,7 +256,7 @@ func _layout() -> void:
 	form.vertical = w < form_vertical_width
 	var short := h < short_height
 	legend.vertical = not short
-	fields.vertical = not short
+	fields.vertical = form.vertical or not short
 	content.add_theme_constant_override("separation", 5 if short else 10)
 	heading.add_theme_font_size_override("font_size", 21 if short else 25)
 	instruction.add_theme_font_size_override("font_size", 13 if short else 14)
@@ -224,6 +283,7 @@ func _refresh() -> void:
 		solved = bool(controller.state.stage.chart)
 	grid.set_terms(terms, active, kind == "forest")
 	grid.set_problem(kind)
+	grid.set_chain(solved and kind != "harbor")
 	_sync_diagram_preview()
 	_update_readout()
 	_update_answer_arrow()
@@ -246,11 +306,25 @@ func _report() -> void:
 	controller.submit_harbor_report()
 	_show_feedback()
 	_refresh()
+	AudioService.cue("quest_complete")
 
 func _toggle(index: int) -> void:
+	var was_solved := solved
 	controller.toggle_forest_current(index)
 	_show_feedback()
+	_reveal_feedback()
 	_refresh()
+	if solved and not was_solved:
+		AudioService.cue("puzzle_correct")
+	else:
+		AudioService.cue("puzzle_input")
+
+
+## Keeps the verdict/coaching line reachable on compact screens where the
+## feedback sits at the bottom of the scrollable body.
+func _reveal_feedback() -> void:
+	if _body_scroll != null and feedback != null:
+		_body_scroll.ensure_control_visible.call_deferred(feedback)
 
 func _submit() -> void:
 	if solved or _submitted:
@@ -261,6 +335,7 @@ func _submit() -> void:
 			feedback.add_theme_color_override("font_color", VfTheme.GOLD)
 			return
 	_submitted = true
+	var was_solved := solved
 	var parsed := _parse_answer()
 	var answer: Vector2i = parsed["value"]
 	match kind:
@@ -270,6 +345,15 @@ func _submit() -> void:
 	# Hints are advisory only: acceptance still happens in StoryDirector.
 	_hint_lines = _educative_hints(answer)
 	_show_feedback()
+	_reveal_feedback()
+	if solved and not was_solved:
+		_last_verdict = "correct"
+		AudioService.cue("puzzle_correct")
+	elif not solved:
+		_last_verdict = "wrong"
+		AudioService.cue("puzzle_wrong")
+	else:
+		_last_verdict = ""
 	_refresh()
 	_submitted = false
 
@@ -368,6 +452,7 @@ func _parse_answer() -> Dictionary:
 	return {"valid": false, "value": Vector2i.ZERO}
 
 func _on_input_changed() -> void:
+	_last_verdict = ""
 	_clear_field_marks()
 	_update_readout()
 	_update_answer_arrow()
@@ -410,7 +495,8 @@ func _update_answer_arrow() -> void:
 	if grid == null or kind != "vector_gate":
 		return
 	var parsed := _parse_answer()
-	grid.set_answer(parsed["value"], bool(parsed["valid"]) and not solved)
+	var show := bool(parsed["valid"]) and (not solved or _last_verdict == "correct")
+	grid.set_answer(parsed["value"], show, _last_verdict)
 
 func _sync_diagram_preview() -> void:
 	if grid == null:
@@ -443,4 +529,10 @@ func _close() -> void:
 	if _closing:
 		return
 	_closing = true
-	closed.emit()
+	if VfMotion.prefers_reduced_motion() or VfTheme.session_reduced_motion or not is_inside_tree():
+		closed.emit()
+		return
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(self, "modulate:a", 0.0, 0.12)
+	tween.tween_callback(func() -> void: closed.emit())

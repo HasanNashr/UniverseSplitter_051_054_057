@@ -4,6 +4,7 @@ extends Node
 
 const TITLE_SCENE := "res://scenes/boot/Title.tscn"
 const FIELD_SCENE := "res://scenes/world/WorldPhase9.tscn"
+const EXPLORATION_V2_SETTING := "vector_flow/use_exploration_v2"
 
 var container: Node = null
 var current_scene: Node = null
@@ -14,6 +15,11 @@ var last_mark := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
+		if bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('vf2') === '1'")):
+			ProjectSettings.set_setting("vector_flow/use_v2", true)
+		if bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('explore2') === '1'")):
+			ProjectSettings.set_setting(EXPLORATION_V2_SETTING, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

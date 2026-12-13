@@ -12,6 +12,7 @@ extends Control
 var _rect: ColorRect
 var _material: ShaderMaterial
 var _tween: Tween
+var reduced_motion := false
 
 
 func _ready() -> void:
@@ -40,7 +41,7 @@ func play_out() -> void:
 func _animate(from_value: float, to_value: float, duration: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	if VfMotion.prefers_reduced_motion():
+	if reduced_motion or VfMotion.prefers_reduced_motion():
 		set_progress(to_value)
 		return
 	set_progress(from_value)

@@ -14,6 +14,10 @@ var shot_dir := ""
 var kind_override := -1
 var action := "quick"
 var map_override := 1
+## QA fixture: equipment per ally (0 none, 1 Lencana Daya, 2 Jubah Pelindung).
+var equipment_override: Array[int] = []
+## QA fixture: ally index to down before the defeat capture (-1 = skip).
+var down_ally := -1
 
 
 func _ready() -> void:
@@ -26,6 +30,11 @@ func _ready() -> void:
 			action = arg.substr("--action=".length())
 		elif arg.begins_with("--map="):
 			map_override = int(arg.substr("--map=".length()))
+		elif arg.begins_with("--equipment="):
+			for part in arg.substr("--equipment=".length()).split(","):
+				equipment_override.append(int(part))
+		elif arg.begins_with("--down-ally="):
+			down_ally = int(arg.substr("--down-ally=".length()))
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -39,6 +48,10 @@ func _ready() -> void:
 	var enemies: Array = world.defs.enemies_on(map_override)
 	var enemy: Dictionary = enemies[0] if not enemies.is_empty() else {"kind": 0, "stable_id": "capture:placeholder"}
 	var kind := int(enemy.get("kind", 0)) if kind_override < 0 else kind_override
+	if not equipment_override.is_empty():
+		for i in mini(4, equipment_override.size()):
+			var result: Dictionary = world.state.party.equip(i, equipment_override[i])
+			print("EQUIP ally%d=%d -> %s" % [i, equipment_override[i], str(result)])
 	world.controller.start_battle({"kind": kind, "hp": 45, "stable_id": str(enemy["stable_id"]), "trainer": false})
 	await get_tree().process_frame
 	var combat: BattleState = world.controller.battle_controller.state
@@ -53,6 +66,12 @@ func _ready() -> void:
 	await _shot("01-attack-vfx")
 	await get_tree().create_timer(0.2).timeout
 	await _shot("02-attack-vfx-late")
+	if down_ally >= 0 and down_ally < combat.allies.size():
+		var ally := combat.allies[down_ally] as BattleState.AllyState
+		ally.hp = 0
+		ally.downed = true
+		await get_tree().create_timer(0.55).timeout
+		await _shot("03-defeat-ally%d" % down_ally)
 	get_tree().quit(0)
 
 
@@ -85,7 +104,13 @@ func _shot(key: String) -> void:
 			continue
 		var hf := hs.get_node_or_null("Motion/Frames")
 		var ha := hs.get_node_or_null("Motion/Art")
-		print("Hero%d frames: " % i, "none" if hf == null else "visible=%s anim=%s scale=%s" % [str(hf.visible), str(hf.animation), str(hf.scale)], " art visible: ", "none" if ha == null else str(ha.visible))
+		var he := hs.get_node_or_null("Motion/EquipmentFront")
+		var overlay := "none"
+		if he != null and he.texture is AtlasTexture:
+			overlay = "visible=%s region=%s pos=%s" % [str(he.visible), str((he.texture as AtlasTexture).region), str(he.global_position)]
+		elif he != null:
+			overlay = "visible=%s texture=%s" % [str(he.visible), str(he.texture)]
+		print("Hero%d frames: " % i, "none" if hf == null else "visible=%s anim=%s frame=%d scale=%s" % [str(hf.visible), str(hf.animation), hf.frame, str(hf.scale)], " art visible: ", "none" if ha == null else str(ha.visible), " equipment front: ", overlay)
 	var image := get_viewport().get_texture().get_image()
 	if image == null or image.is_empty():
 		push_error("Screenshot kosong: " + key)

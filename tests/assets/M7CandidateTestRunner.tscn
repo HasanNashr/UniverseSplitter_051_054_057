@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/assets/run_m7_candidate_tests.gd" id="1_tests"]
+
+[node name="M7CandidateTestRunner" type="Node"]
+script = ExtResource("1_tests")

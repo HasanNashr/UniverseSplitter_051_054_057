@@ -50,6 +50,10 @@ const PARTICLE_COUNTS := {
 	"dust": [6, 12, 18],
 	"leaves": [3, 6, 8],
 	"fireflies": [3, 6, 10],
+	"pollen": [4, 8, 12],
+	"spores": [3, 6, 9],
+	"embers": [2, 5, 8],
+	"petals": [3, 5, 8],
 }
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_phase9.gd" id="1_phase9"]
 [ext_resource type="Script" path="res://scripts/world/world_controller.gd" id="2_controller"]
@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scripts/world/hud.gd" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/entities/PlayerActor.tscn" id="5_player"]
 [ext_resource type="PackedScene" path="res://scenes/vfx/Atmosphere.tscn" id="6_atmosphere"]
+[ext_resource type="Script" path="res://scripts/world/exploration_camera_v2.gd" id="7_camera_v2"]
+[ext_resource type="Script" path="res://scripts/world/region_environment.gd" id="8_environment"]
+[ext_resource type="Resource" path="res://resources/world/region_environment.tres" id="9_environment_set"]
 
 [node name="WorldPhase9" type="Node"]
 script = ExtResource("1_phase9")
@@ -41,11 +44,17 @@ z_index = 3
 [node name="Foreground" type="Node2D" parent="WorldViewport/WorldView"]
 z_index = 10
 
+[node name="RegionEnvironment" type="Node2D" parent="WorldViewport/WorldView"]
+z_index = 9
+script = ExtResource("8_environment")
+profile_set = ExtResource("9_environment_set")
+
 [node name="Atmosphere" parent="WorldViewport/WorldView" instance=ExtResource("6_atmosphere")]
 layer = 11
 
 [node name="Camera" type="Camera2D" parent="WorldViewport/WorldView"]
 zoom = Vector2(2, 2)
+script = ExtResource("7_camera_v2")
 
 [node name="WorldDisplay" type="TextureRect" parent="."]
 texture_filter = 1

@@ -55,6 +55,10 @@ var toast_label: Label
 var help_label: Label
 
 var _toast_time := 0.0
+var _toast_total := 0.0
+var _toast_queue: Array[String] = []
+var _toast_base_top := 0.0
+var _toast_base_bottom := 0.0
 
 
 func build(defs: RefCounted, controller: Node) -> void:
@@ -180,6 +184,8 @@ func build(defs: RefCounted, controller: Node) -> void:
 	toast_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	toast_label.add_theme_constant_override("shadow_offset_x", 1)
 	toast_label.add_theme_constant_override("shadow_offset_y", 1)
+	_toast_base_top = toast_offset_top
+	_toast_base_bottom = toast_offset_bottom
 	root.add_child(toast_label)
 
 
@@ -209,16 +215,55 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 
 
 func show_toast(text: String, seconds := -1.0) -> void:
+	if text == "":
+		return
+	# The same message while it is still visible just stays longer instead of
+	# stacking copies in the queue.
+	if _toast_time > 0.0 and text == toast_label.text:
+		_toast_time = maxf(_toast_time, seconds if seconds >= 0.0 else toast_seconds)
+		_toast_total = maxf(_toast_total, _toast_time)
+		return
+	if _toast_time > 0.0:
+		_toast_queue.append(text)
+		return
+	_begin_toast(text, seconds)
+
+
+func _begin_toast(text: String, seconds: float) -> void:
 	toast_label.text = text
-	_toast_time = seconds if seconds >= 0.0 else toast_seconds
+	_toast_total = seconds if seconds >= 0.0 else toast_seconds
+	_toast_time = _toast_total
+
+
+func _next_toast() -> void:
+	if _toast_queue.is_empty():
+		return
+	_begin_toast(_toast_queue.pop_front(), -1.0)
+
+
+func pending_toasts() -> int:
+	return _toast_queue.size()
 
 
 func _process(delta: float) -> void:
+	if toast_label == null:
+		return
 	if _toast_time > 0.0:
-		_toast_time -= delta
-		toast_label.modulate.a = clampf(_toast_time / toast_fade_seconds, 0.0, 1.0)
+		_toast_time = maxf(0.0, _toast_time - delta)
+		var elapsed := _toast_total - _toast_time
+		var alpha := minf(elapsed / toast_fade_seconds, _toast_time / toast_fade_seconds)
+		alpha = clampf(alpha, 0.0, 1.0)
+		toast_label.modulate.a = alpha
+		# A short rise as the banner appears, settling as it fades.
+		var rise := (1.0 - alpha) * 4.0
+		toast_label.offset_top = _toast_base_top + rise
+		toast_label.offset_bottom = _toast_base_bottom + rise
+		if _toast_time <= 0.0:
+			_next_toast()
 	else:
 		toast_label.modulate.a = 0.0
+		if not _toast_queue.is_empty():
+			_next_toast()
 
 
 # --- State sync ----------------------------------------------------------

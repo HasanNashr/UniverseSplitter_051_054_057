@@ -14,6 +14,8 @@ const TILE := 16
 const ART_SCALE := 2.0
 const Visuals = preload("res://scripts/world/world_visuals.gd")
 const CombatArt = preload("res://scripts/battle/combat_art.gd")
+## Reversible M7.6/M7.7 field walk/run candidate (armed idle + dedicated run).
+const FIELD_CANDIDATE_FRAMES := "res://resources/characters/candidates/pack_vektor_frames_candidate.tres"
 ## Saved TileSet for editing terrain in the Godot editor; world tests guard it
 ## against drift from the atlas and maps.json.
 const TERRAIN_TILESET_PATH := "res://assets/world/terrain/terrain_tileset.tres"
@@ -59,6 +61,14 @@ var _glow_texture: Texture2D
 var _entity_scenes: Dictionary = {}
 var _atmosphere: ShaderMaterial
 var _atmosphere_layer: CanvasLayer
+var environment: RegionEnvironment
+var _runtime_glows: Array[Vector2] = []
+var _vfx: FieldVfx
+var _vfx_last_center := Vector2.ZERO
+var _dust_travel := 0.0
+var _env_applied_map := -999
+var _env_applied_view := Rect2()
+var _env_applied_glows := -1
 
 const CANOPY_SPOTS := {
 	0: [Vector2(104, 136), Vector2(232, 104), Vector2(296, 168), Vector2(72, 232)],
@@ -76,6 +86,7 @@ var props: Node2D
 var actors: Node2D
 var foreground: Node2D
 var camera: Camera2D
+var exploration_camera_v2 := false
 var _authored_visual: TileMapLayer
 var player_node: Node2D
 var player_sprite: Sprite2D
@@ -86,6 +97,12 @@ var player_anim: AnimatedSprite2D
 var built_map := -1
 var cam_pos := Vector2.ZERO
 var _player_facing := Vector2.ZERO
+## Field animation state key: the pack actor advances its own frames, so the
+## moving/sprinting pair decides when to switch idle/walk/run. `_move_hold`
+## bridges render frames without a physics step so the state does not flicker.
+var _last_moved := false
+var _last_sprinting := false
+var _move_hold := 0.0
 var _portal_nodes: Array[Node2D] = []
 var _canopy: Array[Sprite2D] = []
 ## Authored decor props (from the region scene) whose canopy must fade when
@@ -95,6 +112,7 @@ var _chest_nodes: Dictionary = {}
 var _gate_nodes: Dictionary = {}
 var _enemy_nodes: Dictionary = {}
 var _trainer_nodes: Dictionary = {}
+var _npc_nodes: Dictionary = {}
 var _crate_node: Node2D = null
 ## Tiles occupied by entities (plus one ring), so scenery never grows over an
 ## NPC, chest, portal or enemy.
@@ -114,12 +132,17 @@ func build(p_defs: RefCounted, p_controller: Node) -> void:
 	_glow_texture = WorldArt.light_gradient()
 	_bind_layers()
 	_bind_atmosphere()
+	_bind_environment()
+	_bind_field_vfx()
 	_bind_camera()
 	_bind_player()
 	_ensure_layer_order()
 	_rebuild_map()
-	cam_pos = PlayerMover.camera_target(controller.player_center(), Vector2(defs.map_pixel_size(state.map_index)))
-	camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
+	if exploration_camera_v2 and camera.has_method("follow_exploration"):
+		_sync_camera(controller.player_center(), 0.0, true)
+	else:
+		cam_pos = PlayerMover.camera_target(controller.player_center(), Vector2(defs.map_pixel_size(state.map_index)))
+		camera.position = (cam_pos + PlayerMover.CAM_VIEW * 0.5).round()
 
 
 ## Editable scene parts are bound when present; a bare WorldView.new()
@@ -216,6 +239,60 @@ func _bind_atmosphere() -> void:
 	_atmosphere.set_shader_parameter("tint_strength", ATMOSPHERE_PRESETS.tint_strength)
 	_atmosphere.set_shader_parameter("vignette_strength", ATMOSPHERE_PRESETS.vignette_strength)
 	_atmosphere.set_shader_parameter("dither_strength", ATMOSPHERE_PRESETS.dither_strength)
+
+
+## Living-world presentation: ambient particles, water shimmer, regional
+## colour and glows. The scene node carries the editable profile resource;
+## a bare WorldView builds an empty one and stays visually unchanged.
+func _bind_environment() -> void:
+	environment = _part(self, "RegionEnvironment", RegionEnvironment.new()) as RegionEnvironment
+	if environment == null:
+		return
+	environment.tier = VfxTier.current_tier()
+	environment.reduced_motion = VfMotion.prefers_reduced_motion() or VfTheme.session_reduced_motion
+
+
+func _apply_region_environment() -> void:
+	if environment == null:
+		return
+	var view_size := Vector2(get_viewport_rect().size) / ART_SCALE
+	var view_rect := Rect2(cam_pos, view_size)
+	if state.map_index == _env_applied_map and view_rect == _env_applied_view and _runtime_glows.size() == _env_applied_glows:
+		return
+	_env_applied_map = state.map_index
+	_env_applied_view = view_rect
+	_env_applied_glows = _runtime_glows.size()
+	environment.set_runtime_glows(_runtime_glows, Color(1.0, 0.84, 0.5), 26.0)
+	environment.apply_region(state.map_index, view_rect, water)
+
+
+## Event-driven field effects (movement dust, portal/quest bursts). Purely
+## presentational: nothing here feeds back into world state.
+func _bind_field_vfx() -> void:
+	_vfx = _part(self, "FieldVfx", FieldVfx.new()) as FieldVfx
+	if _vfx == null:
+		return
+	_vfx.reduced_motion = VfMotion.prefers_reduced_motion() or VfTheme.session_reduced_motion
+
+
+func burst(kind: String, at: Vector2) -> void:
+	if _vfx != null:
+		_vfx.burst(kind, at)
+
+
+func _emit_movement_dust(center: Vector2) -> void:
+	if _vfx == null:
+		return
+	var motion := center - _vfx_last_center
+	_vfx_last_center = center
+	if motion.length_squared() < 0.0001:
+		_dust_travel = 0.0
+		return
+	_dust_travel += motion.length()
+	if _dust_travel < 9.0:
+		return
+	_dust_travel = 0.0
+	_vfx.burst("dust", center + Vector2(0, 7))
 
 
 func _bind_camera() -> void:
@@ -475,6 +552,7 @@ func _build_props() -> void:
 ## hides the player. The scene stays the source of truth.
 func _build_authored_decor() -> void:
 	_authored_canopy.clear()
+	_runtime_glows.clear()
 	if defs.region_layout == null or not defs.region_layout.has_method("decor"):
 		return
 	var template: Node = defs.region_layout.decor(state.map_index)
@@ -490,6 +568,8 @@ func _build_authored_decor() -> void:
 		actors.add_child(prop)
 		if str(prop.get("prop_id")).contains("tree"):
 			_authored_canopy.append(prop)
+		if str(prop.get("prop_id")).contains("lamp"):
+			_runtime_glows.append(prop.position)
 	decor.free()
 
 
@@ -507,6 +587,7 @@ func _collect_authored_props(node: Node, out: Array[Node2D]) -> void:
 
 func _build_actors() -> void:
 	_clear_children(actors, player_node)
+	_npc_nodes.clear()
 	for npc in defs.npcs_on(state.map_index):
 		var center := _center_of(npc)
 		var variant := int(npc.get("variant", 0))
@@ -514,6 +595,7 @@ func _build_actors() -> void:
 		var node := _actor_node(center, art if art != null else WorldArt.npc_texture(variant, Vector2.DOWN), 24.0 if art != null else 16.0, "npc")
 		node.name = str(npc["stable_id"]).replace(":", "_")
 		actors.add_child(node)
+		_npc_nodes[str(npc["stable_id"])] = node
 	for enemy in defs.enemies_on(state.map_index):
 		var boss: bool = controller.director.is_boss(enemy) if controller != null and controller.director != null else false
 		var art := CombatArt.foe(int(enemy.get("visual_kind", 0)), boss)
@@ -618,6 +700,12 @@ func _bind_player() -> void:
 	if player_anim != null and player_anim.sprite_frames == null:
 		player_anim = null
 	if player_anim != null:
+		# Candidate field cycles are the normal editor/QA presentation; the
+		# approved resource stays the fallback in production and --legacy-art.
+		if DevelopmentPreview.candidates_enabled():
+			var field_candidate := load(FIELD_CANDIDATE_FRAMES) as SpriteFrames
+			if field_candidate != null:
+				player_anim.sprite_frames = field_candidate
 		return
 	player_sprite = _part(player_node, "Sprite", Sprite2D.new()) as Sprite2D
 	player_sprite.texture = WorldArt.player_texture(Vector2.DOWN)
@@ -629,6 +717,8 @@ func _bind_player() -> void:
 ## Keep the legacy draw order even if the editable scene reorders the layers.
 func _ensure_layer_order() -> void:
 	var ordered: Array[Node] = [terrain, water, props, actors, foreground]
+	if environment != null:
+		ordered.append(environment)
 	if _atmosphere_layer != null:
 		ordered.append(_atmosphere_layer)
 	if camera != null:
@@ -646,29 +736,71 @@ func _ensure_layer_order() -> void:
 func _rebuild_player_texture(force := false) -> void:
 	if player_sprite == null and player_anim == null:
 		return
-	var moved: bool = state.player_pos.distance_squared_to(_last_player_pos) > 0.0001
+	var displaced: bool = state.player_pos.distance_squared_to(_last_player_pos) > 0.0001
 	_last_player_pos = state.player_pos
-	var frame := int(_time * (10.0 if state.sprinting else 7.0)) % 3 if moved else 0
-	if not force and state.facing == _player_facing and frame == _last_walk_frame:
+	_move_hold = 0.2 if displaced else maxf(0.0, _move_hold - get_process_delta_time())
+	var moved: bool = _move_hold > 0.0
+	var facing := _presentation_facing()
+	var sprinting: bool = state.sprinting and moved
+	var frame := int(_time * (10.0 if sprinting else 7.0)) % 3 if moved else 0
+	# The pack actor advances its own frames; moved/sprinting are part of the
+	# state key so a sprint start or release switches animation even when the
+	# sampled frame index happens to repeat.
+	if not force and facing == _player_facing and frame == _last_walk_frame \
+			and moved == _last_moved and sprinting == _last_sprinting:
 		return
-	_player_facing = state.facing
+	_player_facing = facing
 	_last_walk_frame = frame
+	_last_moved = moved
+	_last_sprinting = sprinting
 	if player_anim != null:
-		_apply_player_animation(frame)
+		_apply_player_animation(frame, moved)
 		return
-	var art := Visuals.hero(state.facing, frame != 0)
-	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(state.facing, frame), 26.0 if art != null else 16.0)
+	var art := Visuals.hero(facing, frame != 0)
+	_fit_actor(player_sprite, art if art != null else WorldArt.player_texture(facing, frame), 26.0 if art != null else 16.0)
+
+
+## Face the NPC being talked to without mutating authoritative world state.
+func _presentation_facing() -> Vector2:
+	var base: Vector2 = state.facing
+	if controller == null or not controller.dialogue_active:
+		return base
+	var near: Dictionary = controller.nearest
+	if str(near.get("kind", "")) != "npc" or not near.has("data"):
+		return base
+	var delta: Vector2 = _center_of(near["data"]) - controller.player_center()
+	if delta.length_squared() < 0.001:
+		return base
+	if absf(delta.x) >= absf(delta.y):
+		return Vector2(signf(delta.x), 0.0)
+	return Vector2(0.0, signf(delta.y))
+
+
+## The nearby NPC turns toward the player while it is the interaction target;
+## everyone else keeps their authored facing. Purely visual.
+func _update_npc_facing(center: Vector2) -> void:
+	var near_id := ""
+	if controller != null and controller.nearest.get("kind", "") == "npc":
+		near_id = str(controller.nearest.get("id", ""))
+	for sid in _npc_nodes.keys():
+		var node: Node2D = _npc_nodes[sid]
+		if not is_instance_valid(node):
+			continue
+		var spr := node.get_node_or_null("Sprite") as Sprite2D
+		if spr == null:
+			continue
+		spr.flip_h = sid == near_id and node.position.x > center.x
 
 
 ## Animation data lives in the editable SpriteFrames resource; timing and the
 ## chosen frame stay in code. Direction order matches WorldArt.dir_row:
 ## 0 down, 1 left, 2 right, 3 up.
-func _apply_player_animation(frame: int) -> void:
+func _apply_player_animation(frame: int, moved: bool) -> void:
 	var direction := WorldArt.dir_row(state.facing)
 	# Pack actor sets are self-describing (meta "pack_actor"): 4-direction
-	# idle_<dir>/walk_<dir> animations with the feet on the frame bottom.
+	# idle_<dir>/walk_<dir>/run_<dir> animations with the feet on the frame bottom.
 	if bool(player_anim.sprite_frames.get_meta("pack_actor", false)):
-		_apply_pack_player_animation(direction, frame)
+		_apply_pack_player_animation(direction, moved)
 		return
 	# The playable character is the modern field model (vektor-field.png);
 	# the Aseprite sheet is only the fallback when it is unavailable.
@@ -699,17 +831,30 @@ func _apply_player_animation(frame: int) -> void:
 		player_anim.offset = Vector2(0, -float(texture.get_height()) * 0.5)
 
 
-## Plays the 4-direction pack set. The AnimatedSprite2D advances the walk cycle
-## itself, so only a direction/state change touches the frame.
-func _apply_pack_player_animation(direction: int, frame: int) -> void:
+## Plays the 4-direction pack set. The AnimatedSprite2D advances the cycle
+## itself, so only a direction/state change touches the frame. Walk and run are
+## dedicated authored cycles: speed_scale stays 1 so the 11 fps run is not
+## multiplied by the old 1.35 sprint factor.
+func _apply_pack_player_animation(direction: int, moving: bool) -> void:
 	var dir_name: String = ["down", "left", "right", "up"][direction]
-	var animation := ("walk_" if frame != 0 else "idle_") + dir_name
+	var animation := "idle_" + dir_name
+	if moving:
+		animation = ("run_" if state.sprinting and player_anim.sprite_frames.has_animation("run_" + dir_name) else "walk_") + dir_name
+	if not player_anim.sprite_frames.has_animation(animation):
+		animation = ("walk_" if moving else "idle_") + dir_name
 	if not player_anim.sprite_frames.has_animation(animation):
 		return
 	player_anim.visible = true
+	# A dedicated run keeps its authored 11 fps. Only the legacy fallback keeps
+	# the old 1.35x sprint speed-up on the walk cycle.
+	player_anim.speed_scale = 1.35 if (moving and state.sprinting and not animation.begins_with("run_")) else 1.0
 	if player_anim.animation != animation:
 		player_anim.animation = animation
 		player_anim.frame = 0
+	# A freshly loaded AnimatedSprite2D has its animation assigned but is not
+	# playing; restart only when stopped so the cycle is never reset per tick.
+	if not player_anim.is_playing():
+		player_anim.play()
 	var target := float(player_anim.sprite_frames.get_meta("target_height", 32.0))
 	var texture := player_anim.sprite_frames.get_frame_texture(animation, 0)
 	if texture != null:
@@ -924,6 +1069,19 @@ func _update_decor(steps: Vector2i, dimensions: Vector2i) -> void:
 
 # --- Per-frame sync ------------------------------------------------------
 
+func _sync_camera(center: Vector2, delta: float, map_switched: bool) -> void:
+	var logical_size := Vector2(get_viewport_rect().size) / ART_SCALE
+	var map_size := Vector2(defs.map_pixel_size(state.map_index))
+	if exploration_camera_v2 and camera.has_method("follow_exploration"):
+		cam_pos = camera.follow_exploration(center, state.facing, logical_size, map_size, delta, map_switched)
+		return
+	var upper := (map_size - logical_size).max(Vector2.ZERO)
+	var target := (center - logical_size * 0.5).clamp(Vector2.ZERO, upper)
+	cam_pos = target if map_switched else PlayerMover.camera_follow(cam_pos, target)
+	# cam_pos is top-left in logical pixels, while Camera2D uses the centre.
+	camera.position = (cam_pos + logical_size * 0.5).round()
+
+
 func sync(delta: float) -> void:
 	_time += delta
 	var map_switched: bool = built_map != int(state.map_index)
@@ -932,17 +1090,12 @@ func sync(delta: float) -> void:
 	var center: Vector2 = controller.player_center()
 	if player_node != null:
 		player_node.position = Vector2(center.x, center.y + 8.0)
+	_emit_movement_dust(center)
 	_rebuild_player_texture()
+	_update_npc_facing(center)
 	if camera != null:
-		var logical_size := Vector2(get_viewport_rect().size) / ART_SCALE
-		var upper := (Vector2(defs.map_pixel_size(state.map_index)) - logical_size).max(Vector2.ZERO)
-		var target := (center - logical_size * 0.5).clamp(Vector2.ZERO, upper)
-		if map_switched:
-			cam_pos = target
-		else:
-			cam_pos = PlayerMover.camera_follow(cam_pos, target)
-		# cam_pos is the legacy top-left of the 240x160 view; Camera2D is centred.
-		camera.position = (cam_pos + logical_size * 0.5).round()
+		_sync_camera(center, delta, map_switched)
+	_apply_region_environment()
 	for cs in _canopy:
 		var near := absf(cs.position.x - center.x) < 44.0 and absf(cs.position.y - (center.y - 6)) < 36.0
 		var target_alpha := 0.28 if near else 1.0

@@ -1,6 +1,33 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/v2/vf_journal_v2.gd" id="1_page"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_main"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 12.0
+bg_color = Color(0.053, 0.119, 0.16, 1)
+border_width_left = 3
+border_color = Color(0.847, 0.706, 0.471, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_side"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 12.0
+bg_color = Color(0.037, 0.096, 0.137, 1)
+border_width_left = 2
+border_color = Color(0.216, 0.804, 0.737, 0.46)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_entry"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 5.0
+content_margin_bottom = 6.0
+bg_color = Color(0.037, 0.096, 0.137, 0.8)
+border_width_top = 1
+border_color = Color(0.216, 0.804, 0.737, 0.15)
 
 [node name="VectorFlowJournalV2" type="VBoxContainer"]
 layout_mode = 3
@@ -11,6 +38,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 script = ExtResource("1_page")
+entry_surface = SubResource("StyleBoxFlat_entry")
 
 [node name="PageTitle" type="Label" parent="."]
 layout_mode = 2
@@ -19,38 +47,66 @@ theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
 theme_override_font_sizes/font_size = 52
 text = "JURNAL"
 
-[node name="MainQuest" type="VBoxContainer" parent="."]
+[node name="Quests" type="BoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 10
+vertical = true
 
-[node name="MainTitle" type="Label" parent="MainQuest"]
+[node name="MainCard" type="PanelContainer" parent="Quests"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+theme_override_styles/panel = SubResource("StyleBoxFlat_main")
+
+[node name="MainQuest" type="VBoxContainer" parent="Quests/MainCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="MainStatus" type="Label" parent="Quests/MainCard/MainQuest"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
 
-[node name="MainText" type="Label" parent="MainQuest"]
+[node name="MainTitle" type="Label" parent="Quests/MainCard/MainQuest"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="MainText" type="Label" parent="Quests/MainCard/MainQuest"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
-[node name="SideQuest" type="VBoxContainer" parent="."]
+[node name="SideCard" type="PanelContainer" parent="Quests"]
 layout_mode = 2
-theme_override_constants/separation = 0
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_side")
 
-[node name="SideTitle" type="Label" parent="SideQuest"]
+[node name="SideQuest" type="VBoxContainer" parent="Quests/SideCard"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="SideStatus" type="Label" parent="Quests/SideCard/SideQuest"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
 
-[node name="SideText" type="Label" parent="SideQuest"]
+[node name="SideTitle" type="Label" parent="Quests/SideCard/SideQuest"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+
+[node name="SideText" type="Label" parent="Quests/SideCard/SideQuest"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
 [node name="PuzzlesTitle" type="Label" parent="."]
@@ -62,7 +118,7 @@ text = "TEKA-TEKI"
 
 [node name="PuzzleRows" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="BestiaryTitle" type="Label" parent="."]
 layout_mode = 2
@@ -73,7 +129,7 @@ text = "BESTIARY"
 
 [node name="BestiaryRows" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 5
 
 [node name="Discovery" type="Label" parent="."]
 layout_mode = 2

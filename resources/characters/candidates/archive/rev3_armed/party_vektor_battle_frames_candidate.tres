@@ -1,0 +1,237 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev3_armed/chr_vektor_attack.png" id="1_ait2f"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev3_armed/chr_vektor_battle_idle.png" id="2_hv56l"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_cast.png" id="3_ui7cl"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_defeat.png" id="4_s7xul"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_guard.png" id="5_slm3d"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_hit.png" id="6_e05ev"]
+[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_victory.png" id="7_da4b2"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vm4xe"]
+atlas = ExtResource("1_ait2f")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_78aoq"]
+atlas = ExtResource("1_ait2f")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_adt2d"]
+atlas = ExtResource("1_ait2f")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hj8fe"]
+atlas = ExtResource("1_ait2f")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ff8l"]
+atlas = ExtResource("2_hv56l")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6tw5b"]
+atlas = ExtResource("2_hv56l")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aadt0"]
+atlas = ExtResource("3_ui7cl")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e242s"]
+atlas = ExtResource("3_ui7cl")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2hhuh"]
+atlas = ExtResource("3_ui7cl")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0j1cp"]
+atlas = ExtResource("3_ui7cl")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y1d1m"]
+atlas = ExtResource("4_s7xul")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ufgmn"]
+atlas = ExtResource("4_s7xul")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vjrhb"]
+atlas = ExtResource("4_s7xul")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r737v"]
+atlas = ExtResource("4_s7xul")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o1thb"]
+atlas = ExtResource("5_slm3d")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_54mpa"]
+atlas = ExtResource("5_slm3d")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d2ljp"]
+atlas = ExtResource("6_e05ev")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rsi5s"]
+atlas = ExtResource("6_e05ev")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lapsh"]
+atlas = ExtResource("7_da4b2")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6p5s6"]
+atlas = ExtResource("7_da4b2")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5mlak"]
+atlas = ExtResource("7_da4b2")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s3w64"]
+atlas = ExtResource("7_da4b2")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vm4xe")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_78aoq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_adt2d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hj8fe")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ff8l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6tw5b")
+}],
+"loop": 1,
+"name": &"battle_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aadt0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e242s")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2hhuh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0j1cp")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y1d1m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ufgmn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vjrhb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r737v")
+}],
+"loop": 0,
+"name": &"defeat",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o1thb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_54mpa")
+}],
+"loop": 1,
+"name": &"guard",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d2ljp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rsi5s")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lapsh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6p5s6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5mlak")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s3w64")
+}],
+"loop": 0,
+"name": &"victory",
+"speed": 8.0
+}]
+metadata/anchor_margin = 8
+metadata/character = "ally:00-vektor"
+metadata/source = "vol4a_rev3_armed_candidate"
+metadata/candidate_of = "res://resources/characters/party_vektor_battle_frames.tres"
+metadata/candidate_revision = "rev3_armed"
+metadata/candidate_idle_asset = "chr_vektor_battle_idle"
+metadata/candidate_action_asset = "chr_vektor_attack"
+metadata/candidate_animation = "attack"
+metadata/candidate_status = "pending_visual_and_runtime_approval"
+metadata/candidate_fps = 10.0
+metadata/candidate_idle_fps = 4.0
+metadata/candidate_anchor = Vector2i(64, 120)
+metadata/candidate_foot_pixel = 120
+metadata/candidate_weapon = "sword"

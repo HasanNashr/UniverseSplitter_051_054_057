@@ -1,0 +1,122 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_jobs_v2.gd" id="1_page"]
+
+[node name="VectorFlowJobsV2" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_page")
+
+[node name="PageTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 52
+text = "SKILL & JOB"
+
+[node name="MemberBar" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+
+[node name="Summary" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Mastery" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="MasteryGauge" type="ProgressBar" parent="."]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+accessibility_name = "Kemajuan mastery"
+
+[node name="SkillHeading" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "SKILL PER JOB"
+
+[node name="JobViewChips" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Skills" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SkillDetail" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="Learn" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+text = "Pelajari skill"
+
+[node name="SecondaryRule" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="JobHeading" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 14
+text = "JOB SEKUNDER"
+
+[node name="SecondaryLabel" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="JobOptions" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="JobHint" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="SecondaryActions" type="HFlowContainer" parent="."]
+layout_mode = 2
+
+[node name="JobConfirm" type="Button" parent="SecondaryActions"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+text = "Pasang job"
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3

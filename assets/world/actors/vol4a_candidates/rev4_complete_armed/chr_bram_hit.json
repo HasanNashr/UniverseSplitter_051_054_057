@@ -1,0 +1,27 @@
+{
+  "asset_id": "chr_bram_hit",
+  "file": "sprites/chr_bram_hit.png",
+  "frame_w": 128,
+  "frame_h": 128,
+  "columns": 2,
+  "rows": 1,
+  "row_order": [
+    "hit"
+  ],
+  "fps": 8,
+  "loop": false,
+  "anchor": [
+    64,
+    120
+  ],
+  "opaque_baseline_y": 119,
+  "facing": "right_3_4",
+  "frame_count": 2,
+  "status": "candidate_pending_visual_and_runtime_approval",
+  "source_atlas": "source/bram_master.png",
+  "source_slots": [
+    10,
+    11
+  ],
+  "revision": "vol4b_4e_complete_candidate"
+}

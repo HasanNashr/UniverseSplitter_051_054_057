@@ -2,19 +2,38 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t12iq"]
 draw_center = false
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
 border_width_bottom = 2
 border_color = Color(0.94509804, 0.9137255, 0.84705883, 0.7)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2rol1"]
-bg_color = Color(0.21568628, 0.8039216, 0.7372549, 0.06)
+content_margin_left = 9.0
+content_margin_right = 9.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.10, 0.24, 0.28, 1)
 border_width_left = 2
 border_color = Color(0.21568628, 0.8039216, 0.7372549, 0.3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gwb5y"]
-bg_color = Color(0, 0, 0, 0)
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 4.0
+bg_color = Color(0.062, 0.134, 0.180, 1)
+border_width_bottom = 1
+border_color = Color(0.30, 0.55, 0.57, 0.54)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7l48t"]
-bg_color = Color(0, 0, 0, 0)
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 4.0
+bg_color = Color(0.12, 0.31, 0.33, 1)
+border_width_bottom = 2
+border_color = Color(0.22, 0.80, 0.74, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1f1xt"]
 bg_color = Color(0.023529412, 0.050980393, 0.08235294, 0.55)
@@ -41,9 +60,57 @@ content_margin_left = 2.0
 content_margin_right = 2.0
 bg_color = Color(0.21568628, 0.8039216, 0.7372549, 0.25)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_normal"]
+content_margin_left = 3.0
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_pressed"]
+bg_color = Color(0.21568628, 0.8039216, 0.7372549, 0.12)
+border_width_left = 3
+border_color = Color(0.21568628, 0.8039216, 0.7372549, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_disabled"]
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 4.0
+bg_color = Color(0.045, 0.089, 0.125, 1)
+border_width_bottom = 1
+border_color = Color(0.29, 0.35, 0.40, 0.47)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rail"]
+content_margin_left = 10.0
+content_margin_right = 7.0
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider"]
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.11, 0.20, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_fill"]
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.21, 0.64, 0.61, 1)
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_section"]
+color = Color(0.35, 0.58, 0.60, 0.4)
+thickness = 1
+
+[sub_resource type="Gradient" id="Gradient_thumb"]
+colors = PackedColorArray(0.95, 0.86, 0.69, 1, 0.76, 0.62, 0.39, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_thumb"]
+gradient = SubResource("Gradient_thumb")
+width = 9
+height = 15
+fill_to = Vector2(0, 1)
+
+
 [resource]
 default_font_size = 16
-Button/colors/font_color = Color(0.5803922, 0.65882355, 0.67058825, 1)
+Button/colors/font_color = Color(0.88, 0.89, 0.87, 1)
+Button/colors/font_disabled_color = Color(0.54, 0.61, 0.65, 1)
 Button/colors/font_focus_color = Color(0.94509804, 0.9137255, 0.84705883, 1)
 Button/colors/font_hover_color = Color(0.94509804, 0.9137255, 0.84705883, 1)
 Button/colors/font_pressed_color = Color(0.94509804, 0.9137255, 0.84705883, 1)
@@ -58,7 +125,34 @@ Label/constants/shadow_offset_x = 1
 Label/constants/shadow_offset_y = 1
 Label/font_sizes/font_size = 16
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_1f1xt")
+VfChoice/base_type = &"Button"
+VfChoice/colors/font_pressed_color = Color(0.21568628, 0.8039216, 0.7372549, 1)
+VfChoice/styles/normal = SubResource("StyleBoxFlat_choice_normal")
+VfChoice/styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
 VScrollBar/styles/grabber = SubResource("StyleBoxFlat_ldg1l")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_qqu8r")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_p1a8y")
 VScrollBar/styles/scroll = SubResource("StyleBoxFlat_kyxmd")
+Button/styles/disabled = SubResource("StyleBoxFlat_disabled")
+CheckButton/colors/font_color = Color(0.945, 0.914, 0.847, 1)
+CheckButton/colors/font_pressed_color = Color(0.945, 0.914, 0.847, 1)
+CheckButton/colors/icon_pressed_color = Color(0.54, 0.96, 0.89, 1)
+CheckButton/constants/h_separation = 8
+CheckButton/font_sizes/font_size = 15
+CheckButton/styles/focus = SubResource("StyleBoxFlat_t12iq")
+CheckButton/styles/normal = SubResource("StyleBoxFlat_gwb5y")
+CheckButton/styles/hover = SubResource("StyleBoxFlat_2rol1")
+CheckButton/styles/pressed = SubResource("StyleBoxFlat_gwb5y")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxFlat_2rol1")
+HSlider/icons/grabber = SubResource("GradientTexture2D_thumb")
+HSlider/icons/grabber_highlight = SubResource("GradientTexture2D_thumb")
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider")
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_fill")
+HSeparator/styles/separator = SubResource("StyleBoxLine_section")
+ProgressBar/styles/background = SubResource("StyleBoxFlat_slider")
+ProgressBar/styles/fill = SubResource("StyleBoxFlat_slider_fill")
+VfRail/base_type = &"Button"
+VfRail/styles/normal = SubResource("StyleBoxFlat_rail")
+VfRail/styles/pressed = SubResource("StyleBoxFlat_rail")
+VfRail/styles/hover_pressed = SubResource("StyleBoxFlat_2rol1")

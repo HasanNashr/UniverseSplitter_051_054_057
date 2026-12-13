@@ -1,0 +1,97 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/v2/battle_vector_v2.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_surface"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.032, 0.082, 0.122, 0.94)
+border_width_left = 2
+border_color = Color(0.215686, 0.803922, 0.737255, 0.65)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_base_fill"]
+bg_color = Color(0.57, 0.49, 0.36, 1)
+
+[node name="BattleVectorV2" type="PanelContainer"]
+offset_right = 280.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_surface")
+script = ExtResource("1_script")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 12
+text = "PRATINJAU"
+autowrap_mode = 3
+
+[node name="Comparison" type="GridContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 0
+columns = 3
+
+[node name="BaseCaption" type="Label" parent="Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Normal"
+
+[node name="BaseBar" type="ProgressBar" parent="Content/Comparison"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_base_fill")
+show_percentage = false
+
+[node name="BaseValue" type="Label" parent="Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 2
+
+[node name="FinalCaption" type="Label" parent="Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Tepat"
+
+[node name="FinalBar" type="ProgressBar" parent="Content/Comparison"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+show_percentage = false
+
+[node name="FinalValue" type="Label" parent="Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.89, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 2
+
+[node name="Explanation" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.76, 0.77, 1)
+theme_override_font_sizes/font_size = 13
+text = "Timing tepat menambah 25% daya sebelum bonus Break."
+autowrap_mode = 3

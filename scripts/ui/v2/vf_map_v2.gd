@@ -2,15 +2,20 @@ class_name VfMapV2
 extends VBoxContainer
 ## Vector Flow V2 map page.
 ##
-## Reuses the existing self-contained controls from the legacy module
-## (`VfPagesWorld.RegionMap` for the region graph and `MapPreview` for the
-## baked minimap) inside a new V2 composition, with the same RpgSession data.
+## Uses the legacy region topology and minimap with live RpgSession data.
 
 const WorldPages = preload("res://scripts/ui/vf_pages_world.gd")
+
+@export_range(120, 300) var compact_route_height := 174
+@export_range(280, 760) var route_label_breakpoint := 520
+@export_range(20, 44) var chip_minimum_height := 24
 
 var rpg: RpgSession
 var data: VfData
 var _route_map: Control
+var _route_height := 0.0
+var _region_detail: BoxContainer
+var _preview_slot: Control
 var _preview: TextureRect
 var _chips: HFlowContainer
 var _name: Label
@@ -22,40 +27,30 @@ func _ready() -> void:
 	rpg = RpgSession.shared()
 	data = VfData.shared()
 	_selected = rpg.stage.map_id
-	var route_slot := get_node_or_null("RouteSlot") as Control
-	if route_slot != null:
-		_route_map = WorldPages.RegionMap.new()
-		route_slot.add_child(_route_map)
-		# A plain Control parent does not lay children out: pin it to the slot.
-		_route_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var preview_slot := get_node_or_null("PreviewSlot") as Control
-	if preview_slot != null:
+	_route_map = get_node_or_null("RouteSlot") as Control
+	if _route_map != null:
+		_route_height = _route_map.custom_minimum_size.y
+		_route_map.draw.connect(_draw_routes)
+		_route_map.resized.connect(_resize_routes)
+	_region_detail = get_node_or_null("RegionDetail") as BoxContainer
+	_preview_slot = get_node_or_null("RegionDetail/PreviewSlot") as Control
+	if _preview_slot != null:
 		_preview = WorldPages.MapPreview.new()
-		_preview.custom_minimum_size = Vector2(0, 190)
-		preview_slot.add_child(_preview)
+		_preview.custom_minimum_size = Vector2.ZERO
+		_preview_slot.add_child(_preview)
 		_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chips = get_node_or_null("Chips") as HFlowContainer
-	_name = get_node_or_null("Name") as Label
-	_detail = get_node_or_null("Detail") as Label
+	_name = get_node_or_null("RegionDetail/RegionOverview/Name") as Label
+	_detail = get_node_or_null("RegionDetail/RegionOverview/Detail") as Label
 	if _chips != null:
 		for i in rpg.catalog.map_count():
 			var chip := Button.new()
-			chip.text = rpg.catalog.map_name(i)
+			chip.name = "MapChip%d" % i
+			chip.text = "%d  %s" % [i + 1, rpg.catalog.map_name(i)]
 			chip.toggle_mode = true
+			chip.theme_type_variation = &"VfChoice"
+			chip.custom_minimum_size.y = chip_minimum_height
 			chip.add_theme_font_size_override("font_size", 14)
-			var quiet := StyleBoxFlat.new()
-			quiet.bg_color = Color(0.0392157, 0.109804, 0.164706, 0.5)
-			quiet.content_margin_left = 10
-			quiet.content_margin_right = 10
-			quiet.border_width_bottom = 1
-			quiet.border_color = Color(0.215686, 0.803922, 0.737255, 0.25)
-			var active := quiet.duplicate() as StyleBoxFlat
-			active.bg_color = Color(0.215686, 0.803922, 0.737255, 0.16)
-			active.border_width_bottom = 2
-			active.border_color = Color(0.215686, 0.803922, 0.737255, 1)
-			chip.add_theme_stylebox_override("normal", quiet)
-			chip.add_theme_stylebox_override("hover", quiet)
-			chip.add_theme_stylebox_override("pressed", active)
 			var index := i
 			chip.pressed.connect(func() -> void:
 				_selected = index
@@ -75,24 +70,75 @@ func refresh() -> void:
 				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_map")) == _selected)
 	var info := data.map_info(_selected)
 	var entry: Dictionary = _entry_for(_selected)
-	_name.text = "%s · peta %d · %s" % [info.get("name", "?"), _selected, "dikunjungi" if bool(entry.get("discovered", false)) else "belum dikunjungi"]
+	_name.text = "%s  ·  %s" % [info.get("name", "?"), _exploration_status(_selected)]
 	if _route_map != null:
-		_route_map.current = rpg.stage.map_id
-		_route_map.selected = _selected
-		_route_map.discovered = rpg.journal.discovered_maps.duplicate()
 		_route_map.queue_redraw()
-	var visited := bool(entry.get("discovered", false)) or _selected == rpg.stage.map_id
+	var visited := _is_discovered(_selected)
+	_preview_slot.visible = visited
 	if visited:
 		_preview.set_map(info, rpg.stage.crate_tile(_selected), rpg.position if _selected == rpg.stage.map_id else Vector2(-1, -1))
-		_preview.show()
-		_detail.text = "Musuh dikalahkan %d/%d · Pengawas %d/%d · %s" % [
+		_detail.text = "Musuh dikalahkan %d/%d  ·  Pengawas %d/%d" % [
 			int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)),
 			int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)),
-			"Lokasi saat ini" if _selected == rpg.stage.map_id else "Wilayah pernah dijelajahi",
 		]
 	else:
-		_preview.hide()
-		_detail.text = "Wilayah belum dijelajahi. Ikuti jalur dan petunjuk di dunia untuk membuka peta."
+		_detail.text = "Pratinjau lokal terbuka setelah wilayah dikunjungi."
+
+
+func _is_discovered(region: int) -> bool:
+	var explored := rpg.journal.discovered_maps
+	return region == rpg.stage.map_id or (region < explored.size() and bool(explored[region]))
+
+
+func _exploration_status(region: int) -> String:
+	if region == rpg.stage.map_id:
+		return "Lokasi saat ini"
+	return "Dikunjungi" if _is_discovered(region) else "Belum dikunjungi"
+
+
+func _resize_routes() -> void:
+	var compact := _route_map.size.x < route_label_breakpoint
+	_route_map.custom_minimum_size.y = minf(compact_route_height, _route_height) if compact else _route_height
+	if _region_detail != null:
+		_region_detail.vertical = compact
+	_route_map.queue_redraw()
+
+
+func _draw_routes() -> void:
+	var dimensions := _route_map.size
+	if rpg == null or dimensions.x < 1 or dimensions.y < 1:
+		return
+	var positions := WorldPages.RegionMap.POS
+	for link in WorldPages.RegionMap.LINKS:
+		var start: int = link[0]
+		var finish: int = link[1]
+		var traveled := _is_discovered(start) and _is_discovered(finish)
+		var from: Vector2 = positions[start] * dimensions
+		var to: Vector2 = positions[finish] * dimensions
+		var color := VfTheme.TEAL if traveled else Color(VfTheme.MUTED, 0.48)
+		if traveled:
+			_route_map.draw_line(from, to, color, 2, true)
+		else:
+			_route_map.draw_dashed_line(from, to, color, 1, 5, true, true)
+	var font := get_theme_default_font()
+	var show_names := dimensions.x >= route_label_breakpoint
+	for region in positions.size():
+		var at: Vector2 = positions[region] * dimensions
+		var current := region == rpg.stage.map_id
+		var color := VfTheme.TEAL if _is_discovered(region) else VfTheme.MUTED
+		if region == _selected:
+			_route_map.draw_arc(at, 12, 0, TAU, 32, VfTheme.GOLD, 2, true)
+		if current:
+			var points := PackedVector2Array([
+				at + Vector2(0, -7), at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0),
+			])
+			_route_map.draw_colored_polygon(points, VfTheme.IVORY)
+		else:
+			_route_map.draw_circle(at, 5, color, _is_discovered(region), 1.5, true)
+		var caption := str(WorldPages.RegionMap.NAMES[region]) if show_names else str(region + 1)
+		var width := 82 if show_names else 20
+		var caption_color := VfTheme.GOLD if region == _selected else color
+		_route_map.draw_string(font, at + Vector2(-width * 0.5, 27), caption, HORIZONTAL_ALIGNMENT_CENTER, width, 14, caption_color)
 
 
 func _entry_for(map: int) -> Dictionary:

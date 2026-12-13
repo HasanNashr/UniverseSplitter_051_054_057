@@ -30,14 +30,27 @@ func play_title() -> void:
 func play_field(region: int) -> void:
 	if director == null: return
 	director.play_bgm("field_kampung")
-	if region in [0,6,7]: director.play_ambience("village_dawn")
-	elif region in [1,2]: director.play_ambience("forest")
-	else: director.stop_ambience()
+	director.play_ambience(region_ambience(region))
+
+
+## Region identity -> ambience track. Indexed by map index (0..7).
+const REGION_AMBIENCE: Array[String] = [
+	"village_dawn", "forest", "lake", "cave", "ruins", "tower", "market", "harbor",
+]
+
+
+func region_ambience(region: int) -> String:
+	return REGION_AMBIENCE[clampi(region, 0, REGION_AMBIENCE.size() - 1)]
+
 
 func play_battle() -> void:
 	if director == null: return
 	director.stop_ambience()
 	director.play_bgm("battle_hutan")
+
+
+func cue(id: String) -> void:
+	if director != null: director.play_cue(id)
 
 func sfx(id: String, volume_db := 0.0, pitch := 1.0) -> void:
 	if director != null: director.play_sfx(id, volume_db, pitch)

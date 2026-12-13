@@ -1,0 +1,142 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://tests/benchmark/m7_animation_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://scenes/battle/ActorSlot.tscn" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
+bg_color = Color(0.043, 0.075, 0.106, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.31, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage"]
+bg_color = Color(0.024, 0.045, 0.067, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.11, 0.19, 0.26, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="M7AnimationRow" type="Control"]
+custom_minimum_size = Vector2(620, 290)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_row")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Content" type="HBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Info" type="VBoxContainer" parent="Panel/Margin/Content"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Panel/Margin/Content/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.84, 1)
+theme_override_font_sizes/font_size = 20
+text = "Vektor - attack"
+
+[node name="Meta" type="Label" parent="Panel/Margin/Content/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.75, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "4 frame @ 10 fps - non-loop
+anchor 64,120 - cell 128x128"
+autowrap_mode = 2
+
+[node name="State" type="Label" parent="Panel/Margin/Content/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.85, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+text = "idle"
+
+[node name="Spacer" type="Control" parent="Panel/Margin/Content/Info"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Replay" type="Button" parent="Panel/Margin/Content/Info"]
+layout_mode = 2
+text = "Putar"
+
+[node name="IdleStage" type="Control" parent="Panel/Margin/Content"]
+custom_minimum_size = Vector2(180, 250)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Panel/Margin/Content/IdleStage"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 18.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.63, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "approved idle"
+horizontal_alignment = 1
+
+[node name="IdleSlot" type="Node2D" parent="Panel/Margin/Content/IdleStage"]
+position = Vector2(90, 220)
+
+[node name="IdleActor" parent="Panel/Margin/Content/IdleStage/IdleSlot" instance=ExtResource("2_slot")]
+
+[node name="CandidateStage" type="Control" parent="Panel/Margin/Content"]
+custom_minimum_size = Vector2(240, 250)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Bg" type="Panel" parent="Panel/Margin/Content/CandidateStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage")
+
+[node name="Caption" type="Label" parent="Panel/Margin/Content/CandidateStage"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 18.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.5, 1)
+theme_override_font_sizes/font_size = 12
+text = "candidate"
+horizontal_alignment = 1
+
+[node name="CandidateSlot" type="Node2D" parent="Panel/Margin/Content/CandidateStage"]
+position = Vector2(120, 220)
+
+[node name="CandidateActor" parent="Panel/Margin/Content/CandidateStage/CandidateSlot" instance=ExtResource("2_slot")]

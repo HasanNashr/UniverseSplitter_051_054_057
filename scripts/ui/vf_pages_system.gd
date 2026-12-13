@@ -204,7 +204,7 @@ class SavePage:
 		if bool(row.get("exists", false)) and bool(row.get("ok", false)):
 			var summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", "")))
 			_slot.text = "Slot %d  |  %s\n%s  ·  %d koin  ·  %d tonik" % [
-				_selected_slot, str(row.get("saved_at", "?")), summary.get("map_name", "?"),
+				_selected_slot, str(row.get("saved_at", "?")), rpg.catalog.map_name(int(row["map_id"])),
 				int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
 			]
 			_slot.add_theme_color_override("font_color", VfTheme.IVORY)

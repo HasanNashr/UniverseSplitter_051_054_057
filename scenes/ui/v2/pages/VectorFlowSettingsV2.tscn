@@ -1,6 +1,18 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/v2/vf_settings_v2.gd" id="1_page"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings"]
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.037, 0.096, 0.137, 1)
+border_width_left = 2
+border_color = Color(0.216, 0.804, 0.737, 0.46)
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_text_scale"]
+resource_local_to_scene = true
 
 [node name="VectorFlowSettingsV2" type="VBoxContainer"]
 layout_mode = 3
@@ -19,46 +31,152 @@ theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
 theme_override_font_sizes/font_size = 52
 text = "SETELAN"
 
-[node name="A11yTitle" type="Label" parent="."]
+[node name="Sections" type="BoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+vertical = true
+
+[node name="Accessibility" type="VBoxContainer" parent="Sections"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="A11yTitle" type="Label" parent="Sections/Accessibility"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
 theme_override_font_sizes/font_size = 14
 text = "AKSESIBILITAS"
 
-[node name="A11y" type="VBoxContainer" parent="."]
+[node name="A11yCard" type="PanelContainer" parent="Sections/Accessibility"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings")
 
-[node name="ReducedMotion" type="CheckButton" parent="A11y"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Kurangi animasi dan efek gerak"
-
-[node name="TextScaleRow" type="HBoxContainer" parent="A11y"]
+[node name="A11y" type="VBoxContainer" parent="Sections/Accessibility/A11yCard"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="CueAudio" type="CheckButton" parent="A11y"]
+[node name="ReducedMotion" type="CheckButton" parent="Sections/Accessibility/A11yCard/A11y"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+text = "Kurangi gerak"
+
+[node name="CueAudio" type="CheckButton" parent="Sections/Accessibility/A11yCard/A11y"]
+layout_mode = 2
+button_pressed = true
 text = "Cue audio menu"
 
-[node name="SoundTitle" type="Label" parent="."]
+[node name="TextScaleTitle" type="Label" parent="Sections/Accessibility/A11yCard/A11y"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Ukuran teks"
+
+[node name="TextScaleRow" type="HFlowContainer" parent="Sections/Accessibility/A11yCard/A11y"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 4
+
+[node name="TextScale100" type="Button" parent="Sections/Accessibility/A11yCard/A11y/TextScaleRow"]
+layout_mode = 2
+theme_type_variation = &"VfChoice"
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_text_scale")
+text = "100%"
+
+[node name="TextScale125" type="Button" parent="Sections/Accessibility/A11yCard/A11y/TextScaleRow"]
+layout_mode = 2
+theme_type_variation = &"VfChoice"
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+button_group = SubResource("ButtonGroup_text_scale")
+text = "125%"
+
+[node name="TextScale150" type="Button" parent="Sections/Accessibility/A11yCard/A11y/TextScaleRow"]
+layout_mode = 2
+theme_type_variation = &"VfChoice"
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+button_group = SubResource("ButtonGroup_text_scale")
+text = "150%"
+
+[node name="Sound" type="VBoxContainer" parent="Sections"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SoundTitle" type="Label" parent="Sections/Sound"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.215686, 0.803922, 0.737255, 1)
 theme_override_font_sizes/font_size = 14
 text = "SUARA"
 
-[node name="SoundRows" type="VBoxContainer" parent="."]
+[node name="SoundCard" type="PanelContainer" parent="Sections/Sound"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings")
+
+[node name="SoundRows" type="VBoxContainer" parent="Sections/Sound/SoundCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Music" type="VBoxContainer" parent="Sections/Sound/SoundCard/SoundRows"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Sections/Sound/SoundCard/SoundRows/Music"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Sections/Sound/SoundCard/SoundRows/Music/Heading"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Musik"
+
+[node name="Level" type="Label" parent="Sections/Sound/SoundCard/SoundRows/Music/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847, 0.706, 0.471, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="MusicVolume" type="HSlider" parent="Sections/Sound/SoundCard/SoundRows/Music"]
+layout_mode = 2
+accessibility_name = "Volume musik"
+min_value = -40.0
+max_value = 6.0
+step = 1.0
+
+[node name="Sfx" type="VBoxContainer" parent="Sections/Sound/SoundCard/SoundRows"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="HBoxContainer" parent="Sections/Sound/SoundCard/SoundRows/Sfx"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Sections/Sound/SoundCard/SoundRows/Sfx/Heading"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Efek suara"
+
+[node name="Level" type="Label" parent="Sections/Sound/SoundCard/SoundRows/Sfx/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847, 0.706, 0.471, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="SfxVolume" type="HSlider" parent="Sections/Sound/SoundCard/SoundRows/Sfx"]
+layout_mode = 2
+accessibility_name = "Volume efek suara"
+min_value = -40.0
+max_value = 6.0
+step = 1.0
+
+[node name="MasterMute" type="CheckButton" parent="Sections/Sound/SoundCard/SoundRows"]
+layout_mode = 2
+text = "Bisukan audio"
 
 [node name="Info" type="Label" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 14
+text = "Perubahan langsung berlaku."
 autowrap_mode = 3

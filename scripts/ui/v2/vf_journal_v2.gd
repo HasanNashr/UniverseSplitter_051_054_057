@@ -6,26 +6,42 @@ extends VBoxContainer
 ## page (main quest, side quest, puzzles, bestiary, discovered maps) rendered
 ## in V2 typography. No game state is changed.
 
+@export var entry_surface: StyleBox
+@export_range(420, 900) var quest_column_breakpoint := 620
+
 var rpg: RpgSession
+var _quests: BoxContainer
 var _main_title: Label
 var _main_text: Label
+var _main_status: Label
 var _side_title: Label
 var _side_text: Label
+var _side_status: Label
 var _puzzle_rows: VBoxContainer
 var _bestiary_rows: VBoxContainer
 var _discovery: Label
 
 
 func _ready() -> void:
-	_main_title = get_node_or_null("MainQuest/MainTitle") as Label
-	_main_text = get_node_or_null("MainQuest/MainText") as Label
-	_side_title = get_node_or_null("SideQuest/SideTitle") as Label
-	_side_text = get_node_or_null("SideQuest/SideText") as Label
+	_quests = get_node_or_null("Quests") as BoxContainer
+	if _quests != null:
+		resized.connect(_resize_quests)
+		_resize_quests()
+	_main_title = find_child("MainTitle") as Label
+	_main_text = find_child("MainText") as Label
+	_main_status = find_child("MainStatus") as Label
+	_side_title = find_child("SideTitle") as Label
+	_side_text = find_child("SideText") as Label
+	_side_status = find_child("SideStatus") as Label
 	_puzzle_rows = get_node_or_null("PuzzleRows") as VBoxContainer
 	_bestiary_rows = get_node_or_null("BestiaryRows") as VBoxContainer
 	_discovery = get_node_or_null("Discovery") as Label
 	rpg = RpgSession.shared()
 	refresh()
+
+
+func _resize_quests() -> void:
+	_quests.vertical = size.x < quest_column_breakpoint
 
 
 func refresh() -> void:
@@ -34,54 +50,62 @@ func refresh() -> void:
 	var main: Dictionary = rpg.journal.main_quest(rpg.stage)
 	_main_title.text = str(main["title"])
 	_main_text.text = str(main["text"])
-	_main_text.add_theme_color_override("font_color", Color("37cdbc") if bool(main["done"]) else Color("d8b478"))
+	if _main_status != null:
+		var complete := bool(main["done"])
+		_main_status.text = "MISI UTAMA  ·  SELESAI" if complete else "MISI UTAMA  ·  AKTIF"
+		_main_status.add_theme_color_override("font_color", VfTheme.TEAL if complete else VfTheme.GOLD)
 	var side: Dictionary = rpg.journal.side_quest(rpg.stage)
-	_side_title.text = "%s · tahap %s" % [side["title"], _stage_label(str(side["stage_label"]))]
+	_side_title.text = str(side["title"])
+	if _side_status != null:
+		_side_status.text = "MISI SAMPINGAN  ·  %s" % _stage_label(str(side["stage_label"])).to_upper()
 	_side_text.text = str(side["text"])
-	for child in _puzzle_rows.get_children():
-		_puzzle_rows.remove_child(child)
-		child.queue_free()
+	_clear_rows(_puzzle_rows)
 	for puzzle in rpg.journal.puzzles(rpg.stage):
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 10)
-		var title := Label.new()
-		title.text = str(puzzle["title"])
-		title.add_theme_font_size_override("font_size", 18)
-		title.add_theme_color_override("font_color", Color("37cdbc"))
-		head.add_child(title)
-		var progress := Label.new()
-		progress.text = str(puzzle["progress"])
-		progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		progress.add_theme_font_size_override("font_size", 14)
-		progress.add_theme_color_override("font_color", Color("d8b478"))
-		head.add_child(progress)
-		_puzzle_rows.add_child(head)
-		var detail := Label.new()
-		detail.text = str(puzzle["detail"])
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail.add_theme_font_size_override("font_size", 13)
-		detail.add_theme_color_override("font_color", Color("94a8ab"))
-		_puzzle_rows.add_child(detail)
-	for child in _bestiary_rows.get_children():
-		_bestiary_rows.remove_child(child)
-		child.queue_free()
+		_add_entry(_puzzle_rows, str(puzzle["title"]), str(puzzle["progress"]), str(puzzle["detail"]))
+	_clear_rows(_bestiary_rows)
 	for entry in rpg.journal.bestiary_entries():
-		var defeated := int(entry["defeated"])
-		var line := Label.new()
-		line.text = "%s · dilihat %d/%d · dikalahkan %d · HP %d-%d · %s" % [
-			entry["name"], entry["seen"], entry["total"], defeated, entry["hp_min"], entry["hp_max"],
-			", ".join(PackedStringArray(entry["maps"])),
+		var progress := "Dilihat %d/%d  ·  Dikalahkan %d" % [entry["seen"], entry["total"], entry["defeated"]]
+		var details := "HP %d–%d  ·  %s" % [
+			entry["hp_min"], entry["hp_max"], ", ".join(PackedStringArray(entry["maps"])),
 		]
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_size_override("font_size", 13)
-		line.add_theme_color_override("font_color", Color("37cdbc") if defeated > 0 else Color("94a8ab"))
-		_bestiary_rows.add_child(line)
+		_add_entry(_bestiary_rows, str(entry["name"]), progress, details)
 	var discovered := 0
 	for entry in rpg.journal.map_entries(rpg.stage):
 		if bool(entry["discovered"]):
 			discovered += 1
-	_discovery.text = "Peta dikunjungi %d/%d · jurnal dan bestiary tersimpan lokal di profil ini." % [discovered, rpg.catalog.map_count()]
+	_discovery.text = "Wilayah dikunjungi %d/%d" % [discovered, rpg.catalog.map_count()]
+
+
+func _clear_rows(rows: VBoxContainer) -> void:
+	for child in rows.get_children():
+		rows.remove_child(child)
+		child.queue_free()
+
+
+func _add_entry(rows: VBoxContainer, title: String, status: String, details: String) -> void:
+	var card := PanelContainer.new()
+	if entry_surface != null:
+		card.add_theme_stylebox_override("panel", entry_surface)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 2)
+	card.add_child(content)
+	var heading := HFlowContainer.new()
+	heading.add_theme_constant_override("h_separation", 12)
+	content.add_child(heading)
+	heading.add_child(_entry_label(title, 16, VfTheme.IVORY))
+	heading.add_child(_entry_label(status, 14, VfTheme.GOLD))
+	var description := _entry_label(details, 14, VfTheme.MUTED)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(description)
+	rows.add_child(card)
+
+
+func _entry_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
 
 
 func _stage_label(stage: String) -> String:

@@ -1,0 +1,115 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v2/vf_save_v2.gd" id="1_page"]
+[ext_resource type="StyleBox" path="res://resources/ui/vf_v2_detail_panel.tres" id="2_detail"]
+
+[node name="VectorFlowSaveV2" type="VBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+script = ExtResource("1_page")
+
+[node name="PageTitle" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 44
+text = "SIMPAN"
+
+[node name="ProfileHeading" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 13
+text = "PROFIL LOKAL"
+
+[node name="ProfileRow" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+
+[node name="ProfileEdit" type="LineEdit" parent="ProfileRow"]
+custom_minimum_size = Vector2(160, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "nama profil lokal"
+
+[node name="ProfileApply" type="Button" parent="ProfileRow"]
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+text = "Terapkan"
+
+[node name="SlotChips" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="SlotCard" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("2_detail")
+
+[node name="Details" type="VBoxContainer" parent="SlotCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SlotState" type="Label" parent="SlotCard/Details"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.705882, 0.470588, 1)
+theme_override_font_sizes/font_size = 13
+text = "Slot 1 · KOSONG"
+autowrap_mode = 3
+
+[node name="SlotLine" type="Label" parent="SlotCard/Details"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.913725, 0.847059, 1)
+theme_override_font_sizes/font_size = 22
+text = "Belum ada simpanan"
+autowrap_mode = 3
+
+[node name="SlotProgress" type="Label" parent="SlotCard/Details"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.79, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="LocalLine" type="Label" parent="SlotCard/Details"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="Save" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(110, 40)
+layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.454902, 0.513726, 0.52549, 1)
+text = "Simpan"
+
+[node name="Load" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.454902, 0.513726, 0.52549, 1)
+text = "Muat"
+
+[node name="Clear" type="Button" parent="Actions"]
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.454902, 0.513726, 0.52549, 1)
+text = "Hapus"
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.580392, 0.658824, 0.670588, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3

@@ -814,7 +814,8 @@ func foe_name() -> String:
 
 
 ## Mirrors `GameEngine::get_battle_ui()` (same keys, same values).
-func snapshot() -> Dictionary:
+## A presentation may inspect another skill without selecting it in combat.
+func snapshot(selected_skill := -1) -> Dictionary:
 	if not active and ended:
 		return {}
 	var actor := active_ally()
@@ -822,8 +823,9 @@ func snapshot() -> Dictionary:
 	var preview: Variant = null
 	if phase == CombatTypes.Phase.MENU and actor >= 0:
 		var available := skills_for(actor)
-		if menu < available.size():
-			var skill = available[menu]
+		var preview_index := selected_skill if selected_skill >= 0 else menu
+		if preview_index >= 0 and preview_index < available.size():
+			var skill = available[preview_index]
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
 					var dmg := BattleRules.boosted(skill.power + attack_stat(actor) / 2, boost)
@@ -878,7 +880,7 @@ func snapshot() -> Dictionary:
 		"poison": poison,
 		"skills": skills,
 		"preview": preview,
-		"selected": menu,
+		"selected": selected_skill if selected_skill >= 0 else menu,
 		"order": order_view,
 	}
 

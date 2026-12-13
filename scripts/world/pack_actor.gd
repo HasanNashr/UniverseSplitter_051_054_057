@@ -36,21 +36,27 @@ extends Node2D
 
 
 func _ready() -> void:
-	_sync()
+	_sync(true)
 
 
-func _sync() -> void:
+## Only touch the AnimatedSprite2D when the state actually changes: calling
+## play() on every setter would restart the cycle each frame and freeze the
+## actor on frame 0 while it moves.
+func _sync(force := false) -> void:
 	var anim := get_node_or_null("Anim") as AnimatedSprite2D
 	if anim == null:
 		return
-	if sprite_frames != null:
+	if sprite_frames != null and anim.sprite_frames != sprite_frames:
 		anim.sprite_frames = sprite_frames
-	var name := ("walk_" if moving else "idle_") + facing
-	if anim.sprite_frames == null or not anim.sprite_frames.has_animation(name):
+	var anim_name := ("walk_" if moving else "idle_") + facing
+	if anim.sprite_frames == null or not anim.sprite_frames.has_animation(anim_name):
 		return
-	anim.animation = name
 	anim.speed_scale = speed_scale
-	anim.play()
+	if force or anim.animation != anim_name:
+		anim.animation = anim_name
+		anim.play()
+	elif not anim.is_playing():
+		anim.play()
 
 
 ## Point the actor at a movement vector; keeps the last direction when stopped.

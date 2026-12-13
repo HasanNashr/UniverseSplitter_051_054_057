@@ -49,10 +49,9 @@ func region_path(map_index: int) -> String:
 
 
 func load_all() -> void:
+	_release_templates()
 	_anchors.clear()
 	_layers.clear()
-	_decor.clear()
-	_visual.clear()
 	for map_index in REGION_SCENES:
 		load_map(int(map_index))
 
@@ -97,9 +96,41 @@ func absorb_tree(map_index: int, root: Node) -> void:
 	_anchors[map_index] = anchors
 	_layers[map_index] = layers
 	var decor := root.get_node_or_null("Decor")
-	_decor[map_index] = decor.duplicate() if decor != null else null
+	_store_template(_decor, map_index, decor.duplicate() if decor != null else null)
 	var visual := root.get_node_or_null("VisualTerrain")
-	_visual[map_index] = visual.duplicate() if visual != null else null
+	_store_template(_visual, map_index, visual.duplicate() if visual != null else null)
+
+
+## Detached template nodes are plain Nodes (not RefCounted): they must be
+## freed explicitly, otherwise the subtree and its TileSet leak when the
+## layout is released.
+func _store_template(store: Dictionary, map_index: int, node: Variant) -> void:
+	var old: Variant = store.get(map_index)
+	if old != null and is_instance_valid(old):
+		(old as Node).free()
+	store[map_index] = node
+
+
+func _release_templates() -> void:
+	for store in [_decor, _visual]:
+		for map_index in store:
+			var node: Variant = store[map_index]
+			if node != null and is_instance_valid(node):
+				(node as Node).free()
+		store.clear()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	# Inline on purpose: during predelete a method call on self can fail, but
+	# touching the held nodes directly still works.
+	for store in [_decor, _visual]:
+		for map_index in store:
+			var node: Variant = store[map_index]
+			if node != null and is_instance_valid(node):
+				(node as Node).free()
+		store.clear()
 
 
 func _collect(node: Node, out: Dictionary, layers: Dictionary) -> void:
