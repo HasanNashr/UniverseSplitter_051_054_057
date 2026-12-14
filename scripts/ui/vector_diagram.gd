@@ -1,6 +1,14 @@
 extends Control
 ## Puzzle visuals only: coordinate grid and colored arrows for the public
 ## terms. The expected result is never passed in, so it can never be drawn.
+##
+## Port ke Rust (gdext): geometri murni (span, unit, kepala panah, busur sudut,
+## rantai, caption, penempatan label) dihitung VvVectorDiagram bila ekstensi
+## dimuat; jika tidak, metode jatuh ke implementasi GDScript asli (_gd_).
+## Konstanta, @export dan seluruh draw call tetap di node ini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
+
 const COLORS := [Color("#62e0d2"), Color("#f0cc83"), Color("#b5a5f7"), Color("#e08ab0")]
 const LETTERS: Array[String] = ["A", "B", "C", "D"]
 const BACKGROUND := Color("#071925")
@@ -110,24 +118,23 @@ func set_preview(value: Vector2i, visible := false) -> void:
 	queue_redraw()
 
 func _span() -> int:
-	var reach := min_reach
-	for term in terms:
-		var value := _vec2i(term)
-		reach = maxi(reach, maxi(absi(value.x), absi(value.y)))
-	if has_preview:
-		reach = maxi(reach, maxi(absi(preview.x), absi(preview.y)))
-	return reach + span_padding
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "span", RustBridge.plain(terms), has_preview, preview, min_reach, span_padding)
+	return _gd_span()
 
 
 ## Terms arrive as Vector2i from the legacy puzzles and as Vector2 from the
 ## authored Bab 4 resource; the grid only needs their rounded integer cell.
 func _vec2i(term: Variant) -> Vector2i:
-	if term is Vector2i:
-		return term
-	if term is Vector2:
-		var value: Vector2 = term
-		return Vector2i(roundi(value.x), roundi(value.y))
-	return Vector2i.ZERO
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "term_cell", term)
+	return _gd_vec2i(term)
+
+
+func _unit(pad: float, span: int) -> float:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "unit", size, pad, span)
+	return _gd_unit(pad, span)
 
 func _draw() -> void:
 	if size.x < min_draw_size or size.y < min_draw_size:
@@ -138,7 +145,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var span := _span()
 	var pad := grid_pad
-	var unit := minf((size.x - pad * 2.0) / float(span * 2), (size.y - pad * 2.0) / float(span * 2))
+	var unit := _unit(pad, span)
 	if unit <= 1.0:
 		return
 	var center := size * 0.5
@@ -241,45 +248,158 @@ func _draw_extra(font: Font, center: Vector2, value: Vector2i, unit: float, colo
 ## Head-to-tail walk over every term, then the resultant from the origin.
 ## Only used once the puzzle is solved, so it never gives the answer away.
 func _draw_chain(font: Font, center: Vector2, unit: float) -> void:
-	var cursor := center
-	for i in terms.size():
-		var term: Vector2i = terms[i]
-		var next := cursor + Vector2(term.x, -term.y) * unit
-		if next.is_equal_approx(cursor):
-			continue
-		var color: Color = COLORS[i % COLORS.size()]
-		draw_dashed_line(cursor, next, Color(color, 0.8), 2.0, 5.0)
-		_arrow_head(next, cursor.direction_to(next), Color(color, 0.95), 7.0)
-		cursor = next
-	if cursor.is_equal_approx(center):
+	var data := _chain(center, unit)
+	for segment in data["segments"]:
+		var color: Color = COLORS[int(segment["index"]) % COLORS.size()]
+		var from: Vector2 = segment["from"]
+		var to: Vector2 = segment["to"]
+		draw_dashed_line(from, to, Color(color, 0.8), 2.0, 5.0)
+		_arrow_head(to, from.direction_to(to), Color(color, 0.95), 7.0)
+	if not bool(data["visible"]):
 		return
-	var total := Vector2i(roundi((cursor.x - center.x) / unit), roundi(-(cursor.y - center.y) / unit))
+	var cursor: Vector2 = data["cursor"]
+	var total: Vector2i = data["total"]
 	draw_line(center, cursor, Color(VfTheme.GOLD, 0.9), 2.0, true)
 	_arrow_head(cursor, center.direction_to(cursor), VfTheme.GOLD, 9.0)
 	_pending_labels.append([cursor, "jumlah (%d, %d)" % [total.x, total.y], VfTheme.GOLD, 11])
 
 func _draw_angle(font: Font, center: Vector2, unit: float) -> void:
-	var a := _vec2i(terms[0])
-	var b := _vec2i(terms[1])
-	if a == Vector2i.ZERO or b == Vector2i.ZERO:
+	var data := _angle(_vec2i(terms[0]), _vec2i(terms[1]), unit)
+	if not bool(data.get("visible", false)):
 		return
+	var radius: float = data["radius"]
+	var from: float = data["from"]
+	var to: float = data["to"]
+	var mid: float = data["mid"]
+	draw_arc(center, radius, from, to, 20, Color(VfTheme.GOLD, 0.55), 1.0, true)
+	draw_string(font, center + Vector2(cos(mid), sin(mid)) * (radius + 6.0), "sudut %d derajat" % int(data["degrees"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, VfTheme.GOLD)
+
+func _draw_captions(font: Font, center: Vector2, extent: float) -> void:
+	var captions := _captions()
+	var top: String = captions["top"]
+	# Keep clear of the Y axis label on short grids.
+	if top != "" and center.y - extent - 13.0 > 24.0:
+		draw_string(font, Vector2(8.0, 15.0), top, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, VfTheme.MUTED)
+	draw_string(font, Vector2(8.0, size.y - 6.0), captions["bottom"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(VfTheme.MUTED, 0.7))
+
+func _arrow_head(tip: Vector2, direction: Vector2, color: Color, head: float) -> void:
+	draw_colored_polygon(_arrow_head_points(tip, direction, head), color)
+
+## Places a label near its arrow tip, trying right/left and above/below and
+## scoring each candidate against the labels already drawn this frame.
+func _label_near(font: Font, anchor: Vector2, text: String, color: Color, font_size: int) -> void:
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var pos := _label_position(anchor, text_size)
+	_label_rects.append(Rect2(Vector2(pos.x, pos.y - text_size.y), text_size))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+func _letter(index: int) -> String:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "letter", index)
+	return _gd_letter(index)
+
+
+## --- Delegasi ke Rust ---
+
+
+func _angle(a: Vector2i, b: Vector2i, unit: float) -> Dictionary:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "angle", a, b, angle_min_delta, angle_radius_max, unit)
+	return _gd_angle(a, b, unit)
+
+
+func _chain(center: Vector2, unit: float) -> Dictionary:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "chain", RustBridge.plain(terms), center, unit)
+	return _gd_chain(center, unit)
+
+
+func _captions() -> Dictionary:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "captions", problem_kind)
+	return _gd_captions()
+
+
+func _arrow_head_points(tip: Vector2, direction: Vector2, head: float) -> PackedVector2Array:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "arrow_head", tip, direction, head)
+	return _gd_arrow_head_points(tip, direction, head)
+
+
+func _label_position(anchor: Vector2, text_size: Vector2) -> Vector2:
+	if ClassDB.class_exists("VvVectorDiagram"):
+		return ClassDB.class_call_static("VvVectorDiagram", "label_position", anchor, text_size, size, RustBridge.plain(_label_rects))
+	return _gd_label_position(anchor, text_size)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_span() -> int:
+	var reach := min_reach
+	for term in terms:
+		var value := _gd_vec2i(term)
+		reach = maxi(reach, maxi(absi(value.x), absi(value.y)))
+	if has_preview:
+		reach = maxi(reach, maxi(absi(preview.x), absi(preview.y)))
+	return reach + span_padding
+
+
+func _gd_vec2i(term: Variant) -> Vector2i:
+	if term is Vector2i:
+		return term
+	if term is Vector2:
+		var value: Vector2 = term
+		return Vector2i(roundi(value.x), roundi(value.y))
+	return Vector2i.ZERO
+
+
+func _gd_unit(pad: float, span: int) -> float:
+	return minf((size.x - pad * 2.0) / float(span * 2), (size.y - pad * 2.0) / float(span * 2))
+
+
+func _gd_arrow_head_points(tip: Vector2, direction: Vector2, head: float) -> PackedVector2Array:
+	var side := direction.orthogonal()
+	return PackedVector2Array([
+		tip,
+		tip - direction * head + side * head * 0.45,
+		tip - direction * head - side * head * 0.45,
+	])
+
+
+func _gd_angle(a: Vector2i, b: Vector2i, unit: float) -> Dictionary:
+	if a == Vector2i.ZERO or b == Vector2i.ZERO:
+		return {"visible": false}
 	var start := Vector2(a.x, -a.y).angle()
 	var finish := Vector2(b.x, -b.y).angle()
 	var delta := wrapf(finish - start, -PI, PI)
 	if absf(delta) < angle_min_delta:
-		return
+		return {"visible": false}
 	var from := start
 	var to := start + delta
 	if delta < 0.0:
 		from = to
 		to = start
 	var radius := minf(angle_radius_max, unit * 2.0)
-	draw_arc(center, radius, from, to, 20, Color(VfTheme.GOLD, 0.55), 1.0, true)
 	var mid := (from + to) * 0.5
-	var degrees := roundi(rad_to_deg(absf(delta)))
-	draw_string(font, center + Vector2(cos(mid), sin(mid)) * (radius + 6.0), "sudut %d derajat" % degrees, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, VfTheme.GOLD)
+	return {"visible": true, "from": from, "to": to, "radius": radius, "mid": mid, "degrees": roundi(rad_to_deg(absf(delta)))}
 
-func _draw_captions(font: Font, center: Vector2, extent: float) -> void:
+
+func _gd_chain(center: Vector2, unit: float) -> Dictionary:
+	var cursor := center
+	var segments: Array = []
+	for i in terms.size():
+		var term: Vector2i = terms[i]
+		var next := cursor + Vector2(term.x, -term.y) * unit
+		if next.is_equal_approx(cursor):
+			continue
+		segments.append({"from": cursor, "to": next, "index": i})
+		cursor = next
+	var total := Vector2i(roundi((cursor.x - center.x) / unit), roundi(-(cursor.y - center.y) / unit))
+	return {"segments": segments, "cursor": cursor, "visible": not cursor.is_equal_approx(center), "total": total}
+
+
+func _gd_captions() -> Dictionary:
 	var top := ""
 	match problem_kind:
 		"vector_gate":
@@ -290,26 +410,13 @@ func _draw_captions(font: Font, center: Vector2, extent: float) -> void:
 			top = "Pilih dua arus"
 		"basis":
 			top = "B = [a b]  ·  pilih 2 vektor"
-	# Keep clear of the Y axis label on short grids.
-	if top != "" and center.y - extent - 13.0 > 24.0:
-		draw_string(font, Vector2(8.0, 15.0), top, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, VfTheme.MUTED)
 	var bottom := "putus-putus: komponen X/Y"
 	if problem_kind == "forest":
 		bottom = "putus-putus: jumlah pilihan"
-	draw_string(font, Vector2(8.0, size.y - 6.0), bottom, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(VfTheme.MUTED, 0.7))
+	return {"top": top, "bottom": bottom}
 
-func _arrow_head(tip: Vector2, direction: Vector2, color: Color, head: float) -> void:
-	var side := direction.orthogonal()
-	draw_colored_polygon(PackedVector2Array([
-		tip,
-		tip - direction * head + side * head * 0.45,
-		tip - direction * head - side * head * 0.45,
-	]), color)
 
-## Places a label near its arrow tip, trying right/left and above/below and
-## scoring each candidate against the labels already drawn this frame.
-func _label_near(font: Font, anchor: Vector2, text: String, color: Color, font_size: int) -> void:
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+func _gd_label_position(anchor: Vector2, text_size: Vector2) -> Vector2:
 	var candidates: Array[Vector2] = [
 		anchor + Vector2(7.0, -7.0),
 		anchor + Vector2(7.0, text_size.y + 3.0),
@@ -333,8 +440,8 @@ func _label_near(font: Font, anchor: Vector2, text: String, color: Color, font_s
 		if cost < best_cost:
 			best_cost = cost
 			best = pos
-	_label_rects.append(Rect2(Vector2(best.x, best.y - text_size.y), text_size))
-	draw_string(font, best, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	return best
 
-func _letter(index: int) -> String:
+
+func _gd_letter(index: int) -> String:
 	return LETTERS[index] if index < LETTERS.size() else str(index + 1)

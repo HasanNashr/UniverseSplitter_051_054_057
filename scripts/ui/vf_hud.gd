@@ -5,6 +5,11 @@ extends CanvasLayer
 ## Everything except the buttons is click-through.
 ## Layout lives in res://scenes/ui/VectorFlowHud.tscn; this script binds the
 ## parts and keeps the data-driven text and state updates.
+##
+## Port ke Rust (gdext): VvVfHud memegang keputusan murni (layout responsif,
+## teks viewport, format teks, pemetaan perintah QA); node dan sinyal tetap di
+## sini. Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript
+## asli (_gd).
 
 signal menu_requested
 signal save_requested
@@ -30,9 +35,11 @@ signal load_requested
 @onready var _brand: Label = $Root/TopMargin/TopPanel/Top/Left/BrandRow/Brand
 
 var _qa_callback: Variant
+var _rust: Object = null
 
 
 func _ready() -> void:
+	_ensure_rust()
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	audio_label.text = AudioService.status()
@@ -44,6 +51,13 @@ func _ready() -> void:
 	VfData.shared().changed.connect(_refresh_supplies)
 	_refresh_supplies()
 	_qa_setup()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvVfHud"):
+		_rust = ClassDB.class_call_static("VvVfHud", "create")
 
 
 func focus_menu_button() -> void:
@@ -58,14 +72,78 @@ func set_prompt(text: String) -> void:
 func _refresh_supplies() -> void:
 	if _supplies == null:
 		return
+	if _rust == null:
+		_gd_refresh_supplies()
+		return
 	var data := VfData.shared()
-	_supplies.text = "%d koin · %d tonik" % [data.coins, data.tonics]
-	_objective.text = "Tujuan: " + data.main_quest_text()
+	_supplies.text = str(_rust.call("supplies_text", data.coins, data.tonics))
+	_objective.text = str(_rust.call("objective_text", data.main_quest_text()))
 
 
 func _apply_layout() -> void:
 	if _root == null:
 		return
+	VfTheme.sync_window_scale(get_window())
+	if _rust == null:
+		_gd_apply_layout()
+		return
+	var size_px := get_viewport().get_visible_rect().size
+	var state: Dictionary = _rust.call("layout_state", size_px)
+	var pad := int(state["pad"])
+	for side in ["left", "right", "top", "bottom"]:
+		_top_margin.add_theme_constant_override("margin_" + side, pad)
+		_bottom_margin.add_theme_constant_override("margin_" + side, pad)
+	_brand.visible = bool(state["brand_visible"])
+	_objective.visible = bool(state["objective_visible"])
+	pos_label.visible = bool(state["pos_visible"])
+	viewport_label.visible = bool(state["viewport_visible"])
+	_hint.visible = bool(state["hint_visible"])
+	prompt_label.add_theme_font_size_override("font_size", int(state["prompt_font_size"]))
+	toast_label.add_theme_font_size_override("font_size", int(state["toast_font_size"]))
+	zone_label.add_theme_font_size_override("font_size", int(state["zone_font_size"]))
+	_update_viewport_label()
+
+
+func _update_viewport_label() -> void:
+	if viewport_label == null:
+		return
+	if _rust != null:
+		viewport_label.text = str(_rust.call("viewport_text", get_viewport().get_visible_rect().size, DisplayServer.window_get_size()))
+		return
+	_gd_update_viewport_label()
+
+
+func _qa_setup() -> void:
+	if not (OS.has_feature("web") and OS.has_feature("qa_bridge")):
+		return
+	_qa_callback = JavaScriptBridge.create_callback(_qa_command)
+	var window := JavaScriptBridge.get_interface("window")
+	window.__vvQa = _qa_callback
+	JavaScriptBridge.eval("window.__vvReady = true;")
+
+
+func _qa_command(args: Array) -> void:
+	var command := str(args[0]) if not args.is_empty() else ""
+	var action := str(_rust.call("qa_action", command)) if _rust != null else _gd_qa_action(command)
+	match action:
+		"menu":
+			menu_requested.emit()
+		"save":
+			save_requested.emit()
+		"load":
+			load_requested.emit()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_refresh_supplies() -> void:
+	var data := VfData.shared()
+	_supplies.text = "%d koin · %d tonik" % [data.coins, data.tonics]
+	_objective.text = "Tujuan: " + data.main_quest_text()
+
+
+func _gd_apply_layout() -> void:
 	VfTheme.sync_window_scale(get_window())
 	var size_px := get_viewport().get_visible_rect().size
 	var short := size_px.y < 560.0
@@ -82,10 +160,10 @@ func _apply_layout() -> void:
 	prompt_label.add_theme_font_size_override("font_size", 14 if short else 18)
 	toast_label.add_theme_font_size_override("font_size", 11 if short else 14)
 	zone_label.add_theme_font_size_override("font_size", 13 if short else 16)
-	_update_viewport_label()
+	_gd_update_viewport_label()
 
 
-func _update_viewport_label() -> void:
+func _gd_update_viewport_label() -> void:
 	if viewport_label == null:
 		return
 	var logical := get_viewport().get_visible_rect().size
@@ -94,21 +172,12 @@ func _update_viewport_label() -> void:
 	viewport_label.text = "%dx%d logis · %s" % [int(logical.x), int(logical.y), orientation]
 
 
-func _qa_setup() -> void:
-	if not (OS.has_feature("web") and OS.has_feature("qa_bridge")):
-		return
-	_qa_callback = JavaScriptBridge.create_callback(_qa_command)
-	var window := JavaScriptBridge.get_interface("window")
-	window.__vvQa = _qa_callback
-	JavaScriptBridge.eval("window.__vvReady = true;")
-
-
-func _qa_command(args: Array) -> void:
-	var command := str(args[0]) if not args.is_empty() else ""
+func _gd_qa_action(command: String) -> String:
 	match command:
 		"openMenu":
-			menu_requested.emit()
+			return "menu"
 		"save":
-			save_requested.emit()
+			return "save"
 		"load":
-			load_requested.emit()
+			return "load"
+	return ""

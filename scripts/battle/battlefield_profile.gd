@@ -11,6 +11,10 @@ extends Resource
 ## One profile exists per battle background region and is assigned on the
 ## Arena node in BattleScene.tscn, so a background with a different horizon or
 ## ground position can be tuned in the Inspector without touching code.
+##
+## Port ke Rust (gdext): nilai default tiap field dipegang
+## VvBattlefieldProfile dan diterapkan dari _init() bila ekstensi dimuat.
+## @export tetap tinggal di sini; nilai .tres tetap otoritatif.
 
 @export var region_index := 0
 @export var region_name := ""
@@ -68,3 +72,30 @@ extends Resource
 ## Foreground grade starts at the ground band. Region presets can use a
 ## warmer or cooler tone without grading the actors or independent HUD.
 @export var ground_grade := Color(0.014, 0.04, 0.06, 0.14)
+
+
+func _init() -> void:
+	if not ClassDB.class_exists("VvBattlefieldProfile"):
+		return
+	var raw: Variant = ClassDB.class_call_static("VvBattlefieldProfile", "defaults")
+	if not raw is Dictionary:
+		return
+	var values: Dictionary = raw
+	region_index = int(values.get("region_index", region_index))
+	region_name = str(values.get("region_name", region_name))
+	ground_horizon = float(values.get("ground_horizon", ground_horizon))
+	ground_depth = values.get("ground_depth", ground_depth)
+	party_anchor = values.get("party_anchor", party_anchor)
+	party_offsets.assign(values.get("party_offsets", party_offsets))
+	party_scales.assign(values.get("party_scales", party_scales))
+	enemy_anchor = values.get("enemy_anchor", enemy_anchor)
+	hero_height = float(values.get("hero_height", hero_height))
+	boss_height = float(values.get("boss_height", boss_height))
+	regular_enemy_height = float(values.get("regular_enemy_height", regular_enemy_height))
+	enemy_width_ratio = float(values.get("enemy_width_ratio", enemy_width_ratio))
+	actor_safe_rect = values.get("actor_safe_rect", actor_safe_rect)
+	camera_pivot = values.get("camera_pivot", camera_pivot)
+	active_step = values.get("active_step", active_step)
+	attack_step = float(values.get("attack_step", attack_step))
+	turn_step_seconds = float(values.get("turn_step_seconds", turn_step_seconds))
+	ground_grade = values.get("ground_grade", ground_grade)

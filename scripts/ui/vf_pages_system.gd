@@ -53,7 +53,7 @@ class SettingsPage:
 			chip.button_pressed = option == 100
 			var value: int = option
 			chip.pressed.connect(func() -> void:
-				menu.apply_text_scale(float(value) / 100.0)
+				menu.apply_text_scale(_scale_value(value))
 				for other in _scale_chips:
 					other.set_pressed_no_signal(other == chip)
 				if menu != null:
@@ -97,13 +97,28 @@ class SettingsPage:
 		slider.min_value = -40
 		slider.max_value = 0
 		slider.step = 1
-		slider.value = clampf(value, -40, 0)
+		slider.value = _volume_value(value)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.custom_minimum_size.y = 42
 		slider.value_changed.connect(callback)
-		mark_focus(slider, "settings.volume." + title)
+		mark_focus(slider, _volume_action(title))
 		row.add_child(slider)
 		body.add_child(row)
+
+	func _scale_value(option: int) -> float:
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			return float(ClassDB.class_call_static("VvVfPagesSystem", "settings_scale_value", option))
+		return float(option) / 100.0
+
+	func _volume_value(value: float) -> float:
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			return float(ClassDB.class_call_static("VvVfPagesSystem", "settings_volume_value", value))
+		return clampf(value, -40, 0)
+
+	func _volume_action(title: String) -> String:
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			return str(ClassDB.class_call_static("VvVfPagesSystem", "settings_volume_action", title))
+		return "settings.volume." + title
 
 	func refresh() -> void:
 		if _info == null:
@@ -201,31 +216,62 @@ class SavePage:
 			if child is Button and child.has_meta("vf_slot"):
 				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_slot")) == _selected_slot)
 		var row := _slot_row(_selected_slot)
-		if bool(row.get("exists", false)) and bool(row.get("ok", false)):
-			var summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", "")))
-			_slot.text = "Slot %d  |  %s\n%s  ·  %d koin  ·  %d tonik" % [
-				_selected_slot, str(row.get("saved_at", "?")), rpg.catalog.map_name(int(row["map_id"])),
-				int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
-			]
-			_slot.add_theme_color_override("font_color", VfTheme.IVORY)
-		elif bool(row.get("exists", false)):
-			_slot.text = "Slot %d rusak: %s" % [_selected_slot, str(row.get("reason", "tidak terbaca"))]
-			_slot.add_theme_color_override("font_color", VfTheme.DANGER)
+		var exists := bool(row.get("exists", false))
+		var row_ok := bool(row.get("ok", false))
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			var slot_summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", ""))) if exists and row_ok else {}
+			var slot_map_name := str(rpg.catalog.map_name(int(row["map_id"]))) if exists and row_ok else ""
+			var slot_state: Dictionary = ClassDB.class_call_static("VvVfPagesSystem", "save_slot_state", _selected_slot, exists, row_ok, str(row.get("saved_at", "?")), slot_map_name, int(slot_summary.get("coins", 0)), int(slot_summary.get("tonics", 0)), str(row.get("reason", "tidak terbaca")))
+			_slot.text = str(slot_state["text"])
+			match str(slot_state["color"]):
+				"danger":
+					_slot.add_theme_color_override("font_color", VfTheme.DANGER)
+				"muted":
+					_slot.add_theme_color_override("font_color", VfTheme.MUTED)
+				_:
+					_slot.add_theme_color_override("font_color", VfTheme.IVORY)
 		else:
-			_slot.text = "Slot %d kosong." % _selected_slot
-			_slot.add_theme_color_override("font_color", VfTheme.MUTED)
+			if bool(row.get("exists", false)) and bool(row.get("ok", false)):
+				var summary: Dictionary = rpg.decode_stage_summary(str(row.get("stage_state", "")))
+				_slot.text = "Slot %d  |  %s\n%s  ·  %d koin  ·  %d tonik" % [
+					_selected_slot, str(row.get("saved_at", "?")), rpg.catalog.map_name(int(row["map_id"])),
+					int(summary.get("coins", 0)), int(summary.get("tonics", 0)),
+				]
+				_slot.add_theme_color_override("font_color", VfTheme.IVORY)
+			elif bool(row.get("exists", false)):
+				_slot.text = "Slot %d rusak: %s" % [_selected_slot, str(row.get("reason", "tidak terbaca"))]
+				_slot.add_theme_color_override("font_color", VfTheme.DANGER)
+			else:
+				_slot.text = "Slot %d kosong." % _selected_slot
+				_slot.add_theme_color_override("font_color", VfTheme.MUTED)
 		var local: Dictionary = rpg.store.read_local()
-		if bool(local.get("ok", false)):
-			var envelope: Dictionary = local["envelope"]
-			var party: Dictionary = envelope.get("party", {})
-			var journal: Dictionary = envelope.get("journal", {})
-			_local.text = "Catatan terakhir · %d anggota · %d wilayah ditemukan" % [
-				(party.get("hp", []) as Array).size(), (journal.get("discovered_maps", []) as Array).count(true),
-			]
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			var local_ok := bool(local.get("ok", false))
+			var member_count := 0
+			var discovered := 0
+			if local_ok:
+				var local_envelope: Dictionary = local["envelope"]
+				var local_party: Dictionary = local_envelope.get("party", {})
+				var local_journal: Dictionary = local_envelope.get("journal", {})
+				member_count = (local_party.get("hp", []) as Array).size()
+				discovered = (local_journal.get("discovered_maps", []) as Array).count(true)
+			_local.text = str(ClassDB.class_call_static("VvVfPagesSystem", "save_local_text", local_ok, member_count, discovered, str(local.get("reason", "Belum ada data lokal."))))
 		else:
-			_local.text = str(local.get("reason", "Belum ada data lokal."))
-		_load.disabled = not (bool(row.get("exists", false)) and bool(row.get("ok", false)))
-		_clear.disabled = not bool(row.get("exists", false))
+			if bool(local.get("ok", false)):
+				var envelope: Dictionary = local["envelope"]
+				var party: Dictionary = envelope.get("party", {})
+				var journal: Dictionary = envelope.get("journal", {})
+				_local.text = "Catatan terakhir · %d anggota · %d wilayah ditemukan" % [
+					(party.get("hp", []) as Array).size(), (journal.get("discovered_maps", []) as Array).count(true),
+				]
+			else:
+				_local.text = str(local.get("reason", "Belum ada data lokal."))
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			_load.disabled = bool(ClassDB.class_call_static("VvVfPagesSystem", "save_load_disabled", exists, row_ok))
+			_clear.disabled = bool(ClassDB.class_call_static("VvVfPagesSystem", "save_clear_disabled", exists))
+		else:
+			_load.disabled = not (bool(row.get("exists", false)) and bool(row.get("ok", false)))
+			_clear.disabled = not bool(row.get("exists", false))
 
 	func _slot_row(slot: int) -> Dictionary:
 		for row in rpg.slot_summaries():
@@ -253,30 +299,44 @@ class SavePage:
 		_report_save(result)
 
 	func _report_save(result: Dictionary) -> void:
-		if bool(result.get("ok", false)):
-			_status.text = "Tersimpan · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
-			_status.add_theme_color_override("font_color", VfTheme.TEAL)
-			if menu != null:
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			var state: Dictionary = ClassDB.class_call_static("VvVfPagesSystem", "save_result_text", result)
+			_status.text = str(state["text"])
+			_status.add_theme_color_override("font_color", VfTheme.TEAL if bool(state["ok"]) else VfTheme.DANGER)
+			if bool(state["ok"]) and menu != null:
 				menu.status(_status.text)
 		else:
-			_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
-			_status.add_theme_color_override("font_color", VfTheme.DANGER)
+			if bool(result.get("ok", false)):
+				_status.text = "Tersimpan · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
+				_status.add_theme_color_override("font_color", VfTheme.TEAL)
+				if menu != null:
+					menu.status(_status.text)
+			else:
+				_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
+				_status.add_theme_color_override("font_color", VfTheme.DANGER)
 		refresh()
 
 	func _on_load() -> void:
 		if menu != null:
 			menu.cue("confirm")
 		var result: Dictionary = rpg.load_slot(_selected_slot)
-		if bool(result.get("ok", false)):
-			_status.text = "Dimuat · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
-			_status.add_theme_color_override("font_color", VfTheme.TEAL)
-			if str(result.get("local_note", "")) != "":
-				_status.text += " " + str(result["local_note"])
-			if menu != null:
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			var state: Dictionary = ClassDB.class_call_static("VvVfPagesSystem", "load_result_text", result)
+			_status.text = str(state["text"])
+			_status.add_theme_color_override("font_color", VfTheme.TEAL if bool(state["ok"]) else VfTheme.DANGER)
+			if bool(state["ok"]) and menu != null:
 				menu.status(_status.text)
 		else:
-			_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
-			_status.add_theme_color_override("font_color", VfTheme.DANGER)
+			if bool(result.get("ok", false)):
+				_status.text = "Dimuat · slot %d revisi %d." % [int(result["slot"]), int(result["revision"])]
+				_status.add_theme_color_override("font_color", VfTheme.TEAL)
+				if str(result.get("local_note", "")) != "":
+					_status.text += " " + str(result["local_note"])
+				if menu != null:
+					menu.status(_status.text)
+			else:
+				_status.text = "Gagal: %s" % str(result.get("reason", "tidak diketahui"))
+				_status.add_theme_color_override("font_color", VfTheme.DANGER)
 		refresh()
 
 	func _on_clear() -> void:
@@ -303,10 +363,15 @@ class SavePage:
 		if menu != null:
 			menu.cue("back")
 		var result: Dictionary = rpg.clear_slot(slot)
-		if bool(result.get("ok", false)):
-			_status.text = "Slot %d dihapus." % _selected_slot
-			_status.add_theme_color_override("font_color", VfTheme.MUTED)
+		if ClassDB.class_exists("VvVfPagesSystem"):
+			var state: Dictionary = ClassDB.class_call_static("VvVfPagesSystem", "clear_result_text", result, _selected_slot)
+			_status.text = str(state["text"])
+			_status.add_theme_color_override("font_color", VfTheme.MUTED if bool(state["ok"]) else VfTheme.DANGER)
 		else:
-			_status.text = "Gagal menghapus: %s" % str(result.get("reason", "tidak diketahui"))
-			_status.add_theme_color_override("font_color", VfTheme.DANGER)
+			if bool(result.get("ok", false)):
+				_status.text = "Slot %d dihapus." % _selected_slot
+				_status.add_theme_color_override("font_color", VfTheme.MUTED)
+			else:
+				_status.text = "Gagal menghapus: %s" % str(result.get("reason", "tidak diketahui"))
+				_status.add_theme_color_override("font_color", VfTheme.DANGER)
 		refresh()

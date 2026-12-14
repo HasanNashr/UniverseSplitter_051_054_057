@@ -1,6 +1,10 @@
 extends CanvasLayer
 ## Menu hub proof: 8 category buttons + detail placeholder + back.
 ## Runs while the tree is paused (process_mode WHEN_PAUSED).
+##
+## Port ke Rust (gdext): jumlah kolom grid dan teks detail dipegang VvMenuHub
+## bila ekstensi dimuat; jika tidak, jalur jatuh ke implementasi GDScript
+## asli (_gd_).
 
 signal closed
 
@@ -104,7 +108,7 @@ func _build() -> void:
 
 func _on_category(index: int) -> void:
 	AudioService.click()
-	_detail.text = "%s - halaman placeholder. Konten domain datang dari data migrasi." % CATEGORIES[index]
+	_detail.text = _detail_for(CATEGORIES[index])
 
 
 func _on_back() -> void:
@@ -121,7 +125,35 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_columns() -> void:
 	if _grid == null:
 		return
-	var width := float(DisplayServer.window_get_size().x)
+	_grid.columns = _columns_for(
+		float(DisplayServer.window_get_size().x),
+		get_viewport().get_visible_rect().size.x
+	)
+
+
+# --- Jembatan Rust / fallback GDScript ---------------------------------
+
+func _columns_for(window_width: float, viewport_width: float) -> int:
+	if ClassDB.class_exists("VvMenuHub"):
+		return ClassDB.class_call_static("VvMenuHub", "columns_for", window_width, viewport_width)
+	return _gd_columns_for(window_width, viewport_width)
+
+
+func _detail_for(category: String) -> String:
+	if ClassDB.class_exists("VvMenuHub"):
+		return ClassDB.class_call_static("VvMenuHub", "detail_for", category)
+	return _gd_detail_for(category)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_columns_for(window_width: float, viewport_width: float) -> int:
+	var width := window_width
 	if width <= 0.0:
-		width = get_viewport().get_visible_rect().size.x
-	_grid.columns = 2 if width < 720.0 else 4
+		width = viewport_width
+	return 2 if width < 720.0 else 4
+
+
+func _gd_detail_for(category: String) -> String:
+	return "%s - halaman placeholder. Konten domain datang dari data migrasi." % category

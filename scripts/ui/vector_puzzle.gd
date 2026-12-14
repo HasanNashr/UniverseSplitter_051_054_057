@@ -1,10 +1,15 @@
 extends Control
 ## Responsive, modal Vector Flow puzzle panel. Math decisions remain in StoryDirector.
+## Port ke Rust (gdext): keputusan teks/tata letak murni (instruksi, layout,
+## parse jawaban, readout, pembantu format) dihitung VvVectorPuzzle bila
+## ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript asli
+## (_gd_). Node, kontrol widget, controller dan audio tetap di file ini.
 signal closed
 const Diagram = preload("res://scripts/ui/vector_diagram.gd")
 const MathRules = preload("res://core/math_model/math_rules.gd")
 const AnswerCheck = preload("res://core/math_model/answer_check.gd")
 const BasisBridge = preload("res://core/math_model/basis_bridge.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 const TITLES := {"vector_gate": "Gerbang Vektor", "harbor": "Bagan Pelabuhan", "forest": "Arus Hutan", "basis": "Jembatan Vektor"}
 const OPERATIONS := {"vector_gate": "A + B + C", "harbor": "A · B", "forest": "Pilih 2 arus"}
 
@@ -74,7 +79,7 @@ func setup(world: Node, puzzle: String) -> void:
 	var operation := get_node_or_null("%Operation") as Label
 	if operation != null:
 		operation.text = str(OPERATIONS.get(kind, ""))
-	submit.text = "Coba arus" if kind == "forest" else "Kirim jawaban"
+	submit.text = _submit_text()
 	_populate_problem()
 	if kind == "basis":
 		_basis_selection.clear()
@@ -241,11 +246,9 @@ func _populate_problem() -> void:
 		y_input.text_changed.connect(_on_input_changed)
 
 func _instruction() -> String:
-	match kind:
-		"vector_gate": return "Jumlahkan tiga arah arus. Hitung perpindahan mendatar (X) dan tegak (Y) secara terpisah."
-		"harbor": return "Kalikan komponen X dengan X, dan Y dengan Y. Jumlahkan kedua hasilnya."
-		"basis": return "Pilih dua vektor yang membentuk basis (determinan bukan nol), lalu tulis koordinat target t pada basis itu: B c = t."
-		_: return "Pilih tepat dua arus untuk mengarahkan aliran. Coba lagi gratis bila belum cocok."
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "instruction", kind)
+	return _gd_instruction()
 
 func _field(parent: Control, title: String, existing: VBoxContainer = null) -> LineEdit:
 	if existing != null:
@@ -270,31 +273,28 @@ func _field(parent: Control, title: String, existing: VBoxContainer = null) -> L
 	return field
 
 func _layout() -> void:
-	var w := minf(size.x - panel_margin, panel_max_width)
-	var h := minf(size.y - panel_margin, panel_max_height_narrow)
-	if size.x >= panel_narrow_width:
-		h = minf(size.y - panel_margin, panel_max_height)
-	if w < panel_min_size or h < panel_min_size:
+	var data := _layout_data()
+	if not bool(data.get("valid", false)):
 		return
+	var w: float = data["w"]
+	var h: float = data["h"]
 	panel.offset_left = -w / 2.0
 	panel.offset_right = w / 2.0
 	panel.offset_top = -h / 2.0
 	panel.offset_bottom = h / 2.0
-	form.vertical = w < form_vertical_width
-	var short := h < short_height
-	legend.vertical = not short
-	fields.vertical = form.vertical or not short
-	content.add_theme_constant_override("separation", 5 if short else 10)
-	heading.add_theme_font_size_override("font_size", 21 if short else 25)
-	instruction.add_theme_font_size_override("font_size", 13 if short else 14)
-	feedback.custom_minimum_size.y = 28 if short else 44
-	var diagram_height := diagram_short_height if short else (diagram_vertical_height if form.vertical else diagram_min_height)
-	grid.custom_minimum_size = Vector2(0 if form.vertical else diagram_min_width, diagram_height)
+	form.vertical = bool(data["vertical"])
+	legend.vertical = bool(data["legend_vertical"])
+	fields.vertical = bool(data["fields_vertical"])
+	content.add_theme_constant_override("separation", int(data["content_sep"]))
+	heading.add_theme_font_size_override("font_size", int(data["heading_font"]))
+	instruction.add_theme_font_size_override("font_size", int(data["instruction_font"]))
+	feedback.custom_minimum_size.y = float(data["feedback_height"])
+	grid.custom_minimum_size = Vector2(float(data["diagram_width"]), float(data["diagram_height"]))
 	if readout != null:
-		readout.add_theme_font_size_override("font_size", 12 if short else 13)
+		readout.add_theme_font_size_override("font_size", int(data["readout_font"]))
 	for child in legend.get_children():
 		if child is Label:
-			child.add_theme_font_size_override("font_size", 13 if short else 16)
+			child.add_theme_font_size_override("font_size", int(data["legend_font"]))
 
 func _refresh() -> void:
 	var active: Array = []
@@ -506,11 +506,9 @@ func _educative_hints(answer: Vector2i) -> Array[String]:
 	return lines
 
 func _direction_word(value: int, expected: int) -> String:
-	if value < expected:
-		return "coba angka yang lebih besar"
-	if value > expected:
-		return "coba angka yang lebih kecil"
-	return "periksa tanda + / -"
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "direction_word", value, expected)
+	return _gd_direction_word(value, expected)
 
 func _mark_fields(x_status: String, y_status: String) -> void:
 	if x_input != null:
@@ -541,12 +539,9 @@ func _parse_answer() -> Dictionary:
 	if kind == "vector_gate" or kind == "basis":
 		if x_input == null or y_input == null:
 			return {"valid": false, "value": Vector2i.ZERO}
-		var px := AnswerCheck.parse_int(x_input.text)
-		var py := AnswerCheck.parse_int(y_input.text)
-		return {"valid": bool(px["valid"]) and bool(py["valid"]), "value": Vector2i(int(px["value"]), int(py["value"]))}
+		return _parse_answer_text(x_input.text, y_input.text)
 	if x_input != null:
-		var value := AnswerCheck.parse_int(x_input.text)
-		return {"valid": bool(value["valid"]), "value": Vector2i(int(value["value"]), 0)}
+		return _parse_answer_text(x_input.text, "")
 	return {"valid": false, "value": Vector2i.ZERO}
 
 func _on_input_changed() -> void:
@@ -562,43 +557,29 @@ func _update_readout() -> void:
 		return
 	if kind == "forest":
 		var active: Array = controller.director.forest_current.selected_indices()
-		if active.size() == 2:
-			var total := Vector2i.ZERO
-			for index in active:
-				total += terms[index]
-			readout.text = "Pilihan %s + %s = (%d, %d)" % [_letter(active[0]), _letter(active[1]), total.x, total.y]
-			readout.add_theme_color_override("font_color", VfTheme.IVORY)
-		elif active.size() == 1:
-			readout.text = "Pilihan %s. Pilih satu arus lagi untuk melihat jumlahnya." % _letter(active[0])
-			readout.add_theme_color_override("font_color", VfTheme.MUTED)
-		else:
-			readout.text = "Pilih dua arus untuk melihat jumlah X dan Y."
-			readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		_apply_readout(_forest_readout(active))
 		return
 	if kind == "basis":
 		var status: Dictionary = controller.director.basis_bridge.pair_status()
-		match str(status.get("reason", "none")):
-			"basis":
-				readout.text = "det(B) = %s  ->  kedua kolom membentuk basis." % _number(float(status.get("determinant", 0.0)))
-				readout.add_theme_color_override("font_color", VfTheme.TEAL)
-			"dependent":
-				readout.text = "det(B) = 0  ->  kolom sejajar, pasangan ini bukan basis."
-				readout.add_theme_color_override("font_color", VfTheme.GOLD)
-			_:
-				readout.text = "Pilih dua dari empat vektor A-D. Pasangan independent membentuk basis."
-				readout.add_theme_color_override("font_color", VfTheme.MUTED)
+		_apply_readout(_basis_readout(str(status.get("reason", "none")), float(status.get("determinant", 0.0))))
 		return
 	var parsed := _parse_answer()
-	if not bool(parsed["valid"]):
-		readout.text = "Baca input: isi %s (bilangan bulat)." % ("X dan Y" if kind == "vector_gate" else "hasil titik")
-		readout.add_theme_color_override("font_color", VfTheme.MUTED)
-		return
-	var value: Vector2i = parsed["value"]
-	if kind == "vector_gate":
-		readout.text = "Baca input: X = %d   Y = %d   ->   (%d, %d)" % [value.x, value.y, value.x, value.y]
-	else:
-		readout.text = "Baca input: hasil titik = %d" % value.x
-	readout.add_theme_color_override("font_color", VfTheme.IVORY)
+	_apply_readout(_input_readout(bool(parsed["valid"]), parsed["value"]))
+
+func _apply_readout(line: Dictionary) -> void:
+	readout.text = str(line["text"])
+	readout.add_theme_color_override("font_color", _tone_color(str(line["tone"])))
+
+func _tone_color(tone: String) -> Color:
+	match tone:
+		"ivory":
+			return VfTheme.IVORY
+		"teal":
+			return VfTheme.TEAL
+		"gold":
+			return VfTheme.GOLD
+		_:
+			return VfTheme.MUTED
 
 ## Draw the typed vector as a dashed ivory arrow (vector gate only). It shows
 ## the player's own answer, never the expected one.
@@ -625,15 +606,17 @@ func _sync_diagram_preview() -> void:
 	grid.set_preview(delta, visible)
 
 func _letter(index: int) -> String:
-	return Diagram.LETTERS[index] if index < Diagram.LETTERS.size() else str(index + 1)
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "letter", index)
+	return _gd_letter(index)
 
 
 ## Print an integer when the value is whole, otherwise two decimals (the basis
 ## vectors are authored as whole numbers, but designers may tweak them).
 func _number(value: float) -> String:
-	if is_equal_approx(value, roundf(value)):
-		return str(int(roundf(value)))
-	return "%.2f" % value
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "number", value)
+	return _gd_number(value)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -655,3 +638,150 @@ func _close() -> void:
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(self, "modulate:a", 0.0, 0.12)
 	tween.tween_callback(func() -> void: closed.emit())
+
+
+## --- Delegasi ke Rust ---
+
+
+func _submit_text() -> String:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "submit_text", kind)
+	return _gd_submit_text()
+
+
+func _layout_data() -> Dictionary:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static(
+			"VvVectorPuzzle", "layout", size, panel_margin, panel_max_width,
+			panel_max_height, panel_max_height_narrow, panel_narrow_width,
+			panel_min_size, form_vertical_width, short_height, diagram_min_width,
+			diagram_min_height, diagram_short_height, diagram_vertical_height)
+	return _gd_layout()
+
+
+func _parse_answer_text(text_x: String, text_y: String) -> Dictionary:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "parse_answer", kind, text_x, text_y)
+	return _gd_parse_answer()
+
+
+func _forest_readout(active: Array) -> Dictionary:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "forest_readout", RustBridge.plain(active), RustBridge.plain(terms))
+	return _gd_forest_readout(active)
+
+
+func _basis_readout(reason: String, determinant: float) -> Dictionary:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "basis_readout", reason, determinant)
+	return _gd_basis_readout(reason, determinant)
+
+
+func _input_readout(valid: bool, value: Vector2i) -> Dictionary:
+	if ClassDB.class_exists("VvVectorPuzzle"):
+		return ClassDB.class_call_static("VvVectorPuzzle", "input_readout", kind, valid, value)
+	return _gd_input_readout(valid, value)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_instruction() -> String:
+	match kind:
+		"vector_gate": return "Jumlahkan tiga arah arus. Hitung perpindahan mendatar (X) dan tegak (Y) secara terpisah."
+		"harbor": return "Kalikan komponen X dengan X, dan Y dengan Y. Jumlahkan kedua hasilnya."
+		"basis": return "Pilih dua vektor yang membentuk basis (determinan bukan nol), lalu tulis koordinat target t pada basis itu: B c = t."
+		_: return "Pilih tepat dua arus untuk mengarahkan aliran. Coba lagi gratis bila belum cocok."
+
+
+func _gd_submit_text() -> String:
+	return "Coba arus" if kind == "forest" else "Kirim jawaban"
+
+
+func _gd_layout() -> Dictionary:
+	var w := minf(size.x - panel_margin, panel_max_width)
+	var h := minf(size.y - panel_margin, panel_max_height_narrow)
+	if size.x >= panel_narrow_width:
+		h = minf(size.y - panel_margin, panel_max_height)
+	if w < panel_min_size or h < panel_min_size:
+		return {"valid": false}
+	var vertical := w < form_vertical_width
+	var short := h < short_height
+	var diagram_height := diagram_short_height if short else (diagram_vertical_height if vertical else diagram_min_height)
+	return {
+		"valid": true,
+		"w": w,
+		"h": h,
+		"vertical": vertical,
+		"short": short,
+		"legend_vertical": not short,
+		"fields_vertical": vertical or not short,
+		"content_sep": 5 if short else 10,
+		"heading_font": 21 if short else 25,
+		"instruction_font": 13 if short else 14,
+		"feedback_height": 28.0 if short else 44.0,
+		"diagram_height": diagram_height,
+		"diagram_width": 0.0 if vertical else diagram_min_width,
+		"readout_font": 12 if short else 13,
+		"legend_font": 13 if short else 16,
+	}
+
+
+func _gd_parse_answer() -> Dictionary:
+	if kind == "vector_gate" or kind == "basis":
+		if x_input == null or y_input == null:
+			return {"valid": false, "value": Vector2i.ZERO}
+		var px := AnswerCheck.parse_int(x_input.text)
+		var py := AnswerCheck.parse_int(y_input.text)
+		return {"valid": bool(px["valid"]) and bool(py["valid"]), "value": Vector2i(int(px["value"]), int(py["value"]))}
+	if x_input != null:
+		var value := AnswerCheck.parse_int(x_input.text)
+		return {"valid": bool(value["valid"]), "value": Vector2i(int(value["value"]), 0)}
+	return {"valid": false, "value": Vector2i.ZERO}
+
+
+func _gd_direction_word(value: int, expected: int) -> String:
+	if value < expected:
+		return "coba angka yang lebih besar"
+	if value > expected:
+		return "coba angka yang lebih kecil"
+	return "periksa tanda + / -"
+
+
+func _gd_number(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return "%.2f" % value
+
+
+func _gd_letter(index: int) -> String:
+	return Diagram.LETTERS[index] if index < Diagram.LETTERS.size() else str(index + 1)
+
+
+func _gd_forest_readout(active: Array) -> Dictionary:
+	if active.size() == 2:
+		var total := Vector2i.ZERO
+		for index in active:
+			total += terms[index]
+		return {"text": "Pilihan %s + %s = (%d, %d)" % [_gd_letter(active[0]), _gd_letter(active[1]), total.x, total.y], "tone": "ivory"}
+	elif active.size() == 1:
+		return {"text": "Pilihan %s. Pilih satu arus lagi untuk melihat jumlahnya." % _gd_letter(active[0]), "tone": "muted"}
+	return {"text": "Pilih dua arus untuk melihat jumlah X dan Y.", "tone": "muted"}
+
+
+func _gd_basis_readout(reason: String, determinant: float) -> Dictionary:
+	match reason:
+		"basis":
+			return {"text": "det(B) = %s  ->  kedua kolom membentuk basis." % _gd_number(determinant), "tone": "teal"}
+		"dependent":
+			return {"text": "det(B) = 0  ->  kolom sejajar, pasangan ini bukan basis.", "tone": "gold"}
+		_:
+			return {"text": "Pilih dua dari empat vektor A-D. Pasangan independent membentuk basis.", "tone": "muted"}
+
+
+func _gd_input_readout(valid: bool, value: Vector2i) -> Dictionary:
+	if not valid:
+		return {"text": "Baca input: isi %s (bilangan bulat)." % ("X dan Y" if kind == "vector_gate" else "hasil titik"), "tone": "muted"}
+	if kind == "vector_gate":
+		return {"text": "Baca input: X = %d   Y = %d   ->   (%d, %d)" % [value.x, value.y, value.x, value.y], "tone": "ivory"}
+	return {"text": "Baca input: hasil titik = %d" % value.x, "tone": "ivory"}

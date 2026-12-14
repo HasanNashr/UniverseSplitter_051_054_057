@@ -1,5 +1,14 @@
 extends Control
 ## Presentation adapter for the encounter already owned by BattleController.
+##
+## Port ke Rust (gdext): teks HUD, kartu hasil, dan aritmetika tata letak
+## memakai VvBattleInterfaceV2 bila ekstensi dimuat; jika tidak, implementasi
+## GDScript asli (_gd_). Sinyal, @export, @onready, dan API publik tetap di
+## file ini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
+
+const RUST_CLASS := "VvBattleInterfaceV2"
 
 signal command_requested(command: String)
 signal continued
@@ -153,29 +162,31 @@ func refresh(state: BattleState) -> void:
 	_status.refresh(state)
 	_turn_order.refresh(state)
 	_foe_name.text = state.foe_name()
-	_hp.text = "HP %d/%d" % [maxi(state.enemy_hp, 0), state.enemy_max]
-	_gauge.max_value = maxi(state.enemy_max, 1)
-	_gauge.value = maxi(state.enemy_hp, 0)
-	var intel: Array[String] = ["Lemah: " + BattleRules.weakness_text(state.weak, state.revealed)]
-	if state.enemy_hp <= 0:
-		intel.append("Tumbang")
-	if state.burn > 0:
-		intel.append("Terbakar")
-	if state.poison > 0:
-		intel.append("Racun")
-	_intel.text = "  ·  ".join(intel)
-	_break_badge.visible = state.enemy_hp > 0
-	if state.break_recovery:
-		_break_badge.text = "BREAK!"
-		_break_badge.modulate = Color(1.3, 1.1, 0.7)
+	if ClassDB.class_exists(RUST_CLASS):
+		var hud: Dictionary = ClassDB.class_call_static(
+			RUST_CLASS,
+			"enemy_hud",
+			state.enemy_hp,
+			state.enemy_max,
+			BattleRules.weakness_text(state.weak, state.revealed),
+			state.burn,
+			state.poison,
+			state.break_recovery,
+			state.break_gauge,
+			BattleRules.BREAK_MAX,
+			state.message,
+			state.phase == CombatTypes.Phase.MENU)
+		_hp.text = str(hud["hp_text"])
+		_gauge.max_value = int(hud["gauge_max"])
+		_gauge.value = int(hud["gauge_value"])
+		_intel.text = str(hud["intel_text"])
+		_break_badge.visible = bool(hud["break_visible"])
+		_break_badge.text = str(hud["break_text"])
+		_break_badge.modulate = hud["break_color"]
+		_message.text = str(hud["message_text"])
+		_message.visible = bool(hud["message_visible"])
 	else:
-		_break_badge.text = "BREAK %d/%d" % [state.break_gauge, BattleRules.BREAK_MAX]
-		_break_badge.modulate = Color.WHITE
-	_message.text = state.message
-	# During ordinary command selection the deck already prompts, so the
-	# message would float near the party sprites. It stays for every other
-	# phase (action results, timing, enemy turns).
-	_message.visible = state.phase != CombatTypes.Phase.MENU
+		_gd_enemy_hud(state)
 	var breaking := state.break_recovery
 	if breaking and not _last_break:
 		_flash_break()
@@ -186,24 +197,30 @@ func refresh(state: BattleState) -> void:
 ## Presentation sequencing driven by authoritative state changes only: no
 ## combat action is ever triggered from here.
 func _cinematic_step(state: BattleState) -> void:
-	if state.phase != _last_phase:
-		_last_phase = state.phase
-		match state.phase:
-			CombatTypes.Phase.MENU:
-				_camera_to(Vector2.ZERO, 1.0, 0.3)
-			CombatTypes.Phase.PLAYER_PREP:
-				_camera_to(Vector2(6, 0), 1.025, 0.22)
-			CombatTypes.Phase.ENEMY_WINDUP:
-				_camera_to(Vector2(8, 0), 1.03, 0.25)
-			CombatTypes.Phase.WON, CombatTypes.Phase.LOST:
-				_camera_to(Vector2.ZERO, 1.0, 0.45)
-	if _last_enemy_hp_seen >= 0 and state.enemy_hp < _last_enemy_hp_seen:
-		_camera_impact()
-	_last_enemy_hp_seen = state.enemy_hp
-	if state.strike_timing != _last_strike_timing:
-		_last_strike_timing = state.strike_timing
-		if state.strike_timing != null:
-			_flash_timing(state.strike_timing)
+	if ClassDB.class_exists(RUST_CLASS):
+		var plan: Dictionary = ClassDB.class_call_static(
+			RUST_CLASS,
+			"cinematic_camera",
+			state.phase,
+			_last_phase,
+			CombatTypes.Phase.MENU,
+			CombatTypes.Phase.PLAYER_PREP,
+			CombatTypes.Phase.ENEMY_WINDUP,
+			CombatTypes.Phase.WON,
+			CombatTypes.Phase.LOST)
+		if bool(plan["changed"]):
+			_last_phase = state.phase
+			if bool(plan["call"]):
+				_camera_to(plan["offset"], float(plan["zoom"]), float(plan["duration"]))
+		if _last_enemy_hp_seen >= 0 and state.enemy_hp < _last_enemy_hp_seen:
+			_camera_impact()
+		_last_enemy_hp_seen = state.enemy_hp
+		if state.strike_timing != _last_strike_timing:
+			_last_strike_timing = state.strike_timing
+			if state.strike_timing != null:
+				_flash_timing(state.strike_timing)
+		return
+	_gd_cinematic_step(state)
 
 
 ## Brief HUD/arena reveal, from the persistent battlefield rather than black.
@@ -248,11 +265,13 @@ func _camera_impact() -> void:
 		return
 	_cancel_camera_tween()
 	var initial := _camera_pose()
-	var punch := Vector3(initial.x + 3.0, initial.y - 1.0, maxf(initial.z, 1.035))
-	var settle := Vector3(_camera_offset.x, _camera_offset.y, _camera_zoom)
-	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_camera_tween.tween_method(_apply_camera_pose, initial, punch, 0.07)
-	_camera_tween.tween_method(_apply_camera_pose, punch, settle, 0.19)
+	if ClassDB.class_exists(RUST_CLASS):
+		var poses: Dictionary = ClassDB.class_call_static(RUST_CLASS, "camera_impact_poses", initial, _camera_offset, _camera_zoom)
+		_camera_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_camera_tween.tween_method(_apply_camera_pose, initial, poses["punch"], 0.07)
+		_camera_tween.tween_method(_apply_camera_pose, poses["punch"], poses["settle"], 0.19)
+		return
+	_gd_camera_impact(initial)
 
 
 func _cancel_camera_tween() -> void:
@@ -266,12 +285,12 @@ func _camera_pose() -> Vector3:
 
 func _apply_camera_pose(pose: Vector3) -> void:
 	_set_arena_pivot()
-	var overscan := maxf(0.0, pose.z - 1.0)
-	var pivot := _arena_slot.pivot_offset
-	var backward := (_arena_slot.size - pivot) * overscan
-	var forward := pivot * overscan
-	_arena_slot.scale = Vector2.ONE * pose.z
-	_arena_slot.position = Vector2(clampf(pose.x, -backward.x, forward.x), clampf(pose.y, -backward.y, forward.y))
+	if ClassDB.class_exists(RUST_CLASS):
+		var model: Dictionary = ClassDB.class_call_static(RUST_CLASS, "camera_pose", pose, _arena_slot.size, _arena_slot.pivot_offset)
+		_arena_slot.scale = model["scale"]
+		_arena_slot.position = model["position"]
+		return
+	_gd_apply_camera_pose(pose)
 
 
 func _reduced_motion() -> bool:
@@ -302,20 +321,25 @@ func show_result(state: BattleState, reward: Dictionary, in_world: bool) -> void
 	if _result.visible:
 		return
 	var won := state.outcome == "won"
-	_result_title.text = "Kemenangan" if won else "Regu Tumbang"
-	_result_detail.text = "%s dikalahkan." % state.foe_name() if won else "Seluruh regu tumbang."
-	var lines: Array[String] = []
-	if won and not reward.is_empty():
-		lines.append("Koin   +%d" % int(reward.get("coins", 0)))
-		lines.append("JP     +%d" % int(reward.get("jp", 0)))
-	_rewards.text = "\n".join(lines)
-	_rewards.visible = not lines.is_empty()
-	_continue_button.text = "Lanjut" if won else ("Kembali ke wilayah" if in_world else "Pulih & ulangi")
+	var model := _result_model(state, reward, in_world, won)
+	_result_title.text = str(model["title"])
+	_result_detail.text = str(model["detail"])
+	_rewards.text = str(model["rewards_text"])
+	_rewards.visible = bool(model["rewards_visible"])
+	_continue_button.text = str(model["continue_text"])
 	_result.show()
 	_continue_button.grab_focus()
 	if not _reduced_motion():
 		_card.modulate.a = 0.0
 		create_tween().tween_property(_card, "modulate:a", 1.0, 0.25)
+
+
+func _result_model(state: BattleState, reward: Dictionary, in_world: bool, won: bool) -> Dictionary:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "result_model", won,
+			int(reward.get("coins", 0)), int(reward.get("jp", 0)), reward.is_empty(),
+			in_world, state.foe_name())
+	return _gd_result_model(reward, in_world, won, state.foe_name())
 
 
 func hide_result() -> void:
@@ -336,6 +360,356 @@ func _on_picker_changed(_open: bool) -> void:
 
 
 func _update_preview() -> void:
+	if ClassDB.class_exists(RUST_CLASS):
+		_update_preview_rust()
+		return
+	_gd_update_preview()
+
+
+func _update_preview_rust() -> void:
+	var active := _state != null and _state.phase == CombatTypes.Phase.MENU and _selected_skill >= 0
+	var kind := ""
+	var cost := 0
+	if active:
+		_preview.render(_state.snapshot(_selected_skill), _state.allies)
+		var skills := _state.skills_for(_state.active_ally())
+		if _selected_skill < skills.size():
+			cost = skills[_selected_skill].cost
+			match skills[_selected_skill].kind:
+				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
+					kind = "attack"
+				CombatTypes.SkillKind.HEAL:
+					kind = "heal"
+				CombatTypes.SkillKind.GUARD:
+					kind = "guard"
+	else:
+		_preview.hide()
+	var plan: Dictionary = ClassDB.class_call_static(
+		RUST_CLASS,
+		"preview_targets",
+		active,
+		cost,
+		kind,
+		_state.ap if _state != null else 0,
+		_state.enemy_hp if _state != null else 0,
+		_state.injured_ally() if _state != null else -1,
+		_state.active_ally() if _state != null else -1)
+	var enemy_selected := bool(plan["enemy_selected"])
+	_projected_ally = int(plan["projected_ally"])
+	var was_targeting := _enemy_target.visible
+	_enemy_target.visible = enemy_selected
+	if was_targeting != enemy_selected:
+		_pulse_target(enemy_selected)
+	if enemy_selected:
+		_enemy_target.tooltip_text = "Sasaran: " + _state.foe_name()
+	_ally_target.visible = _projected_ally >= 0
+	_position_targets()
+	# Target emphasis: lean toward whoever the selected skill would affect.
+	_camera_to(plan["camera_offset"], float(plan["camera_zoom"]), float(plan["camera_duration"]))
+
+
+## Soft reticle pulse while an enemy target is offered; position stays owned
+## by _position_targets.
+func _pulse_target(active: bool) -> void:
+	if _target_tween != null and _target_tween.is_valid():
+		_target_tween.kill()
+	_target_tween = null
+	_enemy_target.modulate.a = 1.0
+	if not active or _reduced_motion():
+		return
+	_target_tween = create_tween().set_loops()
+	_target_tween.tween_property(_enemy_target, "modulate:a", 0.55, 0.55)
+	_target_tween.tween_property(_enemy_target, "modulate:a", 1.0, 0.55)
+
+
+func _position_targets() -> void:
+	if _arena == null:
+		return
+	if ClassDB.class_exists(RUST_CLASS):
+		if _enemy_target.visible:
+			_enemy_target.position = ClassDB.class_call_static(
+				RUST_CLASS,
+				"enemy_target_position",
+				_arena.profile != null,
+				_arena.enemy_height(),
+				_arena.enemy_feet(),
+				size,
+				stacked_width,
+				_is_slim_landscape(),
+				_arena.enemy_visual_bounds(),
+				_enemy_target.size,
+				_arena_slot.size)
+		if _ally_target.visible:
+			_ally_target.position = ClassDB.class_call_static(
+				RUST_CLASS,
+				"ally_target_position",
+				_arena.hero_feet(_projected_ally),
+				_arena.hero_height_at(_projected_ally),
+				_ally_target.size)
+		return
+	_gd_position_targets()
+
+
+func _use_layout() -> void:
+	_position_console()
+	var summary := $Result/Center/Card/Summary as Control
+	summary.custom_minimum_size.x = _summary_width()
+
+
+func _summary_width() -> float:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "summary_width", size.x)
+	return maxf(0, minf(size.x - 40, 315))
+
+
+## Minimum-size changes can arrive in bursts when the active turn changes.
+func _queue_layout() -> void:
+	if _layout_pending:
+		return
+	_layout_pending = true
+	_position_console.call_deferred()
+
+
+func _position_console() -> void:
+	_layout_pending = false
+	if _console_deck == null:
+		return
+	var slim_landscape := _is_slim_landscape()
+	var narrow := _is_narrow(slim_landscape)
+	_commands.set_compact(narrow)
+	_commands.set_slim_landscape(slim_landscape)
+	_turn_order.set_slim_landscape(slim_landscape)
+	_place_turn_order(narrow)
+	if narrow:
+		_place_compact()
+	else:
+		_place_wide(slim_landscape)
+
+
+func _is_slim_landscape() -> bool:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "is_slim_landscape", size.x, size.y, slim_landscape_height)
+	return size.x >= 600.0 and size.x > size.y and size.y < slim_landscape_height
+
+
+func _is_narrow(slim_landscape: bool) -> bool:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "is_narrow", size, stacked_width, slim_landscape)
+	return size.y > size.x or (size.x < stacked_width and not slim_landscape)
+
+
+func _place_wide(slim: bool) -> void:
+	_arena_slot.offset_bottom = _arena_slot.offset_top
+	var layout := _wide_layout(slim)
+	_place_at(_status, layout["status_rect"])
+	_place_at(_enemy, layout["enemy_rect"])
+	_place_at(_console_deck, layout["console_rect"])
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_place_at(_message, layout["message_rect"])
+	_place_at(_timing_slot, layout["timing_rect"])
+
+
+func _wide_layout(slim: bool) -> Dictionary:
+	var party := Rect2(size.x * 0.10, size.y * 0.58, size.x * 0.34, size.y * 0.25)
+	var foe := Rect2(size.x * 0.60, size.y * 0.43, size.x * 0.21, size.y * 0.39)
+	if _arena != null and _state != null:
+		_arena.party_bounds = Rect2(Vector2.ZERO, Vector2.ONE)
+		_arena.enemy_bounds = Rect2(Vector2.ZERO, Vector2.ONE)
+		party = _arena.party_visual_bounds()
+		foe = _arena.enemy_visual_bounds()
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "wide_layout", {
+			"size": size,
+			"margin": hud_margin,
+			"clearance": actor_clearance,
+			"slim": slim,
+			"command_width": command_width,
+			"skill_width": skill_width,
+			"skill_height": skill_height,
+			"status_min": _status.get_combined_minimum_size(),
+			"party": party,
+			"foe": foe,
+			"turn_order_top": _turn_order.offset_top,
+			"turn_order_right": _turn_order.offset_right,
+			"turn_order_min_y": _turn_order.get_combined_minimum_size().y,
+			"enemy_min_y": _enemy.get_combined_minimum_size().y,
+			"picker_open": _commands.is_picker_open(),
+			"deck_min": _commands.get_combined_minimum_size(),
+			"timing_min": _timing_slot.get_combined_minimum_size(),
+		})
+	return _gd_wide_layout(slim, party, foe)
+
+
+func _place_at(control: Control, rect: Rect2) -> void:
+	control.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	control.position = rect.position
+	control.size = rect.size
+
+
+func _place_compact() -> void:
+	var layout := _compact_layout()
+	_status.anchor_left = 0.0
+	_status.anchor_right = 1.0
+	_status.anchor_top = 1.0
+	_status.anchor_bottom = 1.0
+	_status.offset_left = 0.0
+	_status.offset_right = 0.0
+	_status.offset_top = layout["status_top"]
+	_status.offset_bottom = 0.0
+	_console_deck.anchor_left = 0.0
+	_console_deck.anchor_right = 1.0
+	_console_deck.anchor_top = 1.0
+	_console_deck.anchor_bottom = 1.0
+	_console_deck.offset_left = 16.0
+	_console_deck.offset_right = -16.0
+	_console_deck.offset_bottom = layout["console_bottom"]
+	_enemy.anchor_left = 0.0
+	_enemy.anchor_right = 1.0
+	_enemy.offset_left = 16.0
+	_enemy.offset_right = -16.0
+	_enemy.offset_top = layout["enemy_top"]
+	_enemy.offset_bottom = layout["enemy_bottom"]
+	# Compact keeps one stable deck height so opening the picker never jumps
+	# the battlefield; the skill region scrolls inside it.
+	_console_deck.offset_top = layout["console_top"]
+	_message.anchor_left = 0.0
+	_message.anchor_top = 1.0
+	_message.anchor_right = 1.0
+	_message.anchor_bottom = 1.0
+	_message.offset_left = 16.0
+	_message.offset_right = -16.0
+	_message.offset_bottom = layout["message_bottom"]
+	_message.offset_top = layout["message_top"]
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_timing_slot.anchor_left = 0.0
+	_timing_slot.anchor_right = 1.0
+	_timing_slot.anchor_top = 1.0
+	_timing_slot.anchor_bottom = 1.0
+	_timing_slot.offset_left = 16.0
+	_timing_slot.offset_right = -16.0
+	_timing_slot.offset_top = layout["timing_top"]
+	_timing_slot.offset_bottom = layout["timing_bottom"]
+	# Compact: the battlefield ends where the fixed deck begins, so the party
+	# and enemy sprites are never drawn behind the commands.
+	if _arena != null:
+		_arena.party_bounds = Rect2(0.0, 0.0, 1.0, 1.0)
+		_arena.enemy_bounds = Rect2(0.0, 0.0, 1.0, 1.0)
+	_arena_slot.offset_bottom = layout["arena_slot_bottom"]
+
+
+func _compact_layout() -> Dictionary:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "compact_layout", {
+			"status_min_y": _status.get_combined_minimum_size().y,
+			"turn_order_top": _turn_order.offset_top,
+			"turn_order_min_y": _turn_order.get_combined_minimum_size().y,
+			"enemy_min_y": _enemy.get_combined_minimum_size().y,
+			"commands_min_y": _commands.get_combined_minimum_size().y,
+		})
+	return _gd_compact_layout()
+
+
+## Turn order lives in the upper battlefield: top-left on wide stages (the
+## foe panel follows beneath it), a slim full-width strip on compact.
+func _place_turn_order(narrow: bool) -> void:
+	_turn_order.anchor_left = 0.0
+	_turn_order.anchor_right = 1.0 if narrow else 0.0
+	var offsets := _turn_order_offsets(narrow)
+	_turn_order.offset_left = offsets["left"]
+	_turn_order.offset_right = offsets["right"]
+	_turn_order.offset_top = offsets["top"]
+	_turn_order.offset_bottom = offsets["bottom"]
+
+
+func _turn_order_offsets(narrow: bool) -> Dictionary:
+	if ClassDB.class_exists(RUST_CLASS):
+		return ClassDB.class_call_static(RUST_CLASS, "turn_order_offsets", narrow, hud_margin, size.x)
+	return _gd_turn_order_offsets(narrow)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_enemy_hud(state: BattleState) -> void:
+	_hp.text = "HP %d/%d" % [maxi(state.enemy_hp, 0), state.enemy_max]
+	_gauge.max_value = maxi(state.enemy_max, 1)
+	_gauge.value = maxi(state.enemy_hp, 0)
+	var intel: Array[String] = ["Lemah: " + BattleRules.weakness_text(state.weak, state.revealed)]
+	if state.enemy_hp <= 0:
+		intel.append("Tumbang")
+	if state.burn > 0:
+		intel.append("Terbakar")
+	if state.poison > 0:
+		intel.append("Racun")
+	_intel.text = "  ·  ".join(intel)
+	_break_badge.visible = state.enemy_hp > 0
+	if state.break_recovery:
+		_break_badge.text = "BREAK!"
+		_break_badge.modulate = Color(1.3, 1.1, 0.7)
+	else:
+		_break_badge.text = "BREAK %d/%d" % [state.break_gauge, BattleRules.BREAK_MAX]
+		_break_badge.modulate = Color.WHITE
+	_message.text = state.message
+	# During ordinary command selection the deck already prompts, so the
+	# message would float near the party sprites. It stays for every other
+	# phase (action results, timing, enemy turns).
+	_message.visible = state.phase != CombatTypes.Phase.MENU
+
+
+func _gd_cinematic_step(state: BattleState) -> void:
+	if state.phase != _last_phase:
+		_last_phase = state.phase
+		match state.phase:
+			CombatTypes.Phase.MENU:
+				_camera_to(Vector2.ZERO, 1.0, 0.3)
+			CombatTypes.Phase.PLAYER_PREP:
+				_camera_to(Vector2(6, 0), 1.025, 0.22)
+			CombatTypes.Phase.ENEMY_WINDUP:
+				_camera_to(Vector2(8, 0), 1.03, 0.25)
+			CombatTypes.Phase.WON, CombatTypes.Phase.LOST:
+				_camera_to(Vector2.ZERO, 1.0, 0.45)
+	if _last_enemy_hp_seen >= 0 and state.enemy_hp < _last_enemy_hp_seen:
+		_camera_impact()
+	_last_enemy_hp_seen = state.enemy_hp
+	if state.strike_timing != _last_strike_timing:
+		_last_strike_timing = state.strike_timing
+		if state.strike_timing != null:
+			_flash_timing(state.strike_timing)
+
+
+func _gd_camera_impact(initial: Vector3) -> void:
+	var punch := Vector3(initial.x + 3.0, initial.y - 1.0, maxf(initial.z, 1.035))
+	var settle := Vector3(_camera_offset.x, _camera_offset.y, _camera_zoom)
+	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_camera_tween.tween_method(_apply_camera_pose, initial, punch, 0.07)
+	_camera_tween.tween_method(_apply_camera_pose, punch, settle, 0.19)
+
+
+func _gd_apply_camera_pose(pose: Vector3) -> void:
+	_set_arena_pivot()
+	var overscan := maxf(0.0, pose.z - 1.0)
+	var pivot := _arena_slot.pivot_offset
+	var backward := (_arena_slot.size - pivot) * overscan
+	var forward := pivot * overscan
+	_arena_slot.scale = Vector2.ONE * pose.z
+	_arena_slot.position = Vector2(clampf(pose.x, -backward.x, forward.x), clampf(pose.y, -backward.y, forward.y))
+
+
+func _gd_result_model(reward: Dictionary, in_world: bool, won: bool, foe_name: String) -> Dictionary:
+	var lines: Array[String] = []
+	if won and not reward.is_empty():
+		lines.append("Koin   +%d" % int(reward.get("coins", 0)))
+		lines.append("JP     +%d" % int(reward.get("jp", 0)))
+	return {
+		"title": "Kemenangan" if won else "Regu Tumbang",
+		"detail": "%s dikalahkan." % foe_name if won else "Seluruh regu tumbang.",
+		"rewards_text": "\n".join(lines),
+		"rewards_visible": not lines.is_empty(),
+		"continue_text": "Lanjut" if won else ("Kembali ke wilayah" if in_world else "Pulih & ulangi"),
+	}
+
+
+func _gd_update_preview() -> void:
 	var enemy_selected := false
 	_projected_ally = -1
 	if _state != null and _state.phase == CombatTypes.Phase.MENU and _selected_skill >= 0:
@@ -369,23 +743,7 @@ func _update_preview() -> void:
 		_camera_to(Vector2.ZERO, 1.0, 0.2)
 
 
-## Soft reticle pulse while an enemy target is offered; position stays owned
-## by _position_targets.
-func _pulse_target(active: bool) -> void:
-	if _target_tween != null and _target_tween.is_valid():
-		_target_tween.kill()
-	_target_tween = null
-	_enemy_target.modulate.a = 1.0
-	if not active or _reduced_motion():
-		return
-	_target_tween = create_tween().set_loops()
-	_target_tween.tween_property(_enemy_target, "modulate:a", 0.55, 0.55)
-	_target_tween.tween_property(_enemy_target, "modulate:a", 1.0, 0.55)
-
-
-func _position_targets() -> void:
-	if _arena == null:
-		return
+func _gd_position_targets() -> void:
 	if _enemy_target.visible:
 		# Landscape places the reticle beside the measured resting silhouette,
 		# below the enemy readout. Preserve the compact fallback above its feet.
@@ -402,58 +760,13 @@ func _position_targets() -> void:
 		_ally_target.position = Vector2(maxf(0, point.x - _ally_target.size.x / 2.0), maxf(0, point.y))
 
 
-func _use_layout() -> void:
-	_position_console()
-	var summary := $Result/Center/Card/Summary as Control
-	summary.custom_minimum_size.x = maxf(0, minf(size.x - 40, 315))
-
-
-## Minimum-size changes can arrive in bursts when the active turn changes.
-func _queue_layout() -> void:
-	if _layout_pending:
-		return
-	_layout_pending = true
-	_position_console.call_deferred()
-
-
-func _position_console() -> void:
-	_layout_pending = false
-	if _console_deck == null:
-		return
-	var slim_landscape := _is_slim_landscape()
-	var narrow := size.y > size.x or (size.x < stacked_width and not slim_landscape)
-	_commands.set_compact(narrow)
-	_commands.set_slim_landscape(slim_landscape)
-	_turn_order.set_slim_landscape(slim_landscape)
-	_place_turn_order(narrow)
-	if narrow:
-		_place_compact()
-	else:
-		_place_wide(slim_landscape)
-
-
-func _is_slim_landscape() -> bool:
-	return size.x >= 600.0 and size.x > size.y and size.y < slim_landscape_height
-
-
-func _place_wide(slim: bool) -> void:
+func _gd_wide_layout(slim: bool, party: Rect2, foe: Rect2) -> Dictionary:
 	var margin := hud_margin
 	var edge := size.x - margin
 	var status_width := clampf(size.x * 0.21, 136.0 if slim else 192.0, 246.0)
 	status_width = maxf(status_width, _status.get_combined_minimum_size().x)
 	var status_left := edge - status_width
-	_place_at(_status, Rect2(status_left, margin, status_width, _status.get_combined_minimum_size().y))
-
-	# Wide actor feet are authored in the profile. The HUD uses the resting
-	# silhouettes as its exclusion zones, never reshapes the battlefield.
-	_arena_slot.offset_bottom = _arena_slot.offset_top
-	var party := Rect2(size.x * 0.10, size.y * 0.58, size.x * 0.34, size.y * 0.25)
-	var foe := Rect2(size.x * 0.60, size.y * 0.43, size.x * 0.21, size.y * 0.39)
-	if _arena != null and _state != null:
-		_arena.party_bounds = Rect2(Vector2.ZERO, Vector2.ONE)
-		_arena.enemy_bounds = Rect2(Vector2.ZERO, Vector2.ONE)
-		party = _arena.party_visual_bounds()
-		foe = _arena.enemy_visual_bounds()
+	var status_rect := Rect2(status_left, margin, status_width, _status.get_combined_minimum_size().y)
 
 	var timeline_end := _turn_order.offset_top + _turn_order.get_combined_minimum_size().y
 	var foe_width := clampf(size.x * 0.25, 155.0 if slim else 218.0, 292.0)
@@ -464,7 +777,6 @@ func _place_wide(slim: bool) -> void:
 	var enemy_rect := Rect2(foe_left, enemy_top, foe_width, enemy_height)
 	if enemy_rect.intersects(timeline_rect):
 		enemy_rect.position.y = timeline_end + 8.0
-	_place_at(_enemy, enemy_rect)
 
 	var deck_left := clampf(party.position.x - actor_clearance, margin, size.x * 0.18)
 	var deck_limit := minf(foe.position.x - actor_clearance, size.x * (0.49 if slim else 0.54))
@@ -478,89 +790,46 @@ func _place_wide(slim: bool) -> void:
 	if deck_limit - deck_left < deck_min.x:
 		deck_left = maxf(margin, deck_limit - deck_min.x)
 	var deck_width := minf(skill_width if open else command_width, deck_limit - deck_left)
-	_place_at(_console_deck, Rect2(deck_left, bottom - deck_height, maxf(deck_min.x, deck_width), deck_height))
+	var console_rect := Rect2(deck_left, bottom - deck_height, maxf(deck_min.x, deck_width), deck_height)
 
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_place_at(_message, Rect2(margin, size.y - 40.0, size.x * 0.35, 24.0))
-	# Timing replaces the command deck during action phases and uses the same
-	# unoccupied space rather than covering the middle of the formation.
+	var message_rect := Rect2(margin, size.y - 40.0, size.x * 0.35, 24.0)
 	var timing_min := _timing_slot.get_combined_minimum_size()
 	var timing_height := maxf(timing_min.y, 84.0)
 	var timing_width := maxf(timing_min.x, minf(400.0, deck_limit - deck_left))
-	_place_at(_timing_slot, Rect2(deck_left, bottom - timing_height, timing_width, timing_height))
+	var timing_rect := Rect2(deck_left, bottom - timing_height, timing_width, timing_height)
+	return {
+		"status_rect": status_rect,
+		"enemy_rect": enemy_rect,
+		"console_rect": console_rect,
+		"message_rect": message_rect,
+		"timing_rect": timing_rect,
+	}
 
 
-func _place_at(control: Control, rect: Rect2) -> void:
-	control.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	control.position = rect.position
-	control.size = rect.size
-
-
-func _place_compact() -> void:
-	_status.anchor_left = 0.0
-	_status.anchor_right = 1.0
-	_status.anchor_top = 1.0
-	_status.anchor_bottom = 1.0
-	_status.offset_left = 0.0
-	_status.offset_right = 0.0
-	_status.offset_top = -(_status.get_combined_minimum_size().y + 8.0)
-	_status.offset_bottom = 0.0
-	_console_deck.anchor_left = 0.0
-	_console_deck.anchor_right = 1.0
-	_console_deck.anchor_top = 1.0
-	_console_deck.anchor_bottom = 1.0
-	_console_deck.offset_left = 16.0
-	_console_deck.offset_right = -16.0
-	_console_deck.offset_bottom = _status.offset_top - 8.0
-	_enemy.anchor_left = 0.0
-	_enemy.anchor_right = 1.0
-	_enemy.offset_left = 16.0
-	_enemy.offset_right = -16.0
-	_enemy.offset_top = _turn_order.offset_top + _turn_order.get_combined_minimum_size().y + 4.0
-	_enemy.offset_bottom = _enemy.offset_top + maxf(48.0, _enemy.get_combined_minimum_size().y)
-	var available := maxf(96.0, _console_deck.offset_bottom - 8.0 - (_enemy.offset_bottom + 28.0))
+func _gd_compact_layout() -> Dictionary:
+	var status_top := -(_status.get_combined_minimum_size().y + 8.0)
+	var console_bottom := status_top - 8.0
+	var enemy_top := _turn_order.offset_top + _turn_order.get_combined_minimum_size().y + 4.0
+	var enemy_bottom := enemy_top + maxf(48.0, _enemy.get_combined_minimum_size().y)
+	var available := maxf(96.0, console_bottom - 8.0 - (enemy_bottom + 28.0))
 	var height := clampf(_commands.get_combined_minimum_size().y, 96.0, available)
-	# Compact keeps one stable deck height so opening the picker never jumps
-	# the battlefield; the skill region scrolls inside it.
-	_console_deck.offset_top = _console_deck.offset_bottom - height
-	_message.anchor_left = 0.0
-	_message.anchor_top = 1.0
-	_message.anchor_right = 1.0
-	_message.anchor_bottom = 1.0
-	_message.offset_left = 16.0
-	_message.offset_right = -16.0
-	_message.offset_bottom = _console_deck.offset_top - 4.0
-	_message.offset_top = _message.offset_bottom - 24.0
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_timing_slot.anchor_left = 0.0
-	_timing_slot.anchor_right = 1.0
-	_timing_slot.anchor_top = 1.0
-	_timing_slot.anchor_bottom = 1.0
-	_timing_slot.offset_left = 16.0
-	_timing_slot.offset_right = -16.0
-	_timing_slot.offset_top = _console_deck.offset_top
-	_timing_slot.offset_bottom = _console_deck.offset_bottom
-	# Compact: the battlefield ends where the fixed deck begins, so the party
-	# and enemy sprites are never drawn behind the commands.
-	if _arena != null:
-		_arena.party_bounds = Rect2(0.0, 0.0, 1.0, 1.0)
-		_arena.enemy_bounds = Rect2(0.0, 0.0, 1.0, 1.0)
-	_arena_slot.offset_bottom = _console_deck.offset_top - 4.0
+	var console_top := console_bottom - height
+	var message_bottom := console_top - 4.0
+	return {
+		"status_top": status_top,
+		"console_bottom": console_bottom,
+		"console_top": console_top,
+		"enemy_top": enemy_top,
+		"enemy_bottom": enemy_bottom,
+		"message_top": message_bottom - 24.0,
+		"message_bottom": message_bottom,
+		"timing_top": console_top,
+		"timing_bottom": console_bottom,
+		"arena_slot_bottom": console_top - 4.0,
+	}
 
 
-## Turn order lives in the upper battlefield: top-left on wide stages (the
-## foe panel follows beneath it), a slim full-width strip on compact.
-func _place_turn_order(narrow: bool) -> void:
+func _gd_turn_order_offsets(narrow: bool) -> Dictionary:
 	if narrow:
-		_turn_order.anchor_left = 0.0
-		_turn_order.anchor_right = 1.0
-		_turn_order.offset_left = 16.0
-		_turn_order.offset_right = -16.0
-		_turn_order.offset_top = 0.0
-	else:
-		_turn_order.anchor_left = 0.0
-		_turn_order.anchor_right = 0.0
-		_turn_order.offset_left = hud_margin
-		_turn_order.offset_right = minf(520.0, size.x * 0.62)
-		_turn_order.offset_top = hud_margin
-	_turn_order.offset_bottom = _turn_order.offset_top
+		return {"left": 16.0, "right": -16.0, "top": 0.0, "bottom": 0.0}
+	return {"left": hud_margin, "right": minf(520.0, size.x * 0.62), "top": hud_margin, "bottom": hud_margin}

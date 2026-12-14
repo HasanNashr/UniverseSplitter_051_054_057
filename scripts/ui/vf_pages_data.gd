@@ -80,6 +80,40 @@ class InventoryPage:
 			return
 		_sync_member_bar(_member_bar)
 		var preview: Dictionary = rpg.inventory.use_preview(rpg.party)
+		if ClassDB.class_exists("VvVfPagesData"):
+			_count.text = str(ClassDB.class_call_static("VvVfPagesData", "inventory_count_text", rpg.inventory.tonics))
+			_purse.text = str(ClassDB.class_call_static("VvVfPagesData", "inventory_purse_text", rpg.inventory.coins, rpg.inventory.tonics, rpg.inventory.max_tonics(), rpg.catalog.map_name(rpg.stage.map_id)))
+			var target_state: Dictionary = ClassDB.class_call_static("VvVfPagesData", "inventory_target_state", preview)
+			_target.text = str(target_state["text"])
+			_target_bar.max_value = int(target_state["bar_max"])
+			_target_bar.value = int(target_state["bar_value"])
+			var use_state: Dictionary = ClassDB.class_call_static("VvVfPagesData", "inventory_use_state", preview)
+			_use.disabled = bool(use_state["disabled"])
+			_use.tooltip_text = str(use_state["tooltip"])
+			var shop: Dictionary = rpg.inventory.buy_preview()
+			var shop_state: Dictionary = ClassDB.class_call_static("VvVfPagesData", "inventory_shop_state", shop, rpg.inventory.max_tonics())
+			_buy.disabled = bool(shop_state["buy_disabled"])
+			_buy.tooltip_text = str(shop_state["buy_tooltip"])
+			_shop.text = str(shop_state["shop_text"])
+		else:
+			_gd_refresh_cards(preview)
+		_rule.text = "Tonik otomatis memilih anggota dengan persentase HP terendah."
+		for child in _party_rows.get_children():
+			_party_rows.remove_child(child)
+			child.queue_free()
+		for i in rpg.catalog.ally_count():
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			var name_label := VfWidgets.label(str(rpg.catalog.ally(i).get("name", "Anggota")), 13, VfTheme.IVORY)
+			name_label.custom_minimum_size = Vector2(88, 0)
+			row.add_child(name_label)
+			var bar := VfWidgets.hp_bar(rpg.party.hp[i], rpg.party.max_hp(i), VfTheme.accent_for(i), 5)
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(bar)
+			row.add_child(VfWidgets.label("%d/%d" % [rpg.party.hp[i], rpg.party.max_hp(i)], 12, VfTheme.MUTED))
+			_party_rows.add_child(row)
+
+	func _gd_refresh_cards(preview: Dictionary) -> void:
 		_count.text = "Tonik ×%d" % rpg.inventory.tonics
 		_purse.text = "Koin %d · Tonik %d/%d · Peta %s" % [
 			rpg.inventory.coins, rpg.inventory.tonics, rpg.inventory.max_tonics(),
@@ -95,7 +129,6 @@ class InventoryPage:
 			_target.text = "Penerima: tidak ada · semua anggota ber-HP penuh."
 			_target_bar.max_value = 1
 			_target_bar.value = 1
-		_rule.text = "Tonik otomatis memilih anggota dengan persentase HP terendah."
 		var use_reason := str(preview["use_reason"])
 		_use.disabled = use_reason != ""
 		_use.tooltip_text = use_reason if use_reason != "" else "Pakai tonik pada anggota paling terluka."
@@ -105,20 +138,6 @@ class InventoryPage:
 		_shop.text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Pedagang siap · harga %d koin · koin %d · tonik %d/%d." % [
 			int(shop["price"]), int(shop["coins"]), int(shop["tonics"]), rpg.inventory.max_tonics(),
 		]
-		for child in _party_rows.get_children():
-			_party_rows.remove_child(child)
-			child.queue_free()
-		for i in rpg.catalog.ally_count():
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
-			var name_label := VfWidgets.label(str(rpg.catalog.ally(i).get("name", "Anggota")), 13, VfTheme.IVORY)
-			name_label.custom_minimum_size = Vector2(88, 0)
-			row.add_child(name_label)
-			var bar := VfWidgets.hp_bar(rpg.party.hp[i], rpg.party.max_hp(i), VfTheme.accent_for(i), 5)
-			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(bar)
-			row.add_child(VfWidgets.label("%d/%d" % [rpg.party.hp[i], rpg.party.max_hp(i)], 12, VfTheme.MUTED))
-			_party_rows.add_child(row)
 
 	func _on_use() -> void:
 		if menu != null:
@@ -253,28 +272,37 @@ class GearPage:
 		var current := int(rpg.party.equipped[ally])
 		var candidate := _candidate if _candidate >= 0 else current
 		var model: Dictionary = rpg.party.equipment_preview(ally, candidate)
-		_current.text = "Terpasang pada %s: %s" % [
-			str(rpg.catalog.ally(ally).get("name", "Anggota")), str(rpg.catalog.equipment_entry(current).get("name", "-")),
-		]
+		if ClassDB.class_exists("VvVfPagesData"):
+			_current.text = str(ClassDB.class_call_static("VvVfPagesData", "gear_current_text", str(rpg.catalog.ally(ally).get("name", "Anggota")), str(rpg.catalog.equipment_entry(current).get("name", "-"))))
+		else:
+			_current.text = "Terpasang pada %s: %s" % [
+				str(rpg.catalog.ally(ally).get("name", "Anggota")), str(rpg.catalog.equipment_entry(current).get("name", "-")),
+			]
 		for child in _options.get_children():
 			if child is Button and child.has_meta("vf_item"):
 				var button := child as Button
 				var index := int(button.get_meta("vf_item"))
-				var bonus := ""
-				if rpg.catalog.equipment_entry(index).get("atk_bonus", 0) != 0:
-					bonus += " · +%d ATK" % int(rpg.catalog.equipment_entry(index).get("atk_bonus", 0))
-				if rpg.catalog.equipment_entry(index).get("def_bonus", 0) != 0:
-					bonus += " · +%d DEF" % int(rpg.catalog.equipment_entry(index).get("def_bonus", 0))
-				button.text = str(rpg.catalog.equipment_entry(index).get("name", "Perlengkapan %d" % index)) + bonus
+				if ClassDB.class_exists("VvVfPagesData"):
+					button.text = str(ClassDB.class_call_static("VvVfPagesData", "gear_option_text", index, rpg.catalog.equipment_entry(index)))
+				else:
+					var bonus := ""
+					if rpg.catalog.equipment_entry(index).get("atk_bonus", 0) != 0:
+						bonus += " · +%d ATK" % int(rpg.catalog.equipment_entry(index).get("atk_bonus", 0))
+					if rpg.catalog.equipment_entry(index).get("def_bonus", 0) != 0:
+						bonus += " · +%d DEF" % int(rpg.catalog.equipment_entry(index).get("def_bonus", 0))
+					button.text = str(rpg.catalog.equipment_entry(index).get("name", "Perlengkapan %d" % index)) + bonus
 				button.set_pressed_no_signal(index == candidate)
-		var delta_atk := int(model["delta"]["atk"])
-		var delta_def := int(model["delta"]["def"])
-		_preview.text = "Pratinjau %s: ATK %d > %d (%s%d) · DEF %d > %d (%s%d)" % [
-			model["item"], model["now"]["atk"], model["preview"]["atk"], "+" if delta_atk >= 0 else "", delta_atk,
-			model["now"]["def"], model["preview"]["def"], "+" if delta_def >= 0 else "", delta_def,
-		]
-		if not bool(model["changed"]):
-			_preview.text += " Pilih item lain untuk membandingkan."
+		if ClassDB.class_exists("VvVfPagesData"):
+			_preview.text = str(ClassDB.class_call_static("VvVfPagesData", "gear_preview_text", model))
+		else:
+			var delta_atk := int(model["delta"]["atk"])
+			var delta_def := int(model["delta"]["def"])
+			_preview.text = "Pratinjau %s: ATK %d > %d (%s%d) · DEF %d > %d (%s%d)" % [
+				model["item"], model["now"]["atk"], model["preview"]["atk"], "+" if delta_atk >= 0 else "", delta_atk,
+				model["now"]["def"], model["preview"]["def"], "+" if delta_def >= 0 else "", delta_def,
+			]
+			if not bool(model["changed"]):
+				_preview.text += " Pilih item lain untuk membandingkan."
 		for child in _compare.get_children():
 			_compare.remove_child(child)
 			child.queue_free()
@@ -284,7 +312,10 @@ class GearPage:
 		_compare.add_child(VfWidgets.stat_row("DEF", "%d > %d" % [model["now"]["def"], model["preview"]["def"]], VfTheme.TEAL))
 		_compare.add_child(VfWidgets.stat_row("SPD", str(base_stats.get("speed", 0.0))))
 		var reason := str(model["reason"])
-		_confirm.text = "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang"
+		if ClassDB.class_exists("VvVfPagesData"):
+			_confirm.text = str(ClassDB.class_call_static("VvVfPagesData", "gear_confirm_text", model))
+		else:
+			_confirm.text = "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang"
 		_confirm.disabled = reason != ""
 		_confirm.tooltip_text = reason if reason != "" else "Pasang perlengkapan terpilih."
 		_cancel.disabled = not bool(model["changed"]) and _talisman_candidate < 0
@@ -292,17 +323,26 @@ class GearPage:
 		var talisman_current := int(rpg.party.talisman)
 		var talisman_candidate := _talisman_candidate if _talisman_candidate >= 0 else talisman_current
 		var talisman_model: Dictionary = rpg.party.talisman_preview(talisman_candidate)
-		_talisman.text = "Terpasang: %s · %s" % [talisman_model["name"], talisman_model["effect"]]
+		if ClassDB.class_exists("VvVfPagesData"):
+			_talisman.text = str(ClassDB.class_call_static("VvVfPagesData", "talisman_current_text", talisman_model))
+		else:
+			_talisman.text = "Terpasang: %s · %s" % [talisman_model["name"], talisman_model["effect"]]
 		for child in _talisman_options.get_children():
 			if child is Button and child.has_meta("vf_talisman"):
 				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_talisman")) == talisman_candidate)
 		var talisman_reason := str(talisman_model["reason"])
-		_talisman_preview.text = "Pratinjau: %s · %s %s" % [
-			talisman_model["name"], talisman_model["effect"],
-			"· " + talisman_reason if talisman_reason != "" else "",
-		]
+		if ClassDB.class_exists("VvVfPagesData"):
+			_talisman_preview.text = str(ClassDB.class_call_static("VvVfPagesData", "talisman_preview_text", talisman_model))
+		else:
+			_talisman_preview.text = "Pratinjau: %s · %s %s" % [
+				talisman_model["name"], talisman_model["effect"],
+				"· " + talisman_reason if talisman_reason != "" else "",
+			]
 		_talisman_confirm.disabled = talisman_reason != ""
-		_talisman_confirm.text = "Pasang %s" % talisman_model["name"] if bool(talisman_model["changed"]) else "Pasang talisman"
+		if ClassDB.class_exists("VvVfPagesData"):
+			_talisman_confirm.text = str(ClassDB.class_call_static("VvVfPagesData", "talisman_confirm_text", talisman_model))
+		else:
+			_talisman_confirm.text = "Pasang %s" % talisman_model["name"] if bool(talisman_model["changed"]) else "Pasang talisman"
 		_talisman_confirm.tooltip_text = talisman_reason if talisman_reason != "" else "Pasang talisman terpilih."
 
 	func _on_confirm() -> void:
@@ -412,32 +452,45 @@ class JobsPage:
 		var job := _job_view if _job_view >= 0 else int(rpg.party.primary_job(ally))
 		var progress := rpg.party.jobs
 		var mask := int(progress.learned[ally][job])
-		_summary.text = "Utama: %s · Lv %d · JP %d/%d · terpakai %d · tersisa %d" % [
-			rpg.catalog.job_name(job), progress.level(ally, job), int(progress.jp[ally][job]),
-			progress.max_jp(), progress.spent_jp(job, mask), progress.available_jp(ally, job),
-		]
+		if ClassDB.class_exists("VvVfPagesData"):
+			_summary.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_summary_text", rpg.catalog.job_name(job), progress.level(ally, job), int(progress.jp[ally][job]), progress.max_jp(), progress.spent_jp(job, mask), progress.available_jp(ally, job)))
+		else:
+			_summary.text = "Utama: %s · Lv %d · JP %d/%d · terpakai %d · tersisa %d" % [
+				rpg.catalog.job_name(job), progress.level(ally, job), int(progress.jp[ally][job]),
+				progress.max_jp(), progress.spent_jp(job, mask), progress.available_jp(ally, job),
+			]
 		var secondary := int(rpg.party.secondary[ally])
-		_secondary_label.text = ("Sekunder: %s" % rpg.catalog.job_name(secondary)) if secondary != NO_JOB else "Sekunder: tidak ada"
+		if ClassDB.class_exists("VvVfPagesData"):
+			_secondary_label.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_secondary_text", rpg.catalog.job_name(secondary), secondary != NO_JOB))
+		else:
+			_secondary_label.text = ("Sekunder: %s" % rpg.catalog.job_name(secondary)) if secondary != NO_JOB else "Sekunder: tidak ada"
 		var mastery_id := rpg.catalog.mastery_skill_for(job)
 		var mastery_name := str(rpg.catalog.skill_by_id(mastery_id).get("name", mastery_id))
-		_mastery.text = "Mastery %s pada %d JP: %s%s" % [
-			rpg.catalog.job_name(job), progress.mastery_threshold(), mastery_name,
-			" · terbuka" if progress.is_mastered(ally, job) else " · %d JP lagi" % maxi(0, progress.mastery_threshold() - int(progress.jp[ally][job])),
-		]
+		if ClassDB.class_exists("VvVfPagesData"):
+			_mastery.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_mastery_text", rpg.catalog.job_name(job), progress.mastery_threshold(), mastery_name, progress.is_mastered(ally, job), int(progress.jp[ally][job])))
+		else:
+			_mastery.text = "Mastery %s pada %d JP: %s%s" % [
+				rpg.catalog.job_name(job), progress.mastery_threshold(), mastery_name,
+				" · terbuka" if progress.is_mastered(ally, job) else " · %d JP lagi" % maxi(0, progress.mastery_threshold() - int(progress.jp[ally][job])),
+			]
 		_sync_job_view_chips()
 		_sync_skill_rows(ally, job)
 		var accessible := rpg.party.accessible_jobs(ally).has(job)
 		if _skill_candidate >= 0:
 			var state: Dictionary = progress.skill_state(ally, job, _skill_candidate)
-			var reason := str(state["reason"])
 			var reason_text := _reason_text(state)
-			_skill_detail.text = "Terpilih: %s · %s · %d AP · daya %d. %s" % [
-				state["name"], state["kind"], int(state["ap_cost"]), int(state["power"]),
-				reason_text if accessible else "Job ini bukan job utama/sekolah: hanya bisa dilihat.",
-			]
+			if ClassDB.class_exists("VvVfPagesData"):
+				_skill_detail.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_skill_detail", state, accessible))
+				_learn.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_learn_text", state))
+				_learn.tooltip_text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_learn_tooltip", state, accessible))
+			else:
+				_skill_detail.text = "Terpilih: %s · %s · %d AP · daya %d. %s" % [
+					state["name"], state["kind"], int(state["ap_cost"]), int(state["power"]),
+					reason_text if accessible else "Job ini bukan job utama/sekolah: hanya bisa dilihat.",
+				]
+				_learn.text = "Pelajari %s" % state["name"]
+				_learn.tooltip_text = reason_text if accessible else "Job ini bukan job utama/sekolah."
 			_learn.disabled = not (bool(state["available"]) and accessible)
-			_learn.text = "Pelajari %s" % state["name"]
-			_learn.tooltip_text = reason_text if accessible else "Job ini bukan job utama/sekolah."
 		else:
 			_skill_detail.text = "Pilih satu skill untuk melihat pratinjau biaya dan prasyarat."
 			_learn.disabled = true
@@ -446,13 +499,23 @@ class JobsPage:
 		var current_secondary := int(rpg.party.secondary[ally])
 		var target := _job_candidate if _job_candidate >= 0 else current_secondary
 		_job_confirm.disabled = target == current_secondary
-		if target != current_secondary:
-			_job_confirm.text = "Lepas job sekunder" if target == NO_JOB else "Pasang %s" % rpg.catalog.job_name(target)
+		if ClassDB.class_exists("VvVfPagesData"):
+			var target_name := "" if target == NO_JOB else str(rpg.catalog.job_name(target))
+			_job_confirm.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_confirm_text", target_name, target != current_secondary, target == NO_JOB))
+			_job_hint.text = str(ClassDB.class_call_static("VvVfPagesData", "jobs_job_hint", _job_confirm.disabled))
 		else:
-			_job_confirm.text = "Pasang job sekunder"
-		_job_hint.text = "Pilih job lain di atas untuk memasang." if _job_confirm.disabled else ""
+			if target != current_secondary:
+				_job_confirm.text = "Lepas job sekunder" if target == NO_JOB else "Pasang %s" % rpg.catalog.job_name(target)
+			else:
+				_job_confirm.text = "Pasang job sekunder"
+			_job_hint.text = "Pilih job lain di atas untuk memasang." if _job_confirm.disabled else ""
 
 	func _reason_text(state: Dictionary) -> String:
+		if ClassDB.class_exists("VvVfPagesData"):
+			return str(ClassDB.class_call_static("VvVfPagesData", "reason_text", state))
+		return _gd_reason_text(state)
+
+	func _gd_reason_text(state: Dictionary) -> String:
 		if bool(state.get("learned", false)):
 			return "Sudah dipelajari."
 		match str(state.get("reason", "")):

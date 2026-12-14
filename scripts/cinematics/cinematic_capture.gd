@@ -10,10 +10,21 @@ extends Control
 ## With --write-movie Godot writes frame_00000001.png, ... at exactly 30 FPS and
 ## the scene quits itself when the timeline ends. The cinematic uses a fresh
 ## ledger and does not pause the tree (movie capture keeps running).
+##
+## Port ke Rust (gdext): VvCinematicCapture memegang perhitungan waktu tunggu;
+## Control ini tetap memegang instansiasi scene, await dan quit. Bila ekstensi
+## tidak dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 const CINEMATIC_SCENE := preload("res://scenes/cinematics/KristalTimur.tscn")
 
 var cinematic: CinematicPlayer
+
+var _rust: Object = null
+
+
+func _init() -> void:
+	if ClassDB.class_exists("VvCinematicCapture"):
+		_rust = ClassDB.class_call_static("VvCinematicCapture", "create")
 
 
 func _ready() -> void:
@@ -22,5 +33,15 @@ func _ready() -> void:
 	add_child(cinematic)
 	cinematic.pause_tree = false
 	cinematic.play(EastCrystalScript.build(), CinematicLedger.new())
-	await get_tree().create_timer(cinematic.script_data.duration() + 0.5).timeout
+	await get_tree().create_timer(_wait_seconds(cinematic.script_data.duration())).timeout
 	get_tree().quit()
+
+
+func _wait_seconds(duration: float) -> float:
+	if _rust != null:
+		return float(_rust.call("wait_seconds", duration))
+	return _gd_wait_seconds(duration)
+
+
+func _gd_wait_seconds(duration: float) -> float:
+	return duration + 0.5

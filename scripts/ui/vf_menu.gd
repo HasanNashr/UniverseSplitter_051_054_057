@@ -6,6 +6,11 @@ extends CanvasLayer
 ##   page --Esc--> hub --Esc--> close
 ## Focus history is restored when returning a level, controls are never
 ## duplicated, and every transition is a cancellable one-shot tween.
+##
+## Port ke Rust (gdext): VvVfMenu memegang keputusan murni (arah halaman,
+## teks hint, layout responsif, pemetaan cue audio, parse perintah QA); semua
+## pekerjaan node, fokus, tween, dan audio tetap di sini. Bila ekstensi tidak
+## dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 signal closed
 
@@ -82,9 +87,11 @@ var _narrow_hint := false
 var _last_close_order := ""
 var _last_focus_action := ""
 var _qa_callbacks: Array = []
+var _rust: Object = null
 
 
 func _ready() -> void:
+	_ensure_rust()
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	layer = 20
 	data = VfData.shared()
@@ -101,6 +108,13 @@ func _ready() -> void:
 	_qa_setup()
 	if auto_open:
 		open()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvVfMenu"):
+		_rust = ClassDB.class_call_static("VvVfMenu", "create")
 
 
 # --- Construction ------------------------------------------------------
@@ -139,9 +153,6 @@ func _build() -> void:
 	_build_nav()
 	_hub.setup(data, self)
 	_build_pages()
-
-
-
 
 
 func _build_nav() -> void:
@@ -187,12 +198,6 @@ func _build_pages() -> void:
 		page.offset_right = -16
 		page.offset_bottom = -10
 		page.setup(data, self)
-
-
-
-
-
-
 
 
 # --- Lifecycle ---------------------------------------------------------
@@ -310,11 +315,9 @@ func back_to_hub() -> void:
 
 
 func _direction(previous: String, next: String) -> int:
-	if previous == "":
-		return 1
-	var a := PAGE_ORDER.find(previous)
-	var b := PAGE_ORDER.find(next)
-	return 1 if b >= a else -1
+	if _rust != null:
+		return int(_rust.call("direction", previous, next))
+	return _gd_direction(previous, next)
 
 
 func _show_hub(animate: bool) -> void:
@@ -329,12 +332,12 @@ func _show_hub(animate: bool) -> void:
 func _refresh_hints() -> void:
 	if _hints == null:
 		return
-	if _level == LEVEL_PAGE:
-		_hints.text = "Enter konfirmasi · Esc kembali" if _narrow_hint else "WASD/arah pilih · Enter konfirmasi · Esc kembali"
-		_back_button.text = "‹ Kembali" if _narrow_hint else "‹ Kembali (Esc)"
-	else:
-		_hints.text = "Enter buka · Esc tutup" if _narrow_hint else "WASD/arah pilih · Enter buka · Esc tutup"
-		_back_button.text = "Tutup" if _narrow_hint else "Tutup (Esc)"
+	if _rust == null:
+		_gd_refresh_hints()
+		return
+	var hints: Dictionary = _rust.call("hints", _level, _narrow_hint)
+	_hints.text = str(hints["text"])
+	_back_button.text = str(hints["back_text"])
 
 
 func _show_page(page_name: String) -> void:
@@ -453,15 +456,10 @@ func cue(kind: String) -> void:
 	_cue_counts[kind] = int(_cue_counts.get(kind, 0)) + 1
 	if not audio_enabled:
 		return
-	match kind:
-		"open":
-			AudioService.cue("menu_open")
-		"back":
-			AudioService.cue("menu_cancel")
-		"confirm":
-			AudioService.cue("menu_confirm")
-		"select":
-			AudioService.cue("menu_move")
+	var sound := str(_rust.call("cue_audio", kind)) if _rust != null else _gd_cue_audio(kind)
+	match sound:
+		"menu_open", "menu_cancel", "menu_confirm", "menu_move":
+			AudioService.cue(sound)
 		_:
 			AudioService.click()
 
@@ -497,52 +495,40 @@ func _apply_layout() -> void:
 	if _root == null:
 		return
 	VfTheme.sync_window_scale(get_window())
-	var s := _root.size
-	if s.x <= 0.0 or s.y <= 0.0:
-		s = get_viewport().get_visible_rect().size
-	var short := s.y < 560.0
-	var narrow := s.x < 720.0
-	var compact := short or narrow
+	if _rust == null:
+		_gd_apply_layout()
+		return
+	var state: Dictionary = _rust.call("layout_state", _root.size, get_viewport().get_visible_rect().size, _nav_buttons.size())
+	var short := bool(state["short"])
+	var narrow := bool(state["narrow"])
+	var compact := bool(state["compact"])
 	_narrow_hint = narrow
 	_refresh_hints()
-	_body.columns = 1 if compact else 2
-	if not compact:
-		_nav_grid.columns = 1
-	elif short and not narrow:
-		_nav_grid.columns = 4
-	else:
-		_nav_grid.columns = 2
-	_rail.custom_minimum_size = Vector2(0, 0) if compact else Vector2(210, 0)
-	_rail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if compact else Control.SIZE_EXPAND_FILL
-	_rail_title.visible = not compact
-	_brand_title.add_theme_font_size_override("font_size", 14 if short else 18)
-	_brand_sub.visible = not short
-	_meta_location.add_theme_font_size_override("font_size", 10 if short else 12)
-	_meta_slot.add_theme_font_size_override("font_size", 10 if short else 12)
-	_meta_slot.visible = not narrow
-	_meta_supplies.add_theme_font_size_override("font_size", 10 if short else 12)
-	_meta_supplies.visible = s.x >= 520.0
-	_hints.add_theme_font_size_override("font_size", 10 if short else 12)
-	_back_button.add_theme_font_size_override("font_size", 11 if short else 13)
+	_body.columns = int(state["body_columns"])
+	_nav_grid.columns = int(state["nav_columns"])
+	_rail.custom_minimum_size = state["rail_min"]
+	_rail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if bool(state["rail_shrink"]) else Control.SIZE_EXPAND_FILL
+	_rail_title.visible = bool(state["rail_title_visible"])
+	_brand_title.add_theme_font_size_override("font_size", int(state["brand_title_font"]))
+	_brand_sub.visible = bool(state["brand_sub_visible"])
+	_meta_location.add_theme_font_size_override("font_size", int(state["meta_font"]))
+	_meta_slot.add_theme_font_size_override("font_size", int(state["meta_font"]))
+	_meta_slot.visible = bool(state["meta_slot_visible"])
+	_meta_supplies.add_theme_font_size_override("font_size", int(state["meta_font"]))
+	_meta_supplies.visible = bool(state["meta_supplies_visible"])
+	_hints.add_theme_font_size_override("font_size", int(state["hints_font"]))
+	_back_button.add_theme_font_size_override("font_size", int(state["back_font"]))
 	for page_name in _pages:
 		(_pages[page_name] as VfPage).set_compact(compact)
 	for button in _nav_buttons:
-		button.add_theme_font_size_override("font_size", 11 if short else 14)
-		button.custom_minimum_size = Vector2(0, 30 if short else 40)
-	_status_label.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(160, 0)
-	if compact:
-		var rows := int(ceil(float(_nav_buttons.size()) / float(maxi(1, _nav_grid.columns))))
-		var button_height := 30 if short else 40
-		_nav_scroll.custom_minimum_size = Vector2(0, rows * (button_height + 3))
-		_nav_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		_nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	else:
-		_nav_scroll.custom_minimum_size = Vector2(0, 0)
-		_nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var pad := 8 if short else 18
-	header_margin(pad)
-	footer_margin(8 if short else 18)
+		button.add_theme_font_size_override("font_size", int(state["nav_font"]))
+		button.custom_minimum_size = Vector2(0, int(state["nav_button_height"]))
+	_status_label.custom_minimum_size = state["status_min"]
+	_nav_scroll.custom_minimum_size = state["nav_scroll_min"]
+	_nav_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if bool(state["nav_scroll_shrink"]) else Control.SIZE_EXPAND_FILL
+	_nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if bool(state["nav_scroll_disabled"]) else ScrollContainer.SCROLL_MODE_AUTO
+	header_margin(int(state["header_pad"]))
+	footer_margin(int(state["footer_pad"]))
 	if _wipe != null:
 		_wipe.queue_redraw()
 
@@ -606,18 +592,20 @@ func _qa_setup() -> void:
 
 func _qa_command(args: Array) -> void:
 	var command := str(args[0]) if not args.is_empty() else ""
-	if command.begins_with("page:"):
-		goto_page(command.substr(5), {"silent": true})
-	elif command == "back":
-		back()
-	elif command == "close":
-		request_close()
-	elif command == "hub":
-		back_to_hub()
-	elif command.begins_with("reduced:"):
-		apply_reduced_motion(command == "reduced:1")
-	elif command.begins_with("member:"):
-		data.select_ally(int(command.substr(7)))
+	var action: Dictionary = _rust.call("qa_action", command) if _rust != null else _gd_qa_action(command)
+	match str(action.get("kind", "")):
+		"page":
+			goto_page(str(action["value"]), {"silent": true})
+		"back":
+			back()
+		"close":
+			request_close()
+		"hub":
+			back_to_hub()
+		"reduced":
+			apply_reduced_motion(str(action["value"]) == "1")
+		"member":
+			data.select_ally(int(str(action["value"])))
 	_publish()
 
 
@@ -663,3 +651,104 @@ func _refresh_meta() -> void:
 	_meta_location.text = "Lokasi · " + rpg.catalog.map_name(rpg.stage.map_id)
 	_meta_slot.text = "Slot %d" % rpg.current_slot
 	_meta_supplies.text = "%d koin · %d tonik" % [rpg.inventory.coins, rpg.inventory.tonics]
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_direction(previous: String, next: String) -> int:
+	if previous == "":
+		return 1
+	var a := PAGE_ORDER.find(previous)
+	var b := PAGE_ORDER.find(next)
+	return 1 if b >= a else -1
+
+
+func _gd_refresh_hints() -> void:
+	if _level == LEVEL_PAGE:
+		_hints.text = "Enter konfirmasi · Esc kembali" if _narrow_hint else "WASD/arah pilih · Enter konfirmasi · Esc kembali"
+		_back_button.text = "‹ Kembali" if _narrow_hint else "‹ Kembali (Esc)"
+	else:
+		_hints.text = "Enter buka · Esc tutup" if _narrow_hint else "WASD/arah pilih · Enter buka · Esc tutup"
+		_back_button.text = "Tutup" if _narrow_hint else "Tutup (Esc)"
+
+
+func _gd_cue_audio(kind: String) -> String:
+	match kind:
+		"open":
+			return "menu_open"
+		"back":
+			return "menu_cancel"
+		"confirm":
+			return "menu_confirm"
+		"select":
+			return "menu_move"
+	return "click"
+
+
+func _gd_qa_action(command: String) -> Dictionary:
+	if command.begins_with("page:"):
+		return {"kind": "page", "value": command.substr(5)}
+	if command == "back":
+		return {"kind": "back", "value": ""}
+	if command == "close":
+		return {"kind": "close", "value": ""}
+	if command == "hub":
+		return {"kind": "hub", "value": ""}
+	if command.begins_with("reduced:"):
+		return {"kind": "reduced", "value": "1" if command == "reduced:1" else "0"}
+	if command.begins_with("member:"):
+		return {"kind": "member", "value": command.substr(7)}
+	return {"kind": "", "value": ""}
+
+
+func _gd_apply_layout() -> void:
+	VfTheme.sync_window_scale(get_window())
+	var s := _root.size
+	if s.x <= 0.0 or s.y <= 0.0:
+		s = get_viewport().get_visible_rect().size
+	var short := s.y < 560.0
+	var narrow := s.x < 720.0
+	var compact := short or narrow
+	_narrow_hint = narrow
+	_refresh_hints()
+	_body.columns = 1 if compact else 2
+	if not compact:
+		_nav_grid.columns = 1
+	elif short and not narrow:
+		_nav_grid.columns = 4
+	else:
+		_nav_grid.columns = 2
+	_rail.custom_minimum_size = Vector2(0, 0) if compact else Vector2(210, 0)
+	_rail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if compact else Control.SIZE_EXPAND_FILL
+	_rail_title.visible = not compact
+	_brand_title.add_theme_font_size_override("font_size", 14 if short else 18)
+	_brand_sub.visible = not short
+	_meta_location.add_theme_font_size_override("font_size", 10 if short else 12)
+	_meta_slot.add_theme_font_size_override("font_size", 10 if short else 12)
+	_meta_slot.visible = not narrow
+	_meta_supplies.add_theme_font_size_override("font_size", 10 if short else 12)
+	_meta_supplies.visible = s.x >= 520.0
+	_hints.add_theme_font_size_override("font_size", 10 if short else 12)
+	_back_button.add_theme_font_size_override("font_size", 11 if short else 13)
+	for page_name in _pages:
+		(_pages[page_name] as VfPage).set_compact(compact)
+	for button in _nav_buttons:
+		button.add_theme_font_size_override("font_size", 11 if short else 14)
+		button.custom_minimum_size = Vector2(0, 30 if short else 40)
+	_status_label.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(160, 0)
+	if compact:
+		var rows := int(ceil(float(_nav_buttons.size()) / float(maxi(1, _nav_grid.columns))))
+		var button_height := 30 if short else 40
+		_nav_scroll.custom_minimum_size = Vector2(0, rows * (button_height + 3))
+		_nav_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	else:
+		_nav_scroll.custom_minimum_size = Vector2(0, 0)
+		_nav_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var pad := 8 if short else 18
+	header_margin(pad)
+	footer_margin(8 if short else 18)
+	if _wipe != null:
+		_wipe.queue_redraw()

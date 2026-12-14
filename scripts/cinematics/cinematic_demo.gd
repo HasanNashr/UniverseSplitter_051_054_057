@@ -10,8 +10,13 @@ extends Control
 ##
 ## It is also the QA scene for the Web export: every control has a stable
 ## unique label so the browser driver can click it.
+##
+## Port ke Rust (gdext): VvCinematicDemo memegang aturan paging dialog dan teks
+## hint; Control ini tetap memegang UI, field dan alur. Bila ekstensi tidak
+## dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 const CINEMATIC_SCENE := preload("res://scenes/cinematics/KristalTimur.tscn")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 var ledger := CinematicLedger.new()
 var script_data: CinematicScript
@@ -48,6 +53,13 @@ var _pond: ColorRect
 var _name_label: Label
 var _player: Node2D
 var _kakek: Node2D
+
+var _rust: Object = null
+
+
+func _init() -> void:
+	if ClassDB.class_exists("VvCinematicDemo"):
+		_rust = ClassDB.class_call_static("VvCinematicDemo", "create")
 
 
 func _ready() -> void:
@@ -470,6 +482,23 @@ func _on_cinematic_finished(did_skip: bool, first_time: bool) -> void:
 
 
 func _show_dialogue(pages: Array[String]) -> void:
+	if _rust != null:
+		var out: Dictionary = _rust.call("start_dialogue", RustBridge.plain(pages))
+		if not bool(out["active"]):
+			_after_dialogue()
+			return
+		dialogue_pages = pages.duplicate()
+		dialogue_index = 0
+		dialogue_active = true
+		dialogue_panel.visible = true
+		speaker_label.text = script_data.dialogue_speaker
+		text_label.text = str(out["text"])
+		hint_label.text = str(out["hint"])
+		return
+	_gd_show_dialogue(pages)
+
+
+func _gd_show_dialogue(pages: Array[String]) -> void:
 	if pages.is_empty():
 		_after_dialogue()
 		return
@@ -483,6 +512,22 @@ func _show_dialogue(pages: Array[String]) -> void:
 
 
 func _advance_dialogue() -> void:
+	audio.play_sfx("ui_click")
+	if _rust != null:
+		var out: Dictionary = _rust.call("advance_dialogue", dialogue_index, dialogue_pages.size())
+		dialogue_index = int(out["index"])
+		if bool(out["done"]):
+			dialogue_active = false
+			dialogue_panel.visible = false
+			_after_dialogue()
+			return
+		text_label.text = dialogue_pages[dialogue_index]
+		hint_label.text = str(out["hint"])
+		return
+	_gd_advance_dialogue()
+
+
+func _gd_advance_dialogue() -> void:
 	audio.play_sfx("ui_click")
 	dialogue_index += 1
 	if dialogue_index >= dialogue_pages.size():

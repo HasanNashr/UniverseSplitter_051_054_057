@@ -12,6 +12,11 @@ extends Control
 ##   add_child(cine)
 ##   cine.play(EastCrystalScript.build(), ledger)
 ##   cine.finished.connect(_on_cinematic_finished)
+##
+## Port ke Rust (gdext): VvCinematicPlayer membangun timeline Animation dari
+## CinematicScript dan memetakan nama fase; Control ini tetap memegang node
+## scene, signal, state machine fase dan AnimationPlayer. Bila ekstensi tidak
+## dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 signal started(script_id: String)
 signal phase_changed(phase: int)
@@ -72,6 +77,13 @@ var _base_camera := Vector2(640, 360)
 var _library: AnimationLibrary
 ## True when the scene already ships the baked timeline (tools/bake_cinematic_timeline.gd).
 var _authored := false
+
+var _rust: Object = null
+
+
+func _init() -> void:
+	if ClassDB.class_exists("VvCinematicPlayer"):
+		_rust = ClassDB.class_call_static("VvCinematicPlayer", "create")
 
 
 func _ready() -> void:
@@ -189,6 +201,12 @@ func build_timeline() -> Animation:
 
 
 func _build_animation() -> Animation:
+	if _rust != null:
+		return _rust.call("build_timeline", script_data, reduced_motion, _base_camera)
+	return _gd_build_animation()
+
+
+func _gd_build_animation() -> Animation:
 	var anim := Animation.new()
 	anim.length = script_data.duration()
 	anim.loop_mode = Animation.LOOP_NONE
@@ -331,6 +349,12 @@ func _phase_set(value: int) -> void:
 
 
 func _phase_name(value: int) -> String:
+	if _rust != null:
+		return str(_rust.call("phase_name", value))
+	return _gd_phase_name(value)
+
+
+func _gd_phase_name(value: int) -> String:
 	if value >= 0 and value < CinematicScript.PHASE_NAMES.size():
 		return CinematicScript.PHASE_NAMES[value]
 	return "none"

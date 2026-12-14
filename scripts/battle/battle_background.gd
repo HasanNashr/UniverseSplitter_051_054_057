@@ -11,6 +11,10 @@ extends Control
 ##
 ## Editor-first: textures, parallax factors, grade colour and particle preset
 ## are exported properties; the scene tree owns the structure.
+##
+## Port ke Rust (gdext): perencanaan layer memakai VvBattleBackground bila
+## ekstensi dimuat; jika tidak, jatuh ke implementasi GDScript asli (_gd_).
+## @export, konstanta dan node layer tetap di file ini.
 
 const Art = preload("res://scripts/battle/combat_art.gd")
 
@@ -36,6 +40,7 @@ var _reduced := false
 var _time := 0.0
 var _offset := Vector2.ZERO
 var _active_preset: BattleBackgroundPreset
+var _rust: Object = null
 
 @onready var far := get_node_or_null("Far") as TextureRect
 @onready var middle := get_node_or_null("Middle") as TextureRect
@@ -58,6 +63,117 @@ func configure(region: int) -> void:
 	region_index = region
 	var preset := _preset_for(region)
 	_active_preset = preset
+	var helper := _rust_helper()
+	if helper != null:
+		var plan: Dictionary = helper.call("configure", _preset_snapshot(preset), region, registered_landscape,
+			DevelopmentPreview.candidates_enabled(), Art.backdrop(region), grade_color)
+		_apply_plan(plan)
+		return
+	_gd_configure(region)
+
+
+func _rust_helper() -> Object:
+	if _rust == null and ClassDB.class_exists("VvBattleBackground"):
+		_rust = ClassDB.class_call_static("VvBattleBackground", "create")
+	return _rust
+
+
+func _preset_snapshot(preset) -> Dictionary:
+	if preset == null:
+		return {}
+	return preset._snapshot()
+
+
+## Applies a layer plan produced by VvBattleBackground.
+func _apply_plan(plan: Dictionary) -> void:
+	if far != null:
+		far.texture = plan["far"]
+	if middle != null:
+		middle.texture = plan["middle"]
+	if near != null:
+		near.texture = plan["near"]
+	if grade != null:
+		grade.color = plan["grade"]
+	set_process(plan["process"])
+	if not plan["registered"]:
+		_apply_offset()
+		return
+	if middle != null:
+		middle.material = plan["material"]
+	if horizon != null:
+		horizon.modulate = plan["horizon"]
+		horizon.visible = plan["horizon_visible"]
+	for layer in [far, middle, near]:
+		if layer == null:
+			continue
+		layer.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		layer.stretch_mode = TextureRect.STRETCH_SCALE
+		layer.texture_filter = TEXTURE_FILTER_LINEAR if plan["smooth"] else TEXTURE_FILTER_NEAREST
+	_fit_landscape_layers()
+
+
+func _fit_landscape_layers() -> void:
+	if not registered_landscape or far == null or far.texture == null:
+		return
+	var helper := _rust_helper()
+	if helper != null:
+		var plan: Dictionary = helper.call("fit", far.texture.get_size(), size)
+		for layer in [far, middle, near]:
+			if layer != null:
+				layer.size = plan["size"]
+				layer.position = plan["position"]
+		return
+	_gd_fit_landscape_layers()
+
+
+func _preset_for(region: int) -> BattleBackgroundPreset:
+	if ClassDB.class_exists("VvBattleBackgroundPreset"):
+		for preset in presets:
+			if preset != null and preset._matches_region(region):
+				return preset
+		return null
+	return _gd_preset_for(region)
+
+
+func set_view_offset(offset: Vector2) -> void:
+	if registered_landscape:
+		return
+	_offset = offset
+	_apply_offset()
+
+
+func _apply_offset() -> void:
+	var helper := _rust_helper()
+	if helper != null:
+		var plan: Dictionary = helper.call("offset_plan", _offset, max_offset, far_parallax, middle_parallax, near_parallax)
+		if far != null:
+			far.position = plan["far"]
+		if middle != null:
+			middle.position = plan["middle"]
+		if near != null:
+			near.position = plan["near"]
+		return
+	_gd_apply_offset()
+
+
+func _process(delta: float) -> void:
+	if _reduced:
+		return
+	_time += delta
+	if ClassDB.class_exists("VvBattleBackground"):
+		set_view_offset(ClassDB.class_call_static("VvBattleBackground", "drift", _time, drift_speed, drift_strength))
+		return
+	var drift := Vector2(sin(_time * drift_speed) * drift_strength, cos(_time * drift_speed * 0.7) * drift_strength * 0.4)
+	set_view_offset(drift)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_configure(region: int) -> void:
+	region_index = region
+	var preset := _gd_preset_for(region)
+	_active_preset = preset
 	if preset != null:
 		if far != null:
 			far.texture = preset.far if preset.far != null else Art.backdrop(region)
@@ -74,12 +190,12 @@ func configure(region: int) -> void:
 	if grade != null:
 		grade.color = preset.grade_color if preset != null else grade_color
 	if registered_landscape:
-		_configure_landscape()
+		_gd_configure_landscape()
 		return
-	_apply_offset()
+	_gd_apply_offset()
 
 
-func _configure_landscape() -> void:
+func _gd_configure_landscape() -> void:
 	set_process(false)
 	var plate: Texture2D = null
 	if _active_preset != null and _active_preset.landscape_plate_enabled:
@@ -95,24 +211,16 @@ func _configure_landscape() -> void:
 			near.texture = null
 	else:
 		# Reversible old-art override: restore the preset's layers, so disabling
-		# the plate at runtime really brings the previous artwork back. A preset
-		# with no layers (a region that only shipped a plate) falls back to the
-		# legacy CombatArt backdrop, exactly like a region without a preset.
+		# the plate at runtime really brings the previous artwork back.
 		if far != null:
 			far.texture = _active_preset.far if _active_preset != null and _active_preset.far != null else Art.backdrop(region_index)
 		if middle != null:
 			middle.texture = _active_preset.middle if _active_preset != null else null
 		if near != null:
 			near.texture = _active_preset.near if _active_preset != null else null
-	# Plates are high-resolution art that is downscaled, so they sample linear;
-	# the pixel-art layers are upscaled and keep nearest. The legacy backdrop
-	# (no preset, or a plate-only preset with the plate disabled) was always
-	# drawn linear, so the reversible fallback keeps that exact behaviour.
 	var legacy_backdrop := plate == null and (_active_preset == null or _active_preset.far == null)
 	var smooth := plate != null or legacy_backdrop
 	if legacy_backdrop and grade != null:
-		# Same grade and horizon tint as a region with no preset at all, so the
-		# fallback is pixel-identical to the pre-integration look.
 		grade.color = grade_color
 	if middle != null:
 		middle.material = _active_preset.landscape_middle_material if _active_preset != null and not legacy_backdrop else null
@@ -126,10 +234,10 @@ func _configure_landscape() -> void:
 		var tint := _active_preset.horizon_haze if _active_preset != null and not legacy_backdrop else Color(0.37, 0.33, 0.52, 0.10)
 		horizon.modulate = tint
 		horizon.visible = tint.a > 0.0
-	_fit_landscape_layers()
+	_gd_fit_landscape_layers()
 
 
-func _fit_landscape_layers() -> void:
+func _gd_fit_landscape_layers() -> void:
 	if not registered_landscape or far == null or far.texture == null:
 		return
 	var source := far.texture.get_size()
@@ -143,21 +251,14 @@ func _fit_landscape_layers() -> void:
 			layer.position = frame_position
 
 
-func _preset_for(region: int) -> BattleBackgroundPreset:
+func _gd_preset_for(region: int) -> BattleBackgroundPreset:
 	for preset in presets:
 		if preset != null and preset.region_index == region:
 			return preset
 	return null
 
 
-func set_view_offset(offset: Vector2) -> void:
-	if registered_landscape:
-		return
-	_offset = offset
-	_apply_offset()
-
-
-func _apply_offset() -> void:
+func _gd_apply_offset() -> void:
 	var clamped := _offset.limit_length(max_offset)
 	if far != null:
 		far.position = -clamped * (_active_preset.far_parallax if _active_preset != null else far_parallax)
@@ -165,11 +266,3 @@ func _apply_offset() -> void:
 		middle.position = -clamped * (_active_preset.middle_parallax if _active_preset != null else middle_parallax)
 	if near != null:
 		near.position = -clamped * (_active_preset.near_parallax if _active_preset != null else near_parallax)
-
-
-func _process(delta: float) -> void:
-	if _reduced:
-		return
-	_time += delta
-	var drift := Vector2(sin(_time * drift_speed) * drift_strength, cos(_time * drift_speed * 0.7) * drift_strength * 0.4)
-	set_view_offset(drift)

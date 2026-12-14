@@ -1,5 +1,8 @@
 extends Control
 ## Title proof screen: Play, Continue (local save), audio unlock status, viewport readout.
+##
+## Port ke Rust (gdext): teks readout dan ukuran tombol dipegang VvTitle bila
+## ekstensi dimuat; jika tidak, jalur jatuh ke implementasi GDScript asli (_gd_).
 
 const COL_BG := Color("#081725")
 const COL_SURFACE := Color("#10283b")
@@ -68,10 +71,7 @@ func _build() -> void:
 	box.add_child(_audio_label)
 
 	_save_label = Label.new()
-	if SaveService.has_save():
-		_save_label.text = "simpanan lokal: ada · penyimpanan %s" % ("persisten" if SaveService.is_persistent() else "tidak persisten")
-	else:
-		_save_label.text = "simpanan lokal: belum ada · penyimpanan %s" % ("persisten" if SaveService.is_persistent() else "tidak persisten")
+	_save_label.text = _save_summary(SaveService.has_save(), SaveService.is_persistent())
 	_save_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_label.add_theme_font_size_override("font_size", 13)
 	_save_label.add_theme_color_override("font_color", COL_MUTED)
@@ -132,11 +132,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _publish_qa_state() -> void:
 	if not (OS.has_feature("web") and OS.has_feature("qa_bridge")):
 		return
-	var state := {
-		"has_save": SaveService.has_save(),
-		"persistent": SaveService.is_persistent(),
-		"audio_unlocked": AudioService.unlocked,
-	}
+	var state := _qa_state(SaveService.has_save(), SaveService.is_persistent(), AudioService.unlocked)
 	JavaScriptBridge.eval("window.__vvTitle = %s;" % JSON.stringify(state))
 
 
@@ -145,12 +141,64 @@ func _update_viewport() -> void:
 		return
 	var logical := get_viewport().get_visible_rect().size
 	var window := DisplayServer.window_get_size()
-	var orientation := "landscape" if window.x >= window.y else "portrait"
-	_viewport_label.text = "viewport: %dx%d logis | %dx%d jendela | %s" % [
-		int(logical.x), int(logical.y), window.x, window.y, orientation
-	]
+	_viewport_label.text = _viewport_text(logical, window)
 	# Keep the two main buttons usable on narrow (mobile) screens.
-	var width := maxf(240.0, minf(360.0, logical.x - 48.0))
+	var width := _button_width(logical.x)
 	for child in $Center/Box.get_children():
 		if child is Button:
 			(child as Button).custom_minimum_size.x = width
+
+
+# --- Jembatan Rust / fallback GDScript ---------------------------------
+
+func _viewport_text(logical: Vector2, window: Vector2i) -> String:
+	if ClassDB.class_exists("VvTitle"):
+		return ClassDB.class_call_static("VvTitle", "viewport_text", logical, window)
+	return _gd_viewport_text(logical, window)
+
+
+func _button_width(logical_x: float) -> float:
+	if ClassDB.class_exists("VvTitle"):
+		return ClassDB.class_call_static("VvTitle", "button_width", logical_x)
+	return _gd_button_width(logical_x)
+
+
+func _save_summary(has_save: bool, persistent: bool) -> String:
+	if ClassDB.class_exists("VvTitle"):
+		return ClassDB.class_call_static("VvTitle", "save_summary", has_save, persistent)
+	return _gd_save_summary(has_save, persistent)
+
+
+func _qa_state(has_save: bool, persistent: bool, audio_unlocked: bool) -> Dictionary:
+	if ClassDB.class_exists("VvTitle"):
+		return ClassDB.class_call_static("VvTitle", "qa_state", has_save, persistent, audio_unlocked)
+	return _gd_qa_state(has_save, persistent, audio_unlocked)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_viewport_text(logical: Vector2, window: Vector2i) -> String:
+	var orientation := "landscape" if window.x >= window.y else "portrait"
+	return "viewport: %dx%d logis | %dx%d jendela | %s" % [
+		int(logical.x), int(logical.y), window.x, window.y, orientation
+	]
+
+
+func _gd_button_width(logical_x: float) -> float:
+	return maxf(240.0, minf(360.0, logical_x - 48.0))
+
+
+func _gd_save_summary(has_save: bool, persistent: bool) -> String:
+	var storage := "persisten" if persistent else "tidak persisten"
+	if has_save:
+		return "simpanan lokal: ada · penyimpanan %s" % storage
+	return "simpanan lokal: belum ada · penyimpanan %s" % storage
+
+
+func _gd_qa_state(has_save: bool, persistent: bool, audio_unlocked: bool) -> Dictionary:
+	return {
+		"has_save": has_save,
+		"persistent": persistent,
+		"audio_unlocked": audio_unlocked,
+	}

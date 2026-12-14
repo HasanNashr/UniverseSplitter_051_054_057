@@ -1,11 +1,17 @@
 extends Node2D
 ## Field proof stub: placeholder zones, movable player, one portal,
 ## HUD with local save/load, menu hub, audio status and viewport readout.
+##
+## Port ke Rust (gdext): aritmetika HUD, siklus zona, dan bentuk data simpanan
+## dipegang VvField bila ekstensi dimuat; jika tidak, jalur jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const COL_TEAL := Color("#37cdbc")
 const COL_IVORY := Color("#f1e9d8")
 const COL_GOLD := Color("#d8b478")
 const COL_MUTED := Color("#9cb6b8")
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const ZONES: Array[Dictionary] = [
 	{
@@ -218,11 +224,11 @@ func _on_portal_body_exited(body: Node2D) -> void:
 func _use_portal() -> void:
 	portal_uses += 1
 	var previous := zone_index
-	zone_index = (zone_index + 1) % ZONES.size()
+	zone_index = _next_zone(zone_index, ZONES.size())
 	player.position = ZONES[zone_index]["spawn"]
 	bg.color = ZONES[zone_index]["color"]
 	zone_label.text = str(ZONES[zone_index]["name"])
-	_show_toast("Portal %d -> %d (total %d)" % [previous + 1, zone_index + 1, portal_uses])
+	_show_toast(_portal_toast(previous, zone_index, portal_uses))
 	_publish_qa_state()
 
 
@@ -266,12 +272,7 @@ func _close_menu() -> void:
 func _save_game() -> void:
 	AudioService.click()
 	audio_label.text = AudioService.status()
-	var data := {
-		"zone": zone_index,
-		"player_x": player.position.x,
-		"player_y": player.position.y,
-		"portal_uses": portal_uses,
-	}
+	var data := _save_values(zone_index, player.position, portal_uses)
 	var err := SaveService.save_game(data)
 	if err == OK:
 		save_label.text = "simpan: OK · %s" % Time.get_datetime_string_from_system()
@@ -288,12 +289,16 @@ func _load_save() -> void:
 		save_label.text = "muat: tidak ada simpanan valid"
 		_show_toast("Tidak ada simpanan untuk dimuat")
 		return
-	zone_index = clampi(int(data.get("zone", 0)), 0, ZONES.size() - 1)
+	var spawns: Array = []
+	for zone in ZONES:
+		spawns.append(zone["spawn"])
+	var values := _load_values(data, spawns)
+	zone_index = int(values.get("zone", 0))
 	player.position = Vector2(
-		float(data.get("player_x", ZONES[zone_index]["spawn"].x)),
-		float(data.get("player_y", ZONES[zone_index]["spawn"].y))
+		float(values.get("player_x", 0.0)),
+		float(values.get("player_y", 0.0))
 	)
-	portal_uses = int(data.get("portal_uses", 0))
+	portal_uses = int(values.get("portal_uses", 0))
 	bg.color = ZONES[zone_index]["color"]
 	zone_label.text = str(ZONES[zone_index]["name"])
 	save_label.text = "muat: OK · %s" % str(data.get("saved_at", "?"))
@@ -308,7 +313,7 @@ func _process(delta: float) -> void:
 	if _frame_ms.size() > 600:
 		_frame_ms.pop_front()
 	if player != null:
-		pos_label.text = "pemain: %.0f, %.0f" % [player.position.x, player.position.y]
+		pos_label.text = _player_pos_text(player.position)
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
@@ -349,12 +354,9 @@ func _publish_qa_state() -> void:
 
 
 func _percentile(values: Array[float], p: float) -> float:
-	if values.is_empty():
-		return 0.0
-	var sorted := values.duplicate()
-	sorted.sort()
-	var index := clampi(int(round(p * float(sorted.size() - 1))), 0, sorted.size() - 1)
-	return sorted[index]
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "percentile", RustBridge.plain(values), p)
+	return _gd_percentile(values, p)
 
 
 func _show_toast(message: String) -> void:
@@ -367,7 +369,97 @@ func _update_viewport() -> void:
 		return
 	var logical := get_viewport().get_visible_rect().size
 	var window := DisplayServer.window_get_size()
+	viewport_label.text = _viewport_text(logical, window)
+
+
+# --- Jembatan Rust / fallback GDScript ---------------------------------
+
+func _next_zone(index: int, count: int) -> int:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "next_zone", index, count)
+	return _gd_next_zone(index, count)
+
+
+func _load_values(data: Dictionary, spawns: Array) -> Dictionary:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "load_values", data, spawns)
+	return _gd_load_values(data, spawns)
+
+
+func _save_values(zone: int, player_position: Vector2, uses: int) -> Dictionary:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "save_values", zone, player_position, uses)
+	return _gd_save_values(zone, player_position, uses)
+
+
+func _portal_toast(previous: int, index: int, total: int) -> String:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "portal_toast", previous, index, total)
+	return _gd_portal_toast(previous, index, total)
+
+
+func _player_pos_text(player_position: Vector2) -> String:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "player_pos_text", player_position)
+	return _gd_player_pos_text(player_position)
+
+
+func _viewport_text(logical: Vector2, window: Vector2i) -> String:
+	if ClassDB.class_exists("VvField"):
+		return ClassDB.class_call_static("VvField", "viewport_text", logical, window)
+	return _gd_viewport_text(logical, window)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_percentile(values: Array[float], p: float) -> float:
+	if values.is_empty():
+		return 0.0
+	var sorted := values.duplicate()
+	sorted.sort()
+	var index := clampi(int(round(p * float(sorted.size() - 1))), 0, sorted.size() - 1)
+	return sorted[index]
+
+
+func _gd_next_zone(index: int, count: int) -> int:
+	if count <= 0:
+		return 0
+	return (index + 1) % count
+
+
+func _gd_load_values(data: Dictionary, spawns: Array) -> Dictionary:
+	if spawns.is_empty():
+		return {"zone": 0, "player_x": 0.0, "player_y": 0.0, "portal_uses": 0}
+	var zone := clampi(int(data.get("zone", 0)), 0, spawns.size() - 1)
+	var spawn: Vector2 = spawns[zone]
+	return {
+		"zone": zone,
+		"player_x": float(data.get("player_x", spawn.x)),
+		"player_y": float(data.get("player_y", spawn.y)),
+		"portal_uses": int(data.get("portal_uses", 0)),
+	}
+
+
+func _gd_save_values(zone: int, player_position: Vector2, uses: int) -> Dictionary:
+	return {
+		"zone": zone,
+		"player_x": player_position.x,
+		"player_y": player_position.y,
+		"portal_uses": uses,
+	}
+
+
+func _gd_portal_toast(previous: int, index: int, total: int) -> String:
+	return "Portal %d -> %d (total %d)" % [previous + 1, index + 1, total]
+
+
+func _gd_player_pos_text(player_position: Vector2) -> String:
+	return "pemain: %.0f, %.0f" % [player_position.x, player_position.y]
+
+
+func _gd_viewport_text(logical: Vector2, window: Vector2i) -> String:
 	var orientation := "landscape" if window.x >= window.y else "portrait"
-	viewport_label.text = "viewport: %dx%d logis | %dx%d jendela | %s" % [
+	return "viewport: %dx%d logis | %dx%d jendela | %s" % [
 		int(logical.x), int(logical.y), window.x, window.y, orientation
 	]

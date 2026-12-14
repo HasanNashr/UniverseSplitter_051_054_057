@@ -4,6 +4,11 @@ extends RefCounted
 ## open 220 ms, submenu 120-160 ms, character 100-140 ms, close 140-180 ms,
 ## selection 60-90 ms, visible feedback <= 50 ms, reduced motion fade <= 80 ms.
 ## Every animation is a one-shot Tween that a new action may cancel.
+##
+## Port ke Rust (gdext): VvVfMotion memegang budget gerak (flag reduced,
+## token one-shot, durasi tercatat); Tween dan node targetnya tetap di sini.
+## Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript asli
+## (_gd).
 
 const OPEN_MS := 220
 const PAGE_MS := 140
@@ -23,14 +28,29 @@ const EASE_OUT := Tween.EASE_OUT
 const EASE_IN := Tween.EASE_IN
 const TRANS_CRYSTAL := Tween.TRANS_QUART
 
-var reduced := false
 var _tweens: Array[Tween] = []
 var _token := 0
 var last_durations: Dictionary = {}
+var _reduced := false
+var _rust: Object = null
+
+## API publik yang sama seperti sebelumnya (`var reduced := false`); nilainya
+## kini dipegang helper Rust saat ekstensi dimuat.
+var reduced: bool:
+	get:
+		if _rust != null:
+			return bool(_rust.call("is_reduced"))
+		return _reduced
+	set(value):
+		_reduced = value
+		if _rust != null:
+			_rust.call("set_reduced", value)
 
 
 func _init(prefer_reduced: bool = false) -> void:
-	reduced = prefer_reduced || prefers_reduced_motion()
+	if ClassDB.class_exists("VvVfMotion"):
+		_rust = ClassDB.class_call_static("VvVfMotion", "create", prefer_reduced)
+	reduced = prefer_reduced or prefers_reduced_motion()
 
 
 ## Web honours the OS/browser media query; native has no portable API, so the
@@ -46,18 +66,24 @@ static func prefers_reduced_motion() -> bool:
 
 
 func duration(base_ms: int) -> int:
-	if reduced:
-		return mini(base_ms, REDUCED_CAP_MS)
-	return base_ms
+	if _rust != null:
+		return int(_rust.call("duration", base_ms))
+	return _gd_duration(base_ms)
 
 
 func begin() -> int:
+	if _rust != null:
+		_token = int(_rust.call("begin"))
+		cancel()
+		return _token
 	_token += 1
 	cancel()
 	return _token
 
 
 func is_current(token: int) -> bool:
+	if _rust != null:
+		return bool(_rust.call("is_current", token))
 	return token == _token
 
 
@@ -87,16 +113,33 @@ func record(kind: String, target_ms: int, actual_ms: int, wall_ms: int = -1) -> 
 		"wall_ms": wall_ms,
 		"reduced": reduced,
 	}
+	if _rust != null:
+		_rust.call("record", kind, target_ms, actual_ms, wall_ms)
 
 
 func summary() -> Dictionary:
+	if _rust != null:
+		return _rust.call("summary")
+	return _gd_summary()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_duration(base_ms: int) -> int:
+	if reduced:
+		return mini(base_ms, REDUCED_CAP_MS)
+	return base_ms
+
+
+func _gd_summary() -> Dictionary:
 	return {
 		"reduced": reduced,
-		"open_ms": duration(OPEN_MS),
-		"page_ms": duration(PAGE_MS),
-		"portrait_ms": duration(PORTRAIT_MS),
-		"close_ms": duration(CLOSE_MS),
-		"selection_ms": duration(SELECT_MS),
-		"feedback_ms": duration(FEEDBACK_MS),
+		"open_ms": _gd_duration(OPEN_MS),
+		"page_ms": _gd_duration(PAGE_MS),
+		"portrait_ms": _gd_duration(PORTRAIT_MS),
+		"close_ms": _gd_duration(CLOSE_MS),
+		"selection_ms": _gd_duration(SELECT_MS),
+		"feedback_ms": _gd_duration(FEEDBACK_MS),
 		"last": last_durations.duplicate(true),
 	}

@@ -6,8 +6,14 @@ extends RefCounted
 ##
 ## Nothing is retyped from the Rust source: pan ticks, phase names, completion
 ## flag, quest id and Kakek's dialogue all come from the JSON contract.
+##
+## Port ke Rust (gdext): build() dan kakek_record() memanggil
+## VvEastCrystalScript lewat ClassDB bila ekstensi dimuat; jika tidak,
+## implementasi GDScript asli (akhiran _gd) dipakai. Pemuatan dokumen kontrak
+## dan resource timing tetap di sini supaya konstanta punya satu rumah.
 
 const LegacyContent = preload("res://core/data/legacy_content.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 const KAKEK_SPEAKER := "Kakek Vektor"
 
 ## Legacy insert timing (12 s) and shot marks, from cutscene-east.mjs.
@@ -20,8 +26,58 @@ const PANEL := Vector2(1280, 720)
 
 
 static func build() -> CinematicScript:
+	if ClassDB.class_exists("VvEastCrystalScript"):
+		return _build_from_rust()
+	return _gd_build()
+
+
+## --- Jalur Rust: pasang data yang dihitung VvEastCrystalScript ke CinematicScript ---
+
+
+static func _build_from_rust() -> CinematicScript:
 	var quest: Dictionary = LegacyContent.load_document("quests").get("cutscene_east", {})
-	var kakek := kakek_record()
+	var data: Dictionary = ClassDB.class_call_static(
+		"VvEastCrystalScript",
+		"build",
+		quest,
+		kakek_record(),
+		KAKEK_SPEAKER,
+		TIMING.insert_duration,
+		TIMING.return_duration,
+		TIMING.pan_fallback_ticks,
+		RustBridge.plain(TIMING.shot_marks),
+		RustBridge.plain(TIMING.shot_titles),
+		RustBridge.plain(TIMING.subtitle_marks)
+	)
+	var script := CinematicScript.new()
+	script.id = str(data.get("id", ""))
+	script.title = str(data.get("title", ""))
+	script.pan_duration = float(data.get("pan_duration", 0.0))
+	script.pan_px = float(data.get("pan_px", 170.0))
+	script.insert_duration = float(data.get("insert_duration", 0.0))
+	script.return_duration = float(data.get("return_duration", 0.0))
+	script.completion_flag = str(data.get("completion_flag", ""))
+	script.quest_id = str(data.get("quest_id", ""))
+	script.dialogue_speaker = str(data.get("dialogue_speaker", ""))
+	for page in data.get("dialogue_pages", []):
+		script.dialogue_pages.append(str(page))
+	for page in data.get("repeat_pages", []):
+		script.repeat_pages.append(str(page))
+	for shot in data.get("shots", []):
+		script.add_shot(shot)
+	for cue in data.get("cues", []):
+		script.cues.append(cue)
+	for subtitle in data.get("subtitles", []):
+		script.subtitles.append(subtitle)
+	return script
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_build() -> CinematicScript:
+	var quest: Dictionary = LegacyContent.load_document("quests").get("cutscene_east", {})
+	var kakek := _gd_kakek_record()
 	var pan_ticks := float(quest.get("pan_ticks", TIMING.pan_fallback_ticks))
 
 	var script := CinematicScript.new()
@@ -39,12 +95,23 @@ static func build() -> CinematicScript:
 	for page in kakek.get("repeat_pages", []):
 		script.repeat_pages.append(str(page))
 
-	_build_shots(script)
-	_build_cues(script, quest)
+	_gd_build_shots(script)
+	_gd_build_cues(script, quest)
 	return script
 
 
 static func kakek_record() -> Dictionary:
+	if ClassDB.class_exists("VvEastCrystalScript"):
+		return ClassDB.class_call_static(
+			"VvEastCrystalScript",
+			"kakek_record",
+			LegacyContent.load_document("dialogues"),
+			KAKEK_SPEAKER
+		)
+	return _gd_kakek_record()
+
+
+static func _gd_kakek_record() -> Dictionary:
 	var data := LegacyContent.load_document("dialogues")
 	for record in data.get("dialogues", []):
 		if not record is Dictionary:
@@ -54,7 +121,7 @@ static func kakek_record() -> Dictionary:
 	return {}
 
 
-static func _build_shots(script: CinematicScript) -> void:
+static func _gd_build_shots(script: CinematicScript) -> void:
 	var insert_start := script.insert_start()
 	for i in TIMING.shot_titles.size():
 		var start := insert_start + TIMING.shot_marks[i]
@@ -74,7 +141,7 @@ static func _build_shots(script: CinematicScript) -> void:
 		})
 
 
-static func _build_cues(script: CinematicScript, quest: Dictionary) -> void:
+static func _gd_build_cues(script: CinematicScript, quest: Dictionary) -> void:
 	var pan := script.pan_duration
 	var insert := script.insert_start()
 	var ret := script.return_start()

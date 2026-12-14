@@ -38,6 +38,20 @@ func _draw() -> void:
 
 
 func _draw_active_indicator(feet: Vector2, height: float) -> void:
+	if ClassDB.class_exists("VvBattleGroundFx"):
+		var plan: Dictionary = ClassDB.class_call_static("VvBattleGroundFx", "active_indicator", feet, height)
+		draw_set_transform(feet, 0.0, plan["squash"])
+		draw_arc(Vector2.ZERO, plan["radius"], 0.0, TAU, 32, Color("#f1e9d8"), 2.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_colored_polygon(plan["polygon"], VfTheme.IVORY)
+		return
+	_gd_draw_active_indicator(feet, height)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_draw_active_indicator(feet: Vector2, height: float) -> void:
 	# Same geometry as the arena's legacy indicator: a squashed ground ring
 	# plus a triangular pointer above the head.
 	draw_set_transform(feet, 0.0, Vector2(1.0, 0.24))

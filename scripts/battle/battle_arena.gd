@@ -1,7 +1,12 @@
 class_name BattleArena
 extends Control
 ## Native visual battlefield, tied to live BattleState. No gameplay mutations.
+##
+## Port ke Rust (gdext): matematika layout/presentasi memakai VvBattleArena bila
+## ekstensi dimuat; jika tidak, jatuh ke implementasi GDScript asli (_gd_ /
+## _hero_height dan kawan-kawan). Node, @export, konstanta dan draw tetap di sini.
 const Art = preload("res://scripts/battle/combat_art.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 ## Per-character battle SpriteFrames (Vol.4A), in verified ally index order
 ## (0 Vektor, 1 Lina, 2 Bram, 3 Sari - data/legacy/v1/party.json). Each file is
 ## its own resource; no character shares another's sheet.
@@ -145,6 +150,8 @@ var _party_frames: Array = PARTY_BATTLE_FRAMES
 ## layered background and below the actor sprites (contact shadows, active
 ## ring, atmosphere); the arena falls back to drawing those itself.
 var _ground_fx: BattleGroundFx
+## Helper Rust VvBattleArena (null bila ekstensi tidak dimuat).
+var _rust: Object = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,6 +161,7 @@ func _ready() -> void:
 	_party_frames = _resolve_party_frames()
 	_bind_art_nodes()
 	set_process(true)
+	_rust_helper()
 
 
 func _bind_art_nodes() -> void:
@@ -181,24 +189,90 @@ func _bind_art_nodes() -> void:
 		_ground_fx.arena = self
 
 
+## --- Jembatan Rust (VvBattleArena) ---
+
+
+func _rust_helper() -> Object:
+	if _rust == null and ClassDB.class_exists("VvBattleArena"):
+		_rust = ClassDB.class_call_static("VvBattleArena", "create")
+		if _rust != null:
+			_rust.call("sync_config", _rust_config())
+			_rust.call("set_profile", profile)
+			_rust.call("set_battle", battle)
+	return _rust
+
+
+func _sync_rust_state() -> void:
+	if _rust != null:
+		_rust.call("set_profile", profile)
+		_rust.call("set_battle", battle)
+
+
+## Salinan @export yang dibaca helper. Array bertipe dinormalkan dulu.
+func _rust_config() -> Dictionary:
+	return {
+		"formation_points": RustBridge.plain(formation_points),
+		"formation_scale": RustBridge.plain(formation_scale),
+		"party_bounds": party_bounds,
+		"enemy_bounds": enemy_bounds,
+		"enemy_anchor": enemy_anchor,
+		"enemy_anchor_compact": enemy_anchor_compact,
+		"wide_formation_offset": wide_formation_offset,
+		"active_step": active_step,
+		"back_row_tint": back_row_tint,
+		"hero_height_tall": hero_height_tall,
+		"hero_height_compact": hero_height_compact,
+		"hero_width_tall": hero_width_tall,
+		"hero_width_compact": hero_width_compact,
+		"hero_height_cap": hero_height_cap,
+		"integer_scale_snap": integer_scale_snap,
+		"atmosphere_strength": atmosphere_strength,
+		"shadow_strength": shadow_strength,
+		"shadow_offset": shadow_offset,
+		"shadow_squash": shadow_squash,
+		"shadow_radius_scale": shadow_radius_scale,
+		"hero_shadow_ratio": hero_shadow_ratio,
+		"enemy_shadow_ratio": enemy_shadow_ratio,
+		"enemy_height_ratio": enemy_height_ratio,
+		"slime_height_ratio": slime_height_ratio,
+		"enemy_width_ratio": enemy_width_ratio,
+		"enemy_height_cap": enemy_height_cap,
+	}
+
+
 ## Public read-only views used by the overlay node.
 func hero_height() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("hero_height", size)
 	return _hero_height()
 
 
 func hero_height_at(index: int) -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("hero_height_at", index, size)
 	return _hero_height_at(index)
 
 
 func enemy_height() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("enemy_height", size)
 	return _enemy_height()
 
 
 func enemy_center() -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("enemy_center", size)
 	return _enemy_center()
 
 
 func ally_marker(index: int) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("ally_marker", index, size, _turn_steps)
 	return _ally_marker(index)
 
 
@@ -206,32 +280,66 @@ func ally_marker(index: int) -> Vector2:
 ## Include enough room for the active step without making the deck move
 ## every time a different ally begins their turn.
 func party_visual_bounds() -> Rect2:
-	var box := hero_visual_bounds(0)
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("party_visual_bounds", PARTY_IDLE_SILHOUETTES, party_flip_h, size)
+	return _gd_party_visual_bounds()
+
+
+func hero_visual_bounds(index: int) -> Rect2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("hero_visual_bounds", index, PARTY_IDLE_SILHOUETTES[index], party_flip_h, size)
+	return _gd_hero_visual_bounds(index)
+
+
+func enemy_visual_bounds() -> Rect2:
+	var helper := _rust_helper()
+	if helper != null:
+		var kind := battle.kind if battle != null else 0
+		return helper.call("enemy_visual_bounds", _enemy_slot != null, kind,
+			EnemyPresentation.BOSS_KIND, EnemyPresentation.BAT_KIND,
+			BOSS_IDLE_SILHOUETTE, BAT_IDLE_SILHOUETTE, STATIC_FOE_SILHOUETTES, enemy_flip_h, size)
+	return _gd_enemy_visual_bounds()
+
+
+func _scaled_silhouette(bounds: Rect2, feet: Vector2, factor: float, flip_h: bool) -> Rect2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("scaled_silhouette", bounds, feet, factor, flip_h)
+	return _gd_scaled_silhouette(bounds, feet, factor, flip_h)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_party_visual_bounds() -> Rect2:
+	var box := _gd_hero_visual_bounds(0)
 	for index in range(1, PARTY_IDLE_SILHOUETTES.size()):
-		box = box.merge(hero_visual_bounds(index))
-	if _uses_profile():
+		box = box.merge(_gd_hero_visual_bounds(index))
+	if _gd_uses_profile():
 		box = box.merge(Rect2(box.position + profile.active_step * size, box.size))
 	return box
 
 
-func hero_visual_bounds(index: int) -> Rect2:
+func _gd_hero_visual_bounds(index: int) -> Rect2:
 	var silhouette: Rect2 = PARTY_IDLE_SILHOUETTES[index]
-	return _scaled_silhouette(silhouette, _rest_ally_marker(index), _hero_height_at(index) / 128.0, party_flip_h)
+	return _gd_scaled_silhouette(silhouette, _gd_rest_ally_marker(index), _gd_hero_height_at(index) / 128.0, party_flip_h)
 
 
-func enemy_visual_bounds() -> Rect2:
+func _gd_enemy_visual_bounds() -> Rect2:
 	var kind := battle.kind if battle != null else 0
-	var center := _enemy_center()
-	var height := _enemy_height()
+	var center := _gd_enemy_center()
+	var height := _gd_enemy_height()
 	if _enemy_slot != null and kind == EnemyPresentation.BOSS_KIND:
-		return _scaled_silhouette(BOSS_IDLE_SILHOUETTE, center, height / 192.0, enemy_flip_h)
+		return _gd_scaled_silhouette(BOSS_IDLE_SILHOUETTE, center, height / 192.0, enemy_flip_h)
 	if _enemy_slot != null and kind == EnemyPresentation.BAT_KIND:
-		return _scaled_silhouette(BAT_IDLE_SILHOUETTE, center, height / 96.0, enemy_flip_h)
+		return _gd_scaled_silhouette(BAT_IDLE_SILHOUETTE, center, height / 96.0, enemy_flip_h)
 	var silhouette: Rect2 = STATIC_FOE_SILHOUETTES[clampi(kind, 0, STATIC_FOE_SILHOUETTES.size() - 1)]
-	return _scaled_silhouette(silhouette, center, height / 72.0, enemy_flip_h)
+	return _gd_scaled_silhouette(silhouette, center, height / 72.0, enemy_flip_h)
 
 
-func _scaled_silhouette(bounds: Rect2, feet: Vector2, factor: float, flip_h: bool) -> Rect2:
+func _gd_scaled_silhouette(bounds: Rect2, feet: Vector2, factor: float, flip_h: bool) -> Rect2:
 	if flip_h:
 		bounds.position.x = -bounds.end.x
 	return Rect2(feet + bounds.position * factor, bounds.size * factor)
@@ -255,6 +363,12 @@ func enemy_feet() -> Vector2:
 ## detaches from its actor mid-action. Vertical bob is deliberately ignored:
 ## a contact shadow stays on the ground.
 func hero_shadow_point(index: int) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		var motion_x := 0.0
+		if index >= 0 and index < _hero_slots.size() and _hero_slots[index] != null:
+			motion_x = _hero_slots[index].motion_offset().x
+		return helper.call("ally_shadow_point", index, motion_x, _attack_actor, _attack_time, size)
 	var feet := _ally_marker(index)
 	if index >= 0 and index < _hero_slots.size() and _hero_slots[index] != null:
 		feet.x += _hero_slots[index].motion_offset().x
@@ -265,6 +379,10 @@ func hero_shadow_point(index: int) -> Vector2:
 
 ## Ground contact of the foe including its impact recoil and authored motion.
 func enemy_shadow_point() -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		var motion_x := _enemy_slot.motion_offset().x if _enemy_slot != null else 0.0
+		return helper.call("enemy_shadow_point", motion_x, hit_flash, _reduced, size)
 	var feet := _enemy_center()
 	if _enemy_slot != null:
 		feet.x += _enemy_slot.motion_offset().x
@@ -291,6 +409,7 @@ func popups() -> Array:
 func bind(state: BattleState) -> void:
 	battle = state
 	profile = _profile_for(region_index)
+	_sync_rust_state()
 	_regional_light = null
 	if _layered_background != null and _layered_background.registered_landscape and RegionEnvironment.lighting_enabled():
 		var lighting := load("res://resources/world/region_environment.tres") as RegionEnvironmentSet
@@ -307,7 +426,7 @@ func bind(state: BattleState) -> void:
 			var slot: BattleActorSlot = _hero_slots[i]
 			var equipment_id := &""
 			if i < state.equipment.size():
-				equipment_id = StringName("equipment:%d" % state.equipment[i])
+				equipment_id = _equipment_visual_id(int(state.equipment[i]))
 			if slot.has_method("set_equipment_visual_id"):
 				slot.call("set_equipment_visual_id", equipment_id)
 			_configure_hero_frames(slot, i)
@@ -329,24 +448,25 @@ func _ally_hp() -> Array:
 	return out
 
 func _process(delta: float) -> void:
+	# The V2 interface retunes the arena's @export values at runtime; keep the
+	# Rust helper's copy of the tuning current once per frame.
+	if _rust != null:
+		_rust.call("sync_config", _rust_config())
 	pulse += delta * 2.2
 	hit_flash = maxf(0.0, hit_flash - delta * 4.0)
 	shake = maxf(0.0, shake - delta * 5.0)
 	_attack_time = maxf(0.0, _attack_time - delta * 2.8)
 	_hurt_time = maxf(0.0, _hurt_time - delta * 3.4)
-	for popup in _popups:
-		popup["life"] = float(popup["life"]) - delta
-		if not _reduced: popup["y"] = float(popup["y"]) - delta * 28.0
-	_popups = _popups.filter(func(entry: Dictionary) -> bool: return float(entry["life"]) > 0.0)
+	var aged := _popup_aged(_popups, delta)
+	_popups.clear()
+	for entry in aged:
+		_popups.append(entry)
 	if battle == null:
 		queue_redraw()
 		return
 	if _uses_profile():
 		var acting := _player_actor()
-		var step_delta := delta / maxf(profile.turn_step_seconds, 0.001)
-		for index in _turn_steps.size():
-			var target := 1.0 if index == acting else 0.0
-			_turn_steps[index] = target if _reduced else move_toward(_turn_steps[index], target, step_delta)
+		_turn_steps = _turn_step_values(_turn_steps, acting, delta, profile.turn_step_seconds)
 	if battle.kind != _last_kind or battle.phase_two != _last_awakened:
 		_enemy = Art.foe(battle.kind, battle.phase_two)
 		_last_kind = battle.kind
@@ -516,6 +636,9 @@ func _on_enemy_frames_finished(_animation: StringName) -> void:
 
 
 func _hero_height() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("hero_height", size)
 	if _uses_profile():
 		return profile.hero_height * size.y
 	var compact := size.x < 520
@@ -528,16 +651,33 @@ func _hero_height() -> float:
 ## Height for one formation slot: the shared base times the per-slot
 ## perspective scale (profile-owned for a landscape battlefield).
 func _hero_height_at(index: int) -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("hero_height_at", index, size)
+	return _gd_hero_height_at(index)
+
+
+func _gd_hero_height_at(index: int) -> float:
 	return _hero_height() * _slot_scale(index)
 
 
 func _slot_scale(index: int) -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("slot_scale", index, size)
 	if _uses_profile() and index >= 0 and index < profile.party_scales.size():
 		return profile.party_scales[index]
 	return formation_scale[index] if index >= 0 and index < formation_scale.size() else 1.0
 
 
 func _enemy_height() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("enemy_height", size)
+	return _gd_enemy_height()
+
+
+func _gd_enemy_height() -> float:
 	if _uses_profile():
 		var ratio := profile.boss_height if battle != null and battle.kind in BOSS_PRESENTATION_KINDS else profile.regular_enemy_height
 		return minf(ratio * size.y, size.x * profile.enemy_width_ratio)
@@ -549,6 +689,13 @@ func _enemy_height() -> float:
 ## A profile drives the composition only on landscape stages. Narrow portrait
 ## viewports keep the legacy stacked composition, which is deferred support.
 func _uses_profile() -> bool:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("uses_profile", size)
+	return _gd_uses_profile()
+
+
+func _gd_uses_profile() -> bool:
 	return profile != null and size.x >= 520
 
 
@@ -562,19 +709,36 @@ func _profile_for(region: int) -> BattlefieldProfile:
 ## Region actors are allowed to occupy, in pixels. The background draws over the
 ## full arena; actors stay inside these safe regions.
 func _region(bounds: Rect2) -> Rect2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("region", bounds, size)
 	return Rect2(bounds.position * size, bounds.size * size)
 
 
 func _stage_size(bounds: Rect2) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("stage_size", bounds, size)
 	return bounds.size * size
 
+
 func _pixel_height(target: float, logical: float) -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("pixel_height", target, logical)
 	if not integer_scale_snap:
 		return target
 	var factor := target / logical
 	return floorf(factor) * logical if factor >= 2.0 else target
 
 func _enemy_center() -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("enemy_center", size)
+	return _gd_enemy_center()
+
+
+func _gd_enemy_center() -> Vector2:
 	if _uses_profile():
 		return _clamp_actor(profile.enemy_anchor * size)
 	var area := _region(enemy_bounds)
@@ -582,6 +746,9 @@ func _enemy_center() -> Vector2:
 
 
 func _ally_marker(index: int) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("ally_marker", index, size, _turn_steps)
 	var point := _rest_ally_marker(index)
 	if _uses_profile():
 		if index >= 0 and index < _turn_steps.size():
@@ -593,6 +760,13 @@ func _ally_marker(index: int) -> Vector2:
 
 
 func _rest_ally_marker(index: int) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("rest_ally_marker", index, size)
+	return _gd_rest_ally_marker(index)
+
+
+func _gd_rest_ally_marker(index: int) -> Vector2:
 	if _uses_profile() and not profile.party_offsets.is_empty():
 		var slot := clampi(index, 0, profile.party_offsets.size() - 1)
 		return _clamp_actor((profile.party_anchor + profile.party_offsets[slot]) * size)
@@ -616,17 +790,26 @@ func _player_actor() -> int:
 
 
 func _lunge_offset() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("lunge_offset", _attack_time, size)
 	var distance := profile.attack_step * size.x if _uses_profile() else 22.0
 	return distance * _attack_time
 
 
 func _recoil_offset() -> float:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("recoil_offset", hit_flash, _reduced)
 	return 0.0 if _reduced else 7.0 * hit_flash
 
 
 ## Hard composition constraint: an actor's feet stay inside the profile's
 ## ground depth band and HUD-safe rectangle, whatever the tuning says.
 func _clamp_actor(point: Vector2) -> Vector2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("clamp_actor", point, size)
 	var safe := profile.actor_safe_rect
 	point.x = clampf(point.x, safe.position.x * size.x, safe.end.x * size.x)
 	var top := maxf(profile.ground_depth.x, safe.position.y) * size.y
@@ -646,25 +829,36 @@ func _shadow(at: Vector2, radius: float, color: Color = Color(0.01, 0.03, 0.05, 
 ## Same contact shadow, drawable on another CanvasItem (the ground-effect layer).
 func paint_shadow(canvas: CanvasItem, at: Vector2, radius: float, color: Color = Color(0.01, 0.03, 0.05, 0.55)) -> void:
 	var alpha := clampf(color.a * shadow_strength, 0.0, 1.0)
-	radius *= shadow_radius_scale
+	var scaled_radius := radius * shadow_radius_scale
 	if _regional_light != null and _regional_light.shadow_length > 0.0:
 		var direction := _regional_light.shadow_direction.normalized()
-		var reach := radius * _regional_light.shadow_length
+		var reach := scaled_radius * _regional_light.shadow_length
 		canvas.draw_set_transform(at + direction * reach, direction.angle(), Vector2(1.0, 0.23))
-		canvas.draw_circle(Vector2.ZERO, radius * (0.8 + _regional_light.shadow_length), Color(color, alpha * 0.20))
+		canvas.draw_circle(Vector2.ZERO, scaled_radius * (0.8 + _regional_light.shadow_length), Color(color, alpha * 0.20))
 	canvas.draw_set_transform(at + Vector2(0, shadow_offset), 0.0, Vector2(1.0, shadow_squash))
-	# Soft stacked falloff: overlapping translucent rings fade from a wide
-	# penumbra to a small core instead of one opaque black disc.
-	var rings := 4
-	for i in rings:
-		var t := float(i) / float(rings - 1)
-		var ring_radius := radius * lerpf(1.1, 0.45, t)
-		var ring_alpha := alpha * lerpf(0.10, 0.34, t)
-		canvas.draw_circle(Vector2.ZERO, ring_radius, Color(color, ring_alpha))
+	var helper := _rust_helper()
+	if helper != null:
+		var rings: Array = helper.call("shadow_rings", radius, color)
+		for ring in rings:
+			canvas.draw_circle(Vector2.ZERO, ring["radius"], ring["color"])
+	else:
+		# Soft stacked falloff: overlapping translucent rings fade from a wide
+		# penumbra to a small core instead of one opaque black disc.
+		var rings := 4
+		for i in rings:
+			var t := float(i) / float(rings - 1)
+			var ring_radius := scaled_radius * lerpf(1.1, 0.45, t)
+			var ring_alpha := alpha * lerpf(0.10, 0.34, t)
+			canvas.draw_circle(Vector2.ZERO, ring_radius, Color(color, ring_alpha))
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_art(tex: Texture2D, feet: Vector2, height: float, tint: Color = Color.WHITE) -> void:
 	if tex == null:
+		return
+	var helper := _rust_helper()
+	if helper != null:
+		var plan: Dictionary = helper.call("art_rect", Vector2(tex.get_size()), feet, height)
+		draw_texture_rect(tex, Rect2(plan["origin"], plan["size"]), false, tint)
 		return
 	# Pixel-perfect integer magnification on the large stage; on compact
 	# viewports retain legibility with nearest-neighbour fractional scaling.
@@ -681,6 +875,17 @@ func _draw_art(tex: Texture2D, feet: Vector2, height: float, tint: Color = Color
 func _sync_art(sprite: Sprite2D, tex: Texture2D, feet: Vector2, height: float, tint: Color, base := Vector2.ZERO, flip := false) -> void:
 	if tex == null:
 		sprite.visible = false
+		return
+	var helper := _rust_helper()
+	if helper != null:
+		var plan: Dictionary = helper.call("sync_art", Vector2(tex.get_size()), feet, height, base, flip)
+		sprite.texture = tex
+		sprite.centered = false
+		sprite.flip_h = flip
+		sprite.position = plan["position"]
+		sprite.scale = plan["scale"]
+		sprite.modulate = tint
+		sprite.visible = true
 		return
 	var scale_factor := height / maxf(float(tex.get_height()), 1.0)
 	var art_size := Vector2(tex.get_size()) * scale_factor
@@ -705,15 +910,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), VfTheme.NAVY)
 	if _backdrop != null and _layered_background == null:
 		# Crop to the stage aspect, favour the ground so feet remain readable.
-		var original := Vector2(_backdrop.get_size())
-		var target_ratio := size.x / size.y
-		var crop := original
-		if original.x / original.y > target_ratio:
-			crop.x = original.y * target_ratio
-		else:
-			crop.y = original.x / target_ratio
-		var offset := (original - crop) * Vector2(0.5, 0.66)
-		draw_texture_rect_region(_backdrop, Rect2(Vector2.ZERO, size), Rect2(offset, crop))
+		draw_texture_rect_region(_backdrop, Rect2(Vector2.ZERO, size), _backdrop_crop(Vector2(_backdrop.get_size()), size))
 	# Gentle environmental grade. Background remains visible and is never flashed.
 	if _layered_background == null:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#07131d24"))
@@ -728,13 +925,7 @@ func _draw() -> void:
 		return
 	# Back to front by actual ground contact, so a staggered formation sorts
 	# correctly instead of relying on a hardcoded slot order.
-	var draw_order: Array[int] = []
-	for i in battle.allies.size():
-		draw_order.append(i)
-	draw_order.sort_custom(func(a: int, b: int) -> bool:
-		var pa := _ally_marker(a)
-		var pb := _ally_marker(b)
-		return pa.y < pb.y if not is_equal_approx(pa.y, pb.y) else pa.x < pb.x)
+	var draw_order: Array = _draw_order(battle.allies.size())
 	var order := 0
 	for i in draw_order:
 		if i < _hero_slots.size() and _hero_slots[i] != null:
@@ -769,12 +960,7 @@ func _draw_hero(index: int) -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			var pointer := feet - Vector2(0, height * 50.0 / 56.0 + 5)
 			draw_colored_polygon(PackedVector2Array([pointer + Vector2(-6,-7), pointer + Vector2(6,-7), pointer]), VfTheme.IVORY)
-	var tint := Color(0.44,0.44,0.50,0.76) if ally.downed else Color.WHITE
-	if not ally.downed:
-		var factor := _slot_scale(index)
-		tint = Color.WHITE.lerp(back_row_tint, clampf((1.0 - factor) * 2.4, 0.0, 0.5))
-	if _regional_light != null:
-		tint *= _regional_light.battle_actor_grade
+	var tint := _hero_tint(index, ally.downed)
 	var art := slot.art() if slot != null else null
 	if art != null:
 		slot.modulate = tint
@@ -803,10 +989,7 @@ func _draw_enemy() -> void:
 		_enemy_slot.position = feet
 	if _ground_fx == null:
 		_shadow(feet, height * enemy_shadow_ratio)
-	var tint := Color(0.72,0.79,0.86,0.91) if battle.break_recovery else Color.WHITE
-	if _regional_light != null:
-		tint *= _regional_light.battle_actor_grade
-	if battle.enemy_hp <= 0: tint.a = 0.27
+	var tint := _enemy_tint()
 	if _enemy_slot != null:
 		_enemy_slot.modulate = tint
 		var frames := _enemy_slot.frames()
@@ -845,6 +1028,12 @@ func _draw_atmosphere() -> void:
 ## Drawable on any CanvasItem so the ground-effect layer can paint it above the
 ## authored background while the arena keeps a legacy fallback.
 func paint_atmosphere(canvas: CanvasItem) -> void:
+	var helper := _rust_helper()
+	if helper != null:
+		var bands: Array = helper.call("atmosphere_bands", size)
+		for band in bands:
+			canvas.draw_polygon(band["points"], band["colors"])
+		return
 	if atmosphere_strength <= 0.0:
 		return
 	var s := clampf(atmosphere_strength, 0.0, 1.5)
@@ -867,9 +1056,134 @@ func _draw_popups() -> void:
 	if _overlay != null:
 		return
 	var font := ThemeDB.fallback_font
+	var helper := _rust_helper()
+	if helper != null:
+		var views: Array = helper.call("popup_views", RustBridge.plain(_popups))
+		for view in views:
+			draw_string_outline(font, view["position"], str(view["text"]), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 19, 4, Color(0.02,0.04,0.06, view["alpha"]))
+			draw_string(font, view["position"], str(view["text"]), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 19, Color(view["color"], view["alpha"]))
+		return
 	for popup in _popups:
 		var alpha := clampf(float(popup["life"]) / 0.8, 0.0, 1.0)
 		var color: Color = popup["color"]
 		var pos := Vector2(float(popup["x"]) - 32.0, maxf(float(popup["y"]), 18.0))
 		draw_string_outline(font, pos, str(popup["text"]), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 19, 4, Color(0.02,0.04,0.06,alpha))
 		draw_string(font, pos, str(popup["text"]), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 19, Color(color, alpha))
+
+
+## --- Pembungkus tipis di atas VvBattleArena ---
+
+
+func _backdrop_crop(original: Vector2, target: Vector2) -> Rect2:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("crop_backdrop", original, target)
+	return _gd_backdrop_crop(original, target)
+
+
+func _gd_backdrop_crop(original: Vector2, target: Vector2) -> Rect2:
+	var target_ratio := target.x / target.y
+	var crop := original
+	if original.x / original.y > target_ratio:
+		crop.x = original.y * target_ratio
+	else:
+		crop.y = original.x / target_ratio
+	var offset := (original - crop) * Vector2(0.5, 0.66)
+	return Rect2(offset, crop)
+
+
+func _draw_order(count: int) -> Array:
+	var markers: Array = []
+	for i in count:
+		markers.append(_ally_marker(i))
+	var helper := _rust_helper()
+	if helper != null:
+		var order: Array = []
+		var raw: Array = helper.call("draw_order", RustBridge.plain(markers))
+		for value in raw:
+			order.append(int(value))
+		return order
+	return _gd_draw_order(markers)
+
+
+func _gd_draw_order(markers: Array) -> Array:
+	var order: Array[int] = []
+	for i in markers.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var pa: Vector2 = markers[a]
+		var pb: Vector2 = markers[b]
+		return pa.y < pb.y if not is_equal_approx(pa.y, pb.y) else pa.x < pb.x)
+	return order
+
+
+func _hero_tint(index: int, downed: bool) -> Color:
+	var helper := _rust_helper()
+	if helper != null:
+		var grade := _regional_light.battle_actor_grade if _regional_light != null else Color.WHITE
+		return helper.call("hero_tint", index, downed, grade, _regional_light != null, size)
+	return _gd_hero_tint(index, downed)
+
+
+func _gd_hero_tint(index: int, downed: bool) -> Color:
+	var tint := Color(0.44,0.44,0.50,0.76) if downed else Color.WHITE
+	if not downed:
+		var factor := _slot_scale(index)
+		tint = Color.WHITE.lerp(back_row_tint, clampf((1.0 - factor) * 2.4, 0.0, 0.5))
+	if _regional_light != null:
+		tint *= _regional_light.battle_actor_grade
+	return tint
+
+
+func _enemy_tint() -> Color:
+	var helper := _rust_helper()
+	if helper != null:
+		var grade := _regional_light.battle_actor_grade if _regional_light != null else Color.WHITE
+		return helper.call("enemy_tint", battle.break_recovery, grade, _regional_light != null, battle.enemy_hp)
+	return _gd_enemy_tint()
+
+
+func _gd_enemy_tint() -> Color:
+	var tint := Color(0.72,0.79,0.86,0.91) if battle.break_recovery else Color.WHITE
+	if _regional_light != null:
+		tint *= _regional_light.battle_actor_grade
+	if battle.enemy_hp <= 0:
+		tint.a = 0.27
+	return tint
+
+
+func _popup_aged(entries: Array, delta: float) -> Array:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("popup_step", RustBridge.plain(entries), delta, _reduced)
+	return _gd_popup_aged(entries, delta)
+
+
+func _gd_popup_aged(entries: Array, delta: float) -> Array:
+	for popup in entries:
+		popup["life"] = float(popup["life"]) - delta
+		if not _reduced: popup["y"] = float(popup["y"]) - delta * 28.0
+	return entries.filter(func(entry: Dictionary) -> bool: return float(entry["life"]) > 0.0)
+
+
+func _turn_step_values(current: PackedFloat32Array, acting: int, delta: float, step_seconds: float) -> PackedFloat32Array:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("turn_steps", current, acting, delta, step_seconds, _reduced)
+	return _gd_turn_step_values(current, acting, delta, step_seconds)
+
+
+func _gd_turn_step_values(current: PackedFloat32Array, acting: int, delta: float, step_seconds: float) -> PackedFloat32Array:
+	var out := current
+	var step_delta := delta / maxf(step_seconds, 0.001)
+	for index in out.size():
+		var target := 1.0 if index == acting else 0.0
+		out[index] = target if _reduced else move_toward(out[index], target, step_delta)
+	return out
+
+
+func _equipment_visual_id(value: int) -> StringName:
+	var helper := _rust_helper()
+	if helper != null:
+		return helper.call("equipment_visual_id", value)
+	return StringName("equipment:%d" % value)

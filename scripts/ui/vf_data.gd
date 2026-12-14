@@ -9,9 +9,14 @@ extends RefCounted
 ##   HP            -> final ally_hp of traces/battle.seed7.json [77,70,120,75]
 ##   JP / learned  -> accepted save_codec job_progress case "v2-valid"
 ##   coins/tonics  -> supplies initial (10 coins / 1 tonic)
+##
+## Port ke Rust (gdext): logika katalog/aturan murni dihitung VvVfData bila
+## ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript asli
+## (_gd_). Dokumen yang dimuat, snapshot sesi dan signal changed tetap di sini.
 
 signal changed
 
+const RustBridge = preload("res://core/rust_bridge.gd")
 const LEGACY_DIR := "res://data/legacy/v1/"
 const LegacyContent = preload("res://core/data/legacy_content.gd")
 const NO_JOB := 255
@@ -142,44 +147,64 @@ func _seed_from_legacy_fixtures() -> void:
 # --- Catalog helpers ---------------------------------------------------
 
 func ally_count() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_count", RustBridge.plain(allies))
 	return allies.size()
 
 
 func ally(index: int) -> Dictionary:
-	return allies[clampi(index, 0, allies.size() - 1)] if not allies.is_empty() else {}
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally", RustBridge.plain(allies), index)
+	return _gd_ally(index)
 
 
 func ally_name(index: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_name", RustBridge.plain(allies), index)
 	return str(ally(index).get("name", "Anggota"))
 
 
 func ally_role(index: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_role", RustBridge.plain(allies), index)
 	return str(ally(index).get("role", ""))
 
 
 func ally_max_hp(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_max_hp", RustBridge.plain(allies), index)
 	return int(ally(index).get("base_stats", {}).get("max_hp", 1))
 
 
 func ally_base_atk(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_base_atk", RustBridge.plain(allies), index)
 	return int(ally(index).get("base_stats", {}).get("atk", 0))
 
 
 func ally_base_def(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_base_def", RustBridge.plain(allies), index)
 	return int(ally(index).get("base_stats", {}).get("def", 0))
 
 
 func ally_primary_job(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "ally_primary_job", RustBridge.plain(allies), index)
 	return int(ally(index).get("primary_job", 0))
 
 
 func job_name(job: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "job_name", RustBridge.plain(jobs), job, NO_JOB)
 	if job == NO_JOB or job < 0 or job >= jobs.size():
 		return "Tidak ada"
 	return str(jobs[job].get("name", "Job %d" % job))
 
 
 func job_color(job: int) -> Color:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "job_color", RustBridge.plain(jobs), job, NO_JOB, VfTheme.MUTED)
 	if job == NO_JOB or job < 0 or job >= jobs.size():
 		return VfTheme.MUTED
 	var rgb: Array = jobs[job].get("color", [55, 205, 188])
@@ -187,26 +212,38 @@ func job_color(job: int) -> Color:
 
 
 func equipment_name(index: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "equipment_name", RustBridge.plain(equipment), index)
 	return str(equipment[index].get("name", "Perlengkapan %d" % index)) if index >= 0 and index < equipment.size() else "Tanpa perlengkapan"
 
 
 func equipment_atk(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "equipment_atk", RustBridge.plain(equipment), index)
 	return int(equipment[index].get("atk_bonus", 0)) if index >= 0 and index < equipment.size() else 0
 
 
 func equipment_def(index: int) -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "equipment_def", RustBridge.plain(equipment), index)
 	return int(equipment[index].get("def_bonus", 0)) if index >= 0 and index < equipment.size() else 0
 
 
 func talisman_name(index: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "talisman_name", RustBridge.plain(talismans), index)
 	return str(talismans[index].get("name", "Talisman %d" % index)) if index >= 0 and index < talismans.size() else "-"
 
 
 func talisman_effect(index: int) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "talisman_effect", RustBridge.plain(talismans), index)
 	return str(talismans[index].get("effect", "")) if index >= 0 and index < talismans.size() else ""
 
 
 func skill_by_id(stable_id: String) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "skill_by_id", RustBridge.plain(skills), stable_id)
 	for skill in skills:
 		if str(skill.get("stable_id", "")) == stable_id:
 			return skill
@@ -252,6 +289,8 @@ func menu_illustration(index: int) -> Texture2D:
 # --- Party stats -------------------------------------------------------
 
 func effective_stats(index: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "effective_stats", RustBridge.plain(allies), RustBridge.plain(equipment), RustBridge.plain(equipped), index)
 	var item := equipped[index] if index < equipped.size() else 0
 	return {
 		"atk": ally_base_atk(index) + equipment_atk(item),
@@ -262,6 +301,8 @@ func effective_stats(index: int) -> Dictionary:
 ## Mirror legacy injured_ally(): skip downed/full HP, pick the smallest
 ## hp/max_hp ratio by cross multiplication; ties keep the first candidate.
 func most_injured() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "most_injured", RustBridge.plain(hp), RustBridge.plain(allies))
 	var best := -1
 	for i in mini(hp.size(), allies.size()):
 		var max_hp := ally_max_hp(i)
@@ -278,22 +319,35 @@ func most_injured() -> int:
 # --- Inventory ---------------------------------------------------------
 
 func tonic() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "tonic", RustBridge.plain(consumables))
 	return consumables[0] if not consumables.is_empty() else {}
 
 
 func tonic_heal() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "tonic_heal", RustBridge.plain(consumables))
 	return int(tonic().get("heal_amount", 20))
 
 
 func tonic_price() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "tonic_price", RustBridge.plain(consumables))
 	return int(tonic().get("shop_price", 5))
 
 
 func tonic_max() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "tonic_max", RustBridge.plain(consumables))
 	return int(tonic().get("max_hold", 9))
 
 
 func tonic_preview() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		var rust_result: Dictionary = ClassDB.class_call_static("VvVfData", "tonic_preview", RustBridge.plain(hp), RustBridge.plain(allies), RustBridge.plain(consumables), tonics, coins)
+		tonics = int(rust_result["tonics"])
+		rust_result.erase("tonics")
+		return rust_result
 	var target := most_injured()
 	var result := {
 		"target": target,
@@ -321,6 +375,14 @@ func tonic_preview() -> Dictionary:
 
 
 func use_tonic() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		var plan: Dictionary = ClassDB.class_call_static("VvVfData", "use_tonic", RustBridge.plain(hp), RustBridge.plain(allies), RustBridge.plain(consumables), tonics)
+		if not bool(plan["ok"]):
+			return {"ok": false, "reason": plan["reason"]}
+		tonics = int(plan["tonics"])
+		hp[int(plan["target"])] = int(plan["after"])
+		changed.emit()
+		return {"ok": true, "target": plan["target"], "heal": plan["heal"], "after": plan["after"]}
 	var target := most_injured()
 	if tonics <= 0 or target < 0:
 		return {"ok": false, "reason": "Tidak ada penerima tonik."}
@@ -332,6 +394,14 @@ func use_tonic() -> Dictionary:
 
 
 func buy_tonic() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		var plan: Dictionary = ClassDB.class_call_static("VvVfData", "buy_tonic", RustBridge.plain(consumables), tonics, coins)
+		if not bool(plan["ok"]):
+			return {"ok": false, "reason": plan["reason"]}
+		coins = int(plan["coins"])
+		tonics = int(plan["tonics"])
+		changed.emit()
+		return {"ok": true, "tonics": tonics, "coins": coins}
 	if tonics >= tonic_max():
 		return {"ok": false, "reason": "Persediaan penuh."}
 	if coins < tonic_price():
@@ -354,6 +424,8 @@ func equip(ally_index: int, item_index: int) -> void:
 
 
 func equipment_preview(ally_index: int, candidate: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "equipment_preview", RustBridge.plain(allies), RustBridge.plain(equipment), RustBridge.plain(equipped), ally_index, candidate)
 	var current: int = equipped[ally_index] if ally_index < equipped.size() else 0
 	var now := effective_stats(ally_index)
 	var base := {
@@ -379,6 +451,8 @@ func equipment_preview(ally_index: int, candidate: int) -> Dictionary:
 # --- Jobs and skills ---------------------------------------------------
 
 func jp_state(ally_index: int, job: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "jp_state", RustBridge.plain(jp), RustBridge.plain(learned), RustBridge.plain(jobs), ally_index, job, JP_PER_LEVEL, MASTERY_THRESHOLD)
 	var total := int(jp[ally_index][job]) if ally_index < jp.size() and job < jp[ally_index].size() else 0
 	var mask := int(learned[ally_index][job]) if ally_index < learned.size() and job < learned[ally_index].size() else 0
 	var spent := 0
@@ -398,6 +472,8 @@ func jp_state(ally_index: int, job: int) -> Dictionary:
 
 
 func skill_state(ally_index: int, job: int, tree_index: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "skill_state", RustBridge.plain(jobs), RustBridge.plain(skills), RustBridge.plain(jp), RustBridge.plain(learned), ally_index, job, tree_index, JP_PER_LEVEL, MASTERY_THRESHOLD)
 	var tree: Array = jobs[job].get("tree", []) if job >= 0 and job < jobs.size() else []
 	if tree_index < 0 or tree_index >= tree.size():
 		return {}
@@ -438,6 +514,8 @@ func skill_state(ally_index: int, job: int, tree_index: int) -> Dictionary:
 
 ## Same text ladder as the web Vector Flow pages.
 func skill_reason_text(skill: Dictionary) -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "skill_reason_text", skill)
 	if bool(skill.get("learned", false)):
 		return "Sudah dipelajari."
 	var reason := str(skill.get("reason", ""))
@@ -453,6 +531,13 @@ func skill_reason_text(skill: Dictionary) -> String:
 
 
 func learn_skill(ally_index: int, job: int, tree_index: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		var plan: Dictionary = ClassDB.class_call_static("VvVfData", "learn_skill", RustBridge.plain(jobs), RustBridge.plain(skills), RustBridge.plain(jp), RustBridge.plain(learned), ally_index, job, tree_index, JP_PER_LEVEL, MASTERY_THRESHOLD)
+		if not bool(plan["ok"]):
+			return {"ok": false, "reason": plan["reason"]}
+		learned[ally_index][job] = int(plan["learned_value"])
+		changed.emit()
+		return {"ok": true, "name": plan["name"], "remaining": plan["remaining"]}
 	var state := skill_state(ally_index, job, tree_index)
 	if state.is_empty():
 		return {"ok": false, "reason": "Skill tidak dikenal."}
@@ -468,6 +553,8 @@ func learn_skill(ally_index: int, job: int, tree_index: int) -> Dictionary:
 
 
 func secondary_options(ally_index: int) -> Array:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "secondary_options", RustBridge.plain(allies), RustBridge.plain(jobs), RustBridge.plain(secondary), ally_index, NO_JOB)
 	var primary := ally_primary_job(ally_index)
 	var options: Array = []
 	for j in jobs.size():
@@ -491,6 +578,13 @@ func secondary_options(ally_index: int) -> Array:
 
 
 func set_secondary(ally_index: int, job: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		var plan: Dictionary = ClassDB.class_call_static("VvVfData", "set_secondary", RustBridge.plain(allies), job, ally_index, NO_JOB)
+		if not bool(plan["ok"]):
+			return {"ok": false, "reason": plan["reason"]}
+		secondary[ally_index] = job
+		changed.emit()
+		return {"ok": true, "job": job}
 	if job != NO_JOB and job == ally_primary_job(ally_index):
 		return {"ok": false, "reason": "Job utama tidak bisa dipakai sebagai job sekunder."}
 	secondary[ally_index] = job
@@ -501,15 +595,21 @@ func set_secondary(ally_index: int, job: int) -> Dictionary:
 # --- Journal / quests ---------------------------------------------------
 
 func main_quest() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "main_quest", quests)
 	return quests.get("main_quest", {})
 
 
 func main_quest_title() -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "main_quest_title", quests)
 	return str(main_quest().get("title", "Kristal di Timur"))
 
 
 ## Fresh expedition: no story flags yet, so the ladder falls to the default.
 func main_quest_text() -> String:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "main_quest_text", quests)
 	var stages: Array = main_quest().get("stages", [])
 	var fallback := "Bicaralah dengan Kakek Vektor di Kampung Vektor."
 	for stage in stages:
@@ -519,10 +619,14 @@ func main_quest_text() -> String:
 
 
 func side_quest() -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "side_quest", quests)
 	return quests.get("side_quest", {})
 
 
 func puzzles() -> Array:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "puzzles", quests)
 	return [
 		{"id": "vector_gate", "title": "Gerbang Vektor", "detail": "Jumlahkan tiga arus lalu tulis resultan di Jurnal.", "data": quests.get("vector_gate", {})},
 		{"id": "forest_current", "title": "Arus Hutan", "detail": "Pilih dua arus di kolam rahasia Hutan Titik.", "data": quests.get("forest_current", {})},
@@ -533,10 +637,14 @@ func puzzles() -> Array:
 # --- Maps --------------------------------------------------------------
 
 func map_count() -> int:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "map_count", RustBridge.plain(maps))
 	return maps.size()
 
 
 func map_info(index: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfData"):
+		return ClassDB.class_call_static("VvVfData", "map_info", RustBridge.plain(maps), index)
 	if index < 0 or index >= maps.size():
 		return {}
 	var map: Dictionary = maps[index]
@@ -587,3 +695,10 @@ func apply_snapshot(data: Dictionary) -> void:
 	coins = int(data.get("coins", coins))
 	tonics = int(data.get("tonics", tonics))
 	changed.emit()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_ally(index: int) -> Dictionary:
+	return allies[clampi(index, 0, allies.size() - 1)] if not allies.is_empty() else {}

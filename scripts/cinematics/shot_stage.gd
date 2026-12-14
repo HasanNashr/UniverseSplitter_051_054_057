@@ -7,6 +7,11 @@ extends Node2D
 ## `active_shot` and `crystal_light` are animated by the AnimationPlayer.
 ## Motion (clouds, head turn, wind, sparkles) is time-based and disabled when
 ## `motion_enabled` is false (reduced-motion preference).
+##
+## Port ke Rust (gdext): Node tetap di GDScript (scene memakai tipe ini).
+## Matematika presentasi murni - gerak berbasis waktu, warna cahaya, titik
+## primitif dan piksel kristal prosedural - didelegasikan ke VvShotStage lewat
+## ClassDB bila ekstensi dimuat; tanpa ekstensi, helper _gd_* dipakai.
 
 const PANEL := Vector2(1280, 720)
 
@@ -53,26 +58,21 @@ func _process(delta: float) -> void:
 			if cloud == null:
 				continue
 			var home: Vector2 = _cloud_home[i] if i < _cloud_home.size() else Vector2.ZERO
-			cloud.position.x = home.x + fposmod(_time * (6.0 + i * 2.0), 140.0) - 70.0
-			cloud.position.y = home.y + sin(_time * 0.4 + i) * 6.0
+			cloud.position = _cloud_position(i, home)
 	if _head != null:
-		_head.rotation = deg_to_rad(sin(_time * 0.7) * 2.5) + deg_to_rad(1.5)
+		_head.rotation = _head_rotation()
 	for i in _wind.size():
 		var streak := _wind[i]
-		streak.position.x = 200.0 + fposmod(_time * (90.0 + i * 30.0) + i * 180.0, 900.0)
-		streak.modulate.a = 0.18 + 0.22 * sin(_time * 2.0 + i)
+		streak.position.x = _wind_x(i)
+		streak.modulate.a = _wind_alpha(i)
 	for i in _leaves.size():
 		var leaf := _leaves[i]
-		leaf.position = Vector2(
-			520.0 + i * 90.0 + sin(_time * 1.2 + i) * 22.0,
-			420.0 + fposmod(_time * 26.0 + i * 60.0, 180.0)
-		)
-		leaf.rotation = _time * (0.8 + i * 0.2)
+		leaf.position = _leaf_position(i)
+		leaf.rotation = _leaf_rotation(i)
 	if crystal_rays != null:
-		crystal_rays.rotation = _time * 0.12
+		crystal_rays.rotation = _crystal_rays_rotation()
 	for i in _sparkles.size():
-		var twinkle := 0.25 + 0.75 * pow(maxf(0.0, sin(_time * 1.6 + i * 1.7)), 2.0)
-		_sparkles[i].modulate.a = twinkle * clampf(crystal_light, 0.0, 1.0)
+		_sparkles[i].modulate.a = _sparkle_alpha(i)
 	_apply_light()
 
 
@@ -84,14 +84,145 @@ func _apply_visibility() -> void:
 func _apply_light() -> void:
 	var level := clampf(crystal_light, 0.0, 1.0)
 	if _modern_crystal != null:
-		_modern_crystal.modulate = Color(0.65 + 0.35 * level, 0.72 + 0.28 * level, 0.82 + 0.18 * level)
+		_modern_crystal.modulate = _modern_crystal_color(level)
 	if crystal_glow != null:
-		var pulse := 0.9 if not motion_enabled else 0.85 + 0.15 * sin(_time * 1.4)
-		crystal_glow.modulate.a = level * pulse
+		crystal_glow.modulate.a = _glow_alpha(level)
 	if crystal_rays != null:
-		crystal_rays.modulate.a = level * 0.7
+		crystal_rays.modulate.a = _rays_alpha(level)
 	if crystal != null:
-		crystal.modulate = Color(1, 1, 1, 0.55 + 0.45 * level)
+		crystal.modulate = _crystal_tint(level)
+
+
+# --- Delegasi ke Rust (fallback _gd_* identik) ---------------------------
+
+func _cloud_position(index: int, home: Vector2) -> Vector2:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "cloud_position", _time, index, home)
+	return _gd_cloud_position(index, home)
+
+
+func _head_rotation() -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "head_rotation", _time)
+	return _gd_head_rotation()
+
+
+func _wind_x(index: int) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "wind_x", _time, index)
+	return _gd_wind_x(index)
+
+
+func _wind_alpha(index: int) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "wind_alpha", _time, index)
+	return _gd_wind_alpha(index)
+
+
+func _leaf_position(index: int) -> Vector2:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "leaf_position", _time, index)
+	return _gd_leaf_position(index)
+
+
+func _leaf_rotation(index: int) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "leaf_rotation", _time, index)
+	return _gd_leaf_rotation(index)
+
+
+func _crystal_rays_rotation() -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "crystal_rays_rotation", _time)
+	return _gd_crystal_rays_rotation()
+
+
+func _sparkle_alpha(index: int) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "sparkle_alpha", _time, index, crystal_light)
+	return _gd_sparkle_alpha(index)
+
+
+func _modern_crystal_color(level: float) -> Color:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "modern_crystal_color", level)
+	return _gd_modern_crystal_color(level)
+
+
+func _glow_alpha(level: float) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "glow_alpha", level, motion_enabled, _time)
+	return _gd_glow_alpha(level)
+
+
+func _rays_alpha(level: float) -> float:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "rays_alpha", level)
+	return _gd_rays_alpha(level)
+
+
+func _crystal_tint(level: float) -> Color:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "crystal_tint", level)
+	return _gd_crystal_tint(level)
+
+
+# --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+func _gd_cloud_position(index: int, home: Vector2) -> Vector2:
+	return home + Vector2(
+		fposmod(_time * (6.0 + index * 2.0), 140.0) - 70.0,
+		sin(_time * 0.4 + index) * 6.0
+	)
+
+
+func _gd_head_rotation() -> float:
+	return deg_to_rad(sin(_time * 0.7) * 2.5) + deg_to_rad(1.5)
+
+
+func _gd_wind_x(index: int) -> float:
+	return 200.0 + fposmod(_time * (90.0 + index * 30.0) + index * 180.0, 900.0)
+
+
+func _gd_wind_alpha(index: int) -> float:
+	return 0.18 + 0.22 * sin(_time * 2.0 + index)
+
+
+func _gd_leaf_position(index: int) -> Vector2:
+	return Vector2(
+		520.0 + index * 90.0 + sin(_time * 1.2 + index) * 22.0,
+		420.0 + fposmod(_time * 26.0 + index * 60.0, 180.0)
+	)
+
+
+func _gd_leaf_rotation(index: int) -> float:
+	return _time * (0.8 + index * 0.2)
+
+
+func _gd_crystal_rays_rotation() -> float:
+	return _time * 0.12
+
+
+func _gd_sparkle_alpha(index: int) -> float:
+	var twinkle := 0.25 + 0.75 * pow(maxf(0.0, sin(_time * 1.6 + index * 1.7)), 2.0)
+	return twinkle * clampf(crystal_light, 0.0, 1.0)
+
+
+func _gd_modern_crystal_color(level: float) -> Color:
+	return Color(0.65 + 0.35 * level, 0.72 + 0.28 * level, 0.82 + 0.18 * level)
+
+
+func _gd_glow_alpha(level: float) -> float:
+	var pulse := 0.9 if not motion_enabled else 0.85 + 0.15 * sin(_time * 1.4)
+	return level * pulse
+
+
+func _gd_rays_alpha(level: float) -> float:
+	return level * 0.7
+
+
+func _gd_crystal_tint(level: float) -> Color:
+	return Color(1, 1, 1, 0.55 + 0.45 * level)
 
 
 # --- Construction -------------------------------------------------------
@@ -374,43 +505,93 @@ func _poly(parent: Node2D, points: PackedVector2Array, color: Color) -> Polygon2
 
 
 func _rect(parent: Node2D, rect: Rect2, color: Color) -> Polygon2D:
-	return _poly(parent, PackedVector2Array([
-		rect.position,
-		rect.position + Vector2(rect.size.x, 0),
-		rect.position + rect.size,
-		rect.position + Vector2(0, rect.size.y),
-	]), color)
+	return _poly(parent, _rect_points(rect), color)
 
 
 func _circle(parent: Node2D, center: Vector2, radius: float, color: Color, segments := 28) -> Polygon2D:
+	return _poly(parent, _circle_points(center, radius, segments), color)
+
+
+func _ellipse(parent: Node2D, center: Vector2, radius: Vector2, color: Color, segments := 28) -> Polygon2D:
+	return _poly(parent, _ellipse_points(center, radius, segments), color)
+
+
+func _diamond(parent: Node2D, center: Vector2, size: float, color: Color) -> Polygon2D:
+	return _poly(parent, _diamond_points(center, size), color)
+
+
+func _line(parent: Node2D, from: Vector2, to: Vector2, width: float, color: Color) -> Polygon2D:
+	return _poly(parent, _line_points(from, to, width), color)
+
+
+func _circle_points(center: Vector2, radius: float, segments: int) -> PackedVector2Array:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "circle_points", center, radius, segments)
+	return _gd_circle_points(center, radius, segments)
+
+
+func _ellipse_points(center: Vector2, radius: Vector2, segments: int) -> PackedVector2Array:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "ellipse_points", center, radius, segments)
+	return _gd_ellipse_points(center, radius, segments)
+
+
+func _diamond_points(center: Vector2, size: float) -> PackedVector2Array:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "diamond_points", center, size)
+	return _gd_diamond_points(center, size)
+
+
+func _line_points(from: Vector2, to: Vector2, width: float) -> PackedVector2Array:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "line_points", from, to, width)
+	return _gd_line_points(from, to, width)
+
+
+func _rect_points(rect: Rect2) -> PackedVector2Array:
+	if ClassDB.class_exists("VvShotStage"):
+		return ClassDB.class_call_static("VvShotStage", "rect_points", rect)
+	return _gd_rect_points(rect)
+
+
+func _gd_circle_points(center: Vector2, radius: float, segments: int) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in segments:
 		var angle := TAU * i / segments
 		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	return _poly(parent, points, color)
+	return points
 
 
-func _ellipse(parent: Node2D, center: Vector2, radius: Vector2, color: Color, segments := 28) -> Polygon2D:
+func _gd_ellipse_points(center: Vector2, radius: Vector2, segments: int) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in segments:
 		var angle := TAU * i / segments
 		points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
-	return _poly(parent, points, color)
+	return points
 
 
-func _diamond(parent: Node2D, center: Vector2, size: float, color: Color) -> Polygon2D:
-	return _poly(parent, PackedVector2Array([
+func _gd_diamond_points(center: Vector2, size: float) -> PackedVector2Array:
+	return PackedVector2Array([
 		center + Vector2(0, -size), center + Vector2(size * 0.6, 0),
 		center + Vector2(0, size), center + Vector2(-size * 0.6, 0),
-	]), color)
+	])
 
 
-func _line(parent: Node2D, from: Vector2, to: Vector2, width: float, color: Color) -> Polygon2D:
+func _gd_line_points(from: Vector2, to: Vector2, width: float) -> PackedVector2Array:
 	var dir := (to - from).normalized()
 	var side := Vector2(-dir.y, dir.x) * width * 0.5
-	return _poly(parent, PackedVector2Array([
+	return PackedVector2Array([
 		from + side, to + side, to - side, from - side,
-	]), color)
+	])
+
+
+func _gd_rect_points(rect: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([
+		rect.position,
+		rect.position + Vector2(rect.size.x, 0),
+		rect.position + rect.size,
+		rect.position + Vector2(0, rect.size.y),
+	])
 
 
 func _gradient(parent: Node2D, rect: Rect2, top: Color, bottom: Color) -> Sprite2D:
@@ -464,6 +645,16 @@ func _crystal_frames() -> SpriteFrames:
 func _procedural_crystal(frame: int) -> Texture2D:
 	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
+	if ClassDB.class_exists("VvShotStage"):
+		for y in 32:
+			for x in 32:
+				image.set_pixel(x, y, ClassDB.class_call_static("VvShotStage", "crystal_pixel", x, y, frame))
+	else:
+		_gd_paint_crystal(image, frame)
+	return ImageTexture.create_from_image(image)
+
+
+func _gd_paint_crystal(image: Image, frame: int) -> void:
 	var shimmer := 0.75 + frame * 0.06
 	for y in 32:
 		for x in 32:
@@ -472,4 +663,3 @@ func _procedural_crystal(frame: int) -> Texture2D:
 			if dx + dy < 1.0:
 				var edge := clampf(1.0 - (dx + dy), 0.0, 1.0)
 				image.set_pixel(x, y, Color(0.55 + 0.3 * edge, 0.95 * shimmer, 0.92 * shimmer, 0.65 + 0.35 * edge))
-	return ImageTexture.create_from_image(image)

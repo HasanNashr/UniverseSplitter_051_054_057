@@ -4,6 +4,11 @@ extends VBoxContainer
 ## roster selection; Esc closes the menu from here (handled by VfMenu).
 ## Layout lives in res://scenes/ui/VectorFlowHub.tscn; this script only binds
 ## data and the parts that are rebuilt per member.
+##
+## Port ke Rust (gdext): VvVfHub memegang keputusan murni (layout responsif,
+## tabel tombol cepat, format teks/aksi); manipulasi node tetap di sini.
+## Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript asli
+## (_gd).
 
 var data: VfData
 var menu: Node
@@ -26,16 +31,25 @@ var menu: Node
 @onready var _crystal: VfCrystalIdle = $Columns/Copy/EyebrowRow/Crystal
 var _last_selected := -1
 var _quick_bound := false
+var _rust: Object = null
 
 
 func setup(hub_data: VfData, hub_menu: Node) -> void:
 	data = hub_data
 	menu = hub_menu
+	_ensure_rust()
 	resized.connect(_apply_layout)
 	_apply_layout()
 	_build_quick()
 	data.changed.connect(_refresh)
 	_refresh()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvVfHub"):
+		_rust = ClassDB.class_call_static("VvVfHub", "create")
 
 
 ## The three shortcut chips are scene nodes (VectorFlowHub.tscn > Quick); this
@@ -49,13 +63,14 @@ func _build_quick() -> void:
 		if child is Button:
 			chips.append(child as Button)
 	if chips.is_empty():
-		for pair in [["Inventori", "inventory"], ["Perlengkapan", "gear"], ["Skill & Job", "jobs"]]:
+		var entries: Array = _rust.call("quick_entries") if _rust != null else _gd_quick_entries()
+		for pair in entries:
 			var target: String = str(pair[1])
 			var chip := VfWidgets.chip(str(pair[0]))
 			chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			chip.set_meta("page", target)
 			chip.set_meta("vf_focus", true)
-			chip.set_meta("vf_action", "hub.quick." + target)
+			chip.set_meta("vf_action", _quick_action(target))
 			_quick.add_child(chip)
 			chips.append(chip)
 	for chip in chips:
@@ -76,7 +91,7 @@ func _refresh() -> void:
 		child.queue_free()
 	for i in data.ally_count():
 		_roster.add_child(_member_row(i))
-	var animate := data.selected_ally != _last_selected
+	var animate := _animate_selection(_last_selected, data.selected_ally)
 	_last_selected = data.selected_ally
 	_select_member(data.selected_ally, animate)
 
@@ -91,7 +106,7 @@ func _member_row(index: int) -> Button:
 	row.add_theme_stylebox_override("pressed", VfTheme.button_box(VfTheme.TEAL_WASH, VfTheme.TEAL))
 	row.add_theme_stylebox_override("focus", VfTheme.focus_box())
 	row.set_meta("vf_focus", true)
-	row.set_meta("vf_action", "hub.member.%d" % index)
+	row.set_meta("vf_action", _member_action(index))
 
 	var box := HBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -124,7 +139,7 @@ func _member_row(index: int) -> Button:
 	info.add_child(bar)
 	box.add_child(info)
 
-	var hp_text := VfWidgets.label("%d/%d" % [data.hp[index], data.ally_max_hp(index)], 12, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	var hp_text := VfWidgets.label(_hp_text(data.hp[index], data.ally_max_hp(index)), 12, VfTheme.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	hp_text.custom_minimum_size = Vector2(56, 0)
 	box.add_child(hp_text)
 
@@ -142,7 +157,7 @@ func _select_member(index: int, animate: bool) -> void:
 	var level := int(data.jp_state(index, job)["level"])
 	if _nameplate != null:
 		_nameplate.text = data.ally_name(index).to_upper()
-		_roleplate.text = "%s  /  LV %02d" % [data.ally_role(index), level]
+		_roleplate.text = _identity_text(data.ally_role(index), level)
 	if _hero_backdrop != null:
 		_hero_backdrop.accent = VfTheme.accent_for(index)
 		_hero_backdrop.queue_redraw()
@@ -174,6 +189,68 @@ func _select_member(index: int, animate: bool) -> void:
 func _apply_layout() -> void:
 	if _columns == null:
 		return
+	if _rust == null:
+		_gd_apply_layout()
+		return
+	var state: Dictionary = _rust.call("layout_state", size.x, size.y)
+	_art.visible = bool(state["art_visible"])
+	_columns.add_theme_constant_override("separation", int(state["columns_separation"]))
+	_copy.add_theme_constant_override("separation", int(state["copy_separation"]))
+	_quick_section.visible = bool(state["quick_visible"])
+	_quick.visible = bool(state["quick_visible"])
+	_eyebrow_row.visible = bool(state["eyebrow_visible"])
+	_title_label.add_theme_font_size_override("font_size", int(state["title_font_size"]))
+	var row_height := int(state["row_height"])
+	for row in _roster.get_children():
+		if row is Control:
+			(row as Control).custom_minimum_size = Vector2(0, row_height)
+	_roster_scroll.custom_minimum_size = state["roster_scroll_min"]
+	_copy.custom_minimum_size = state["copy_min"]
+
+
+func set_reduced(reduced: bool) -> void:
+	if _crystal != null:
+		_crystal.set_reduced(reduced)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_quick_entries() -> Array:
+	return [["Inventori", "inventory"], ["Perlengkapan", "gear"], ["Skill & Job", "jobs"]]
+
+
+func _quick_action(target: String) -> String:
+	if _rust != null:
+		return str(_rust.call("quick_action", target))
+	return "hub.quick." + target
+
+
+func _member_action(index: int) -> String:
+	if _rust != null:
+		return str(_rust.call("member_action", index))
+	return "hub.member.%d" % index
+
+
+func _hp_text(hp: int, max_hp: int) -> String:
+	if _rust != null:
+		return str(_rust.call("hp_text", hp, max_hp))
+	return "%d/%d" % [hp, max_hp]
+
+
+func _identity_text(role: String, level: int) -> String:
+	if _rust != null:
+		return str(_rust.call("identity_text", role, level))
+	return "%s  /  LV %02d" % [role, level]
+
+
+func _animate_selection(last_selected: int, selected: int) -> bool:
+	if _rust != null:
+		return bool(_rust.call("animate_selection", last_selected, selected))
+	return selected != last_selected
+
+
+func _gd_apply_layout() -> void:
 	var w := size.x
 	var h := size.y
 	var narrow := w < 760.0
@@ -198,8 +275,3 @@ func _apply_layout() -> void:
 			(row as Control).custom_minimum_size = Vector2(0, row_height)
 	_roster_scroll.custom_minimum_size = Vector2(0, 2 * (row_height + 5) - 5) if short else Vector2(0, 0)
 	_copy.custom_minimum_size = Vector2(0, 0)
-
-
-func set_reduced(reduced: bool) -> void:
-	if _crystal != null:
-		_crystal.set_reduced(reduced)

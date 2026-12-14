@@ -17,6 +17,11 @@ extends Node
 ##   audio.play_bgm("field_kampung")   # or "battle_hutan"
 ##   audio.play_ambience("village_dawn")
 ##   audio.play_sfx("ui_click")
+##
+## Port ke Rust (gdext): VvAudioDirector memegang dedupe cue, clamp volume,
+## pilih voice SFX dan IO setelan (ConfigFile); Node ini tetap memegang player,
+## bus, tween dan signal. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
 
 signal audio_unlocked()
 signal bgm_changed(track_id: String)
@@ -106,6 +111,13 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor := 0
 var _streams: Dictionary = {}
 var _cue_last_ms: Dictionary = {}
+
+var _rust: Object = null
+
+
+func _init() -> void:
+	if ClassDB.class_exists("VvAudioDirector"):
+		_rust = ClassDB.class_call_static("VvAudioDirector", "create")
 
 
 func _ready() -> void:
@@ -231,6 +243,17 @@ func play_sfx(sfx_id: String, volume_offset_db := 0.0, pitch := 1.0) -> AudioStr
 ## Named semantic cue (see CUES). Repeats inside CUE_DEDUPE_MS are dropped so
 ## rapid input or doubled handlers cannot stack the same sound.
 func play_cue(cue_id: String) -> AudioStreamPlayer:
+	if _rust != null:
+		var entry: Dictionary = CUES.get(cue_id, {})
+		if entry.is_empty():
+			return null
+		if not bool(_rust.call("cue_allowed", cue_id, Time.get_ticks_msec())):
+			return null
+		return play_sfx(str(entry["sfx"]), float(entry.get("volume_db", 0.0)), float(entry.get("pitch", 1.0)))
+	return _gd_play_cue(cue_id)
+
+
+func _gd_play_cue(cue_id: String) -> AudioStreamPlayer:
 	var entry: Dictionary = CUES.get(cue_id, {})
 	if entry.is_empty():
 		return null
@@ -242,14 +265,32 @@ func play_cue(cue_id: String) -> AudioStreamPlayer:
 
 
 func set_music_volume(db: float) -> void:
+	if _rust != null:
+		music_db = float(_rust.call("clamp_volume", db))
+		_after_volume_change()
+		return
+	_gd_set_music_volume(db)
+
+
+func _gd_set_music_volume(db: float) -> void:
 	music_db = clampf(db, MIN_DB, MAX_DB)
-	_apply_buses()
-	settings_changed.emit(music_db, sfx_db, muted)
-	save_settings()
+	_after_volume_change()
 
 
 func set_sfx_volume(db: float) -> void:
+	if _rust != null:
+		sfx_db = float(_rust.call("clamp_volume", db))
+		_after_volume_change()
+		return
+	_gd_set_sfx_volume(db)
+
+
+func _gd_set_sfx_volume(db: float) -> void:
 	sfx_db = clampf(db, MIN_DB, MAX_DB)
+	_after_volume_change()
+
+
+func _after_volume_change() -> void:
 	_apply_buses()
 	settings_changed.emit(music_db, sfx_db, muted)
 	save_settings()
@@ -298,6 +339,13 @@ func background_track_id() -> String:
 
 
 func save_settings(path: String = "") -> Error:
+	if _rust != null:
+		var target := settings_path if path == "" else path
+		return int(_rust.call("save_settings", target, music_db, sfx_db, muted))
+	return _gd_save_settings(path)
+
+
+func _gd_save_settings(path: String = "") -> Error:
 	if path == "": path = settings_path
 	var config := ConfigFile.new()
 	config.set_value("audio", "music_db", music_db)
@@ -307,6 +355,21 @@ func save_settings(path: String = "") -> Error:
 
 
 func load_settings(path: String = "") -> bool:
+	if _rust != null:
+		var target := settings_path if path == "" else path
+		var out: Dictionary = _rust.call("load_settings", target, music_db, sfx_db, muted)
+		if not bool(out["ok"]):
+			return false
+		music_db = float(out["music_db"])
+		sfx_db = float(out["sfx_db"])
+		muted = bool(out["muted"])
+		_apply_buses()
+		settings_changed.emit(music_db, sfx_db, muted)
+		return true
+	return _gd_load_settings(path)
+
+
+func _gd_load_settings(path: String = "") -> bool:
 	if path == "": path = settings_path
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
@@ -381,6 +444,17 @@ func _crossfade(players: Array[AudioStreamPlayer], active: int, stream: AudioStr
 
 
 func _free_sfx_voice() -> AudioStreamPlayer:
+	if _rust != null:
+		var playing: Array = []
+		for voice in _sfx_pool:
+			playing.append(voice.playing)
+		var pick: Dictionary = _rust.call("pick_voice", playing, _sfx_cursor)
+		_sfx_cursor = int(pick["cursor"])
+		return _sfx_pool[int(pick["index"])]
+	return _gd_free_sfx_voice()
+
+
+func _gd_free_sfx_voice() -> AudioStreamPlayer:
 	for i in _sfx_pool.size():
 		var index := (_sfx_cursor + i) % _sfx_pool.size()
 		if not _sfx_pool[index].playing:

@@ -2,6 +2,10 @@ extends Control
 ## Font-independent HUD icon. The bundled Web fonts have no ▲ ◀ ▼ ▶ or ◆
 ## glyphs (the browser renders .notdef boxes), so these shapes are drawn with
 ## primitives and look identical in the native and WebAssembly builds.
+##
+## Port ke Rust (gdext): geometri poligon dihitung VvHudGlyph bila ekstensi
+## dimuat; jika tidak, metode jatuh ke implementasi GDScript asli (_gd_).
+## Enum, @export dan warna tetap hidup di file ini.
 
 enum Shape { UP, LEFT, DOWN, RIGHT, DIAMOND }
 
@@ -23,18 +27,30 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	draw_colored_polygon(_polygon(), color)
+
+
+func _polygon() -> PackedVector2Array:
+	if ClassDB.class_exists("VvHudGlyph"):
+		return ClassDB.class_call_static("VvHudGlyph", "polygon", size, shape, extent_ratio)
+	return _gd_polygon()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_polygon() -> PackedVector2Array:
 	var extent := minf(size.x, size.y) * extent_ratio
 	var center := size * 0.5
 	if shape == Shape.DIAMOND:
-		draw_colored_polygon(PackedVector2Array([
+		return PackedVector2Array([
 			center + Vector2(0, -extent), center + Vector2(extent, 0),
 			center + Vector2(0, extent), center + Vector2(-extent, 0),
-		]), color)
-		return
+		])
 	var facing: Vector2 = [Vector2.UP, Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT][shape]
 	var wing := facing.orthogonal()
-	draw_colored_polygon(PackedVector2Array([
+	return PackedVector2Array([
 		center + facing * extent,
 		center - facing * extent * 0.72 + wing * extent * 0.82,
 		center - facing * extent * 0.72 - wing * extent * 0.82,
-	]), color)
+	])

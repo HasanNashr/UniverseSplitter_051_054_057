@@ -4,6 +4,11 @@ extends VBoxContainer
 ## and an action row that never leaves the screen (native layout rules).
 ## Pages are built once and repainted from VfData.changed (UI selection) and
 ## RpgSession.changed (gameplay state). Previews never mutate the session.
+##
+## Port ke Rust (gdext): VvVfPage memegang keputusan murni (metrik compact,
+## visibilitas panggung, predikat fokusable, baris stat karakter); pembangunan
+## dan penelusuran node tetap di sini. Bila ekstensi tidak dimuat, metode
+## jatuh ke implementasi GDScript asli (_gd).
 
 const RpgSessionScript = preload("res://core/rpg/rpg_session.gd")
 
@@ -29,6 +34,7 @@ var _stage_tween: Tween
 ## Optional editable layout scene. When set, the head/body/actions nodes are
 ## bound from it instead of being constructed in code.
 var _scene: Node = null
+var _rust: Object = null
 
 
 func bind_layout(root: Node) -> void:
@@ -53,6 +59,7 @@ func setup(page_data: VfData, page_menu: Node) -> void:
 	data = page_data
 	menu = page_menu
 	rpg = RpgSessionScript.shared()
+	_ensure_rust()
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
@@ -64,6 +71,13 @@ func setup(page_data: VfData, page_menu: Node) -> void:
 	if not rpg.changed.is_connected(_on_rpg_changed):
 		rpg.changed.connect(_on_rpg_changed)
 	refresh()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvVfPage"):
+		_rust = ClassDB.class_call_static("VvVfPage", "create")
 
 
 ## A gameplay mutation can arrive while a button is emitting; repaint one
@@ -89,7 +103,7 @@ func add_head(icon_name: String, title: String, subtitle: String) -> void:
 	if _part("Head") != null:
 		var icon := _part("Head/TitleRow/Icon") as TextureRect
 		if icon != null:
-			var icon_path := VfWidgets.ICON_DIR + icon_name + ".png"
+			var icon_path := _icon_path(icon_name)
 			if ResourceLoader.exists(icon_path):
 				icon.texture = load(icon_path)
 		_head_title = _part("Head/TitleRow/TitleBox/HeadTitle") as Label
@@ -110,10 +124,10 @@ func set_compact(compact: bool) -> void:
 	if _head_sub != null:
 		_head_sub.visible = not compact
 	if _head_title != null:
-		_head_title.add_theme_font_size_override("font_size", 19 if compact else 24)
-	add_theme_constant_override("separation", 6 if compact else 10)
+		_head_title.add_theme_font_size_override("font_size", _head_title_font_size(compact))
+	add_theme_constant_override("separation", _separation(compact))
 	for grid in _member_grids:
-		grid.columns = 2 if compact else 4
+		grid.columns = _member_columns(compact)
 	_stage_compact = compact
 	_layout_character_stage()
 
@@ -217,7 +231,9 @@ func _refresh_character_stage() -> void:
 ## Supporting line under the big stage name. Pages may trim it so the same
 ## value is not repeated across panels; default keeps the full line.
 func character_stats_text(index: int, stats: Dictionary) -> String:
-	return "%s  |  HP %d/%d\nATK %d  /  DEF %d" % [data.ally_role(index), int(rpg.party.hp[index]), int(stats.get("max_hp", 1)), int(stats.get("atk", 0)), int(stats.get("def", 0))]
+	if _rust != null:
+		return str(_rust.call("character_stats_text", data.ally_role(index), int(rpg.party.hp[index]), stats))
+	return _gd_character_stats_text(index, stats)
 
 
 ## Artwork shown in the character stage. Pages may override it (the party
@@ -252,7 +268,7 @@ func _set_stage_progress(value: float) -> void:
 
 func _layout_character_stage() -> void:
 	if _character_stage != null:
-		_character_stage.visible = not _stage_compact and size.x >= 730.0 and size.y >= 370.0
+		_character_stage.visible = _stage_visible(_stage_compact, size.x, size.y)
 
 
 func add_actions() -> HFlowContainer:
@@ -287,7 +303,7 @@ func _collect_focus(node: Node, result: Array) -> void:
 		if child is Control:
 			var control := child as Control
 			var disabled := control is BaseButton and (control as BaseButton).disabled
-			if control.focus_mode != Control.FOCUS_NONE and control.is_visible_in_tree() and bool(control.get_meta("vf_focus", false)) and not disabled:
+			if _focusable(control, disabled):
 				result.append(control)
 		_collect_focus(child, result)
 
@@ -348,7 +364,7 @@ func member_bar() -> GridContainer:
 				menu.cue("select")
 			data.select_ally(i)
 		)
-		mark_focus(chip, "member.%d" % i)
+		mark_focus(chip, _member_action(i))
 		bar.add_child(chip)
 	return bar
 
@@ -358,3 +374,52 @@ func _sync_member_bar(bar: GridContainer) -> void:
 		if child is Button and child.has_meta("vf_member"):
 			var button := child as Button
 			button.set_pressed_no_signal(int(button.get_meta("vf_member")) == data.selected_ally)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _icon_path(icon_name: String) -> String:
+	if _rust != null:
+		return str(_rust.call("icon_path", VfWidgets.ICON_DIR, icon_name))
+	return VfWidgets.ICON_DIR + icon_name + ".png"
+
+
+func _member_columns(compact: bool) -> int:
+	if _rust != null:
+		return int(_rust.call("member_columns", compact))
+	return 2 if compact else 4
+
+
+func _separation(compact: bool) -> int:
+	if _rust != null:
+		return int(_rust.call("separation", compact))
+	return 6 if compact else 10
+
+
+func _head_title_font_size(compact: bool) -> int:
+	if _rust != null:
+		return int(_rust.call("head_title_font_size", compact))
+	return 19 if compact else 24
+
+
+func _member_action(index: int) -> String:
+	if _rust != null:
+		return str(_rust.call("member_action", index))
+	return "member.%d" % index
+
+
+func _stage_visible(compact: bool, width: float, height: float) -> bool:
+	if _rust != null:
+		return bool(_rust.call("stage_visible", compact, width, height))
+	return not compact and width >= 730.0 and height >= 370.0
+
+
+func _focusable(control: Control, disabled: bool) -> bool:
+	if _rust != null:
+		return bool(_rust.call("is_focusable", int(control.focus_mode), control.is_visible_in_tree(), bool(control.get_meta("vf_focus", false)), disabled))
+	return control.focus_mode != Control.FOCUS_NONE and control.is_visible_in_tree() and bool(control.get_meta("vf_focus", false)) and not disabled
+
+
+func _gd_character_stats_text(index: int, stats: Dictionary) -> String:
+	return "%s  |  HP %d/%d\nATK %d  /  DEF %d" % [data.ally_role(index), int(rpg.party.hp[index]), int(stats.get("max_hp", 1)), int(stats.get("atk", 0)), int(stats.get("def", 0))]

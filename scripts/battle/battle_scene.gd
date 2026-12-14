@@ -221,21 +221,49 @@ func _input(event: InputEvent) -> void:
 func _handle_v2_timing_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	var command := ""
-	if state.phase == CombatTypes.Phase.PLAYER_PREP and event.is_action_pressed("ui_accept"):
-		command = "timing"
-	elif state.phase == CombatTypes.Phase.ENEMY_WINDUP and event is InputEventKey:
-		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		if key in [KEY_B, KEY_Q, KEY_X, KEY_J]:
-			command = "dodge"
-		elif key in [KEY_P, KEY_G]:
-			command = "parry"
+	var key_event := event as InputEventKey
+	var is_key := key_event != null
+	var key := 0
+	if key_event != null:
+		key = key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
+	var command := _timing_command(
+		state.phase,
+		event.is_action_pressed("ui_accept"),
+		is_key,
+		key in [KEY_B, KEY_Q, KEY_X, KEY_J],
+		key in [KEY_P, KEY_G],
+	)
 	if not command.is_empty():
 		get_viewport().set_input_as_handled()
 		activate_command(command)
 
 
+func _timing_command(phase: int, accept_pressed: bool, is_key: bool, dodge_key: bool, parry_key: bool) -> String:
+	if ClassDB.class_exists("VvBattleScene"):
+		return ClassDB.class_call_static(
+			"VvBattleScene", "timing_command", phase, accept_pressed, is_key, dodge_key, parry_key
+		)
+	return _gd_timing_command(phase, accept_pressed, is_key, dodge_key, parry_key)
+
+
+func _gd_timing_command(phase: int, accept_pressed: bool, is_key: bool, dodge_key: bool, parry_key: bool) -> String:
+	if phase == CombatTypes.Phase.PLAYER_PREP and accept_pressed:
+		return "timing"
+	if phase == CombatTypes.Phase.ENEMY_WINDUP and is_key:
+		if dodge_key:
+			return "dodge"
+		if parry_key:
+			return "parry"
+	return ""
+
+
 func _keyboard_mask() -> int:
+	if ClassDB.class_exists("VvBattleScene"):
+		return ClassDB.class_call_static("VvBattleScene", "keyboard_mask")
+	return _gd_keyboard_mask()
+
+
+func _gd_keyboard_mask() -> int:
 	var mask := 0
 	if Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W):
 		mask |= CombatTypes.BTN_UP
@@ -333,6 +361,12 @@ func _spawn_combat_vfx() -> void:
 ## SkillKind -> supplied effect. Only the four kinds the engine actually has
 ## are mapped; elemental strips stay staged until the game has elements.
 func _effect_for(kind: int) -> String:
+	if ClassDB.class_exists("VvBattleScene"):
+		return ClassDB.class_call_static("VvBattleScene", "effect_for", kind)
+	return _gd_effect_for(kind)
+
+
+func _gd_effect_for(kind: int) -> String:
 	match kind:
 		CombatTypes.SkillKind.HEAVY:
 			return "vfx_impact"
@@ -912,12 +946,30 @@ func _update_stance_label() -> void:
 	var attack := float(odds.get("attack", 1.0))
 	var defend := float(odds.get("defend", 0.0))
 	_stance_label.visible = true
-	_stance_label.text = "Serang %.0f%% / Bertahan %.0f%%" % [
+	if ClassDB.class_exists("VvBattleScene"):
+		_stance_label.text = ClassDB.class_call_static("VvBattleScene", "stance_text", attack, defend)
+	else:
+		_stance_label.text = _gd_stance_text(attack, defend)
+
+
+func _gd_stance_text(attack: float, defend: float) -> String:
+	return "Serang %.0f%% / Bertahan %.0f%%" % [
 		attack * 100.0, defend * 100.0,
 	]
 
 
 func _order_text() -> String:
+	if ClassDB.class_exists("VvBattleScene"):
+		var ally_names: Array = []
+		for ally in state.allies:
+			ally_names.append(ally.name)
+		return ClassDB.class_call_static(
+			"VvBattleScene", "order_text", state.order, state.turn, state.foe_name(), ally_names
+		)
+	return _gd_order_text()
+
+
+func _gd_order_text() -> String:
 	var names: Array[String] = []
 	for entry in state.order.slice(state.turn):
 		if int(entry) == TurnScheduler.ENEMY:
@@ -935,7 +987,7 @@ func _update_party() -> void:
 		bar.max_value = maxi(ally.max_hp, 1)
 		bar.value = ally.hp
 		var label: Label = _party_hp_labels[i]
-		label.text = "%d/%d%s" % [ally.hp, ally.max_hp, " · KO" if ally.downed else ""]
+		label.text = _party_hp_text(ally.hp, ally.max_hp, ally.downed)
 		var card: PanelContainer = _party_cards[i]
 		var border := VfTheme.TEAL if i == acting else VfTheme.BORDER_SOFT
 		var fill := Color("#123047dd") if i == acting else Color("#0c2133cc")
@@ -945,6 +997,16 @@ func _update_party() -> void:
 			style.border_color = border
 			style.border_width_left = 3 if i == acting else 1
 		card.modulate = Color(0.55, 0.55, 0.55, 1.0) if ally.downed else Color.WHITE
+
+
+func _party_hp_text(hp: int, max_hp: int, downed: bool) -> String:
+	if ClassDB.class_exists("VvBattleScene"):
+		return ClassDB.class_call_static("VvBattleScene", "party_hp_text", hp, max_hp, downed)
+	return _gd_party_hp_text(hp, max_hp, downed)
+
+
+func _gd_party_hp_text(hp: int, max_hp: int, downed: bool) -> String:
+	return "%d/%d%s" % [hp, max_hp, " · KO" if downed else ""]
 
 
 func _update_skills(force: bool) -> void:
@@ -1067,46 +1129,45 @@ func _apply_responsive() -> void:
 		return
 	if _interface_v2 != null:
 		return
-	var compact := size.x < 680 or size.y < 460
-	var short := size.y < 500
-	var margin := 12 if compact else 22
-	_margin.add_theme_constant_override("margin_left", margin)
-	_margin.add_theme_constant_override("margin_right", margin)
-	_margin.add_theme_constant_override("margin_top", 8 if compact else 16)
-	_margin.add_theme_constant_override("margin_bottom", 8 if compact else 16)
+	var metrics: Dictionary = _responsive_metrics()
+	var short: bool = metrics["short"]
+	_margin.add_theme_constant_override("margin_left", metrics["margin"])
+	_margin.add_theme_constant_override("margin_right", metrics["margin"])
+	_margin.add_theme_constant_override("margin_top", metrics["margin_vertical"])
+	_margin.add_theme_constant_override("margin_bottom", metrics["margin_vertical"])
 	if _column != null:
-		_column.add_theme_constant_override("separation", 4 if short else 8)
+		_column.add_theme_constant_override("separation", metrics["separation"])
 	if _hint != null:
-		_hint.visible = size.y >= 480
+		_hint.visible = metrics["hint_visible"]
 	if _foe_label != null:
-		_foe_label.add_theme_font_size_override("font_size", 18 if compact else 22)
+		_foe_label.add_theme_font_size_override("font_size", metrics["foe_font"])
 	if _hp_box != null:
-		_hp_box.custom_minimum_size = Vector2(130, 0) if compact else Vector2(210, 0)
+		_hp_box.custom_minimum_size = Vector2(int(metrics["hp_width"]), 0)
 	if _lower_deck != null:
-		_lower_deck.vertical = size.x < 680
+		_lower_deck.vertical = metrics["lower_vertical"]
 	if _resources_layout != null:
-		_resources_layout.vertical = size.x < 680
+		_resources_layout.vertical = metrics["resources_vertical"]
 	if _party_grid != null:
-		_party_grid.columns = 2
+		_party_grid.columns = int(metrics["party_columns"])
 	if _turn_label != null:
 		_turn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if arena != null:
-		arena.custom_minimum_size = Vector2(0, 88 if short else 150)
+		arena.custom_minimum_size = Vector2(0, int(metrics["arena_height"]))
 	for portrait in _party_portraits:
-		(portrait as TextureRect).visible = not compact
+		(portrait as TextureRect).visible = metrics["portrait_visible"]
 	for role_label in _role_labels:
-		(role_label as Label).visible = not compact
+		(role_label as Label).visible = metrics["role_visible"]
 	for hp_label in _party_hp_labels:
-		(hp_label as Label).visible = not short
+		(hp_label as Label).visible = metrics["hp_label_visible"]
 	for button in _command_buttons:
-		(button as Button).custom_minimum_size = Vector2(0, 32 if short else 40)
+		(button as Button).custom_minimum_size = Vector2(0, int(metrics["command_button_height"]))
 	for button in _skill_buttons:
-		(button as Button).custom_minimum_size = Vector2(0, 30 if short else 38)
+		(button as Button).custom_minimum_size = Vector2(0, int(metrics["skill_button_height"]))
 	if _message != null:
-		_message.add_theme_font_size_override("font_size", 12 if short else 14)
-		_message.custom_minimum_size = Vector2(0, 14 if short else 20)
+		_message.add_theme_font_size_override("font_size", metrics["message_font"])
+		_message.custom_minimum_size = Vector2(0, int(metrics["message_height"]))
 	if _command_panel != null:
 		var box := VfTheme.panel_box(Color("#0c2133e6"))
 		if short:
@@ -1121,3 +1182,36 @@ func _apply_responsive() -> void:
 			tbox.content_margin_top = 6
 			tbox.content_margin_bottom = 6
 		_timing_panel.add_theme_stylebox_override("panel", tbox)
+
+
+func _responsive_metrics() -> Dictionary:
+	if ClassDB.class_exists("VvBattleScene"):
+		return ClassDB.class_call_static("VvBattleScene", "responsive_metrics", size)
+	return _gd_responsive_metrics()
+
+
+func _gd_responsive_metrics() -> Dictionary:
+	var compact := size.x < 680 or size.y < 460
+	var short := size.y < 500
+	return {
+		"compact": compact,
+		"short": short,
+		"margin": 12 if compact else 22,
+		"margin_vertical": 8 if compact else 16,
+		"separation": 4 if short else 8,
+		"hint_visible": size.y >= 480,
+		"foe_font": 18 if compact else 22,
+		"hp_width": 130 if compact else 210,
+		"lower_vertical": size.x < 680,
+		"resources_vertical": size.x < 680,
+		"party_columns": 2,
+		"arena_height": 88 if short else 150,
+		"command_button_height": 32 if short else 40,
+		"skill_button_height": 30 if short else 38,
+		"message_font": 12 if short else 14,
+		"message_height": 14 if short else 20,
+		"portrait_visible": not compact,
+		"role_visible": not compact,
+		"hp_label_visible": not short,
+		"panel_short": short,
+	}

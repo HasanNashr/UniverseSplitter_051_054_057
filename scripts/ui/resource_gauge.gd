@@ -6,6 +6,10 @@ extends ProgressBar
 ## original indicators on top: segment notches, a diamond cap at the current
 ## value and a thin baseline. All parameters are exported and editable in the
 ## Inspector; the numeric value stays a normal ProgressBar value.
+##
+## Port ke Rust (gdext): posisi notch dan poligon cap dihitung VvResourceGauge
+## bila ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript
+## asli (_gd_). @export tetap hidup di file ini.
 
 @export var segments := 5
 @export var notch_color := Color(0.027451, 0.0901961, 0.145098, 0.9)
@@ -25,14 +29,41 @@ func _draw() -> void:
 		return
 	draw_line(Vector2(0, height), Vector2(width, height), baseline_color, 1.0)
 	if segments > 1:
-		for i in range(1, segments):
-			var x := roundf(width * float(i) / float(segments))
+		for x in _notch_positions():
 			draw_line(Vector2(x, 0), Vector2(x, height), notch_color, 1.0)
+	draw_colored_polygon(_cap_points(), cap_color)
+
+
+func _notch_positions() -> Array:
+	if ClassDB.class_exists("VvResourceGauge"):
+		return ClassDB.class_call_static("VvResourceGauge", "notch_positions", size.x, segments)
+	return _gd_notch_positions()
+
+
+func _cap_points() -> PackedVector2Array:
+	if ClassDB.class_exists("VvResourceGauge"):
+		return ClassDB.class_call_static("VvResourceGauge", "cap_points", size.x, size.y, value, max_value)
+	return _gd_cap_points()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_notch_positions() -> Array:
+	var out: Array = []
+	for i in range(1, segments):
+		out.append(roundf(size.x * float(i) / float(segments)))
+	return out
+
+
+func _gd_cap_points() -> PackedVector2Array:
+	var width := size.x
+	var height := size.y
 	var ratio := clampf(value / maxf(max_value, 0.0001), 0.0, 1.0)
 	var cap_x := clampf(roundf(width * ratio), 4.0, width - 4.0)
-	draw_colored_polygon(PackedVector2Array([
+	return PackedVector2Array([
 		Vector2(cap_x, height * 0.5 - 4),
 		Vector2(cap_x + 4, height * 0.5),
 		Vector2(cap_x, height * 0.5 + 4),
 		Vector2(cap_x - 4, height * 0.5),
-	]), cap_color)
+	])
