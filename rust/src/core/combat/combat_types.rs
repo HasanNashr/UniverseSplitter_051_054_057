@@ -25,7 +25,7 @@ const STATUS_POISON: i64 = 2;
 #[godot_api]
 impl VvCombatTypes {
     #[func]
-    fn phase_name(phase: i64) -> GString {
+    pub(crate) fn phase_name(phase: i64) -> GString {
         if phase < 0 || phase >= PHASE_NAMES.len() as i64 {
             return "unknown".into();
         }
@@ -56,7 +56,7 @@ impl VvCombatTypes {
     /// Parse the contract's Rust-debug status field, e.g.
     /// `{'__some__': {'__path__': 'StatusEffect::Burn'}}`.
     #[func]
-    fn status_from_contract(value: Variant) -> i64 {
+    pub(crate) fn status_from_contract(value: Variant) -> i64 {
         if value.is_nil() {
             return STATUS_NONE;
         }
@@ -80,7 +80,7 @@ impl VvCombatTypes {
     }
 
     #[func]
-    fn status_label(status: i64) -> GString {
+    pub(crate) fn status_label(status: i64) -> GString {
         match status {
             STATUS_BURN => "Bakar".into(),
             STATUS_POISON => "Racun".into(),

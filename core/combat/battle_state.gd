@@ -7,12 +7,18 @@ extends RefCounted
 ## tick (`step(mask)`) exactly like the legacy engine's `set_input()` +
 ## `update()` pair, and read `snapshot()` which mirrors `get_battle_ui()`.
 ## Presentation consumes `events` and never mutates this object directly.
+##
+## Port ke Rust (gdext): instance ini memegang VvBattleState bila ekstensi
+## dimuat. Field publik dicerminkan lewat _sync() sebelum tiap panggilan dan
+## _pull() sesudahnya; metode jatuh ke implementasi GDScript asli (_gd) saat
+## ekstensi tidak tersedia. AllyState tetap hidup di sini sebagai objek cermin.
 
 const NO_JOB := 255
 const ENEMY := TurnScheduler.ENEMY
 const MarkovChain = preload("res://core/math_model/markov_chain.gd")
 ## Pacing and damage tuning, editable in res://core/tuning/game_tuning.tres.
 const TUNING := preload("res://core/tuning/game_tuning.tres")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 static var _battle_serial := 0
 
@@ -120,13 +126,434 @@ var _prev_down := false
 ## Presentation events produced by the last step()/setup call.
 var events: Array[Dictionary] = []
 
+var timing_assist_enabled := false
+
+var _rust: Object = null
+
 
 func _init(combat_data: CombatData = null) -> void:
 	data = combat_data if combat_data != null else CombatData.legacy()
-	_reset_allies_full()
+	if ClassDB.class_exists("VvBattleState"):
+		_rust = ClassDB.class_call_static("VvBattleState", "create", data, TUNING)
+	if _rust != null:
+		_pull()
+	else:
+		_gd_reset_allies_full()
 
 
-func _reset_allies_full() -> void:
+## --- Cermin Rust (gdext) --------------------------------------------------
+
+
+func _sync() -> void:
+	if _rust == null:
+		return
+	var ally_rows: Array = []
+	for ally in allies:
+		ally_rows.append({
+			"index": ally.index,
+			"name": ally.name,
+			"role": ally.role,
+			"variant": ally.variant,
+			"hp": ally.hp,
+			"max_hp": ally.max_hp,
+			"atk": ally.atk,
+			"def": ally.def,
+			"speed": ally.speed,
+			"guarding": ally.guarding,
+			"downed": ally.downed,
+		})
+	_rust.call("sync", {
+		"data": data,
+		"allies": ally_rows,
+		"talisman": talisman,
+		"equipment": RustBridge.plain(equipment),
+		"secondary_jobs": RustBridge.plain(secondary_jobs),
+		"job_progress": job_progress,
+		"job_learned": job_learned,
+		"enemy_hp": enemy_hp,
+		"enemy_max": enemy_max,
+		"enemy_atk": enemy_atk,
+		"enemy_speed": enemy_speed,
+		"kind": kind,
+		"foe_type": foe_type,
+		"foe_index": foe_index,
+		"phase": phase,
+		"timer": timer,
+		"menu": menu,
+		"boost": boost,
+		"boost_fx": boost_fx,
+		"ap": ap,
+		"bp": bp,
+		"order": order,
+		"turn": turn,
+		"target": target,
+		"reaction": reaction,
+		"break_gauge": break_gauge,
+		"weak": weak,
+		"revealed": revealed,
+		"next_target": next_target,
+		"break_recovery": break_recovery,
+		"phase_two": phase_two,
+		"heal_target": heal_target,
+		"effect": effect,
+		"strike_status": strike_status,
+		"burn": burn,
+		"poison": poison,
+		"strike_damage": strike_damage,
+		"strike_timing": strike_timing,
+		"remove_enemy": remove_enemy,
+		"message": message,
+		"active": active,
+		"ended": ended,
+		"outcome": outcome,
+		"reward_pending": reward_pending,
+		"reward_taken": reward_taken,
+		"encounter_id": encounter_id,
+		"markov_enabled": markov_enabled,
+		"stance": stance,
+		"stance_vector": stance_vector,
+		"stance_history": RustBridge.plain(stance_history),
+		"timing_assist_enabled": timing_assist_enabled,
+		"events": RustBridge.plain(events),
+	})
+
+
+func _pull() -> void:
+	if _rust == null:
+		return
+	var fields: Dictionary = _rust.call("state_fields")
+	allies = []
+	for row in fields.get("allies", []):
+		var ally := AllyState.new()
+		ally.index = int(row.get("index", 0))
+		ally.name = str(row.get("name", ""))
+		ally.role = str(row.get("role", ""))
+		ally.variant = int(row.get("variant", 0))
+		ally.hp = int(row.get("hp", 1))
+		ally.max_hp = int(row.get("max_hp", 1))
+		ally.atk = int(row.get("atk", 0))
+		ally.def = int(row.get("def", 0))
+		ally.speed = float(row.get("speed", 0.0))
+		ally.guarding = bool(row.get("guarding", false))
+		ally.downed = bool(row.get("downed", false))
+		allies.append(ally)
+	talisman = int(fields.get("talisman", talisman))
+	equipment.assign(fields.get("equipment", equipment))
+	secondary_jobs.assign(fields.get("secondary_jobs", secondary_jobs))
+	job_progress = fields.get("job_progress", job_progress)
+	job_learned = fields.get("job_learned", job_learned)
+	enemy_hp = int(fields.get("enemy_hp", enemy_hp))
+	enemy_max = int(fields.get("enemy_max", enemy_max))
+	enemy_atk = int(fields.get("enemy_atk", enemy_atk))
+	enemy_speed = float(fields.get("enemy_speed", enemy_speed))
+	kind = int(fields.get("kind", kind))
+	foe_type = str(fields.get("foe_type", foe_type))
+	foe_index = int(fields.get("foe_index", foe_index))
+	phase = int(fields.get("phase", phase))
+	timer = int(fields.get("timer", timer))
+	menu = int(fields.get("menu", menu))
+	boost = int(fields.get("boost", boost))
+	boost_fx = int(fields.get("boost_fx", boost_fx))
+	ap = int(fields.get("ap", ap))
+	bp = int(fields.get("bp", bp))
+	order = fields.get("order", order)
+	turn = int(fields.get("turn", turn))
+	target = int(fields.get("target", target))
+	reaction = int(fields.get("reaction", reaction))
+	break_gauge = int(fields.get("break_gauge", break_gauge))
+	weak = int(fields.get("weak", weak))
+	revealed = int(fields.get("revealed", revealed))
+	next_target = int(fields.get("next_target", next_target))
+	break_recovery = bool(fields.get("break_recovery", break_recovery))
+	phase_two = bool(fields.get("phase_two", phase_two))
+	heal_target = int(fields.get("heal_target", heal_target))
+	effect = int(fields.get("effect", effect))
+	strike_status = int(fields.get("strike_status", strike_status))
+	burn = int(fields.get("burn", burn))
+	poison = int(fields.get("poison", poison))
+	strike_damage = int(fields.get("strike_damage", strike_damage))
+	strike_timing = fields.get("strike_timing", strike_timing)
+	remove_enemy = bool(fields.get("remove_enemy", remove_enemy))
+	message = str(fields.get("message", message))
+	active = bool(fields.get("active", active))
+	ended = bool(fields.get("ended", ended))
+	outcome = str(fields.get("outcome", outcome))
+	reward_pending = fields.get("reward_pending", reward_pending)
+	reward_taken = bool(fields.get("reward_taken", reward_taken))
+	encounter_id = str(fields.get("encounter_id", encounter_id))
+	markov_enabled = bool(fields.get("markov_enabled", markov_enabled))
+	stance = int(fields.get("stance", stance))
+	stance_vector = fields.get("stance_vector", stance_vector)
+	stance_history.assign(fields.get("stance_history", []))
+	timing_assist_enabled = bool(fields.get("timing_assist_enabled", timing_assist_enabled))
+	events.assign(fields.get("events", []))
+
+
+## --- API publik (shim) ----------------------------------------------------
+
+
+## Start an overworld enemy encounter exactly like `player_attack()` followed by
+## `start_enemy_battle()`: the opening strike removes 15 HP but never kills.
+func start_enemy_encounter(enemy_kind: int, world_hp: int, world_max_hp: int, opening_strike := true, ally_hp: Array = []) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("start_enemy_encounter", enemy_kind, world_hp, world_max_hp, opening_strike, RustBridge.plain(ally_hp))
+		_pull()
+		return
+	_gd_start_enemy_encounter(enemy_kind, world_hp, world_max_hp, opening_strike, ally_hp)
+
+
+func start_trainer_encounter(trainer_index := 0, ally_hp: Array = []) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("start_trainer_encounter", trainer_index, RustBridge.plain(ally_hp))
+		_pull()
+		return
+	_gd_start_trainer_encounter(trainer_index, ally_hp)
+
+
+## One discrete press from the UI (mouse/touch/gamepad action), bypassing edge
+## detection: unlike step(), each call is a fresh press even if the previous
+## call used the same button. Keyboard input keeps using step(mask) so held
+## keys still behave exactly like the legacy engine.
+func press(button: String) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("press", button)
+		_pull()
+		return
+	_gd_press(button)
+
+
+## One legacy engine frame: edge-detect the mask, then update the battle.
+func step(mask: int) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("step", mask)
+		_pull()
+		return
+	_gd_step(mask)
+
+
+func begin_turn() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("begin_turn")
+		_pull()
+		return
+	_gd_begin_turn()
+
+
+func next_turn() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("next_turn")
+		_pull()
+		return
+	_gd_next_turn()
+
+
+## Turn the Markov stance chain on for this battle. `rng_seed` keeps a field
+## encounter reproducible (0 = leave the generator alone).
+func set_markov_stance(enabled: bool, rng_seed := 0) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("set_markov_stance", enabled, rng_seed)
+		_pull()
+		return
+	_gd_set_markov_stance(enabled, rng_seed)
+
+
+## Probabilities of the next enemy stance WITHOUT committing the step, so the
+## HUD can show the odds before the enemy acts (x(1), x(2), ...).
+func stance_odds() -> Dictionary:
+	if _rust != null:
+		_sync()
+		var out: Dictionary = _rust.call("stance_odds")
+		_pull()
+		return out
+	return _gd_stance_odds()
+
+
+## Consume the pending victory reward exactly once (ledger lives in the caller).
+func take_reward() -> Dictionary:
+	if _rust != null:
+		_sync()
+		var out: Dictionary = _rust.call("take_reward")
+		_pull()
+		return out
+	return _gd_take_reward()
+
+
+func attack_stat(ally: int) -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("attack_stat", ally)
+		_pull()
+		return out
+	return _gd_attack_stat(ally)
+
+
+func defense_stat(ally: int) -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("defense_stat", ally)
+		_pull()
+		return out
+	return _gd_defense_stat(ally)
+
+
+func injured_ally() -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("injured_ally")
+		_pull()
+		return out
+	return _gd_injured_ally()
+
+
+func incoming_damage(target_index: int) -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("incoming_damage", target_index)
+		_pull()
+		return out
+	return _gd_incoming_damage(target_index)
+
+
+func strike_ready(t: int) -> bool:
+	if _rust != null:
+		_sync()
+		var out: bool = _rust.call("strike_ready", t)
+		_pull()
+		return out
+	return _gd_strike_ready(t)
+
+
+func parry_window() -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("parry_window")
+		_pull()
+		return out
+	return _gd_parry_window()
+
+
+func dodge_window() -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("dodge_window")
+		_pull()
+		return out
+	return _gd_dodge_window()
+
+
+func adjust_boost(delta: int) -> bool:
+	if _rust != null:
+		_sync()
+		var out: bool = _rust.call("adjust_boost", delta)
+		_pull()
+		return out
+	return _gd_adjust_boost(delta)
+
+
+func spend_boost() -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("spend_boost")
+		_pull()
+		return out
+	return _gd_spend_boost()
+
+
+func hit_weakness(skill_kind: int) -> bool:
+	if _rust != null:
+		_sync()
+		var out: bool = _rust.call("hit_weakness", skill_kind)
+		_pull()
+		return out
+	return _gd_hit_weakness(skill_kind)
+
+
+func broken_bonus(damage: int) -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("broken_bonus", damage)
+		_pull()
+		return out
+	return _gd_broken_bonus(damage)
+
+
+func awaken_boss() -> bool:
+	if _rust != null:
+		_sync()
+		var out: bool = _rust.call("awaken_boss")
+		_pull()
+		return out
+	return _gd_awaken_boss()
+
+
+func phase_two_message() -> String:
+	if _rust != null:
+		_sync()
+		var out: String = _rust.call("phase_two_message")
+		_pull()
+		return out
+	return _gd_phase_two_message()
+
+
+func skills_for(ally: int) -> Array:
+	if _rust != null:
+		_sync()
+		var out: Array = _rust.call("skills_for", ally)
+		_pull()
+		return out
+	return _gd_skills_for(ally)
+
+
+func active_ally() -> int:
+	if _rust != null:
+		_sync()
+		var out: int = _rust.call("active_ally")
+		_pull()
+		return out
+	return _gd_active_ally()
+
+
+func foe_name() -> String:
+	if _rust != null:
+		_sync()
+		var out: String = _rust.call("foe_name")
+		_pull()
+		return out
+	return _gd_foe_name()
+
+
+## Mirrors `GameEngine::get_battle_ui()` (same keys, same values).
+## A presentation may inspect another skill without selecting it in combat.
+func snapshot(selected_skill := -1) -> Dictionary:
+	if _rust != null:
+		_sync()
+		var out: Dictionary = _rust.call("snapshot", selected_skill)
+		_pull()
+		return out
+	return _gd_snapshot(selected_skill)
+
+
+## Subset compared by golden replays: the trace's sample_fields.
+func replay_row() -> Array:
+	if _rust != null:
+		_sync()
+		var out: Array = _rust.call("replay_row")
+		_pull()
+		return out
+	return _gd_replay_row()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_reset_allies_full() -> void:
 	allies = []
 	equipment = [0, 0, 0, 0]
 	secondary_jobs = [NO_JOB, NO_JOB, NO_JOB, NO_JOB]
@@ -147,9 +574,7 @@ func _reset_allies_full() -> void:
 		allies.append(ally)
 
 
-## Start an overworld enemy encounter exactly like `player_attack()` followed by
-## `start_enemy_battle()`: the opening strike removes 15 HP but never kills.
-func start_enemy_encounter(enemy_kind: int, world_hp: int, world_max_hp: int, opening_strike := true, ally_hp: Array = []) -> void:
+func _gd_start_enemy_encounter(enemy_kind: int, world_hp: int, world_max_hp: int, opening_strike := true, ally_hp: Array = []) -> void:
 	events.clear()
 	kind = enemy_kind
 	enemy_max = world_max_hp
@@ -162,10 +587,10 @@ func start_enemy_encounter(enemy_kind: int, world_hp: int, world_max_hp: int, op
 	foe_type = "enemy"
 	foe_index = 0
 	encounter_id = "enemy:%d:%d" % [enemy_kind, enemy_max]
-	_start_battle(CombatTypes.Phase.INTRO, "Musuh menghadang!", ally_hp)
+	_gd_start_battle(CombatTypes.Phase.INTRO, "Musuh menghadang!", ally_hp)
 
 
-func start_trainer_encounter(trainer_index := 0, ally_hp: Array = []) -> void:
+func _gd_start_trainer_encounter(trainer_index := 0, ally_hp: Array = []) -> void:
 	events.clear()
 	kind = 3
 	enemy_max = BattleRules.TRAINER_HP
@@ -175,10 +600,10 @@ func start_trainer_encounter(trainer_index := 0, ally_hp: Array = []) -> void:
 	foe_type = "trainer"
 	foe_index = trainer_index
 	encounter_id = "trainer:%d" % trainer_index
-	_start_battle(CombatTypes.Phase.INTRO, "Pengawas menghadang!", ally_hp)
+	_gd_start_battle(CombatTypes.Phase.INTRO, "Pengawas menghadang!", ally_hp)
 
 
-func _start_battle(start_phase: int, start_message: String, ally_hp: Array) -> void:
+func _gd_start_battle(start_phase: int, start_message: String, ally_hp: Array) -> void:
 	_battle_serial += 1
 	encounter_id = "%s#%d" % [encounter_id, _battle_serial]
 	if not ally_hp.is_empty():
@@ -229,33 +654,28 @@ func _start_battle(start_phase: int, start_message: String, ally_hp: Array) -> v
 	_prev_down = false
 
 
-## One discrete press from the UI (mouse/touch/gamepad action), bypassing edge
-## detection: unlike step(), each call is a fresh press even if the previous
-## call used the same button. Keyboard input keeps using step(mask) so held
-## keys still behave exactly like the legacy engine.
-func press(button: String) -> void:
+func _gd_press(button: String) -> void:
 	events.clear()
 	if not active:
 		return
 	match button:
 		"a":
-			_update_battle(true, false, false, false, false, false, false)
+			_gd_update_battle(true, false, false, false, false, false, false)
 		"b":
-			_update_battle(false, true, false, false, false, false, false)
+			_gd_update_battle(false, true, false, false, false, false, false)
 		"p":
-			_update_battle(false, false, true, false, false, false, false)
+			_gd_update_battle(false, false, true, false, false, false, false)
 		"left":
-			_update_battle(false, false, false, true, false, false, false)
+			_gd_update_battle(false, false, false, true, false, false, false)
 		"right":
-			_update_battle(false, false, false, false, true, false, false)
+			_gd_update_battle(false, false, false, false, true, false, false)
 		"up":
-			_update_battle(false, false, false, false, false, true, false)
+			_gd_update_battle(false, false, false, false, false, true, false)
 		"down":
-			_update_battle(false, false, false, false, false, false, true)
+			_gd_update_battle(false, false, false, false, false, false, true)
 
 
-## One legacy engine frame: edge-detect the mask, then update the battle.
-func step(mask: int) -> void:
+func _gd_step(mask: int) -> void:
 	events.clear()
 	var a := (mask & CombatTypes.BTN_A) != 0
 	var a_pressed := a and not _prev_a
@@ -280,75 +700,75 @@ func step(mask: int) -> void:
 	_prev_down = down
 	if not active:
 		return
-	_update_battle(a_pressed, b_pressed, p_pressed, left_pressed, right_pressed, up_pressed, down_pressed)
+	_gd_update_battle(a_pressed, b_pressed, p_pressed, left_pressed, right_pressed, up_pressed, down_pressed)
 
 
-func _update_battle(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bool, down: bool) -> void:
+func _gd_update_battle(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bool, down: bool) -> void:
 	match phase:
 		CombatTypes.Phase.INTRO:
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
-				begin_turn()
+				_gd_begin_turn()
 		CombatTypes.Phase.MENU:
-			_update_menu(a, b_btn, p, left, right, up, down)
+			_gd_update_menu(a, b_btn, p, left, right, up, down)
 		CombatTypes.Phase.PLAYER_PREP:
 			if a and strike_timing == null:
-				strike_timing = strike_ready(timer)
+				strike_timing = _gd_strike_ready(timer)
 			timer = maxi(0, timer - 1)
 			if timer == 0:
-				_resolve_strike()
+				_gd_resolve_strike()
 		CombatTypes.Phase.PLAYER_ANIM:
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
 				if enemy_hp <= 0:
-					_begin_won("Musuh kalah!")
+					_gd_begin_won("Musuh kalah!")
 				else:
-					next_turn()
+					_gd_next_turn()
 		CombatTypes.Phase.ENEMY_WINDUP:
 			if reaction == CombatTypes.Reaction.PENDING and (p or b_btn):
-				if p and timer <= parry_window():
+				if p and timer <= _gd_parry_window():
 					reaction = CombatTypes.Reaction.PARRY
-				elif not p and timer <= dodge_window():
+				elif not p and timer <= _gd_dodge_window():
 					reaction = CombatTypes.Reaction.DODGE
 				else:
 					reaction = CombatTypes.Reaction.MISS
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
-				_resolve_enemy_attack()
+				_gd_resolve_enemy_attack()
 		CombatTypes.Phase.ENEMY_ANIM:
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
 				if enemy_hp <= 0:
-					_begin_won("Musuh kalah oleh serangan balik!")
-				elif _party_downed():
-					_begin_lost()
+					_gd_begin_won("Musuh kalah oleh serangan balik!")
+				elif _gd_party_downed():
+					_gd_begin_lost()
 				else:
-					next_turn()
+					_gd_next_turn()
 		CombatTypes.Phase.BROKEN:
 			timer = maxi(0, timer - 1)
 			if timer == 0:
-				next_turn()
+				_gd_next_turn()
 		CombatTypes.Phase.WON:
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
-				_finish_victory()
+				_gd_finish_victory()
 		CombatTypes.Phase.LOST:
 			if timer > 0:
 				timer -= 1
 			if timer == 0:
-				_finish_defeat()
+				_gd_finish_defeat()
 
 
-func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bool, down: bool) -> void:
-	var actor := active_ally()
+func _gd_update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bool, down: bool) -> void:
+	var actor := _gd_active_ally()
 	if actor < 0:
 		return
-	var skills := skills_for(actor)
+	var skills := _gd_skills_for(actor)
 	var count := skills.size()
 	if count == 0:
 		return
@@ -357,26 +777,26 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 		menu = (menu + (1 if right else count - 1)) % count
 		message = "Pilih aksi."
 		events.append({"type": "menu_changed", "selected": menu})
-	if up != down and adjust_boost(1 if up else -1):
+	if up != down and _gd_adjust_boost(1 if up else -1):
 		events.append({"type": "boost_changed", "boost": boost})
 
 	if a:
 		var skill = skills[menu]
-		var recipient := injured_ally() if skill.kind == CombatTypes.SkillKind.HEAL else -1
+		var recipient := _gd_injured_ally() if skill.kind == CombatTypes.SkillKind.HEAL else -1
 		if skill.kind == CombatTypes.SkillKind.HEAL and recipient < 0:
 			message = "Tidak memakai AP."
 		elif ap < skill.cost:
 			message = "AP tidak cukup!"
 		else:
 			ap -= skill.cost
-			var used_boost := 0 if skill.kind == CombatTypes.SkillKind.GUARD else spend_boost()
+			var used_boost := 0 if skill.kind == CombatTypes.SkillKind.GUARD else _gd_spend_boost()
 			effect = skill.kind
 			phase = CombatTypes.Phase.PLAYER_ANIM
 			timer = TUNING.strike_anim_timer
 			events.append({"type": "skill_used", "actor": actor, "skill": skill.name, "kind": skill.kind, "boost": used_boost})
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
-					strike_damage = BattleRules.boosted(skill.power + attack_stat(actor) / 2, used_boost)
+					strike_damage = BattleRules.boosted(skill.power + _gd_attack_stat(actor) / 2, used_boost)
 					strike_status = skill.status
 					strike_timing = null
 					phase = CombatTypes.Phase.PLAYER_PREP
@@ -395,15 +815,15 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 					events.append({"type": "guard", "target": actor})
 			boost = 0
 	elif b_btn:
-		var atk := attack_stat(actor)
+		var atk := _gd_attack_stat(actor)
 		ap = mini(ap + 1, BattleRules.MAX_AP)
-		var used_boost := spend_boost()
-		enemy_hp -= broken_bonus(BattleRules.boosted(TUNING.quick_attack_power + atk / 2, used_boost))
+		var used_boost := _gd_spend_boost()
+		enemy_hp -= _gd_broken_bonus(BattleRules.boosted(TUNING.quick_attack_power + atk / 2, used_boost))
 		break_gauge = mini(break_gauge + 1, BattleRules.BREAK_MAX)
-		var was_weak := hit_weakness(CombatTypes.SkillKind.ATTACK)
-		var awakened := awaken_boss()
+		var was_weak := _gd_hit_weakness(CombatTypes.SkillKind.ATTACK)
+		var awakened := _gd_awaken_boss()
 		if awakened:
-			message = phase_two_message()
+			message = _gd_phase_two_message()
 		elif was_weak:
 			message = "KELEMAHAN! Break bertambah."
 		elif used_boost > 0:
@@ -424,15 +844,15 @@ func _update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bo
 		events.append({"type": "guard", "target": actor})
 
 
-func _resolve_strike() -> void:
+func _gd_resolve_strike() -> void:
 	var precise: bool = strike_timing == true
 	var damage: int = strike_damage * 5 / 4 if precise else strike_damage
-	var applied := broken_bonus(damage)
+	var applied := _gd_broken_bonus(damage)
 	enemy_hp -= applied
 	var pressure := 2 if effect == CombatTypes.SkillKind.HEAVY else 1
 	break_gauge = mini(break_gauge + pressure, BattleRules.BREAK_MAX)
-	var was_weak := hit_weakness(effect)
-	var awakened := awaken_boss()
+	var was_weak := _gd_hit_weakness(effect)
+	var awakened := _gd_awaken_boss()
 	if strike_status != CombatTypes.Status.NONE and enemy_hp > 0:
 		match strike_status:
 			CombatTypes.Status.BURN:
@@ -442,7 +862,7 @@ func _resolve_strike() -> void:
 		events.append({"type": "status_applied", "status": strike_status})
 	strike_status = CombatTypes.Status.NONE
 	if awakened:
-		message = phase_two_message()
+		message = _gd_phase_two_message()
 	elif was_weak:
 		message = "KELEMAHAN! Break bertambah."
 	elif precise:
@@ -456,18 +876,18 @@ func _resolve_strike() -> void:
 	events.append({"type": "strike", "damage": applied, "precise": precise, "weak": was_weak, "awakened": awakened})
 
 
-func _resolve_enemy_attack() -> void:
+func _gd_resolve_enemy_attack() -> void:
 	var t := mini(target, allies.size() - 1)
 	var ally: AllyState = allies[t]
 	var guarding := ally.guarding
-	var dmg := incoming_damage(t)
+	var dmg := _gd_incoming_damage(t)
 	if guarding:
 		dmg = maxi(1, dmg / 2)
 	ally.guarding = false
 	match reaction:
 		CombatTypes.Reaction.PARRY:
 			ap = mini(ap + 1, BattleRules.MAX_AP)
-			var counter := TUNING.parry_counter_power + attack_stat(t) / 2
+			var counter := TUNING.parry_counter_power + _gd_attack_stat(t) / 2
 			enemy_hp -= counter
 			message = "Parry! Serangan balik · +1 AP"
 			events.append({"type": "parry", "target": t, "counter": counter})
@@ -484,9 +904,9 @@ func _resolve_enemy_attack() -> void:
 	timer = TUNING.enemy_attack_anim_timer
 
 
-func begin_turn() -> void:
-	if _party_downed():
-		_begin_lost()
+func _gd_begin_turn() -> void:
+	if _gd_party_downed():
+		_gd_begin_lost()
 		return
 	while turn < order.size():
 		var actor: int = order[turn]
@@ -513,7 +933,7 @@ func begin_turn() -> void:
 		ally.guarding = false
 		phase = CombatTypes.Phase.MENU
 		menu = 0
-		var skills := skills_for(current)
+		var skills := _gd_skills_for(current)
 		for i in skills.size():
 			if skills[i].cost <= ap:
 				menu = i
@@ -522,18 +942,18 @@ func begin_turn() -> void:
 		message = "Pilih aksi."
 		events.append({"type": "turn", "actor": current})
 	else:
-		_enemy_turn()
+		_gd_enemy_turn()
 
 
-func _enemy_turn() -> void:
-	var status_damage := _tick_status(CombatTypes.Status.BURN, true) + _tick_status(CombatTypes.Status.POISON, false)
+func _gd_enemy_turn() -> void:
+	var status_damage := _gd_tick_status(CombatTypes.Status.BURN, true) + _gd_tick_status(CombatTypes.Status.POISON, false)
 	var awakened := false
 	if status_damage > 0:
 		enemy_hp = maxi(enemy_hp - status_damage, 0)
-		awakened = awaken_boss()
+		awakened = _gd_awaken_boss()
 		if enemy_hp == 0:
 			remove_enemy = true
-			_begin_won("Musuh kalah karena efek status!")
+			_gd_begin_won("Musuh kalah karena efek status!")
 			return
 	if break_gauge == BattleRules.BREAK_MAX and not break_recovery:
 		break_gauge = 0
@@ -544,7 +964,7 @@ func _enemy_turn() -> void:
 		events.append({"type": "break"})
 		return
 	# Bab 5: one Markov step decides Serang / Bertahan before the windup.
-	if markov_enabled and _roll_stance():
+	if markov_enabled and _gd_roll_stance():
 		break_recovery = false
 		phase = CombatTypes.Phase.ENEMY_ANIM
 		timer = TUNING.enemy_attack_anim_timer
@@ -570,7 +990,7 @@ func _enemy_turn() -> void:
 	timer = TUNING.enemy_windup_timer
 	reaction = CombatTypes.Reaction.PENDING
 	if awakened:
-		message = phase_two_message()
+		message = _gd_phase_two_message()
 	elif status_damage > 0:
 		message = "Efek status mengurangi HP musuh. Musuh menyerang!"
 	else:
@@ -578,7 +998,7 @@ func _enemy_turn() -> void:
 	events.append({"type": "enemy_turn", "target": target, "status_damage": status_damage, "awakened": awakened})
 
 
-func _tick_status(status: int, is_burn: bool) -> int:
+func _gd_tick_status(status: int, is_burn: bool) -> int:
 	var turns := burn if is_burn else poison
 	if turns <= 0:
 		return 0
@@ -590,16 +1010,15 @@ func _tick_status(status: int, is_burn: bool) -> int:
 	return data.status_tick(status)
 
 
-func next_turn() -> void:
+func _gd_next_turn() -> void:
 	turn += 1
-	begin_turn()
+	_gd_begin_turn()
 
 
 # --- Bab 5: Markov stance chain -----------------------------------------
 
-## Turn the Markov stance chain on for this battle. `rng_seed` keeps a field
-## encounter reproducible (0 = leave the generator alone).
-func set_markov_stance(enabled: bool, rng_seed := 0) -> void:
+
+func _gd_set_markov_stance(enabled: bool, rng_seed := 0) -> void:
 	markov_enabled = enabled
 	stance = MarkovChain.ATTACK
 	stance_vector = Vector2(1.0, 0.0)
@@ -608,9 +1027,7 @@ func set_markov_stance(enabled: bool, rng_seed := 0) -> void:
 		_stance_rng.seed = rng_seed
 
 
-## Probabilities of the next enemy stance WITHOUT committing the step, so the
-## HUD can show the odds before the enemy acts (x(1), x(2), ...).
-func stance_odds() -> Dictionary:
+func _gd_stance_odds() -> Dictionary:
 	if not markov_enabled:
 		return {}
 	var next := MarkovChain.advance(MarkovChain.ATTACK_DEFEND, stance_vector)
@@ -619,8 +1036,8 @@ func stance_odds() -> Dictionary:
 
 ## Commit x(n+1) = P x(n) and sample the stance. Returns true when the enemy
 ## chose Bertahan (skip the attack this turn).
-func _roll_stance() -> bool:
-	var odds := stance_odds()
+func _gd_roll_stance() -> bool:
+	var odds := _gd_stance_odds()
 	var next := MarkovChain.advance(MarkovChain.ATTACK_DEFEND, stance_vector)
 	stance_vector = next
 	stance = MarkovChain.sample([next.x, next.y], _stance_rng.randf())
@@ -635,7 +1052,7 @@ func _roll_stance() -> bool:
 	return stance == MarkovChain.DEFEND
 
 
-func _begin_won(text: String) -> void:
+func _gd_begin_won(text: String) -> void:
 	remove_enemy = true
 	phase = CombatTypes.Phase.WON
 	timer = TUNING.victory_timer
@@ -643,14 +1060,14 @@ func _begin_won(text: String) -> void:
 	events.append({"type": "won", "message": text})
 
 
-func _begin_lost() -> void:
+func _gd_begin_lost() -> void:
 	phase = CombatTypes.Phase.LOST
 	timer = TUNING.defeat_timer
 	message = "Party pingsan..."
 	events.append({"type": "lost"})
 
 
-func _finish_victory() -> void:
+func _gd_finish_victory() -> void:
 	if remove_enemy and not reward_taken:
 		reward_taken = true
 		reward_pending = {
@@ -671,7 +1088,7 @@ func _finish_victory() -> void:
 	events.append({"type": "victory", "reward": reward_pending.duplicate()})
 
 
-func _finish_defeat() -> void:
+func _gd_finish_defeat() -> void:
 	# Legacy `respawn()`: the whole party returns at full HP.
 	for ally_any in allies:
 		var ally: AllyState = ally_any
@@ -684,8 +1101,7 @@ func _finish_defeat() -> void:
 	events.append({"type": "defeat"})
 
 
-## Consume the pending victory reward exactly once (ledger lives in the caller).
-func take_reward() -> Dictionary:
+func _gd_take_reward() -> Dictionary:
 	if reward_pending.is_empty():
 		return {}
 	var reward := reward_pending
@@ -695,17 +1111,18 @@ func take_reward() -> Dictionary:
 
 # --- Rules helpers ------------------------------------------------------
 
-func attack_stat(ally: int) -> int:
+
+func _gd_attack_stat(ally: int) -> int:
 	var entry: Dictionary = data.equipment[equipment[ally]] if equipment[ally] >= 0 and equipment[ally] < data.equipment.size() else {}
 	return (allies[ally] as AllyState).atk + int(entry.get("atk_bonus", entry.get("atk", 0)))
 
 
-func defense_stat(ally: int) -> int:
+func _gd_defense_stat(ally: int) -> int:
 	var entry: Dictionary = data.equipment[equipment[ally]] if equipment[ally] >= 0 and equipment[ally] < data.equipment.size() else {}
 	return (allies[ally] as AllyState).def + int(entry.get("def_bonus", entry.get("def", 0)))
 
 
-func injured_ally() -> int:
+func _gd_injured_ally() -> int:
 	var best := -1
 	for i in allies.size():
 		var ally: AllyState = allies[i]
@@ -721,29 +1138,26 @@ func injured_ally() -> int:
 	return best
 
 
-func incoming_damage(target_index: int) -> int:
+func _gd_incoming_damage(target_index: int) -> int:
 	var armor := 3 if talisman == 2 else 0
-	return maxi(1, enemy_atk - defense_stat(target_index) / 2 - armor)
+	return maxi(1, enemy_atk - _gd_defense_stat(target_index) / 2 - armor)
 
 
-func strike_ready(t: int) -> bool:
+func _gd_strike_ready(t: int) -> bool:
 	if timing_assist_enabled:
 		return t >= BattleRules.ASSIST_STRIKE_MIN and t <= BattleRules.ASSIST_STRIKE_MAX
 	return t >= BattleRules.STRIKE_WINDOW_MIN and t <= BattleRules.STRIKE_WINDOW_MAX
 
 
-var timing_assist_enabled := false
-
-
-func parry_window() -> int:
+func _gd_parry_window() -> int:
 	return BattleRules.ASSIST_PARRY_WINDOW if timing_assist_enabled else BattleRules.PARRY_WINDOW
 
 
-func dodge_window() -> int:
+func _gd_dodge_window() -> int:
 	return BattleRules.ASSIST_DODGE_WINDOW if timing_assist_enabled else BattleRules.DODGE_WINDOW
 
 
-func adjust_boost(delta: int) -> bool:
+func _gd_adjust_boost(delta: int) -> bool:
 	var cap := mini(BattleRules.MAX_BOOST, bp)
 	var next := clampi(boost + delta, 0, cap)
 	var changed := boost != next
@@ -751,14 +1165,14 @@ func adjust_boost(delta: int) -> bool:
 	return changed
 
 
-func spend_boost() -> int:
+func _gd_spend_boost() -> int:
 	boost_fx = boost
 	boost = 0
 	bp -= boost_fx
 	return boost_fx
 
 
-func hit_weakness(skill_kind: int) -> bool:
+func _gd_hit_weakness(skill_kind: int) -> bool:
 	var bit := BattleRules.weakness_bit(skill_kind)
 	if bit == 0 or (weak & bit) == 0:
 		return false
@@ -767,11 +1181,11 @@ func hit_weakness(skill_kind: int) -> bool:
 	return true
 
 
-func broken_bonus(damage: int) -> int:
+func _gd_broken_bonus(damage: int) -> int:
 	return damage * 3 / 2 if break_recovery else damage
 
 
-func awaken_boss() -> bool:
+func _gd_awaken_boss() -> bool:
 	if phase_two \
 			or not (kind == 4 or kind == 5 or kind == 6) \
 			or enemy_hp > enemy_max / 2:
@@ -785,7 +1199,7 @@ func awaken_boss() -> bool:
 	return true
 
 
-func phase_two_message() -> String:
+func _gd_phase_two_message() -> String:
 	match kind:
 		5:
 			return "Arus Penjaga menguat! Fase kedua!"
@@ -794,7 +1208,7 @@ func phase_two_message() -> String:
 	return "Penjaga Prisma memecah! Fase kedua!"
 
 
-func _party_downed() -> bool:
+func _gd_party_downed() -> bool:
 	for ally_any in allies:
 		if not (ally_any as AllyState).downed:
 			return false
@@ -803,7 +1217,8 @@ func _party_downed() -> bool:
 
 # --- Skills -------------------------------------------------------------
 
-func skills_for(ally: int) -> Array:
+
+func _gd_skills_for(ally: int) -> Array:
 	var secondary: int = secondary_jobs[ally] if ally < secondary_jobs.size() else NO_JOB
 	var skills: Array = []
 	for base_skill in data.skills_for_ally(ally):
@@ -860,7 +1275,8 @@ func skills_for(ally: int) -> Array:
 
 # --- Read model ---------------------------------------------------------
 
-func active_ally() -> int:
+
+func _gd_active_ally() -> int:
 	match phase:
 		CombatTypes.Phase.ENEMY_WINDUP, CombatTypes.Phase.ENEMY_ANIM:
 			return target
@@ -871,40 +1287,40 @@ func active_ally() -> int:
 	return -1
 
 
-func foe_name() -> String:
+func _gd_foe_name() -> String:
 	return BattleRules.foe_name(kind)
 
 
 ## Mirrors `GameEngine::get_battle_ui()` (same keys, same values).
 ## A presentation may inspect another skill without selecting it in combat.
-func snapshot(selected_skill := -1) -> Dictionary:
+func _gd_snapshot(selected_skill := -1) -> Dictionary:
 	if not active and ended:
 		return {}
-	var actor := active_ally()
+	var actor := _gd_active_ally()
 	var skills: Array = []
 	var preview: Variant = null
 	if phase == CombatTypes.Phase.MENU and actor >= 0:
-		var available := skills_for(actor)
+		var available := _gd_skills_for(actor)
 		var preview_index := selected_skill if selected_skill >= 0 else menu
 		if preview_index >= 0 and preview_index < available.size():
 			var skill = available[preview_index]
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
-					var dmg := BattleRules.boosted(skill.power + attack_stat(actor) / 2, boost)
+					var dmg := BattleRules.boosted(skill.power + _gd_attack_stat(actor) / 2, boost)
 					preview = {
 						"kind": "damage",
-						"normal": broken_bonus(dmg),
-						"precise": broken_bonus(dmg * 5 / 4),
+						"normal": _gd_broken_bonus(dmg),
+						"precise": _gd_broken_bonus(dmg * 5 / 4),
 					}
 				CombatTypes.SkillKind.HEAL:
-					var who := injured_ally()
+					var who := _gd_injured_ally()
 					var amount := 0
 					if who >= 0:
 						var ally: AllyState = allies[who]
 						amount = mini(BattleRules.boosted(skill.power, boost), ally.max_hp - ally.hp)
 					preview = {"kind": "heal", "target": who, "amount": amount}
 				CombatTypes.SkillKind.GUARD:
-					var normal := incoming_damage(actor)
+					var normal := _gd_incoming_damage(actor)
 					preview = {"kind": "guard", "normal": normal, "guarded": maxi(1, normal / 2)}
 		for skill_any in available:
 			var skill = skill_any
@@ -926,7 +1342,7 @@ func snapshot(selected_skill := -1) -> Dictionary:
 	return {
 		"phase": CombatTypes.phase_name(phase),
 		"actor": actor,
-		"foe": foe_name(),
+		"foe": _gd_foe_name(),
 		"reward": reward,
 		"hp": maxi(enemy_hp, 0),
 		"max_hp": enemy_max,
@@ -948,8 +1364,8 @@ func snapshot(selected_skill := -1) -> Dictionary:
 
 
 ## Subset compared by golden replays: the trace's sample_fields.
-func replay_row() -> Array:
-	var snap := snapshot()
+func _gd_replay_row() -> Array:
+	var snap := _gd_snapshot()
 	var ally_hp: Array = []
 	for ally_any in allies:
 		ally_hp.append((ally_any as AllyState).hp)

@@ -45,13 +45,13 @@ fn foe_name_for(kind: i64) -> &'static str {
 impl VvBattleRules {
     /// `boosted(v, b) = v * (10 + 5b) / 10` with Rust integer division.
     #[func]
-    fn boosted(value: i64, boost: i64) -> i64 {
+    pub(crate) fn boosted(value: i64, boost: i64) -> i64 {
         idiv(value * (10 + 5 * boost), 10)
     }
 
     /// `weakness_for(kind)`.
     #[func]
-    fn weakness_for(kind: i64) -> i64 {
+    pub(crate) fn weakness_for(kind: i64) -> i64 {
         match kind {
             0 => WEAK_ATTACK,
             1 => WEAK_HEAVY,
@@ -62,7 +62,7 @@ impl VvBattleRules {
     }
 
     #[func]
-    fn weakness_bit(skill_kind: i64) -> i64 {
+    pub(crate) fn weakness_bit(skill_kind: i64) -> i64 {
         match skill_kind {
             SKILL_ATTACK => WEAK_ATTACK,
             SKILL_HEAVY => WEAK_HEAVY,
@@ -71,13 +71,13 @@ impl VvBattleRules {
     }
 
     #[func]
-    fn foe_name(kind: i64) -> GString {
+    pub(crate) fn foe_name(kind: i64) -> GString {
         foe_name_for(kind).into()
     }
 
     /// `foe_coin_reward(kind)`.
     #[func]
-    fn foe_coin_reward(kind: i64) -> i64 {
+    pub(crate) fn foe_coin_reward(kind: i64) -> i64 {
         if kind == 6 {
             return 20;
         }
@@ -90,7 +90,11 @@ impl VvBattleRules {
     /// Enemy battle profile `[speed, atk]`; unknown kinds use the tuning
     /// defaults passed by the shim.
     #[func]
-    fn enemy_profile(kind: i64, default_speed: f64, default_atk: i64) -> Array<Variant> {
+    pub(crate) fn enemy_profile(
+        kind: i64,
+        default_speed: f64,
+        default_atk: i64,
+    ) -> Array<Variant> {
         let mut out = Array::<Variant>::new();
         let (speed, atk) = match kind {
             1 => (8.0, 13),
@@ -122,7 +126,7 @@ impl VvBattleRules {
     }
 
     #[func]
-    fn job_level(jp: i64, jp_per_level: i64) -> i64 {
+    pub(crate) fn job_level(jp: i64, jp_per_level: i64) -> i64 {
         1 + jp / jp_per_level
     }
 

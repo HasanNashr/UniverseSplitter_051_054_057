@@ -6,6 +6,11 @@ extends RefCounted
 ## The combat core never reads files on its own: `from_documents()` is pure and
 ## tests may feed any contract-shaped Dictionary. `legacy()` is the convenience
 ## factory used by the battle scene.
+##
+## Port ke Rust (gdext): from_documents membangun VvCombatData lewat ClassDB
+## bila ekstensi dimuat dan mencerminkan field publik dari instance Rust; jika
+## tidak, implementasi GDScript asli (_gd) yang dipakai. Inner class Skill,
+## AllyDef dan JobDef tetap hidup di file ini.
 
 const LegacyContent = preload("res://core/data/legacy_content.gd")
 
@@ -61,6 +66,8 @@ var equipment: Array[Dictionary] = []
 var talismans: Array[Dictionary] = []
 var status_effects: Dictionary = {} ## "Burn"/"Poison" -> {turns, tick_damage, label}
 
+var _rust: Object = null
+
 
 static func legacy() -> CombatData:
 	var party_doc: Dictionary = LegacyContent.load_document("party")
@@ -69,6 +76,117 @@ static func legacy() -> CombatData:
 
 
 static func from_documents(party_doc: Dictionary, items_doc: Dictionary) -> CombatData:
+	if ClassDB.class_exists("VvCombatData"):
+		var data := CombatData.new()
+		data._rust = ClassDB.class_call_static("VvCombatData", "create", party_doc, items_doc)
+		if data._rust != null:
+			data._mirror()
+			return data
+	return _gd_from_documents(party_doc, items_doc)
+
+
+## Salin field publik dari instance Rust (katalog tidak berubah setelah dibuat).
+func _mirror() -> void:
+	allies = []
+	for entry in _rust.call("allies_data"):
+		allies.append(_ally_def_from_dict(entry))
+	jobs = []
+	for entry in _rust.call("jobs_data"):
+		jobs.append(_job_def_from_dict(entry))
+	skills = {}
+	for id in _rust.call("skill_ids"):
+		var entry: Variant = _rust.call("skill", id)
+		if entry != null and entry is Dictionary and not (entry as Dictionary).is_empty():
+			skills[str(id)] = _skill_from_dict(entry)
+	mastery_skill_ids.assign(_rust.call("mastery_data"))
+	equipment.assign(_rust.call("equipment_data"))
+	talismans.assign(_rust.call("talismans_data"))
+	status_effects = _rust.call("status_effects_data")
+
+
+func ally_def(index: int) -> AllyDef:
+	if _rust != null:
+		var entry: Dictionary = _rust.call("ally_def", index)
+		return _ally_def_from_dict(entry) if not entry.is_empty() else null
+	return _gd_ally_def(index)
+
+
+func skill(id: String) -> Skill:
+	if _rust != null:
+		var entry: Variant = _rust.call("skill", id)
+		if entry == null or not (entry is Dictionary) or (entry as Dictionary).is_empty():
+			return null
+		return _skill_from_dict(entry)
+	return _gd_skill(id)
+
+
+func base_job(ally: int) -> int:
+	if _rust != null:
+		return _rust.call("base_job", ally)
+	return _gd_base_job(ally)
+
+
+func skills_for_ally(ally: int) -> Array:
+	if _rust != null:
+		var out: Array = []
+		for entry in _rust.call("skills_for_ally", ally):
+			out.append(_skill_from_dict(entry))
+		return out
+	return _gd_skills_for_ally(ally)
+
+
+func status_turns(status: int) -> int:
+	if _rust != null:
+		return _rust.call("status_turns", status)
+	return _gd_status_turns(status)
+
+
+func status_tick(status: int) -> int:
+	if _rust != null:
+		return _rust.call("status_tick", status)
+	return _gd_status_tick(status)
+
+
+func _skill_from_dict(entry: Dictionary) -> Skill:
+	var skill := Skill.new()
+	skill.id = str(entry.get("id", ""))
+	skill.name = str(entry.get("name", ""))
+	skill.cost = int(entry.get("cost", 0))
+	skill.power = int(entry.get("power", 0))
+	skill.kind = int(entry.get("kind", CombatTypes.SkillKind.ATTACK))
+	skill.status = int(entry.get("status", CombatTypes.Status.NONE))
+	return skill
+
+
+func _ally_def_from_dict(entry: Dictionary) -> AllyDef:
+	var ally := AllyDef.new()
+	ally.stable_id = str(entry.get("stable_id", ""))
+	ally.index = int(entry.get("index", 0))
+	ally.name = str(entry.get("name", ""))
+	ally.role = str(entry.get("role", ""))
+	ally.variant = int(entry.get("variant", 0))
+	ally.max_hp = int(entry.get("max_hp", 1))
+	ally.atk = int(entry.get("atk", 0))
+	ally.def = int(entry.get("def", 0))
+	ally.speed = float(entry.get("speed", 0.0))
+	ally.skill_ids.assign(entry.get("skill_ids", []))
+	return ally
+
+
+func _job_def_from_dict(entry: Dictionary) -> JobDef:
+	var job := JobDef.new()
+	job.index = int(entry.get("index", 0))
+	job.name = str(entry.get("name", ""))
+	job.short = str(entry.get("short", ""))
+	job.skill_ids.assign(entry.get("skill_ids", []))
+	job.tree.assign(entry.get("tree", []))
+	return job
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_from_documents(party_doc: Dictionary, items_doc: Dictionary) -> CombatData:
 	var data := CombatData.new()
 	for raw in items_doc.get("skills", []):
 		var entry: Dictionary = raw
@@ -77,7 +195,7 @@ static func from_documents(party_doc: Dictionary, items_doc: Dictionary) -> Comb
 		skill.name = str(entry.get("name", ""))
 		skill.cost = int(entry.get("ap_cost", 0))
 		skill.power = int(entry.get("power", 0))
-		skill.kind = _kind_from_name(str(entry.get("kind", "Attack")))
+		skill.kind = _gd_kind_from_name(str(entry.get("kind", "Attack")))
 		skill.status = CombatTypes.status_from_contract(entry.get("status", null))
 		data.skills[skill.id] = skill
 
@@ -123,7 +241,7 @@ static func from_documents(party_doc: Dictionary, items_doc: Dictionary) -> Comb
 	return data
 
 
-static func _kind_from_name(name: String) -> int:
+static func _gd_kind_from_name(name: String) -> int:
 	match name:
 		"Heavy":
 			return CombatTypes.SkillKind.HEAVY
@@ -134,16 +252,16 @@ static func _kind_from_name(name: String) -> int:
 	return CombatTypes.SkillKind.ATTACK
 
 
-func ally_def(index: int) -> AllyDef:
+func _gd_ally_def(index: int) -> AllyDef:
 	return allies[index] if index >= 0 and index < allies.size() else null
 
 
-func skill(id: String) -> Skill:
+func _gd_skill(id: String) -> Skill:
 	return skills.get(id, null)
 
 
-func base_job(ally: int) -> int:
-	var def := ally_def(ally)
+func _gd_base_job(ally: int) -> int:
+	var def := _gd_ally_def(ally)
 	if def == null:
 		return 0
 	for job in jobs:
@@ -152,19 +270,19 @@ func base_job(ally: int) -> int:
 	return 0
 
 
-func skills_for_ally(ally: int) -> Array:
+func _gd_skills_for_ally(ally: int) -> Array:
 	var out: Array = [] ## Skill
-	var def := ally_def(ally)
+	var def := _gd_ally_def(ally)
 	if def == null:
 		return out
 	for id in def.skill_ids:
-		var entry := skill(id)
+		var entry := _gd_skill(id)
 		if entry != null:
 			out.append(entry)
 	return out
 
 
-func status_turns(status: int) -> int:
+func _gd_status_turns(status: int) -> int:
 	match status:
 		CombatTypes.Status.BURN:
 			return int(status_effects.get("Burn", {}).get("turns", 2))
@@ -173,7 +291,7 @@ func status_turns(status: int) -> int:
 	return 0
 
 
-func status_tick(status: int) -> int:
+func _gd_status_tick(status: int) -> int:
 	match status:
 		CombatTypes.Status.BURN:
 			return int(status_effects.get("Burn", {}).get("tick_damage", 4))
