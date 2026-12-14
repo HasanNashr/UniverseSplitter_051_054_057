@@ -1,0 +1,17 @@
+[package]
+name = "vector_valley_rust"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.94"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = { version = "0.5.6", features = ["api-4-7"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
