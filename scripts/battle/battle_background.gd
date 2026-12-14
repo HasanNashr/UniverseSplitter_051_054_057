@@ -81,7 +81,11 @@ func configure(region: int) -> void:
 
 func _configure_landscape() -> void:
 	set_process(false)
-	var plate := _active_preset.landscape_plate if _active_preset != null and _active_preset.landscape_plate_enabled else null
+	var plate: Texture2D = null
+	if _active_preset != null and _active_preset.landscape_plate_enabled:
+		var development_blocked := _active_preset.landscape_plate_development_only and not DevelopmentPreview.candidates_enabled()
+		if not development_blocked:
+			plate = _active_preset.landscape_plate
 	if plate != null:
 		if far != null:
 			far.texture = plate
@@ -91,24 +95,35 @@ func _configure_landscape() -> void:
 			near.texture = null
 	else:
 		# Reversible old-art override: restore the preset's layers, so disabling
-		# the plate at runtime really brings the previous artwork back.
+		# the plate at runtime really brings the previous artwork back. A preset
+		# with no layers (a region that only shipped a plate) falls back to the
+		# legacy CombatArt backdrop, exactly like a region without a preset.
 		if far != null:
-			far.texture = _active_preset.far if _active_preset != null else Art.backdrop(region_index)
+			far.texture = _active_preset.far if _active_preset != null and _active_preset.far != null else Art.backdrop(region_index)
 		if middle != null:
 			middle.texture = _active_preset.middle if _active_preset != null else null
 		if near != null:
 			near.texture = _active_preset.near if _active_preset != null else null
-	var using_plate := plate != null or _active_preset == null
+	# Plates are high-resolution art that is downscaled, so they sample linear;
+	# the pixel-art layers are upscaled and keep nearest. The legacy backdrop
+	# (no preset, or a plate-only preset with the plate disabled) was always
+	# drawn linear, so the reversible fallback keeps that exact behaviour.
+	var legacy_backdrop := plate == null and (_active_preset == null or _active_preset.far == null)
+	var smooth := plate != null or legacy_backdrop
+	if legacy_backdrop and grade != null:
+		# Same grade and horizon tint as a region with no preset at all, so the
+		# fallback is pixel-identical to the pre-integration look.
+		grade.color = grade_color
 	if middle != null:
-		middle.material = _active_preset.landscape_middle_material if _active_preset != null else null
+		middle.material = _active_preset.landscape_middle_material if _active_preset != null and not legacy_backdrop else null
 	for layer in [far, middle, near]:
 		if layer == null:
 			continue
 		layer.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		layer.stretch_mode = TextureRect.STRETCH_SCALE
-		layer.texture_filter = TEXTURE_FILTER_LINEAR if using_plate else TEXTURE_FILTER_NEAREST
+		layer.texture_filter = TEXTURE_FILTER_LINEAR if smooth else TEXTURE_FILTER_NEAREST
 	if horizon != null:
-		var tint := _active_preset.horizon_haze if _active_preset != null else Color(0.37, 0.33, 0.52, 0.10)
+		var tint := _active_preset.horizon_haze if _active_preset != null and not legacy_backdrop else Color(0.37, 0.33, 0.52, 0.10)
 		horizon.modulate = tint
 		horizon.visible = tint.a > 0.0
 	_fit_landscape_layers()

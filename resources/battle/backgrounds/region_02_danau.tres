@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="BattleBackgroundPreset" format=3 uid="uid://bx13hwbo0y4qx"]
 
-[ext_resource type="Script" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/far.png" id="2_far"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/middle.png" id="3_middle"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/near.png" id="4_near"]
-[ext_resource type="Shader" path="res://assets/shaders/battle_layer_matte.gdshader" id="5_matte"]
+[ext_resource type="Script" uid="uid://bo0t3twgg0c4h" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://be2qtej804vfg" path="res://assets/battle/vol5/lake/far.png" id="2_far"]
+[ext_resource type="Texture2D" uid="uid://8dwfc3bwh2io" path="res://assets/battle/vol5/lake/middle.png" id="3_middle"]
+[ext_resource type="Texture2D" uid="uid://c1cuqnl1pbpjj" path="res://assets/battle/vol5/lake/near.png" id="4_near"]
+[ext_resource type="Shader" uid="uid://cif7xgmmwcx1g" path="res://assets/shaders/battle_layer_matte.gdshader" id="5_matte"]
+[ext_resource type="Texture2D" path="res://assets/battle/vol5/lake/landscape_plate.png" id="6_plate"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lake"]
 shader = ExtResource("5_matte")
+shader_parameter/join_y = Vector2(0.35, 0.5)
 
 [resource]
 script = ExtResource("1_script")
@@ -16,9 +18,8 @@ region_name = "Danau Titik"
 far = ExtResource("2_far")
 middle = ExtResource("3_middle")
 near = ExtResource("4_near")
-far_parallax = 0.0
-middle_parallax = 0.02
-near_parallax = 0.04
-grade_color = Color(0.05, 0.07, 0.09, 0.10)
-horizon_haze = Color(0.39, 0.69, 0.72, 0.13)
+landscape_plate = ExtResource("6_plate")
+landscape_plate_development_only = true
 landscape_middle_material = SubResource("ShaderMaterial_lake")
+horizon_haze = Color(0.39, 0.69, 0.72, 0.13)
+grade_color = Color(0.05, 0.07, 0.09, 0.1)

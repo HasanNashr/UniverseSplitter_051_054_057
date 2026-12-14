@@ -505,3 +505,48 @@ state yang kembali ke artwork tanpa senjata. Sisa permintaan:
 | chr_sari battle_idle | proporsi tubuh sedikit berbeda dari idle resmi | selaraskan proporsi |
 
 Verdict per state ada di `Vector_Valley_M7_3_4_Complete_Armed_Review.zip`.
+## M8 regional environment follow-up
+
+Use `Vector_Valley_M8_Environment_Artwork_Request.zip` for canonical art and
+in-world references. `requests.json` gives the exact delivery names, sizes,
+anchors and intended uses. Essential requests are a frozen shore kit for
+Danau, integrated rock boundary tiles for Gua, and material transitions for
+Reruntuhan, Menara, Pasar and Pelabuhan. Existing shallow palette ramps,
+16 px gameplay grid, fixed paths, and top-left lighting remain the reference.
+
+The other essential work is a native-resolution Danau battle plate and
+dedicated backgrounds for Reruntuhan, Menara, Pasar and Pelabuhan. Hutan and
+Gua use coherent existing biome cells. Dedicated replacements for them are
+optional. The current Kampung plate is kept as the framing reference.
+
+Use the existing wells, fences, crates, barrels, ruin arches, forest props
+and crystal clusters as-is. Optional new props should add a distinct regional
+silhouette such as a mooring cleat, folded market goods or a low survey plinth.
+No character, prop already in the catalogue, or collision geometry needs a
+replacement for the first composition pass.
+
+### Status M8 battle plates Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Battle_Backgrounds_Rev1.zip` delivered the five essential
+plates (Danau, Reruntuhan, Menara, Pasar, Pelabuhan) plus optional Hutan/Gua.
+All are 1920x1080 RGBA fitted from ~1671x941 sources; native 1080p detail is
+NOT delivered, so a native-resolution re-export is still outstanding. The five
+essential plates were integrated as development candidates (visible in editor
+F5, not in production exports) and passed actor grounding, boss, camera and HUD
+checks at 1280x720, 1366x768 and 1920x1080; Pelabuhan foreground cargo does not
+obstruct party or boss. Optional Hutan/Gua were evaluated and are NOT activated
+(neither clearly improves the approved plates). Six essential terrain
+transition atlases and the optional props remain missing; M8 stays open.
+Verdicts and evidence: `Vector_Valley_M8_Battle_Backgrounds_Review.zip`.
+
+### Status M8-A terrain transitions Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Terrain_Transitions_Rev1.zip` delivered all six essential
+regional transition atlases. They are integrated as development-preview
+overlay layers (editor F5 via DevelopmentPreview, legacy terrain in production
+and headless). Requested follow-up: confirm the semantic material aliases per
+region (especially Gua damp floor vs rubble, Menara dark border, Pelabuhan
+stone quay) or supply a per-bank material ID list, and add organic edge
+variation for long straight boundaries - the current masks repeat visibly.
+M8-D optional props are still missing. Evidence:
+`Vector_Valley_M8_Terrain_Review.zip`.

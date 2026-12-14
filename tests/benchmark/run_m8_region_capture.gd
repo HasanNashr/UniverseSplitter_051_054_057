@@ -1,0 +1,73 @@
+extends Node
+## Matched landscape review frames through the real world presentation.
+
+const WORLD := preload("res://scenes/world/WorldPhase9.tscn")
+const VIEWPOINTS := [
+	Vector2i(8, 6), Vector2i(43, 20), Vector2i(7, 6), Vector2i(9, 6),
+	Vector2i(7, 5), Vector2i(10, 5), Vector2i(10, 7), Vector2i(8, 5),
+]
+
+
+func _ready() -> void:
+	var folder := ""
+	var upgraded := "--baseline" not in OS.get_cmdline_user_args()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot-dir="):
+			folder = arg.trim_prefix("--shot-dir=")
+	if not folder.is_absolute_path() or not OS.get_environment("VV_QA_SAVE_ROOT").is_absolute_path():
+		push_error("Set absolute --shot-dir and disposable VV_QA_SAVE_ROOT.")
+		get_tree().quit(2)
+		return
+	DirAccess.make_dir_recursive_absolute(folder)
+	ProjectSettings.set_setting(App.EXPLORATION_V2_SETTING, true)
+	ProjectSettings.set_setting("vector_flow/use_regional_composition", upgraded)
+	VfTheme.session_reduced_motion = true
+	var world := WORLD.instantiate()
+	add_child(world)
+	world.controller.encounters_enabled = false
+	for region in VIEWPOINTS.size():
+		var point := Vector2(VIEWPOINTS[region] * 16)
+		world.controller.enter_map(region, point)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if upgraded and not _check_composition(world, region):
+			get_tree().quit(1)
+			return
+		world.hud.hide()
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		var path := folder.path_join("%02d.png" % region)
+		if shot == null or shot.save_png(path) != OK:
+			push_error("Capture failed: " + path)
+			get_tree().quit(1)
+			return
+		print("M8 CAPTURE ", path)
+	var exit: Dictionary = world.defs.portals_on(0)[0]
+	var rect: Array = exit["rect"]
+	world.controller.enter_map(0, Vector2(rect[0] + 4, rect[1] - 4))
+	world.controller.portal_lock = 0
+	world.controller._check_portal()
+	if world.state.map_index != int(exit["target_map"]):
+		push_error("Kampung portal did not reach its authoritative destination.")
+		get_tree().quit(1)
+		return
+	print("M8 PORTAL PASS")
+	world.queue_free()
+	await get_tree().process_frame
+	get_tree().quit()
+
+
+func _check_composition(world: Node, region: int) -> bool:
+	var template: Node = world.defs.region_layout.decor(region)
+	var composition := template.get_node_or_null("RegionalComposition")
+	if composition == null:
+		push_error("Missing authored composition for region %d" % region)
+		return false
+	for prop in composition.get_children():
+		if prop.get("prop_id") == null:
+			continue
+		var placed: Node = world.view.actors.get_node_or_null(NodePath(prop.name))
+		if placed == null or placed.get("collision_enabled") != false:
+			push_error("Missing or collidable visual prop: %s" % prop.name)
+			return false
+	return true

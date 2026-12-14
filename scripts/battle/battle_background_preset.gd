@@ -18,6 +18,11 @@ extends Resource
 ## Reversible old-art override: false restores the far/middle/near layers
 ## while the plate stays assigned.
 @export var landscape_plate_enabled := true
+## Development candidate gate: true keeps the plate in editor F5 and qa_bridge
+## runs only (DevelopmentPreview), so a not-yet-approved plate never changes
+## production exports or headless suites. Promote by setting it to false after
+## approval. The old layers stay the fallback either way.
+@export var landscape_plate_development_only := false
 @export var landscape_middle_material: Material
 @export_range(0.0, 1.0) var landscape_crop_y := 0.5
 @export var horizon_haze := Color.TRANSPARENT

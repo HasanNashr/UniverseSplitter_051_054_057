@@ -283,6 +283,22 @@ dipaint lewat matcher terrain Godot (blob, lubang, jalur 1 tile, kontak
 diagonal) plus galeri mask. Ini material tanah parsial - belum dipakai di
 region playable dan tidak mengubah collision.
 
+#### M8-A transisi terrain Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Terrain_Transitions_Rev1.zip` (6 atlas 256x128, 16x16,
+128 slot, mask kardinal kustom + patch diagonal - bukan peering bit Godot).
+Sumber dan metadata di `assets/world/terrain/m8/`; adaptasi palet per region
+`<region>_adapted.png`; TileSet editable `<region>_tileset.tres`; bake
+deterministik lewat `tools/bake_m8_terrain_transitions.gd` menjadi layer
+`VisualTerrain` sparse di `scenes/world/regions/*.tscn` (region 2-7). Layer
+murni visual di atas terrain legacy: tile id, collision, aturan air/es,
+portal, puzzle, NPC dan progresi tidak berubah. Metadata
+`development_preview` membuat layer hanya tampil lewat
+`DevelopmentPreview` (editor F5/qa_bridge); build produksi dan run headless
+memakai terrain lama, `--legacy-art` menyembunyikannya. Bank yang aktif per
+region dan alias material yang belum pasti dicatat di
+`docs/AGENT_HANDOFF.md`; M8 belum selesai.
+
 ## Asset Pack Vol. 5 (battle backgrounds)
 
 Sumber utuh: `assets/source/vector_valley_pack_vol5_battle_backgrounds/`.
@@ -292,14 +308,30 @@ Preset editable per region: `resources/battle/backgrounds/region_<id>_<slug>.tre
 `scenes/battle/BattleBackground.tscn`.
 
 Pemetaan region terverifikasi (maps.json): 0 Kampung, 1 Hutan, 2 Danau,
-3 Gua. Region 4-7 belum punya art dari paket ini dan tetap memakai backdrop
-lama. Review visual komposit resolusi penuh: tidak ada seam, cut edge di area
-main, checkerboard, atau duplikasi yang jelas - keempatnya diterima. Catatan:
-layer Far saja punya smear vertikal di bawah (ditutup Middle pada komposit);
-Gua paling gelap/ramai untuk karakter gelap; Hutan kontras terendah untuk
-musuh hijau; menara terang Kampung di kanan-atas bersaing dengan UI.
-Parallax mengikuti saran paket (0/0.02/0.04), offset di-clamp 6 px agar tidak
-ada tepi kosong, drift mengikuti reduced motion.
+3 Gua. Region 4-7 belum punya art dari paket Vol.5 ini dan tetap memakai backdrop
+lama sampai M8 Rev1 (di bawah). Review visual komposit resolusi penuh: tidak ada
+seam, cut edge di area main, checkerboard, atau duplikasi yang jelas - keempatnya
+diterima. Catatan lama: layer Far saja punya smear vertikal di bawah (ditutup
+Middle pada komposit); Gua paling gelap/ramai untuk karakter gelap; Hutan
+kontras terendah untuk musuh hijau; menara terang Kampung di kanan-atas
+bersaing dengan UI. Parallax mengikuti saran paket (0/0.02/0.04), offset
+di-clamp 6 px agar tidak ada tepi kosong, drift mengikuti reduced motion.
+
+### M8 battle plates Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Battle_Backgrounds_Rev1.zip` menambah plate landscape
+1920x1080 (opaque RGBA, hasil fit dari sumber ~1671x941 - tanpa detail 1080p
+native) di `assets/battle/vol5/{lake,reruntuhan,menara,pasar,pelabuhan}/landscape_plate.png`.
+Preset baru `region_04_reruntuhan.tres`, `region_05_menara.tres`,
+`region_06_pasar.tres`, `region_07_pelabuhan.tres`; `region_02_danau.tres`
+memakai plate dengan layer lama sebagai fallback. Semua plate M8 baru punya
+`landscape_plate_development_only = true`: tampil di editor F5/`qa_bridge`
+lewat `DevelopmentPreview`, sementara build produksi dan run headless tetap
+memakai art lama; `--legacy-art` mengembalikan art lama secara eksplisit.
+Kandidat opsional Hutan/Gua tidak diaktifkan (tidak terbukti lebih baik dari
+plate yang disetujui). Filter linear untuk plate (di bawah 1:1), sprite/UI
+tidak berubah. Region 4-7 tetap memakai `region_default` BattlefieldProfile:
+kaki aktor 0.784-0.852 ada di dalam band artwork 0.73-0.91.
 
 ## Asset Pack Vol. 6 (Vector Flow menu artwork)
 

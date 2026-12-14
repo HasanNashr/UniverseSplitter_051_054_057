@@ -1,5 +1,151 @@
 # Vector Valley development handoff
 
+## Ice and wind movement zones activated (2026-12-14)
+
+The optional ice/wind mechanics were checked against the legacy contract and
+activated in the world scene. Movement-only change; no combat, art or save
+schema touched; nothing committed.
+
+- Legacy contract (`data/legacy/v1/formulas.json`): ice target speed 1.1 walk /
+  1.9 sprint with a 0.1 lerp per frame, and wind tile 3 adds (0.65, 0) px per
+  frame. The Godot port used the NORMAL walk/sprint speeds on ice; fixed with
+  `ice_walk_speed`/`ice_sprint_speed` in GameTuning (1.1/1.9).
+- `WorldPhase9.tscn` now sets on WorldController: `ice_tiles = [2]`,
+  `wind_tiles = [3]`, `wind_force = (0.65, 0)` - the legacy tile ids.
+- `enter_map()` resets `_ice_velocity`, so momentum never crosses a portal,
+  teleport or save load.
+- Consequence worth knowing: tile 2 is also Gua's walkable floor, so Gua slides
+  under the legacy tile semantics; wind zone tile 3 exists in Gua (27 cells)
+  and Reruntuhan (3).
+- Verified: movement zone math tests 10/10, new `MovementZoneCheck.tscn`
+  integration runner 0 failures (real sliding, decay, wall-normal projection,
+  wind push), World suite 567/567, playthrough main PASS (5 battles won,
+  ending reached). Web export not re-run.
+- Evidence: `Vector_Valley_M8_Terrain_Review.zip` covers the earlier terrain
+  work; this movement change has no separate review package.
+
+## M8-A regional terrain transitions Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Terrain_Transitions_Rev1.zip` integrated as sparse visual
+overlay layers on top of the existing legacy terrain. No tile id, collision,
+water/ice rule, portal, puzzle, NPC or progression data changed; nothing
+committed.
+
+- Delivery: six 256x128 RGBA atlases (16x16 cells, 128 slots each), SHA-256
+  verified against `metadata/delivery_manifest.json`. The supplied masks are
+  a CUSTOM cardinal convention (N=1 E=2 S=4 W=8) plus isolated diagonal
+  patches - not Godot terrain peering bits. Metadata copied to
+  `assets/world/terrain/m8/<region>.json`.
+- Material IDs were resolved from the legacy legend
+  (`data/legacy/v1/maps.json`: 0 grass, 1 wall, 2 ice, 5 road, 6 water,
+  8 ruins floor, 9 stall, 10 dock, 11 sand) cross-checked against each bank's
+  fill colour and the real map adjacency counts. Active banks per region:
+  - Danau (2): water6<-bank0, water6<-ice2, ice2<-bank0 (bank3 bank<-dry_bank
+    stayed disabled: the dry-bank alias is unresolved)
+  - Gua (3): wall1<-floor2, wall1<-damp8, floor2<-damp8, rubble8<-floor2
+  - Reruntuhan (4): moss8<-stone5, border1<-moss8, water6<-stone5, water6<-moss8
+  - Menara (5): border1<-floor8 only (the full four-bank set traced the
+    rectangular platform as a stamped frame; the single inner edge reads
+    natural)
+  - Pasar (6): grass0<-path5, grass0<-stall9, water6<-path5, path5<-stall9
+  - Pelabuhan (7): water6<-sand11, water6<-boardwalk10, water6<-quay5,
+    sand11<-boardwalk10
+- Tooling: `tools/bake_m8_terrain_transitions.gd` builds one editable TileSet
+  per region (`assets/world/terrain/m8/<region>_tileset.tres`) and bakes a
+  sparse `VisualTerrain` TileMapLayer into each region scene (deterministic
+  cardinal mask, diagonal patch only when the diagonal matches and neither
+  adjacent cardinal does, one tile per cell with bank priority). Saved scenes
+  are authoritative; `--force` re-bakes.
+- Palette adaptation (alpha and mask geometry untouched): each bank's opaque
+  fringe is scaled per channel to the ACTUAL neighbour terrain tile colour
+  (terrain-v2, region row, under the region ambient CanvasModulate), written
+  as `<region>_adapted.png`. This removed the pasted wrong-colour borders.
+- Visibility: the baked layer carries `development_preview` metadata;
+  `world_view.gd` hides it unless `DevelopmentPreview.candidates_enabled()`,
+  exactly like the M7/M8 battle candidates. Editor F5 shows it, production
+  exports and headless runs keep the legacy terrain, `--legacy-art` hides it.
+- Verified: `M8RegionCapture` before/after at 1280x720 for all eight regions
+  (portal Kampung -> Hutan PASS), visual review per region, legacy fallback
+  (Menara palette-match pixel count identical to the pre-change capture),
+  Region Layout suite 671/671, World suite 567/567. Web export not re-run.
+- Remaining defects: Menara maps only one bank; Danau bank3 and several
+  semantic aliases (damp floor vs rubble, stone quay, dark border) are
+  inferred rather than confirmed; the overlays still repeat the tile grid on
+  long straight edges; M8-D optional props are not delivered. M8 is not
+  complete.
+- Evidence: `Vector_Valley_M8_Terrain_Review.zip`.
+
+## M8-B / M8-C regional battle backgrounds Rev1 (2026-12-14)
+
+`Vector_Valley_M8_Battle_Backgrounds_Rev1.zip` integrated through the existing
+`BattleBackgroundPreset` / `BattlefieldProfile` architecture. No Battle V2
+redesign, combat rule, M7 character/equipment or M9 lighting change; nothing
+committed.
+
+- Delivery: seven 1920x1080 opaque RGBA plates, SHA-256 and paths verified
+  against `metadata/delivery_manifest.json`. Sources are 1671/1672x941, so no
+  native 1080p detail is claimed (centered fit, nearest, no sharpening).
+- Staged essential plates: `assets/battle/vol5/{lake,reruntuhan,menara,pasar,pelabuhan}/landscape_plate.png`.
+  Danau binds the plate in the existing `region_02_danau.tres` (far/middle/near
+  + matte stay as fallback); `region_04_reruntuhan.tres` ... `region_07_pelabuhan.tres`
+  are new and added to `presets` in `BattleBackground.tscn`.
+- Visibility: new `BattleBackgroundPreset.landscape_plate_development_only`
+  (default false) gated by `DevelopmentPreview.candidates_enabled()` in
+  `battle_background.gd`. All five new plates are true, so normal editor F5 and
+  `qa_bridge` show them, while headless runs and production exports keep the
+  old art; `--legacy-art` / `VV_LEGACY_ART=1` restores it explicitly. Promote
+  by setting the export false after approval.
+- Fallback fixed while integrating: a plate-only preset used to restore a null
+  Far texture when the plate was disabled. It now restores the legacy CombatArt
+  backdrop and its original grade, horizon tint and linear filter, so the
+  reversible path is pixel-identical to pre-integration outside animated actors.
+- Filtering: linear for plates (the accepted Kampung approach). A/B edge energy
+  at 1280x720, nearest vs linear: Danau 29.87/26.52, Pelabuhan 34.68/31.23;
+  nearest breaks 1 px rigging/lattice lines at the 0.667 downscale. At 1920x1080
+  the effective scale is 1.0. Sprites and UI sampling unchanged.
+- Verified with `tests/benchmark/M8BattleBackgroundCapture.tscn` at exact
+  1280x720, 1366x768 and 1920x1080 windows, regular (kind 0) and boss (kind 4)
+  encounters plus the real attack camera frame per region: no edge reveal or
+  overscan gap, party left / foe right preserved, HUD readable. Actor feet:
+  party 0.784-0.852, enemy 0.830 - inside the requested 0.73-0.91 band, so
+  regions 4-7 keep `region_default` and no profile was retuned (Kampung,
+  Hutan, Danau, Gua profiles unchanged). Pelabuhan foreground cargo checked on
+  2x crops for party and boss: no overlap. Kampung background band is
+  pixel-identical before/after.
+- Optional Hutan/Gua: not activated. The Hutan candidate is a busier glade with
+  weaker place identity; the Gua candidate reads as a different location (mine
+  grotto vs crystal citadel) with a bright waterfall band behind the enemy HP
+  panel. Neither clearly improves the approved plates, so both stay staged.
+- Focused suites: `BattleV2Smoke` 0 failures; Modern Battle 39 checks,
+  0 failures.
+- Still outstanding: M8-A six essential terrain transition atlases and M8-D
+  optional props (not in this delivery), and native-resolution battle plate
+  re-exports. M8 is not complete.
+- Evidence: `Vector_Valley_M8_Battle_Backgrounds_Review.zip`.
+
+## M8 regional environment composition (2026-12-13)
+
+- Worked in the original `godot-engine` checkout at `feac960`. The region and renderer baseline is under `.godot/m8-review/checkpoint/`. Kept the in-progress M7 character, equipment, NPC and animation files and the early Kampung battle plate as found.
+- Editor-first compositions live in the eight `scenes/world/regions/*.tscn` scenes under `Decor/RegionalComposition`. They reuse approved props with collision disabled. `SceneryClearance` clips automatic visual clutter locally while preserving explicit legacy landmarks. The new Marker2Ds are editor anchors for future M9 work. Existing `RegionEnvironment` continues to own the living-world layer.
+- `scripts/world/world_view.gd` consumes the authored composition, `scripts/boot/main.gd` enables it for normal editor F5, and the existing QA-only app hook supports `?environment8=1`. The setting `vector_flow/use_regional_composition` falls back to false; `VV_LEGACY=1` keeps the local legacy route. No new collision or gameplay state.
+- **Verified:** eight matched 1280×720 native frames via `tests/benchmark/M8RegionCapture.tscn`. The after run checked all authored props were mounted with collision disabled and exercised the real Kampung → Hutan portal. Region Layout suite **671/671**. Compared all eight original scene bodies with the checkpoint and preserved existing entities, terrain and collision data. Native logs show the existing Windows certificate-store diagnostic. Before, after and logs are in `.godot/m8-review/`.
+- **Regional progress:** Kampung adds a well and square borders; Hutan frames the current clearing with Vol.7 rock, stump and fern; Danau adds shore and crossing accents; Gua separates wall rocks and crystal clusters; Reruntuhan replaces repeated crystals near the courtyard with stone fragments and an arch; Menara frames the existing approach with pillars and prism accents; Pasar groups merchandiser goods along the lane; Pelabuhan groups cargo and coastal rocks near the quay. These are local composition passes, with broader terrain coverage still open.
+- **Battle audit:** Kampung retains its 1920×1080 delivered plate (resampled source), Hutan/Gua retain the coherent 836×470 atlas cells, Danau uses the registered 480×320 Vol.5 stack and join matte. Reruntuhan/Menara and Pasar/Pelabuhan still share the respective legacy plaza and harbor plates. No battle preset was modified in this pass.
+- **Next for Hermes:** start with `godot --path . --resolution 1280x720 res://tests/benchmark/M8RegionCapture.tscn -- --shot-dir=<absolute-output>` under disposable `VV_QA_SAVE_ROOT` and `APPDATA`. Add `--baseline` for the legacy comparison. Exercise all portal bearings, real movement near scenery, NPCs and quests, the three puzzle approaches, battle return, and save/load; then run broader regional/world regressions and fresh landscape Web QA with `?environment8=1&explore2=1` and defaults. Full tests and M9/M11 remain deferred.
+- Review packages: `Vector_Valley_M8_Development_Review.zip` and `Vector_Valley_M8_Environment_Artwork_Request.zip`. Prioritize terrain transitions and missing dedicated battle plates, then expand the authored districts after approved artwork arrives. Marker nodes are a handoff for M9 placement.
+
+### M8 verification (Hermes, 2026-12-13)
+
+Verifikasi menyeluruh lingkungan M8 terhadap implementasi Codex yang belum di-commit. Tidak ada commit/push, tidak ada perubahan terrain, progression, combat, atau artwork M7.
+
+- **Capture resmi:** `M8RegionCapture.tscn` dijalankan dengan perintah dokumentasi (Godot 4.8, `--resolution 1280x720`, `VV_QA_SAVE_ROOT`/`APPDATA` disposable). Mode setelah-upgrade dan `--baseline` sama-sama PASS: 8 frame region + portal Kampung → Hutan asli.
+- **Harness QA fokus (baru, QA-only):** 129 check dengan komposisi ON, 104 dengan baseline, 0 gagal. Mencakup 8 region: gerak 4 arah + collision tanpa tumpang tindih kotak tabrakan, art NPC + satu dialog NPC nyata per region, prop komposisi ter-mount non-collidable di layer aktor ber-Y-sort, minimap (terrain + label HUD), 14 portal dengan spawn yang bisa dipijak, papan arus + 3 modal puzzle buka/tutup, masuk battle dan kembali ke eksplorasi dengan map/posisi utuh, save/load map/posisi/flag, serta art field Kakek dan SpriteFrames pemain M7.
+- **Perbaikan terkonfirmasi:** prop dekorasi `LaneFlowers` di Pasar Titik menutupi peti (layer aktor digambar di atas layer prop). Dipindah dari (222,142) ke (254,142) di `Pasar.tscn`; peti kini terlihat. Pemeriksaan clearance ulang: tidak ada prop komposisi yang menghalangi NPC, peti, papan, atau portal di region mana pun. Sumur Kampung tidak menghalangi NPC (NPC digambar di depan); tumpang tindih kecil `ShoreFern` di bahu Anak Vektor dicatat sebagai isu kosmetik.
+- **Regresi terfokus:** Region Layout **671/671** setelah perubahan scene, NPC art tests 93/0, M7 candidate runner 0 failures.
+- **WebAssembly landscape:** Web QA diekspor dengan template 4.8 bawaan, dijalankan di browser pada 764x429 landscape tanpa error console. Gerak WASD nyata (x 112 → 193.9), dialog NPC terbuka, portrait Kakek dan portrait baru Penjaga Kristal tampil. Server lokal dimatikan setelah selesai.
+- **Ketergantungan artwork:** battle plate khusus untuk Reruntuhan, Menara, Pasar dan Pelabuhan; transisi terrain; perluasan distrik setelah art disetujui (lihat arsip artwork M8). M8 **belum** ditandai selesai.
+- **Evidence:** `Vector_Valley_M8_Verification_Review.zip`.
+
 ## M7 Character Sprite & Animation (2026-12-13, started)
 
 ### Recovered state (verified from resources and scripts)
@@ -305,6 +451,82 @@ collision, camera or combat rule changed; M7 not complete.
   0 -> 1 -> 0 portal trip.
 - Evidence: `Vector_Valley_M7_6_7_Field_Review.zip`.
 
+### M7.8 persiapan artwork NPC (2026-12-13)
+
+Paket permintaan artwork NPC disiapkan dari data proyek yang asli. Tidak ada
+artwork yang dibuat/diganti, tidak ada NPC baru, mekanik, perubahan combat,
+kandidat animasi field, redesign UI, benchmark atau commit.
+
+- **Inventaris:** 33 instance NPC di 8 region (32 nama speaker unik; `Musafir`
+  dua kali) dari `entities.json` / `dialogues.json` / `maps.json`. Marker entity
+  di `scenes/world/regions/*.tscn` cocok persis (Kampung 10, Hutan 3, Danau 1,
+  Gua 2, Reruntuhan 2, Menara 1, Pasar 6, Pelabuhan 8).
+- **Artwork yang ada:** 8 archetype high-res bersama (`npcs.png`, 1774x887,
+  grid 4x2), 8 variant low-res (`npc_pixel.png`, 384x256, 32x32, 4 arah x 3
+  frame), dan 1 portrait NPC (`kakek.svg`). Tidak ada NPC dengan desain field
+  individual; 33 NPC memakai 8 desain.
+- **Paket:** `Vector_Valley_M7_8_NPC_Artwork_Request.zip` di root proyek
+  (57 entri, 7,2 MB): inventory + priority matrix, PNG kanonik, contact sheet
+  per region, screenshot 1280x720 asli (gameplay, dialog ber-portrait dan tanpa
+  portrait, puzzle), spesifikasi teknis, nama file + jalur integrasi, dan JSON
+  metadata per aset.
+- **Jumlah aset yang diminta: 29 file untuk 21 NPC** - 9 field idle + 20
+  dialogue portrait. P0: 9 NPC (Kakek Vektor field saja; portrait kanoniknya
+  dipertahankan), P1: 12 portrait, P2: 12 NPC tetap memakai artwork sekarang.
+- **Kontrak teknis:** field idle 48x48 RGBA, kaki di baris y=47, tampil 24 px
+  dengan NEAREST (skala 0.5 tepat); portrait 512x640 RGBA, slot UI 76x76
+  (desktop) dan 47x47 (compact) dengan KEEP_ASPECT_CENTERED (tampil efektif
+  61x76 / 38x47), di-bind lewat `speaker_portraits` di
+  `scenes/ui/v2/ExplorationDialogue.tscn` memakai nama speaker persis.
+- **Temuan:** tidak ada SpriteFrames NPC (NPC = Sprite2D statis); grid
+  `npcs.png` tidak integral (443.5 -> 443 px di `CombatArt.texture_at`); art
+  443 px di-nearest-downscale ke 24 px; frame walk low-res tidak pernah
+  diputar; nama `Musafir` duplikat adalah risiko kunci portrait; Exploration V2
+  (satu-satunya UI ber-portrait) default nonaktif di build produksi.
+- **Validasi:** `ExplorationV2Smoke` 0 failures sambil menghasilkan capture;
+  capture dialog Kakek (portrait tampil) dan Anak Vektor (slot kosong) pada
+  1280x720; ZIP lolos `testzip`, 4 entri JSON ter-parse.
+- **Berikutnya untuk Hermes:** tunggu keputusan Development Lead atas priority
+  matrix, lalu integrasikan portrait ke `ExplorationDialogue.tscn` dan lookup
+  field per `stable_id` setelah aset P0 dikirim.
+
+### M7.8 integrasi artwork NPC (2026-12-13)
+
+`Vector_Valley_M7_NPC_Rev1.zip` diintegrasikan. 29 aset kandidat (9 field idle
+P0 + 20 portrait) untuk 21 NPC; 12 NPC P2 dan portrait kanonik Kakek tetap
+memakai artwork lama. M7 belum selesai.
+
+- **Verifikasi delivery:** 29/29 SHA-256 cocok dengan
+  `metadata/delivery_manifest.json`, 29 stable ID ada di `entities.json`, 20
+  speaker key ada di `dialogues.json`, tanpa kunci duplikat (`Musafir` tidak
+  diberi portrait).
+- **Aset terpasang:** `assets/world/actors/npc/<slug>_field.png` (48x48) dan
+  `assets/ui/portraits/npc/<slug>_portrait.png` (512x640).
+- **Resolusi field:** `WorldVisuals.npc()` mencari override per stable ID
+  (`npc:<region>:<index>-<slug>`) sebelum sheet `npcs.png` bersama. 9 P0 dapat
+  art sendiri; P1/P2 tetap archetype. Tetap Sprite2D statis, tinggi 24 px,
+  contact shadow, posisi dan interaksi tidak berubah.
+- **Portrait:** dictionary baru `candidate_speaker_portraits` di
+  `ExplorationDialogue.tscn`; `portrait_for()` memakainya hanya saat gate
+  development aktif. Kakek tetap di `speaker_portraits` (`kakek.svg`), Musafir
+  tanpa portrait, dan fallback tanpa portrait tetap bekerja.
+- **Gate:** `DevelopmentPreview.candidates_enabled()` - ON di F5 editor/
+  qa_bridge, OFF di headless/produksi, dan `--legacy-art`/`VV_LEGACY_ART=1`
+  mengembalikan artwork lama.
+- **Tes fokus:** `tests/assets/run_npc_art_tests.gd`, 93 check di tiga mode
+  (headless fallback, windowed candidate, windowed legacy) - 0 failures.
+- **Capture 1280x720 (28 + 3 legacy):** 9 field P0, 13 dialog (semua speaker
+  diverifikasi lewat log), 2 compact 480x720, shop Pedagang Titik, dan side
+  quest Bantu. Semua NPC resolve ke path yang benar.
+- **Sisa isu (M7.9):** identitas 24 px lemah untuk Juru Catat dan pasangan
+  berpalet mirip (Penjaga Kristal/Murid Prisma, Juru Gema/Pedagang Titik);
+  portrait 47 px marginal untuk beberapa karakter; portrait hasil upscale,
+  bukan native 512x640, dan gayanya lebih detail daripada portrait vektor
+  kanonik; beberapa sumber menyentuh tepi sel.
+- **Tidak diubah:** UI dialog, combat, battle/equipment art, performa. Tidak
+  ada commit/push.
+- **Evidence:** `Vector_Valley_M7_8_NPC_Review.zip`.
+
 ### Field vector features - Opsi Tantangan Bab 3 (2026-12-13)
 
 Implemented from the Chapter 3 challenge table on top of the merged jobsheet
@@ -316,11 +538,13 @@ work. No other character, combat rule or save schema changed.
   sprite, the minimap dot and the encounter FOV cone all use the same
   position and the same normalized direction. No extra save state.
   `@export var trainer_patrol_speed := 0.9` px/tick.
-- Facing/velocity vector (Opsi 4): `FacingVector` node in
-  `scenes/world/entities/PlayerActor.tscn` (`scripts/world/facing_vector.gd`)
-  draws the normalized facing from the character, yellow while walking and
-  teal/longer while sprinting. Purely visual; hide the node in the editor to
-  turn it off.
+- Facing/velocity vector (Opsi 4): implemented, then removed at the user's
+  request (the overlay near the head was unwanted). PlayerActor.tscn and
+  world_view.gd no longer carry it.
+- Coordinate readout: the HUD minimap panel shows "Posisi: (x, y)" in tile
+  coordinates below the weather line (`show_coordinates` export in hud.gd).
+  Useful for navigating to authored spots such as the basis bridge at
+  Hutan tiles (118,137)-(128,138), board at (117,138) / pixel (1880,2216).
 - Ice and wind zones (Opsi 1 & 3): `WorldController` has `ice_tiles`,
   `wind_tiles` and `wind_force` exports (all empty by default, so every legacy
   map keeps its exact old movement). On ice the player keeps momentum, and a
@@ -334,8 +558,7 @@ work. No other character, combat rule or save schema changed.
   671 passed, new `tests/world/run_movement_zone_tests.gd` 0 failures,
   `M7CandidateTestRunner` headless 0 failures. Field capture shows the trainer
   at map1 moving from (104.4,72) to (160.2,72) with its direction flipping at
-  the endpoint, and the facing overlay switching (0,1) -> (1,0), teal while
-  sprinting.
+  the endpoint.
 - Still missing from the jobsheet audit: slime capture/collection (Bab 5) and
   the WASM build + SQLite migration (those belong to the separate Rust starter
   project, not this Godot repository).

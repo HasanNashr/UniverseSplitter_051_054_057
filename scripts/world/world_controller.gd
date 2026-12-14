@@ -342,6 +342,8 @@ func enter_map(index: int, pos: Vector2) -> void:
 	state.mark_visited(index)
 	state.stage.set_map(index)
 	portal_lock = TUNING.portal_lock_ticks
+	# Momentum never crosses a map boundary (portal, teleport or save load).
+	_ice_velocity = Vector2.ZERO
 	# Bab 5: the weather takes one Markov step whenever the player crosses into
 	# another region (not on a save/teleport inside the same map).
 	if director != null and index != previous_map:

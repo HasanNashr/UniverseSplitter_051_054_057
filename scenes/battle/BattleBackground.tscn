@@ -1,10 +1,14 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_background.gd" id="1_bg"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_00_kampung.tres" id="2_p0"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_01_hutan.tres" id="3_p1"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_02_danau.tres" id="4_p2"]
 [ext_resource type="Resource" path="res://resources/battle/backgrounds/region_03_gua.tres" id="5_p3"]
+[ext_resource type="Resource" path="res://resources/battle/backgrounds/region_04_reruntuhan.tres" id="6_p4"]
+[ext_resource type="Resource" path="res://resources/battle/backgrounds/region_05_menara.tres" id="7_p5"]
+[ext_resource type="Resource" path="res://resources/battle/backgrounds/region_06_pasar.tres" id="8_p6"]
+[ext_resource type="Resource" path="res://resources/battle/backgrounds/region_07_pelabuhan.tres" id="9_p7"]
 
 [sub_resource type="Gradient" id="Gradient_horizon"]
 offsets = PackedFloat32Array(0, 0.4, 0.59, 0.79, 1)
@@ -26,7 +30,7 @@ grow_vertical = 2
 mouse_filter = 2
 clip_contents = true
 script = ExtResource("1_bg")
-presets = Array[BattleBackgroundPreset]([ExtResource("2_p0"), ExtResource("3_p1"), ExtResource("4_p2"), ExtResource("5_p3")])
+presets = Array[BattleBackgroundPreset]([ExtResource("2_p0"), ExtResource("3_p1"), ExtResource("4_p2"), ExtResource("5_p3"), ExtResource("6_p4"), ExtResource("7_p5"), ExtResource("8_p6"), ExtResource("9_p7")])
 
 [node name="Far" type="TextureRect" parent="."]
 layout_mode = 1

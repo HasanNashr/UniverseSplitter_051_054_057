@@ -20,6 +20,10 @@ extends Resource
 ## Pixels per 60 Hz tick (legacy 0.9 walk / 1.5 sprint).
 @export var walk_speed := 0.9
 @export var sprint_speed := 1.5
+## Ice has its own, slightly faster target speed (legacy contract
+## movement.ice_target_speed: 1.1 walk / 1.9 sprint).
+@export var ice_walk_speed := 1.1
+@export var ice_sprint_speed := 1.9
 ## Sprint only starts at this stamina, and drains/regenerates per tick.
 @export var sprint_start_min := 8.0
 @export var sprint_drain := 0.15

@@ -30,6 +30,9 @@ static var BOX_MIN: Vector2 = TUNING.box_min
 static var BOX_MAX: Vector2 = TUNING.box_max
 static var WALK_SPEED: float = TUNING.walk_speed
 static var SPRINT_SPEED: float = TUNING.sprint_speed
+## Ice slides faster than normal ground (legacy movement.ice_target_speed).
+static var ICE_WALK_SPEED: float = TUNING.ice_walk_speed
+static var ICE_SPRINT_SPEED: float = TUNING.ice_sprint_speed
 static var SPRINT_START_MIN: float = TUNING.sprint_start_min
 static var SPRINT_DRAIN: float = TUNING.sprint_drain
 static var STAMINA_REGEN: float = TUNING.stamina_regen
@@ -132,7 +135,7 @@ static func with_wind(motion: Vector2, wind: Vector2) -> Vector2:
 ## grip factor, and decays toward zero when there is no input. `friction` is the
 ## fraction of the previous velocity kept per tick.
 static func ice_velocity(velocity: Vector2, dir: Vector2, sprinting: bool, friction := 0.9) -> Vector2:
-	var target := dir.normalized() * (SPRINT_SPEED if sprinting else WALK_SPEED)
+	var target := dir.normalized() * (ICE_SPRINT_SPEED if sprinting else ICE_WALK_SPEED)
 	var next := velocity * friction + target * (1.0 - friction)
 	if target.length_squared() < 0.000001 and next.length() < 0.05:
 		return Vector2.ZERO

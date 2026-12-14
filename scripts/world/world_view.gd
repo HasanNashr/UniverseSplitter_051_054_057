@@ -49,6 +49,8 @@ const LANDMARKS := {
 	6: [[3,3,6,38], [11,3,2,42]],
 	7: [[11,2,5,44], [3,3,6,36]],
 }
+const REGIONAL_COMPOSITION_SETTING := "vector_flow/use_regional_composition"
+var _authored_scenery_clearance := Rect2i()
 var _modern_terrain := false
 var _scenery: Dictionary = {}
 var _scenery_chunk := Vector2i(-9999, -9999)
@@ -452,6 +454,10 @@ func _build_authored_visual() -> void:
 		return
 	visual.name = "AuthoredVisualTerrain"
 	visual.z_index = 1
+	# A candidate layer authored for development stays hidden outside editor F5 /
+	# qa_bridge (and with --legacy-art), so production keeps the legacy look.
+	if bool(visual.get_meta("development_preview", false)) and not DevelopmentPreview.candidates_enabled():
+		visual.visible = false
 	add_child(visual)
 	move_child(visual, water.get_index() + 1)
 	_authored_visual = visual
@@ -467,6 +473,10 @@ func _paint_bridge() -> void:
 			var cell := Vector2i(tx, ty)
 			var row: int = int(state.map_index) * 8 + posmod(hash(cell), 8) if _modern_terrain else 0
 			water.erase_cell(cell)
+			# The authored VisualTerrain layer draws above the legacy water, so
+			# its cell must be cleared too or the planks stay hidden under it.
+			if _authored_visual != null:
+				_authored_visual.erase_cell(cell)
 			terrain.set_cell(cell, 0, Vector2i(10, row))
 
 
@@ -572,12 +582,23 @@ func _build_props() -> void:
 func _build_authored_decor() -> void:
 	_authored_canopy.clear()
 	_runtime_glows.clear()
+	_authored_scenery_clearance = Rect2i()
 	if defs.region_layout == null or not defs.region_layout.has_method("decor"):
 		return
 	var template: Node = defs.region_layout.decor(state.map_index)
 	if template == null:
 		return
 	var decor := template.duplicate() as Node2D
+	var composition := decor.get_node_or_null("RegionalComposition") as Node2D
+	if composition != null:
+		if not ProjectSettings.get_setting(REGIONAL_COMPOSITION_SETTING, false):
+			composition.free()
+		else:
+			var clearance := composition.get_node_or_null("SceneryClearance") as ReferenceRect
+			if clearance != null:
+				var top_left := (clearance.position / TILE).floor()
+				var end := ((clearance.position + clearance.size) / TILE).ceil()
+				_authored_scenery_clearance = Rect2i(Vector2i(top_left), Vector2i(end - top_left))
 	var authored: Array[Node2D] = []
 	_collect_authored_props(decor, authored)
 	for prop in authored:
@@ -959,6 +980,8 @@ func _scenery_for(tile: Vector2i, map_id: int) -> Array:
 		# Reserve adjacent solid anchors so the landmark is never duplicated.
 		if tile.distance_to(Vector2i(marker[0], marker[1])) < 2.0:
 			return []
+	if _authored_scenery_clearance.has_point(tile):
+		return []
 	if defs.tile_at(map_id, tile.x, tile.y) != 1:
 		return []
 	var adjacent := 0
@@ -1118,9 +1141,6 @@ func sync(delta: float) -> void:
 		player_node.position = Vector2(center.x, center.y + 8.0)
 	_emit_movement_dust(center)
 	_rebuild_player_texture()
-	var facing_overlay := player_node.get_node_or_null("FacingVector") as Node2D if player_node != null else null
-	if facing_overlay != null:
-		facing_overlay.call("set_vector", state.facing, state.sprinting)
 	_update_npc_facing(center)
 	if camera != null:
 		_sync_camera(center, delta, map_switched)

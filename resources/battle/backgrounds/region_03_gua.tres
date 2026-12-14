@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="BattleBackgroundPreset" format=3 uid="uid://bw0pkr1vesdgn"]
 
-[ext_resource type="Script" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/gua/far.png" id="2_far"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/gua/middle.png" id="3_middle"]
-[ext_resource type="Texture2D" path="res://assets/battle/vol5/gua/near.png" id="4_near"]
-[ext_resource type="Texture2D" path="res://assets/battle/biomes.png" id="5_biomes"]
+[ext_resource type="Script" uid="uid://bo0t3twgg0c4h" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dm85aklwupmor" path="res://assets/battle/vol5/gua/far.png" id="2_far"]
+[ext_resource type="Texture2D" uid="uid://cjxaeti4oep70" path="res://assets/battle/vol5/gua/middle.png" id="3_middle"]
+[ext_resource type="Texture2D" uid="uid://ds22y2dt0ryhl" path="res://assets/battle/vol5/gua/near.png" id="4_near"]
+[ext_resource type="Texture2D" uid="uid://og48osmlv8jg" path="res://assets/battle/biomes.png" id="5_biomes"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cave"]
 atlas = ExtResource("5_biomes")
@@ -18,9 +18,6 @@ region_name = "Gua Proyeksi"
 far = ExtResource("2_far")
 middle = ExtResource("3_middle")
 near = ExtResource("4_near")
-far_parallax = 0.0
-middle_parallax = 0.02
-near_parallax = 0.04
-grade_color = Color(0.03, 0.05, 0.10, 0.16)
 landscape_plate = SubResource("AtlasTexture_cave")
-horizon_haze = Color(0.27, 0.40, 0.75, 0.13)
+horizon_haze = Color(0.27, 0.4, 0.75, 0.13)
+grade_color = Color(0.03, 0.05, 0.1, 0.16)

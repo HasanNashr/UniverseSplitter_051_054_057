@@ -39,12 +39,14 @@ func _check_ice() -> void:
 	var driven := Vector2.ZERO
 	for i in 200:
 		driven = PlayerMover.ice_velocity(driven, Vector2.RIGHT, true)
-	_check(absf(driven.x - PlayerMover.SPRINT_SPEED) < 0.01 and absf(driven.y) < 0.01,
-		"ice with sprint input converges to sprint speed")
+	_check(absf(driven.x - PlayerMover.ICE_SPRINT_SPEED) < 0.01 and absf(driven.y) < 0.01,
+		"ice with sprint input converges to the legacy ice sprint speed")
 	var slower := Vector2.ZERO
 	for i in 60:
 		slower = PlayerMover.ice_velocity(slower, Vector2.RIGHT, false)
 	_check(slower.x < driven.x, "walk input on ice is slower than sprint input")
+	_check(PlayerMover.ICE_WALK_SPEED > PlayerMover.WALK_SPEED and PlayerMover.ICE_SPRINT_SPEED > PlayerMover.SPRINT_SPEED,
+		"ice target speed is faster than normal ground (legacy movement.ice_target_speed)")
 
 
 func _check_projection() -> void:

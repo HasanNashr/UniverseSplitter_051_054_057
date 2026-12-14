@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BattleBackgroundPreset" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battle_background_preset.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/battle/vol5/menara/landscape_plate.png" id="2_plate"]
+
+[resource]
+script = ExtResource("1_script")
+region_index = 5
+region_name = "Menara Prisma"
+landscape_plate = ExtResource("2_plate")
+landscape_plate_development_only = true
+grade_color = Color(0.06, 0.05, 0.10, 0.12)

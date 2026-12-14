@@ -15,6 +15,9 @@ script = ExtResource("1_phase9")
 
 [node name="WorldController" type="Node" parent="."]
 script = ExtResource("2_controller")
+ice_tiles = Array[int]([2])
+wind_tiles = Array[int]([3])
+wind_force = Vector2(0.65, 0)
 
 [node name="WorldViewport" type="SubViewport" parent="."]
 size = Vector2i(480, 320)
