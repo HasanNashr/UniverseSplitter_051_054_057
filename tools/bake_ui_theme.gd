@@ -12,13 +12,16 @@ extends SceneTree
 ##
 ## Without --force an existing Theme resource is skipped so generation never
 ## overwrites human edits.
+##
+## Port ke Rust (gdext): aturan timpa dihitung VvBakeUiTheme bila ekstensi
+## dimuat; jika tidak, jatuh ke implementasi GDScript asli (_gd_).
 
 const VfTheme = preload("res://scripts/ui/vf_theme.gd")
 
 
 func _init() -> void:
 	var force := OS.get_cmdline_user_args().has("--force")
-	if FileAccess.file_exists(VfTheme.THEME_PATH) and not force:
+	if not _should_bake(FileAccess.file_exists(VfTheme.THEME_PATH), force):
 		print("SKIP %s: sudah ada (pakai --force untuk menimpa)" % VfTheme.THEME_PATH)
 		quit(0)
 		return
@@ -31,3 +34,16 @@ func _init() -> void:
 		return
 	print("UI THEME BAKE: %s tersimpan" % VfTheme.THEME_PATH)
 	quit(0)
+
+
+func _should_bake(exists: bool, force: bool) -> bool:
+	if ClassDB.class_exists("VvBakeUiTheme"):
+		return ClassDB.class_call_static("VvBakeUiTheme", "should_bake", exists, force)
+	return _gd_should_bake(exists, force)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_should_bake(exists: bool, force: bool) -> bool:
+	return force or not exists

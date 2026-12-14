@@ -102,11 +102,14 @@ mod core;
       party_state, result - rpg suite 254 checks + RPG UI 67 checks lulus.
 - [x] core/tuning + core/data: game_tuning, legacy_content,
       legacy_content_document - legacy content suite 519 checks lulus.
-- [ ] core/combat: battle_state, combat_data
-- [ ] core/rpg batch 2: job_progress, rpg_session, save_profile, save_store,
+- [x] core/combat: battle_state, combat_data
+- [x] core/rpg batch 2: job_progress, rpg_session, save_profile, save_store,
       stage_state
-- [ ] core/world: story_director
-- [ ] autoload/, scripts/, tools/
+- [x] core/world: story_director
+- [x] autoload/ (app, save_service, audio_service)
+- [x] scripts/ SELESAI (114 file)
+- [x] tools/ SELESAI (24 file)
+- [ ] tests/ (44 file) - sengaja TETAP GDScript sebagai alat verifikasi port
 
 ## Rencana menyeluruh ("port semua GDScript")
 

@@ -11,6 +11,11 @@ extends SceneTree
 ## and reserves each prop's canopy footprint. Collision stays authoritative in
 ## the legacy layers, all props have collision disabled, and the saved scene is
 ## skipped without --force.
+##
+## Port ke Rust (gdext): VvBakeHutanDecor memegang grid okupansi murni (claim,
+## uji ruang kosong, kedekatan tile solid). Skrip ini tetap memegang scene, RNG
+## dan instancing prop; tanpa ekstensi fungsi jatuh ke implementasi GDScript
+## asli (_gd_).
 
 const REGION_PATH := "res://scenes/world/regions/Hutan.tscn"
 const PROP_DIR := "res://scenes/world/props/forest"
@@ -19,6 +24,7 @@ const TILE := 16
 const SEED := 7701
 
 const WorldDefs = preload("res://scripts/world/world_defs.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const GRASS := 0
 const ROAD := 5
@@ -55,6 +61,7 @@ var occupied := {}
 var map_w := 0
 var map_h := 0
 var tiles: Array = []
+var _rust: Object = null
 
 
 func _init() -> void:
@@ -87,6 +94,7 @@ func _init() -> void:
 		root.free()
 		quit(1)
 		return
+	_ensure_rust()
 
 	# Roads, water and every entity marker are off-limits (plus a ring).
 	for y in map_h:
@@ -155,7 +163,36 @@ func _add_instance(parent: Node2D, owner: Node, name: String, cell: Vector2i) ->
 	return true
 
 
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvBakeHutanDecor"):
+		_rust = ClassDB.class_call_static("VvBakeHutanDecor", "create", map_w, map_h, RustBridge.plain(tiles))
+
+
 func _near_solid(cell: Vector2i, radius: int) -> bool:
+	if _rust != null:
+		return _rust.call("near_solid", cell, radius)
+	return _gd_near_solid(cell, radius)
+
+
+func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
+	if _rust != null:
+		return _rust.call("is_free", cell, half_w, half_h)
+	return _gd_free(cell, half_w, half_h)
+
+
+func _claim(cell: Vector2i, half_w: int, half_h: int) -> void:
+	if _rust != null:
+		_rust.call("claim", cell, half_w, half_h)
+		return
+	_gd_claim(cell, half_w, half_h)
+
+
+func _gd_near_solid(cell: Vector2i, radius: int) -> bool:
 	for dy in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var x := cell.x + dx
@@ -167,7 +204,7 @@ func _near_solid(cell: Vector2i, radius: int) -> bool:
 	return false
 
 
-func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
+func _gd_free(cell: Vector2i, half_w: int, half_h: int) -> bool:
 	if cell.x - half_w < 0 or cell.x + half_w >= map_w:
 		return false
 	if cell.y - half_h < 0 or cell.y >= map_h:
@@ -179,7 +216,7 @@ func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
 	return true
 
 
-func _claim(cell: Vector2i, half_w: int, half_h: int) -> void:
+func _gd_claim(cell: Vector2i, half_w: int, half_h: int) -> void:
 	for dy in range(-half_h, 1):
 		for dx in range(-half_w, half_w + 1):
 			occupied[cell + Vector2i(dx, dy)] = true

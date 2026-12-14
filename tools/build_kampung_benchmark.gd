@@ -15,6 +15,11 @@ extends SceneTree
 ##   orientation is correct (no blind rotation of an edge piece);
 ## - terrain masks are organic (ellipse + noise), never bare rectangles;
 ## - props keep their footprint on the ground line for y-sorting.
+##
+## Port ke Rust (gdext): mask terrain, hash rumput dan klasifikasi tile ground
+## dihitung VvBuildKampungBenchmark bila ekstensi dimuat; pilihan RNG (dirt
+## fill, decal) tetap di sini agar urutan acak kedua jalur identik. Jika
+## ekstensi tidak dimuat, semua jatuh ke implementasi GDScript asli (_gd_).
 
 const TILESET_PATH := "res://assets/world/terrain/kampung_pack_tileset.tres"
 const OUT_PATH := "res://scenes/world/benchmark/KampungBenchmark.tscn"
@@ -82,6 +87,15 @@ func _init() -> void:
 
 # --- Organic terrain masks ------------------------------------------------
 
+func _layout() -> void:
+	if ClassDB.class_exists("VvBuildKampungBenchmark"):
+		var plan: Dictionary = ClassDB.class_call_static("VvBuildKampungBenchmark", "layout", MAP_W, MAP_H)
+		path_cells = plan["path"]
+		water_cells = plan["water"]
+		return
+	_gd_layout()
+
+
 func _blob(center: Vector2, radii: Vector2, wobble: float, phase: float, into: Dictionary) -> void:
 	for y in range(int(center.y - radii.y - 2.0), int(center.y + radii.y + 3.0)):
 		for x in range(int(center.x - radii.x - 2.0), int(center.x + radii.x + 3.0)):
@@ -105,24 +119,6 @@ func _lane(from: Vector2, to: Vector2, width: float, into: Dictionary) -> void:
 					continue
 				if Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(point) <= width:
 					into[Vector2i(x, y)] = true
-
-
-func _layout() -> void:
-	# Meandering east-west road.
-	for x in MAP_W:
-		var center := 19.0 + sin(float(x) * 0.22) * 1.1
-		var half := 1.4 + sin(float(x) * 0.13 + 1.0) * 0.5
-		for y in range(int(round(center - half)), int(round(center + half)) + 1):
-			path_cells[Vector2i(x, y)] = true
-	# Rounded plaza around the well.
-	_blob(Vector2(25.5, 19.0), Vector2(7.5, 6.3), 0.10, 0.7, path_cells)
-	# Lane from the plaza down to the pond bank.
-	_lane(Vector2(23.0, 24.0), Vector2(16.0, 29.5), 1.6, path_cells)
-	# Door stubs so both houses connect to the road.
-	_lane(Vector2(9.5, 14.0), Vector2(9.5, 18.5), 1.2, path_cells)
-	_lane(Vector2(38.0, 13.5), Vector2(38.0, 18.5), 1.2, path_cells)
-	# Pond.
-	_blob(Vector2(9.0, 29.5), Vector2(5.4, 4.2), 0.12, 2.1, water_cells)
 
 
 func _is_path(x: int, y: int) -> bool:
@@ -208,49 +204,23 @@ func _build_scene() -> Node2D:
 ## Grass comes in soft 4x4-tile patches so the field reads as one meadow
 ## instead of a checkerboard; flower variants are rare accents.
 func _grass_at(x: int, y: int) -> Vector2i:
-	var block := Vector2i(x >> 2, y >> 2)
-	var h := absi((block.x * 73856093) ^ (block.y * 19349663) ^ 0x5bd1e995) % 100
-	if h < 8:
-		return GRASS_FLOWER[absi((block.x ^ block.y) % GRASS_FLOWER.size())]
-	return GRASS_FILL[absi((block.x * 31 + block.y * 17) % GRASS_FILL.size())]
+	if ClassDB.class_exists("VvBuildKampungBenchmark"):
+		return ClassDB.class_call_static("VvBuildKampungBenchmark", "grass_at", x, y)
+	return _gd_grass_at(x, y)
 
 
 func _paint_ground(layer: TileMapLayer) -> void:
-	for y in MAP_H:
-		for x in MAP_W:
-			var cell := Vector2i(x, y)
-			if _is_water(x, y):
-				_paint_water(layer, cell, x, y)
-			elif _is_path(x, y):
-				_paint_path(layer, cell, x, y)
+	if ClassDB.class_exists("VvBuildKampungBenchmark"):
+		var plan: Array = ClassDB.class_call_static("VvBuildKampungBenchmark", "ground_plan", MAP_W, MAP_H, path_cells, water_cells)
+		for entry: Dictionary in plan:
+			var cell: Vector2i = entry["cell"]
+			if bool(entry["dirt"]):
+				layer.set_cell(cell, 0, DIRT_FILLS[rng.randi_range(0, DIRT_FILLS.size() - 1)])
 			else:
-				layer.set_cell(cell, 0, _grass_at(x, y))
-
-
-func _paint_water(layer: TileMapLayer, cell: Vector2i, x: int, y: int) -> void:
-	if not _is_water(x, y - 1):
-		layer.set_cell(cell, 0, SHORE_N)
-	elif not _is_water(x, y + 1):
-		layer.set_cell(cell, 0, SHORE_S)
-	elif not _is_water(x - 1, y):
-		layer.set_cell(cell, 0, SHORE_W)
-	elif not _is_water(x + 1, y):
-		layer.set_cell(cell, 0, SHORE_E)
-	else:
-		layer.set_cell(cell, 0, WATER_FILL)
-
-
-func _paint_path(layer: TileMapLayer, cell: Vector2i, x: int, y: int) -> void:
-	if not _is_path(x, y - 1):
-		layer.set_cell(cell, 0, PATH_N)
-	elif not _is_path(x, y + 1):
-		layer.set_cell(cell, 0, PATH_S)
-	elif not _is_path(x - 1, y):
-		layer.set_cell(cell, 0, PATH_W, ALT_FLIP_H)
-	elif not _is_path(x + 1, y):
-		layer.set_cell(cell, 0, PATH_E)
-	else:
-		layer.set_cell(cell, 0, DIRT_FILLS[rng.randi_range(0, DIRT_FILLS.size() - 1)])
+				var atlas: Vector2i = entry["atlas"]
+				layer.set_cell(cell, 0, atlas, int(entry["alt"]))
+		return
+	_gd_paint_ground(layer)
 
 
 ## Ground decoration from the sampler's prop tiles: tufts, ferns, flowers and
@@ -399,3 +369,70 @@ func _place_lights(parent: Node2D, owner: Node) -> void:
 		light.shadow_enabled = false
 		parent.add_child(light)
 		light.owner = owner
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_layout() -> void:
+	# Meandering east-west road.
+	for x in MAP_W:
+		var center := 19.0 + sin(float(x) * 0.22) * 1.1
+		var half := 1.4 + sin(float(x) * 0.13 + 1.0) * 0.5
+		for y in range(int(round(center - half)), int(round(center + half)) + 1):
+			path_cells[Vector2i(x, y)] = true
+	# Rounded plaza around the well.
+	_blob(Vector2(25.5, 19.0), Vector2(7.5, 6.3), 0.10, 0.7, path_cells)
+	# Lane from the plaza down to the pond bank.
+	_lane(Vector2(23.0, 24.0), Vector2(16.0, 29.5), 1.6, path_cells)
+	# Door stubs so both houses connect to the road.
+	_lane(Vector2(9.5, 14.0), Vector2(9.5, 18.5), 1.2, path_cells)
+	_lane(Vector2(38.0, 13.5), Vector2(38.0, 18.5), 1.2, path_cells)
+	# Pond.
+	_blob(Vector2(9.0, 29.5), Vector2(5.4, 4.2), 0.12, 2.1, water_cells)
+
+
+func _gd_grass_at(x: int, y: int) -> Vector2i:
+	var block := Vector2i(x >> 2, y >> 2)
+	var h := absi((block.x * 73856093) ^ (block.y * 19349663) ^ 0x5bd1e995) % 100
+	if h < 8:
+		return GRASS_FLOWER[absi((block.x ^ block.y) % GRASS_FLOWER.size())]
+	return GRASS_FILL[absi((block.x * 31 + block.y * 17) % GRASS_FILL.size())]
+
+
+func _gd_paint_ground(layer: TileMapLayer) -> void:
+	for y in MAP_H:
+		for x in MAP_W:
+			var cell := Vector2i(x, y)
+			if _is_water(x, y):
+				_gd_paint_water(layer, cell, x, y)
+			elif _is_path(x, y):
+				_gd_paint_path(layer, cell, x, y)
+			else:
+				layer.set_cell(cell, 0, _gd_grass_at(x, y))
+
+
+func _gd_paint_water(layer: TileMapLayer, cell: Vector2i, x: int, y: int) -> void:
+	if not _is_water(x, y - 1):
+		layer.set_cell(cell, 0, SHORE_N)
+	elif not _is_water(x, y + 1):
+		layer.set_cell(cell, 0, SHORE_S)
+	elif not _is_water(x - 1, y):
+		layer.set_cell(cell, 0, SHORE_W)
+	elif not _is_water(x + 1, y):
+		layer.set_cell(cell, 0, SHORE_E)
+	else:
+		layer.set_cell(cell, 0, WATER_FILL)
+
+
+func _gd_paint_path(layer: TileMapLayer, cell: Vector2i, x: int, y: int) -> void:
+	if not _is_path(x, y - 1):
+		layer.set_cell(cell, 0, PATH_N)
+	elif not _is_path(x, y + 1):
+		layer.set_cell(cell, 0, PATH_S)
+	elif not _is_path(x - 1, y):
+		layer.set_cell(cell, 0, PATH_W, ALT_FLIP_H)
+	elif not _is_path(x + 1, y):
+		layer.set_cell(cell, 0, PATH_E)
+	else:
+		layer.set_cell(cell, 0, DIRT_FILLS[rng.randi_range(0, DIRT_FILLS.size() - 1)])

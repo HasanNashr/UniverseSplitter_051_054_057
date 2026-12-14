@@ -12,6 +12,12 @@ extends SceneTree
 ##
 ## Road cells are left empty so the legacy path stays visible. Without --force
 ## an existing VisualTerrain is skipped: the saved scene is authoritative.
+##
+## Port ke Rust (gdext): VvBakeHutanVisualTerrain memegang logika murni (mask
+## blob 8-tetangga dan pemilihan varian atlas; hash(cell) Godot tetap di sini
+## agar kedua jalur memilih varian yang sama). Skrip ini tetap memegang
+## TileSet/TileMapLayer dan pembacaan metadata JSON; tanpa ekstensi fungsi
+## jatuh ke implementasi GDScript asli (_gd_).
 
 const REGION_PATH := "res://scenes/world/regions/Hutan.tscn"
 const TILESET_PATH := "res://assets/world/terrain/vol3_hutan_tileset.tres"
@@ -192,7 +198,38 @@ func _json(path: String) -> Dictionary:
 	return parsed as Dictionary if parsed is Dictionary else {}
 
 
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
 func _pick_path(mask: int, cell: Vector2i) -> Vector2i:
+	if ClassDB.class_exists("VvBakeHutanVisualTerrain"):
+		var picked: Vector2i = ClassDB.class_call_static("VvBakeHutanVisualTerrain", "pick", path_variants, mask, absi(hash(cell)))
+		if picked == Vector2i(-1, -1):
+			push_error("Mask %d tidak ada di path atlas" % mask)
+			return Vector2i.ZERO
+		return picked
+	return _gd_pick_path(mask, cell)
+
+
+func _pick(family: String, mask: int, _cell: Vector2i) -> Vector2i:
+	if ClassDB.class_exists("VvBakeHutanVisualTerrain"):
+		var picked: Vector2i = ClassDB.class_call_static("VvBakeHutanVisualTerrain", "pick_first", lookups[family], mask)
+		if picked == Vector2i(-1, -1):
+			push_error("Mask %d tidak ada di %s" % [mask, family])
+			return Vector2i.ZERO
+		return picked
+	return _gd_pick(family, mask, _cell)
+
+
+## 8-neighbor blob mask; diagonals only count when both adjacent cardinals do.
+## Cells outside the map count as background so region edges get a border.
+func _mask(x: int, y: int, foreground: Dictionary) -> int:
+	if ClassDB.class_exists("VvBakeHutanVisualTerrain"):
+		return ClassDB.class_call_static("VvBakeHutanVisualTerrain", "mask", x, y, foreground)
+	return _gd_mask(x, y, foreground)
+
+
+func _gd_pick_path(mask: int, cell: Vector2i) -> Vector2i:
 	var variants: Array = path_variants.get(mask, [])
 	if variants.is_empty():
 		push_error("Mask %d tidak ada di path atlas" % mask)
@@ -200,7 +237,7 @@ func _pick_path(mask: int, cell: Vector2i) -> Vector2i:
 	return variants[absi(hash(cell)) % variants.size()]
 
 
-func _pick(family: String, mask: int, _cell: Vector2i) -> Vector2i:
+func _gd_pick(family: String, mask: int, _cell: Vector2i) -> Vector2i:
 	var variants: Array = lookups[family].get(mask, [])
 	if variants.is_empty():
 		push_error("Mask %d tidak ada di %s" % [mask, family])
@@ -208,9 +245,7 @@ func _pick(family: String, mask: int, _cell: Vector2i) -> Vector2i:
 	return variants[0]
 
 
-## 8-neighbor blob mask; diagonals only count when both adjacent cardinals do.
-## Cells outside the map count as background so region edges get a border.
-func _mask(x: int, y: int, foreground: Dictionary) -> int:
+func _gd_mask(x: int, y: int, foreground: Dictionary) -> int:
 	var n := foreground.has(Vector2i(x, y - 1))
 	var e := foreground.has(Vector2i(x + 1, y))
 	var s := foreground.has(Vector2i(x, y + 1))

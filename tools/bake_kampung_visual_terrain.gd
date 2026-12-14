@@ -10,6 +10,12 @@ extends SceneTree
 ## saves and educational mechanics keep working; the runtime only draws the
 ## new layer above them. Without --force an existing VisualTerrain is skipped:
 ## the saved scene is authoritative after baking.
+##
+## Port ke Rust (gdext): VvBakeKampungVisualTerrain memegang logika murni (mask
+## blob 8-tetangga dan pemilihan varian atlas; hash(cell) Godot tetap di sini
+## agar kedua jalur memilih varian yang sama). Skrip ini tetap memegang
+## TileMapLayer dan pembacaan metadata JSON; tanpa ekstensi fungsi jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const REGION_PATH := "res://scenes/world/regions/Kampung.tscn"
 const TILESET_PATH := "res://assets/world/terrain/kampung_vol2_tileset.tres"
@@ -93,7 +99,7 @@ func _init() -> void:
 			if water.has(cell):
 				layer.set_cell(cell, SOURCE_WATER, _pick("ter_kampung_water_shore", _mask(x, y, water), cell))
 			elif road.has(cell):
-				layer.set_cell(cell, SOURCE_DIRT, dirt_tiles[absi(hash(cell)) % dirt_tiles.size()])
+				layer.set_cell(cell, SOURCE_DIRT, _pick_dirt(cell))
 			else:
 				layer.set_cell(cell, SOURCE_GRASS, _pick("ter_kampung_grass_blob", _mask(x, y, grass), cell))
 
@@ -147,7 +153,33 @@ func _json(path: String) -> Dictionary:
 	return parsed as Dictionary if parsed is Dictionary else {}
 
 
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _pick_dirt(cell: Vector2i) -> Vector2i:
+	if ClassDB.class_exists("VvBakeKampungVisualTerrain"):
+		return ClassDB.class_call_static("VvBakeKampungVisualTerrain", "pick_list", dirt_tiles, absi(hash(cell)))
+	return dirt_tiles[absi(hash(cell)) % dirt_tiles.size()]
+
+
 func _pick(family: String, mask: int, cell: Vector2i) -> Vector2i:
+	if ClassDB.class_exists("VvBakeKampungVisualTerrain"):
+		var picked: Vector2i = ClassDB.class_call_static("VvBakeKampungVisualTerrain", "pick", lookups[family], mask, absi(hash(cell)))
+		if picked == Vector2i(-1, -1):
+			push_error("Mask %d tidak ada di %s" % [mask, family])
+			return Vector2i.ZERO
+		return picked
+	return _gd_pick(family, mask, cell)
+
+
+## 8-neighbor blob mask; diagonals only count when both adjacent cardinals do.
+func _mask(x: int, y: int, foreground: Dictionary) -> int:
+	if ClassDB.class_exists("VvBakeKampungVisualTerrain"):
+		return ClassDB.class_call_static("VvBakeKampungVisualTerrain", "mask", x, y, foreground)
+	return _gd_mask(x, y, foreground)
+
+
+func _gd_pick(family: String, mask: int, cell: Vector2i) -> Vector2i:
 	var variants: Array = lookups[family].get(mask, [])
 	if variants.is_empty():
 		push_error("Mask %d tidak ada di %s" % [mask, family])
@@ -155,8 +187,7 @@ func _pick(family: String, mask: int, cell: Vector2i) -> Vector2i:
 	return variants[absi(hash(cell)) % variants.size()]
 
 
-## 8-neighbor blob mask; diagonals only count when both adjacent cardinals do.
-func _mask(x: int, y: int, foreground: Dictionary) -> int:
+func _gd_mask(x: int, y: int, foreground: Dictionary) -> int:
 	var n := foreground.has(Vector2i(x, y - 1))
 	var e := foreground.has(Vector2i(x + 1, y))
 	var s := foreground.has(Vector2i(x, y + 1))

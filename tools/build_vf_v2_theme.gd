@@ -7,6 +7,10 @@ extends SceneTree
 ## Output: resources/ui/vector_flow_v2_theme.tres - a reusable Theme resource
 ## for the V2 presentation scenes. It only defines presentation defaults;
 ## layout lives in the scenes. Existing output is skipped without --force.
+##
+## Port ke Rust (gdext): spesifikasi StyleBoxFlat dihitung VvBuildVfV2Theme
+## bila ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript
+## asli (_gd_). Theme dan penyimpanan resource tetap di sini.
 
 const OUT_PATH := "res://resources/ui/vector_flow_v2_theme.tres"
 
@@ -40,18 +44,11 @@ func _init() -> void:
 	theme.set_constant("shadow_offset_y", "Label", 1)
 
 	# Buttons: flat by default, teal underline on hover, angular wedge on press.
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0, 0, 0, 0)
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(TEAL, 0.06)
-	hover.border_width_left = 2
-	hover.border_color = Color(TEAL, 0.3)
-	var pressed := StyleBoxFlat.new()
-	pressed.bg_color = Color(0, 0, 0, 0)
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.border_width_bottom = 2
-	focus.border_color = Color(IVORY, 0.7)
+	var button := _button_styles(TEAL, IVORY)
+	var normal := _stylebox(button["normal"])
+	var hover := _stylebox(button["hover"])
+	var pressed := _stylebox(button["pressed"])
+	var focus := _stylebox(button["focus"])
 	theme.set_stylebox("normal", "Button", normal)
 	theme.set_stylebox("hover", "Button", hover)
 	theme.set_stylebox("pressed", "Button", pressed)
@@ -63,21 +60,13 @@ func _init() -> void:
 	theme.set_font_size("font_size", "Button", 20)
 
 	# Panels: no cards, only a hairline when a page really needs a surface.
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(NAVY_DEEP, 0.55)
-	panel.border_width_top = 1
-	panel.border_color = Color(GOLD, 0.16)
-	theme.set_stylebox("panel", "PanelContainer", panel)
+	theme.set_stylebox("panel", "PanelContainer", _stylebox(_panel_style(NAVY_DEEP, GOLD)))
 
 	# Scroll bars: thin, quiet.
-	var scroll := StyleBoxFlat.new()
-	scroll.bg_color = Color(TEAL, 0.25)
-	scroll.content_margin_left = 2
-	scroll.content_margin_right = 2
-	theme.set_stylebox("scroll", "VScrollBar", scroll)
-	theme.set_stylebox("grabber", "VScrollBar", _grabber(TEAL))
-	theme.set_stylebox("grabber_highlight", "VScrollBar", _grabber(IVORY))
-	theme.set_stylebox("grabber_pressed", "VScrollBar", _grabber(IVORY))
+	theme.set_stylebox("scroll", "VScrollBar", _stylebox(_scroll_style(TEAL)))
+	theme.set_stylebox("grabber", "VScrollBar", _stylebox(_grabber_style(TEAL)))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", _stylebox(_grabber_style(IVORY)))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", _stylebox(_grabber_style(IVORY)))
 
 	DirAccess.make_dir_recursive_absolute(OUT_PATH.get_base_dir())
 	var err := ResourceSaver.save(theme, OUT_PATH)
@@ -89,9 +78,79 @@ func _init() -> void:
 	quit(0)
 
 
-func _grabber(color: Color) -> StyleBoxFlat:
+## --- Helper murni: Rust bila tersedia, fallback GDScript ---
+
+
+func _grabber_style(color: Color) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVfV2Theme"):
+		return ClassDB.class_call_static("VvBuildVfV2Theme", "grabber_style", color)
+	return _gd_grabber_style(color)
+
+
+func _scroll_style(color: Color) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVfV2Theme"):
+		return ClassDB.class_call_static("VvBuildVfV2Theme", "scroll_style", color)
+	return _gd_scroll_style(color)
+
+
+func _button_styles(teal: Color, ivory: Color) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVfV2Theme"):
+		return ClassDB.class_call_static("VvBuildVfV2Theme", "button_styles", teal, ivory)
+	return _gd_button_styles(teal, ivory)
+
+
+func _panel_style(deep: Color, gold: Color) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVfV2Theme"):
+		return ClassDB.class_call_static("VvBuildVfV2Theme", "panel_style", deep, gold)
+	return _gd_panel_style(deep, gold)
+
+
+func _stylebox(spec: Dictionary) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(color, 0.7)
-	box.content_margin_left = 3
-	box.content_margin_right = 3
+	for key in spec:
+		box.set(key, spec[key])
 	return box
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_grabber_style(color: Color) -> Dictionary:
+	return {
+		"bg_color": Color(color, 0.7),
+		"content_margin_left": 3,
+		"content_margin_right": 3,
+	}
+
+
+func _gd_scroll_style(color: Color) -> Dictionary:
+	return {
+		"bg_color": Color(color, 0.25),
+		"content_margin_left": 2,
+		"content_margin_right": 2,
+	}
+
+
+func _gd_button_styles(teal: Color, ivory: Color) -> Dictionary:
+	return {
+		"normal": {"bg_color": Color(0, 0, 0, 0)},
+		"hover": {
+			"bg_color": Color(teal, 0.06),
+			"border_width_left": 2,
+			"border_color": Color(teal, 0.3),
+		},
+		"pressed": {"bg_color": Color(0, 0, 0, 0)},
+		"focus": {
+			"draw_center": false,
+			"border_width_bottom": 2,
+			"border_color": Color(ivory, 0.7),
+		},
+	}
+
+
+func _gd_panel_style(deep: Color, gold: Color) -> Dictionary:
+	return {
+		"bg_color": Color(deep, 0.55),
+		"border_width_top": 1,
+		"border_color": Color(gold, 0.16),
+	}

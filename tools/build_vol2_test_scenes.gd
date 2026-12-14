@@ -15,6 +15,13 @@ extends SceneTree
 ##       actors, lights, camera and decor - so screenshots stay comparable.
 ##
 ## The scene is authoritative after baking; this generator is a dev tool.
+##
+## Port ke Rust (gdext): lookup metadata, mask blob, geometri blob/lane dan
+## layout benchmark dihitung VvBuildVol2TestScenes bila ekstensi dimuat;
+## jika tidak, metode jatuh ke implementasi GDScript asli (_gd_). Komposisi
+## dan penyimpanan scene tetap di sini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const PACK := "res://assets/source/vector_valley_pack_vol2"
 const TILESET_PATH := "res://assets/world/terrain/kampung_vol2_tileset.tres"
@@ -60,18 +67,9 @@ func _init() -> void:
 func _load_metadata() -> void:
 	for family in FAMILY_SOURCES:
 		var meta := _json("%s/terrain/%s.json" % [PACK, family])
-		var by_mask := {}
-		for entry in meta.get("tiles", []):
-			var mask := int(entry["mask"])
-			var atlas: Array = entry["atlas"]
-			var list: Array = by_mask.get(mask, [])
-			list.append(Vector2i(int(atlas[0]), int(atlas[1])))
-			by_mask[mask] = list
-		lookups[family] = by_mask
+		lookups[family] = _mask_lookup(meta)
 	var dirt := _json("%s/terrain/ter_kampung_dirt.json" % PACK)
-	for entry in dirt.get("tiles", []):
-		var atlas: Array = entry["atlas"]
-		dirt_tiles.append(Vector2i(int(atlas[0]), int(atlas[1])))
+	dirt_tiles = _atlas_cells(dirt)
 
 
 func _json(path: String) -> Dictionary:
@@ -88,29 +86,7 @@ func _pick(family: String, mask: int, cell: Vector2i) -> Vector2i:
 	if variants.is_empty():
 		push_error("Mask %d tidak ada di %s" % [mask, family])
 		return Vector2i.ZERO
-	return variants[absi(hash(cell)) % variants.size()]
-
-
-## 8-neighbor blob mask; diagonals only count when both adjacent cardinals do.
-func _mask(x: int, y: int, foreground: Dictionary) -> int:
-	var n := foreground.has(Vector2i(x, y - 1))
-	var e := foreground.has(Vector2i(x + 1, y))
-	var s := foreground.has(Vector2i(x, y + 1))
-	var w := foreground.has(Vector2i(x - 1, y))
-	var ne := n and e and foreground.has(Vector2i(x + 1, y - 1))
-	var se := e and s and foreground.has(Vector2i(x + 1, y + 1))
-	var sw := s and w and foreground.has(Vector2i(x - 1, y + 1))
-	var nw := w and n and foreground.has(Vector2i(x - 1, y - 1))
-	var m := 0
-	if n: m |= 1
-	if ne: m |= 2
-	if e: m |= 4
-	if se: m |= 8
-	if s: m |= 16
-	if sw: m |= 32
-	if w: m |= 64
-	if nw: m |= 128
-	return m
+	return variants[_variant_index(cell, variants.size())]
 
 
 # --- Mask test scene -------------------------------------------------------
@@ -142,12 +118,7 @@ func _build_mask_test() -> void:
 	var index := 0
 	for family in FAMILY_SOURCES:
 		var offset := index * 14
-		var fg := {}
-		for y in TEST_PATTERN.size():
-			var row: String = TEST_PATTERN[y]
-			for x in row.length():
-				if row[x] == "1":
-					fg[Vector2i(x, y)] = true
+		var fg := _pattern_foreground(TEST_PATTERN)
 		var layer := TileMapLayer.new()
 		layer.name = "Panel_%s" % family.trim_prefix("ter_kampung_")
 		layer.tile_set = load(TILESET_PATH) as TileSet
@@ -164,7 +135,7 @@ func _build_mask_test() -> void:
 				else:
 					var variants: Array = lookups[family].get(0, [])
 					if not variants.is_empty():
-						layer.set_cell(cell, int(FAMILY_SOURCES[family]), variants[absi(hash(cell)) % variants.size()])
+						layer.set_cell(cell, int(FAMILY_SOURCES[family]), variants[_variant_index(cell, variants.size())])
 		root.add_child(layer)
 		layer.owner = root
 		index += 1
@@ -185,46 +156,14 @@ var water_cells := {}
 var plaza_cells := {}
 
 
-func _blob(center: Vector2, radii: Vector2, wobble: float, phase: float, into: Dictionary) -> void:
-	for y in range(int(center.y - radii.y - 2.0), int(center.y + radii.y + 3.0)):
-		for x in range(int(center.x - radii.x - 2.0), int(center.x + radii.x + 3.0)):
-			if x < 0 or y < 0 or x >= MAP_W or y >= MAP_H:
-				continue
-			var dx := (float(x) + 0.5 - center.x) / radii.x
-			var dy := (float(y) + 0.5 - center.y) / radii.y
-			var angle := atan2(dy, dx)
-			var limit := 1.0 + wobble * sin(angle * 3.0 + phase) + 0.06 * sin(angle * 7.0 - phase)
-			if Vector2(dx, dy).length() <= limit:
-				into[Vector2i(x, y)] = true
-
-
-func _lane(from: Vector2, to: Vector2, width: float, into: Dictionary) -> void:
-	var steps := int(from.distance_to(to) * 3.0) + 1
-	for i in steps + 1:
-		var point := from.lerp(to, float(i) / float(steps))
-		for y in range(int(point.y - width), int(point.y + width) + 1):
-			for x in range(int(point.x - width), int(point.x + width) + 1):
-				if x < 0 or y < 0 or x >= MAP_W or y >= MAP_H:
-					continue
-				if Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(point) <= width:
-					into[Vector2i(x, y)] = true
-
-
-## Same layout masks as tools/build_kampung_benchmark.gd, so the two scenes
-## are directly comparable at the same camera position.
 func _layout() -> void:
-	for x in MAP_W:
-		var center := 19.0 + sin(float(x) * 0.22) * 1.1
-		var half := 1.4 + sin(float(x) * 0.13 + 1.0) * 0.5
-		for y in range(int(round(center - half)), int(round(center + half)) + 1):
-			path_cells[Vector2i(x, y)] = true
-	_blob(Vector2(25.5, 19.0), Vector2(7.5, 6.3), 0.10, 0.7, plaza_cells)
-	for cell in plaza_cells:
-		path_cells[cell] = true
-	_lane(Vector2(23.0, 24.0), Vector2(16.0, 29.5), 1.6, path_cells)
-	_lane(Vector2(9.5, 14.0), Vector2(9.5, 18.5), 1.2, path_cells)
-	_lane(Vector2(38.0, 13.5), Vector2(38.0, 18.5), 1.2, path_cells)
-	_blob(Vector2(9.0, 29.5), Vector2(5.4, 4.2), 0.12, 2.1, water_cells)
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		var result: Dictionary = ClassDB.class_call_static("VvBuildVol2TestScenes", "layout", MAP_W, MAP_H)
+		path_cells = result["path"]
+		plaza_cells = result["plaza"]
+		water_cells = result["water"]
+		return
+	_gd_layout()
 
 
 func _build_benchmark_v2() -> void:
@@ -261,7 +200,7 @@ func _build_benchmark_v2() -> void:
 			elif plaza_cells.has(cell):
 				ground.set_cell(cell, SOURCE_STONE, _pick("ter_kampung_stone_path", _mask(x, y, plaza_cells), cell))
 			elif path_cells.has(cell):
-				ground.set_cell(cell, SOURCE_DIRT, dirt_tiles[absi(hash(cell)) % dirt_tiles.size()])
+				ground.set_cell(cell, SOURCE_DIRT, dirt_tiles[_variant_index(cell, dirt_tiles.size())])
 			else:
 				ground.set_cell(cell, SOURCE_GRASS, _pick("ter_kampung_grass_blob", _mask(x, y, grass), cell))
 	root.add_child(ground)
@@ -315,6 +254,140 @@ func _build_idle_test() -> void:
 	camera.owner = root
 	_save(_pack(root), IDLE_TEST_PATH)
 	root.free()
+
+
+## --- Helper murni: Rust bila tersedia, fallback GDScript ---
+
+
+func _mask_lookup(meta: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		return ClassDB.class_call_static("VvBuildVol2TestScenes", "mask_lookup", meta)
+	return _gd_mask_lookup(meta)
+
+
+func _atlas_cells(meta: Dictionary) -> Array:
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		return ClassDB.class_call_static("VvBuildVol2TestScenes", "atlas_cells", meta)
+	return _gd_atlas_cells(meta)
+
+
+func _pattern_foreground(pattern: Array) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		return ClassDB.class_call_static("VvBuildVol2TestScenes", "pattern_foreground", RustBridge.plain(pattern))
+	return _gd_pattern_foreground(pattern)
+
+
+func _mask(x: int, y: int, foreground: Dictionary) -> int:
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		return ClassDB.class_call_static("VvBuildVol2TestScenes", "mask", x, y, foreground)
+	return _gd_mask(x, y, foreground)
+
+
+func _variant_index(cell: Vector2i, variant_count: int) -> int:
+	if ClassDB.class_exists("VvBuildVol2TestScenes"):
+		return ClassDB.class_call_static("VvBuildVol2TestScenes", "variant_index", cell, variant_count)
+	return _gd_variant_index(cell, variant_count)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_mask_lookup(meta: Dictionary) -> Dictionary:
+	var by_mask := {}
+	for entry in meta.get("tiles", []):
+		var mask := int(entry["mask"])
+		var atlas: Array = entry["atlas"]
+		var list: Array = by_mask.get(mask, [])
+		list.append(Vector2i(int(atlas[0]), int(atlas[1])))
+		by_mask[mask] = list
+	return by_mask
+
+
+func _gd_atlas_cells(meta: Dictionary) -> Array:
+	var cells: Array = []
+	for entry in meta.get("tiles", []):
+		var atlas: Array = entry["atlas"]
+		cells.append(Vector2i(int(atlas[0]), int(atlas[1])))
+	return cells
+
+
+func _gd_pattern_foreground(pattern: Array) -> Dictionary:
+	var fg := {}
+	for y in pattern.size():
+		var row: String = pattern[y]
+		for x in row.length():
+			if row[x] == "1":
+				fg[Vector2i(x, y)] = true
+	return fg
+
+
+func _gd_mask(x: int, y: int, foreground: Dictionary) -> int:
+	var n := foreground.has(Vector2i(x, y - 1))
+	var e := foreground.has(Vector2i(x + 1, y))
+	var s := foreground.has(Vector2i(x, y + 1))
+	var w := foreground.has(Vector2i(x - 1, y))
+	var ne := n and e and foreground.has(Vector2i(x + 1, y - 1))
+	var se := e and s and foreground.has(Vector2i(x + 1, y + 1))
+	var sw := s and w and foreground.has(Vector2i(x - 1, y + 1))
+	var nw := w and n and foreground.has(Vector2i(x - 1, y - 1))
+	var m := 0
+	if n: m |= 1
+	if ne: m |= 2
+	if e: m |= 4
+	if se: m |= 8
+	if s: m |= 16
+	if sw: m |= 32
+	if w: m |= 64
+	if nw: m |= 128
+	return m
+
+
+func _gd_variant_index(cell: Vector2i, variant_count: int) -> int:
+	if variant_count <= 0:
+		return 0
+	return absi(hash(cell)) % variant_count
+
+
+func _gd_blob(center: Vector2, radii: Vector2, wobble: float, phase: float, into: Dictionary) -> void:
+	for y in range(int(center.y - radii.y - 2.0), int(center.y + radii.y + 3.0)):
+		for x in range(int(center.x - radii.x - 2.0), int(center.x + radii.x + 3.0)):
+			if x < 0 or y < 0 or x >= MAP_W or y >= MAP_H:
+				continue
+			var dx := (float(x) + 0.5 - center.x) / radii.x
+			var dy := (float(y) + 0.5 - center.y) / radii.y
+			var angle := atan2(dy, dx)
+			var limit := 1.0 + wobble * sin(angle * 3.0 + phase) + 0.06 * sin(angle * 7.0 - phase)
+			if Vector2(dx, dy).length() <= limit:
+				into[Vector2i(x, y)] = true
+
+
+func _gd_lane(from: Vector2, to: Vector2, width: float, into: Dictionary) -> void:
+	var steps := int(from.distance_to(to) * 3.0) + 1
+	for i in steps + 1:
+		var point := from.lerp(to, float(i) / float(steps))
+		for y in range(int(point.y - width), int(point.y + width) + 1):
+			for x in range(int(point.x - width), int(point.x + width) + 1):
+				if x < 0 or y < 0 or x >= MAP_W or y >= MAP_H:
+					continue
+				if Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(point) <= width:
+					into[Vector2i(x, y)] = true
+
+
+## Same layout masks as tools/build_kampung_benchmark.gd, so the two scenes
+## are directly comparable at the same camera position.
+func _gd_layout() -> void:
+	for x in MAP_W:
+		var center := 19.0 + sin(float(x) * 0.22) * 1.1
+		var half := 1.4 + sin(float(x) * 0.13 + 1.0) * 0.5
+		for y in range(int(round(center - half)), int(round(center + half)) + 1):
+			path_cells[Vector2i(x, y)] = true
+	_gd_blob(Vector2(25.5, 19.0), Vector2(7.5, 6.3), 0.10, 0.7, plaza_cells)
+	for cell in plaza_cells:
+		path_cells[cell] = true
+	_gd_lane(Vector2(23.0, 24.0), Vector2(16.0, 29.5), 1.6, path_cells)
+	_gd_lane(Vector2(9.5, 14.0), Vector2(9.5, 18.5), 1.2, path_cells)
+	_gd_lane(Vector2(38.0, 13.5), Vector2(38.0, 18.5), 1.2, path_cells)
+	_gd_blob(Vector2(9.0, 29.5), Vector2(5.4, 4.2), 0.12, 2.1, water_cells)
 
 
 # --- Helpers ---------------------------------------------------------------

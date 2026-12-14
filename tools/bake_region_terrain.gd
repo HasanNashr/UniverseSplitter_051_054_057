@@ -17,10 +17,15 @@ extends SceneTree
 ##
 ## Without --force a region that already has Terrain/Water layers is skipped:
 ## generation never overwrites human-authored changes implicitly.
+##
+## Port ke Rust (gdext): perhitungan sel (atlas tile + shade row) dihitung
+## VvBakeRegionTerrain bila ekstensi dimuat; jika tidak, jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const WorldDefs = preload("res://scripts/world/world_defs.gd")
 const WorldArt = preload("res://scripts/world/world_art.gd")
 const RegionLayout = preload("res://scripts/world/region_layout.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const TILESET_PATH := "res://assets/world/terrain/terrain_tileset.tres"
 const ART_SCALE := 2.0
@@ -90,17 +95,7 @@ func _bake(defs: RefCounted, map_index: int, path: String, tileset: TileSet, for
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	water.z_index = 1
 
-	var water_cells := 0
-	for ty in h:
-		for tx in w:
-			var cell := Vector2i(tx, ty)
-			var id := int(tiles[ty * w + tx])
-			var row := map_index * 8 + posmod(hash(cell), 8)
-			if id == 6:
-				water.set_cell(cell, 0, Vector2i(WorldArt.water_column(0), row))
-				water_cells += 1
-			else:
-				terrain.set_cell(cell, 0, Vector2i(id, row))
+	var water_cells := _paint_cells(terrain, water, tiles, w, h, map_index)
 
 	root.add_child(terrain)
 	terrain.owner = root
@@ -121,3 +116,35 @@ func _bake(defs: RefCounted, map_index: int, path: String, tileset: TileSet, for
 		return false
 	print("BAKED %s: %d terrain + %d water cells" % [path, w * h - water_cells, water_cells])
 	return true
+
+
+func _paint_cells(terrain: TileMapLayer, water: TileMapLayer, tiles: Array, w: int, h: int, map_index: int) -> int:
+	if ClassDB.class_exists("VvBakeRegionTerrain"):
+		var plan: Dictionary = ClassDB.class_call_static("VvBakeRegionTerrain", "plan",
+			RustBridge.plain(tiles), w, h, map_index, WorldArt.water_column(0))
+		var planned_terrain: Dictionary = plan["terrain"]
+		for cell in planned_terrain:
+			terrain.set_cell(cell, 0, planned_terrain[cell])
+		var planned_water: Dictionary = plan["water"]
+		for cell in planned_water:
+			water.set_cell(cell, 0, planned_water[cell])
+		return int(plan["water_cells"])
+	return _gd_paint_cells(terrain, water, tiles, w, h, map_index)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_paint_cells(terrain: TileMapLayer, water: TileMapLayer, tiles: Array, w: int, h: int, map_index: int) -> int:
+	var water_cells := 0
+	for ty in h:
+		for tx in w:
+			var cell := Vector2i(tx, ty)
+			var id := int(tiles[ty * w + tx])
+			var row := map_index * 8 + posmod(hash(cell), 8)
+			if id == 6:
+				water.set_cell(cell, 0, Vector2i(WorldArt.water_column(0), row))
+				water_cells += 1
+			else:
+				terrain.set_cell(cell, 0, Vector2i(id, row))
+	return water_cells

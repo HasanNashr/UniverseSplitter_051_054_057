@@ -12,8 +12,12 @@ extends SceneTree
 ##
 ## Without --force a region whose root carries `water_shores_baked` is skipped:
 ## generation never overwrites human edits implicitly.
+##
+## Port ke Rust (gdext): pemilihan sel shore dihitung VvBakeWaterShores bila
+## ekstensi dimuat; jika tidak, jatuh ke implementasi GDScript asli (_gd_).
 
 const RegionLayout = preload("res://scripts/world/region_layout.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const SAND := 11
 const SOLID_IDS := [1, 6]
@@ -49,6 +53,39 @@ func _bake(map_index: int, path: String, force: bool) -> int:
 		push_error("Region %d tidak punya Terrain/Water" % map_index)
 		root.free()
 		return 0
+	var targets := _shore_targets(terrain, water)
+	for cell in targets:
+		terrain.set_cell(cell, 0, Vector2i(SAND, int(targets[cell])))
+	root.set_meta("water_shores_baked", true)
+	var out := PackedScene.new()
+	var err := out.pack(root)
+	root.free()
+	if err != OK:
+		push_error("Gagal pack %s (error %d)" % [path, err])
+		return 0
+	err = ResourceSaver.save(out, path)
+	if err != OK:
+		push_error("Gagal simpan %s (error %d)" % [path, err])
+		return 0
+	print("BAKED %s: %d shore cell(s)" % [path, targets.size()])
+	return targets.size()
+
+
+func _shore_targets(terrain: TileMapLayer, water: TileMapLayer) -> Dictionary:
+	if ClassDB.class_exists("VvBakeWaterShores"):
+		var terrain_cells := {}
+		for cell in terrain.get_used_cells():
+			terrain_cells[cell] = terrain.get_cell_atlas_coords(cell)
+		return ClassDB.class_call_static("VvBakeWaterShores", "shore_targets",
+			RustBridge.plain(water.get_used_cells()), terrain_cells,
+			RustBridge.plain(SOLID_IDS), [0, 4])
+	return _gd_shore_targets(terrain, water)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_shore_targets(terrain: TileMapLayer, water: TileMapLayer) -> Dictionary:
 	var water_cells := {}
 	for cell in water.get_used_cells():
 		water_cells[cell] = true
@@ -68,18 +105,4 @@ func _bake(map_index: int, path: String, force: bool) -> int:
 			if not (atlas.x in [0, 4]):
 				continue
 			targets[neighbour] = atlas.y
-	for cell in targets:
-		terrain.set_cell(cell, 0, Vector2i(SAND, int(targets[cell])))
-	root.set_meta("water_shores_baked", true)
-	var out := PackedScene.new()
-	var err := out.pack(root)
-	root.free()
-	if err != OK:
-		push_error("Gagal pack %s (error %d)" % [path, err])
-		return 0
-	err = ResourceSaver.save(out, path)
-	if err != OK:
-		push_error("Gagal simpan %s (error %d)" % [path, err])
-		return 0
-	print("BAKED %s: %d shore cell(s)" % [path, targets.size()])
-	return targets.size()
+	return targets

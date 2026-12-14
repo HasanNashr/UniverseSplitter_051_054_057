@@ -1,5 +1,6 @@
 mod core;
 mod scripts;
+mod tools;
 
 use godot::prelude::*;
 

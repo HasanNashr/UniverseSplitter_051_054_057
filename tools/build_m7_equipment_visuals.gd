@@ -11,6 +11,10 @@ extends SceneTree
 ##   godot --headless --path . -s tools/build_m7_equipment_visuals.gd -- --force
 ##
 ## Existing files are skipped unless --force is given.
+##
+## Port ke Rust (gdext): plan metadata (id, path output, region atlas per
+## state) dihitung VvBuildM7EquipmentVisuals bila ekstensi dimuat; jika tidak,
+## jatuh ke implementasi GDScript asli (_gd_).
 
 const ASSET_DIR := "res://assets/world/actors/vol4a_candidates/rev4_equipment"
 const CANDIDATE_DIR := "res://resources/characters/candidates"
@@ -44,10 +48,11 @@ func _build_all() -> void:
 
 
 func _build_visual(data: Dictionary) -> bool:
-	var asset_id: String = data.get("asset_id", "")
-	var character: String = data.get("character", "")
-	var output_path := "res://" + str(data.get("target_resource", ""))
-	if asset_id.is_empty() or character.is_empty() or not output_path.ends_with(".tres"):
+	var plan := _visual_plan(data)
+	var asset_id: String = plan["asset_id"]
+	var character: String = plan["character"]
+	var output_path: String = plan["output_path"]
+	if not bool(plan["valid"]):
 		push_error("M7 equipment: incomplete metadata for %s" % asset_id)
 		return false
 	if not force and ResourceLoader.exists(output_path):
@@ -59,20 +64,19 @@ func _build_visual(data: Dictionary) -> bool:
 		return false
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	for state: Dictionary in data.get("states", []):
-		var animation := StringName(str(state.get("name", "")))
+	for state: Dictionary in plan["states"]:
+		var animation := StringName(str(state["name"]))
 		if animation.is_empty():
 			continue
 		frames.add_animation(animation)
-		frames.set_animation_speed(animation, float(state.get("fps", 4.0)))
-		frames.set_animation_loop(animation, bool(state.get("loop", false)))
-		var regions: Array = state.get("regions", [])
-		for index in int(state.get("frames", 0)):
+		frames.set_animation_speed(animation, float(state["fps"]))
+		frames.set_animation_loop(animation, bool(state["loop"]))
+		var regions: Array = state["regions"]
+		for index in int(state["frames"]):
 			if index >= regions.size():
 				push_error("M7 equipment: %s %s is missing region %d" % [asset_id, animation, index])
 				return false
-			var region: Array = regions[index]
-			frames.add_frame(animation, _atlas_texture(atlas, Rect2(region[0], region[1], region[2], region[3])), 1.0)
+			frames.add_frame(animation, _atlas_texture(atlas, regions[index]), 1.0)
 	frames.set_meta("anchor_margin", 8)
 	frames.set_meta("source_revision", data.get("source_revision", ""))
 	frames.set_meta("candidate_asset_id", asset_id)
@@ -93,6 +97,12 @@ func _build_visual(data: Dictionary) -> bool:
 	return true
 
 
+func _visual_plan(data: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvBuildM7EquipmentVisuals"):
+		return ClassDB.class_call_static("VvBuildM7EquipmentVisuals", "visual_plan", data)
+	return _gd_visual_plan(data)
+
+
 func _atlas_texture(atlas: Texture2D, region: Rect2) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = atlas
@@ -106,3 +116,33 @@ func _read_json(path: String) -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_visual_plan(data: Dictionary) -> Dictionary:
+	var asset_id: String = data.get("asset_id", "")
+	var character: String = data.get("character", "")
+	var output_path := "res://" + str(data.get("target_resource", ""))
+	var states: Array = []
+	for state: Dictionary in data.get("states", []):
+		var regions: Array = []
+		for region: Array in state.get("regions", []):
+			regions.append(Rect2(region[0], region[1], region[2], region[3]))
+		var frames := int(state.get("frames", 0))
+		states.append({
+			"name": str(state.get("name", "")),
+			"fps": float(state.get("fps", 4.0)),
+			"loop": bool(state.get("loop", false)),
+			"frames": frames,
+			"regions": regions,
+			"ok": frames <= regions.size(),
+		})
+	return {
+		"asset_id": asset_id,
+		"character": character,
+		"output_path": output_path,
+		"valid": not asset_id.is_empty() and not character.is_empty() and output_path.ends_with(".tres"),
+		"states": states,
+	}

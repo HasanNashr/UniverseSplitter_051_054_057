@@ -12,6 +12,13 @@ extends SceneTree
 ## Cell sizes, columns, fps and anchors come from the pack metadata JSON, never
 ## from filenames. The old enemy_frames.tres stays untouched as the fallback.
 ## Existing output is skipped unless --force is passed.
+##
+## Port ke Rust (gdext): pemotongan strip (kolom, region, kebijakan loop)
+## dihitung VvBuildVol3CombatResources bila ekstensi dimuat; jika tidak,
+## metode jatuh ke implementasi GDScript asli (_gd_). Load/save resource
+## tetap di sini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const PACK := "res://assets/source/vector_valley_pack_vol3_combat_p0"
 const RUNTIME := "res://assets/world/actors/vol3"
@@ -58,9 +65,10 @@ func _build_enemy_frames() -> bool:
 	frames.remove_animation("default")
 	for animation in ANIMATIONS:
 		var spec: Array = ANIMATIONS[animation]
-		var base: String = spec[0]
-		var count: int = int(spec[1])
-		var first: int = int(spec[2]) if spec.size() > 2 else 0
+		var parts := _spec_parts(spec)
+		var base: String = parts["base"]
+		var count: int = parts["count"]
+		var first: int = parts["first"]
 		var meta := _load_json("%s/enemies/%s.json" % [PACK, base])
 		if meta.is_empty():
 			continue
@@ -70,16 +78,15 @@ func _build_enemy_frames() -> bool:
 			continue
 		var cell := Vector2i(int(meta["frame_w"]), int(meta["frame_h"]))
 		var columns := int(meta["columns"])
-		var used := columns if count < 0 else count
+		var used := _used_columns(columns, count)
 		frames.add_animation(animation)
 		frames.set_animation_speed(animation, float(meta.get("fps", 6)))
 		# Partial strips are poses, not loops: only the 1-frame battle idle loops.
-		var loop: bool = bool(meta.get("loop", true)) if count < 0 else animation == "slime_battle_idle"
-		frames.set_animation_loop(animation, loop)
-		for col in range(first, mini(first + used, columns)):
+		frames.set_animation_loop(animation, _animation_loop(count, bool(meta.get("loop", true)), animation))
+		for col in _column_range(first, used, columns):
 			var frame := AtlasTexture.new()
 			frame.atlas = texture
-			frame.region = Rect2(col * cell.x, 0, cell.x, cell.y)
+			frame.region = _frame_region(col, cell)
 			frame.filter_clip = true
 			frames.add_frame(animation, frame)
 	# Feet sit 8 px above the frame bottom in every Vol.3 enemy strip; the view
@@ -108,14 +115,14 @@ func _build_vfx_frames() -> bool:
 			continue
 		var cell := Vector2i(int(meta["frame_w"]), int(meta["frame_h"]))
 		var columns := int(meta["columns"])
-		var animation: String = "vfx_" + str(id)
+		var animation: String = _vfx_animation_name(id)
 		frames.add_animation(animation)
 		frames.set_animation_speed(animation, float(meta.get("fps", 12)))
 		frames.set_animation_loop(animation, false)
-		for col in columns:
+		for col in _column_indices(columns):
 			var frame := AtlasTexture.new()
 			frame.atlas = texture
-			frame.region = Rect2(col * cell.x, 0, cell.x, cell.y)
+			frame.region = _frame_region(col, cell)
 			frame.filter_clip = true
 			frames.add_frame(animation, frame)
 	frames.set_meta("anchor", Vector2i(32, 32))
@@ -124,6 +131,92 @@ func _build_vfx_frames() -> bool:
 	if saved:
 		print("SAVED %s (%d animasi)" % [VFX_OUT, frames.get_animation_names().size()])
 	return saved
+
+
+## --- Helper murni: Rust bila tersedia, fallback GDScript ---
+
+
+func _spec_parts(spec: Array) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "spec_parts", RustBridge.plain(spec))
+	return _gd_spec_parts(spec)
+
+
+func _used_columns(columns: int, count: int) -> int:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "used_columns", columns, count)
+	return _gd_used_columns(columns, count)
+
+
+func _column_range(first: int, used: int, columns: int) -> Array:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "column_range", first, used, columns)
+	return _gd_column_range(first, used, columns)
+
+
+func _column_indices(columns: int) -> Array:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "column_indices", columns)
+	return _gd_column_indices(columns)
+
+
+func _animation_loop(count: int, meta_loop: bool, animation: String) -> bool:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "animation_loop", count, meta_loop, animation)
+	return _gd_animation_loop(count, meta_loop, animation)
+
+
+func _frame_region(col: int, cell: Vector2i) -> Rect2:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "frame_region", col, cell)
+	return _gd_frame_region(col, cell)
+
+
+func _vfx_animation_name(id: String) -> String:
+	if ClassDB.class_exists("VvBuildVol3CombatResources"):
+		return ClassDB.class_call_static("VvBuildVol3CombatResources", "vfx_animation_name", id)
+	return _gd_vfx_animation_name(id)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_spec_parts(spec: Array) -> Dictionary:
+	return {
+		"base": spec[0],
+		"count": int(spec[1]),
+		"first": int(spec[2]) if spec.size() > 2 else 0,
+	}
+
+
+func _gd_used_columns(columns: int, count: int) -> int:
+	return columns if count < 0 else count
+
+
+func _gd_column_range(first: int, used: int, columns: int) -> Array:
+	var out: Array = []
+	for col in range(first, mini(first + used, columns)):
+		out.append(col)
+	return out
+
+
+func _gd_column_indices(columns: int) -> Array:
+	var out: Array = []
+	for col in columns:
+		out.append(col)
+	return out
+
+
+func _gd_animation_loop(count: int, meta_loop: bool, animation: String) -> bool:
+	return meta_loop if count < 0 else animation == "slime_battle_idle"
+
+
+func _gd_frame_region(col: int, cell: Vector2i) -> Rect2:
+	return Rect2(col * cell.x, 0, cell.x, cell.y)
+
+
+func _gd_vfx_animation_name(id: String) -> String:
+	return "vfx_" + str(id)
 
 
 func _save(resource: Resource, path: String) -> bool:

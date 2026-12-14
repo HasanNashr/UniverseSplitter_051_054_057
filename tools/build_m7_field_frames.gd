@@ -11,6 +11,10 @@ extends SceneTree
 ##
 ## Output:
 ##   resources/characters/candidates/pack_vektor_frames_candidate.tres
+##
+## Port ke Rust (gdext): plan animasi (nama, fps, region sel) dihitung
+## VvBuildM7FieldFrames bila ekstensi dimuat; jika tidak, jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const ASSET_DIR := "res://assets/world/actors/pack_candidates/m7_vektor_field"
 const APPROVED_PATH := "res://resources/characters/pack_vektor_frames.tres"
@@ -24,6 +28,8 @@ const CYCLES := [
 	{"state": "walk", "asset": "chr_vektor_walk", "fps": 7.0},
 	{"state": "run", "asset": "chr_vektor_run", "fps": 11.0},
 ]
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 var force := false
 var failures := 0
@@ -59,20 +65,21 @@ func _build() -> void:
 		candidate.set_meta(key, approved.get_meta(key))
 	for cycle: Dictionary in CYCLES:
 		var strip := load(ASSET_DIR.path_join(cycle["asset"] + ".png")) as Texture2D
-		if strip == null or strip.get_width() != CELL * 4 or strip.get_height() != CELL * 4:
+		var plan := _field_plan(strip, cycle)
+		if not bool(plan["ok"]):
 			push_error("M7 field: %s is not a 4x4 96px atlas" % cycle["asset"])
 			failures += 1
 			continue
-		for row in DIRECTIONS.size():
-			var animation := StringName("%s_%s" % [cycle["state"], DIRECTIONS[row]])
-			if candidate.has_animation(animation):
-				candidate.clear(animation)
+		for animation: Dictionary in plan["animations"]:
+			var name := StringName(animation["name"])
+			if candidate.has_animation(name):
+				candidate.clear(name)
 			else:
-				candidate.add_animation(animation)
-			candidate.set_animation_speed(animation, cycle["fps"])
-			candidate.set_animation_loop(animation, true)
-			for column in 4:
-				candidate.add_frame(animation, _cell_texture(strip, column, row), 1.0)
+				candidate.add_animation(name)
+			candidate.set_animation_speed(name, float(animation["fps"]))
+			candidate.set_animation_loop(name, true)
+			for rect: Rect2 in animation["rects"]:
+				candidate.add_frame(name, _atlas_texture(strip, rect), 1.0)
 	candidate.set_meta("field_revision", "m7_vektor_field_rev1")
 	candidate.set_meta("walk_atlas", ASSET_DIR.path_join("chr_vektor_walk.png"))
 	candidate.set_meta("run_atlas", ASSET_DIR.path_join("chr_vektor_run.png"))
@@ -85,9 +92,36 @@ func _build() -> void:
 	print("BUILT %s (%d animations, walk 7 fps, run 11 fps)" % [OUTPUT_PATH, candidate.get_animation_names().size()])
 
 
-func _cell_texture(strip: Texture2D, column: int, row: int) -> AtlasTexture:
+func _field_plan(strip: Texture2D, cycle: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvBuildM7FieldFrames"):
+		var width := strip.get_width() if strip != null else 0
+		var height := strip.get_height() if strip != null else 0
+		return ClassDB.class_call_static("VvBuildM7FieldFrames", "field_plan",
+			width, height, CELL, REGION_HEIGHT, RustBridge.plain(DIRECTIONS), [cycle])
+	return _gd_field_plan(strip, cycle)
+
+
+func _atlas_texture(strip: Texture2D, rect: Rect2) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = strip
-	texture.region = Rect2(column * CELL, row * CELL, CELL, REGION_HEIGHT)
+	texture.region = rect
 	texture.filter_clip = true
 	return texture
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_field_plan(strip: Texture2D, cycle: Dictionary) -> Dictionary:
+	var ok := strip != null and strip.get_width() == CELL * 4 and strip.get_height() == CELL * 4
+	var animations: Array = []
+	for row in DIRECTIONS.size():
+		var rects: Array = []
+		for column in 4:
+			rects.append(Rect2(column * CELL, row * CELL, CELL, REGION_HEIGHT))
+		animations.append({
+			"name": "%s_%s" % [cycle["state"], DIRECTIONS[row]],
+			"fps": float(cycle["fps"]),
+			"rects": rects,
+		})
+	return {"ok": ok, "animations": animations}

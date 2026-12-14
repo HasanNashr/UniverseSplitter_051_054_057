@@ -17,6 +17,13 @@ extends SceneTree
 ## cleanup is applied here (unlike the Vol.1 atlas).
 ##
 ## Existing output is skipped unless --force is passed.
+##
+## Port ke Rust (gdext): pembacaan metadata atlas, region frame dan nama
+## animasi idle dipegang VvBuildVol2Resources bila ekstensi dimuat; jika
+## tidak, metode jatuh ke implementasi GDScript asli (_gd_). Load/save
+## resource tetap di sini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const PACK := "res://assets/source/vector_valley_pack_vol2"
 const CHARACTERS := ["vektor", "lina", "bram", "sari"]
@@ -77,25 +84,6 @@ func _save(resource: Resource, path: String) -> bool:
 
 # --- Terrain TileSet -------------------------------------------------------
 
-## Atlas cells that carry art, read from the pack metadata (never assumed).
-func _populated_cells(meta: Dictionary, columns: int, rows: int) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	var seen := {}
-	if meta.has("tiles"):
-		for entry in meta["tiles"]:
-			var atlas: Array = entry.get("atlas", [])
-			if atlas.size() == 2:
-				var cell := Vector2i(int(atlas[0]), int(atlas[1]))
-				if not seen.has(cell):
-					seen[cell] = true
-					cells.append(cell)
-	else:
-		for row in rows:
-			for col in columns:
-				cells.append(Vector2i(col, row))
-	return cells
-
-
 func _build_tileset() -> void:
 	if not force and ResourceLoader.exists(TILESET_PATH):
 		print("SKIP %s (sudah ada, pakai --force untuk menimpa)" % TILESET_PATH)
@@ -137,6 +125,7 @@ func _build_tileset() -> void:
 # --- Breathing idle test frames -------------------------------------------
 
 func _build_idle_test_frames() -> void:
+	var idle_names := _idle_animation_names(ROWS)
 	for character in CHARACTERS:
 		var production_path := "%s/pack_%s_frames.tres" % [FRAMES_DIR, character]
 		var out_path := "%s/test_%s_frames.tres" % [FRAMES_DIR, character]
@@ -153,7 +142,7 @@ func _build_idle_test_frames() -> void:
 			continue
 		var frames := production.duplicate() as SpriteFrames
 		for row in ROWS.size():
-			var animation: String = "idle_" + str(ROWS[row])
+			var animation: String = idle_names[row]
 			if not frames.has_animation(animation):
 				frames.add_animation(animation)
 			frames.clear(animation)
@@ -169,6 +158,62 @@ func _build_idle_test_frames() -> void:
 func _cell(atlas: Texture2D, col: int, row: int) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = atlas
-	texture.region = Rect2(col * CELL, row * CELL, CELL, FEET)
+	texture.region = _cell_region(col, row, Vector2i(CELL, CELL), FEET)
 	texture.filter_clip = true
 	return texture
+
+
+## --- Helper murni: Rust bila tersedia, fallback GDScript ---
+
+
+## Atlas cells that carry art, read from the pack metadata (never assumed).
+func _populated_cells(meta: Dictionary, columns: int, rows: int) -> Array[Vector2i]:
+	if ClassDB.class_exists("VvBuildVol2Resources"):
+		var cells: Array[Vector2i] = []
+		cells.assign(ClassDB.class_call_static("VvBuildVol2Resources", "populated_cells", meta, columns, rows))
+		return cells
+	return _gd_populated_cells(meta, columns, rows)
+
+
+func _cell_region(col: int, row: int, cell: Vector2i, feet: int) -> Rect2:
+	if ClassDB.class_exists("VvBuildVol2Resources"):
+		return ClassDB.class_call_static("VvBuildVol2Resources", "cell_region", col, row, cell, feet)
+	return _gd_cell_region(col, row, cell, feet)
+
+
+func _idle_animation_names(rows: Array) -> Array:
+	if ClassDB.class_exists("VvBuildVol2Resources"):
+		return ClassDB.class_call_static("VvBuildVol2Resources", "idle_animation_names", RustBridge.plain(rows))
+	return _gd_idle_animation_names(rows)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_populated_cells(meta: Dictionary, columns: int, rows: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var seen := {}
+	if meta.has("tiles"):
+		for entry in meta["tiles"]:
+			var atlas: Array = entry.get("atlas", [])
+			if atlas.size() == 2:
+				var cell := Vector2i(int(atlas[0]), int(atlas[1]))
+				if not seen.has(cell):
+					seen[cell] = true
+					cells.append(cell)
+	else:
+		for row in rows:
+			for col in columns:
+				cells.append(Vector2i(col, row))
+	return cells
+
+
+func _gd_cell_region(col: int, row: int, cell: Vector2i, feet: int) -> Rect2:
+	return Rect2(col * cell.x, row * cell.y, cell.x, feet)
+
+
+func _gd_idle_animation_names(rows: Array) -> Array:
+	var names: Array = []
+	for row in rows:
+		names.append("idle_" + str(row))
+	return names

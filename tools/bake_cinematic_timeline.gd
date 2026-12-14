@@ -13,6 +13,11 @@ extends SceneTree
 ## Without --force an authored timeline is left alone: generation never
 ## overwrites edits made in the editor. Re-run with --force after changing the
 ## script data (dialogues/quests/timing), which intentionally discards edits.
+##
+## Port ke Rust (gdext): VvBakeCinematicTimeline memegang logika murni (parse
+## argumen dan keputusan skip). Skrip ini tetap memuat scene, membangun
+## timeline Animation dan menyimpan PackedScene. Tanpa ekstensi, fungsi jatuh
+## ke implementasi GDScript asli (_gd_).
 
 const SCENE_PATH := "res://scenes/cinematics/KristalTimur.tscn"
 const EastCrystal = preload("res://scripts/cinematics/east_crystal_script.gd")
@@ -20,7 +25,7 @@ const CinematicPlayerScript = preload("res://scripts/cinematics/cinematic_player
 
 
 func _init() -> void:
-	var force := OS.get_cmdline_user_args().has("--force")
+	var force := _force_requested(OS.get_cmdline_user_args())
 	var packed := load(SCENE_PATH) as PackedScene
 	if packed == null:
 		push_error("Scene tidak bisa dibaca: " + SCENE_PATH)
@@ -41,7 +46,7 @@ func _init() -> void:
 	else:
 		library = AnimationLibrary.new()
 		anim_player.add_animation_library("", library)
-	if library.has_animation(animation_name) and not force:
+	if _should_skip(library.has_animation(animation_name), force):
 		print("SKIP %s: timeline sudah ada (pakai --force untuk menimpa)" % SCENE_PATH)
 		scene.free()
 		quit(0)
@@ -65,3 +70,26 @@ func _init() -> void:
 		return
 	print("CINEMATIC TIMELINE BAKE: %s (%d track, %.2f dtk)" % [SCENE_PATH, timeline.get_track_count(), timeline.length])
 	quit(0)
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _force_requested(args: PackedStringArray) -> bool:
+	if ClassDB.class_exists("VvBakeCinematicTimeline"):
+		return ClassDB.class_call_static("VvBakeCinematicTimeline", "force_requested", args)
+	return _gd_force_requested(args)
+
+
+func _should_skip(has_animation: bool, force: bool) -> bool:
+	if ClassDB.class_exists("VvBakeCinematicTimeline"):
+		return ClassDB.class_call_static("VvBakeCinematicTimeline", "should_skip", has_animation, force)
+	return _gd_should_skip(has_animation, force)
+
+
+func _gd_force_requested(args: PackedStringArray) -> bool:
+	return args.has("--force")
+
+
+func _gd_should_skip(has_animation: bool, force: bool) -> bool:
+	return has_animation and not force

@@ -19,6 +19,12 @@ extends SceneTree
 ##
 ## Without --force an existing VisualTerrain is skipped: the saved scene is
 ## authoritative after a bake.
+##
+## Port ke Rust (gdext): VvBakeM8TerrainTransitions memegang logika murni
+## (parse argumen, pemilihan tile mask kardinal/diagonal, sampling warna dan
+## adaptasi palet). Skrip ini tetap memegang scene region, TileSet, metadata
+## JSON dan IO gambar; tanpa ekstensi fungsi jatuh ke implementasi GDScript
+## asli (_gd_).
 
 const M8_DIR := "res://assets/world/terrain/m8"
 
@@ -91,6 +97,7 @@ const LAYER_NAME := "VisualTerrain"
 const TERRAIN_ATLAS := "res://assets/world/terrain/terrain-v2.png"
 
 const WorldDefs = preload("res://scripts/world/world_defs.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 var _force := false
 var _only := -1
@@ -99,11 +106,9 @@ var _corners: Dictionary = {}
 
 
 func _init() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg == "--force":
-			_force = true
-		elif arg.begins_with("--region="):
-			_only = int(arg.trim_prefix("--region="))
+	var parsed := _parse_args(OS.get_cmdline_user_args())
+	_force = bool(parsed["force"])
+	_only = int(parsed["only"])
 	var baked := 0
 	for region in M8_BANKS:
 		if _only >= 0 and int(region) != _only:
@@ -192,46 +197,10 @@ func _bake(region: int) -> bool:
 ## overlay always beats an isolated diagonal patch because only one tile can
 ## live on a cell.
 func _pick_tile(tiles: Array, w: int, h: int, x: int, y: int, host: int, banks: Dictionary) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	var best_score := 0
-	var best_bank := 999
-	for bank in banks:
-		var pair: Array = banks[bank]
-		if host != int(pair[0]):
-			continue
-		var neighbor := int(pair[1])
-		var mask := 0
-		if _matches(tiles, w, h, x, y - 1, neighbor): mask |= 1
-		if _matches(tiles, w, h, x + 1, y, neighbor): mask |= 2
-		if _matches(tiles, w, h, x, y + 1, neighbor): mask |= 4
-		if _matches(tiles, w, h, x - 1, y, neighbor): mask |= 8
-		if mask == 0:
-			continue
-		var score := _popcount(mask)
-		if score > best_score or (score == best_score and int(bank) < best_bank):
-			best = (_masks[bank] as Dictionary).get(mask, Vector2i(-1, -1))
-			best_score = score
-			best_bank = int(bank)
-	if best != Vector2i(-1, -1):
-		return best
-	# Isolated diagonal patches: diagonal is the neighbor and neither adjacent
-	# cardinal side is.
-	for bank in banks:
-		var pair: Array = banks[bank]
-		if host != int(pair[0]):
-			continue
-		var neighbor := int(pair[1])
-		for corner in ["NW", "NE", "SE", "SW"]:
-			var dx := -1 if "W" in corner else 1
-			var dy := -1 if "N" in corner else 1
-			var side_a := Vector2i(x + dx, y)
-			var side_b := Vector2i(x, y + dy)
-			if not _matches(tiles, w, h, x + dx, y + dy, neighbor):
-				continue
-			if _matches(tiles, w, h, side_a.x, side_a.y, neighbor) or _matches(tiles, w, h, side_b.x, side_b.y, neighbor):
-				continue
-			return (_corners[bank] as Dictionary).get(corner, Vector2i(-1, -1))
-	return Vector2i(-1, -1)
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "pick_tile",
+			RustBridge.plain(tiles), w, h, x, y, host, banks, _masks, _corners)
+	return _gd_pick_tile(tiles, w, h, x, y, host, banks)
 
 
 func _matches(tiles: Array, w: int, h: int, x: int, y: int, id: int) -> bool:
@@ -241,16 +210,16 @@ func _matches(tiles: Array, w: int, h: int, x: int, y: int, id: int) -> bool:
 
 
 func _popcount(mask: int) -> int:
-	var n := 0
-	for bit in 4:
-		if mask & (1 << bit):
-			n += 1
-	return n
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "popcount", mask)
+	return _gd_popcount(mask)
 
 
 ## Bank index of a chosen atlas coordinate (rows are two per bank).
 func _bank_of(atlas: Vector2i) -> int:
-	return atlas.y / 2
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "bank_of", atlas)
+	return _gd_bank_of(atlas)
 
 
 func _load_contract(path: String) -> void:
@@ -301,21 +270,10 @@ func _adapt_atlas(region: int, spec: Dictionary) -> String:
 		var pair: Array = banks[bank]
 		var target := _tile_mean(terrain, int(pair[1]), row) * ambient
 		var source := _overlay_mean(image, int(bank))
-		var factor := Vector3(
-			clampf(target.r / maxf(source.r, 0.001), 0.55, 1.8),
-			clampf(target.g / maxf(source.g, 0.001), 0.55, 1.8),
-			clampf(target.b / maxf(source.b, 0.001), 0.55, 1.8))
+		var factor := _adapt_factor(target, source)
 		print("  ADAPT region=%d bank=%d %d<-%d factor=(%.2f, %.2f, %.2f)" % [
 			region, bank, int(pair[0]), int(pair[1]), factor.x, factor.y, factor.z])
-		for py in range(int(bank) * 32, int(bank) * 32 + 32):
-			for px in 256:
-				var c := image.get_pixel(px, py)
-				if c.a <= 0.0:
-					continue
-				image.set_pixel(px, py, Color(
-					clampf(c.r * factor.x, 0.0, 1.0),
-					clampf(c.g * factor.y, 0.0, 1.0),
-					clampf(c.b * factor.z, 0.0, 1.0), c.a))
+		_apply_adapt(image, int(bank), factor)
 	var out_path := source_path.get_basename() + "_adapted.png"
 	var err := image.save_png(ProjectSettings.globalize_path(out_path))
 	if err != OK:
@@ -325,30 +283,16 @@ func _adapt_atlas(region: int, spec: Dictionary) -> String:
 
 
 func _tile_mean(image: Image, id: int, row: int) -> Color:
-	var sum := Vector3.ZERO
-	var count := 0
-	for y in range(row * 32, row * 32 + 32):
-		for x in range(id * 32, id * 32 + 32):
-			if x >= image.get_width() or y >= image.get_height():
-				continue
-			var c := image.get_pixel(x, y)
-			sum += Vector3(c.r, c.g, c.b)
-			count += 1
-	return Color(sum.x / maxf(count, 1), sum.y / maxf(count, 1), sum.z / maxf(count, 1))
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "tile_mean", image, id, row)
+	return _gd_tile_mean(image, id, row)
 
 
 ## Mean of one bank's mask-15 overlay (the full fringe), opaque pixels only.
 func _overlay_mean(image: Image, bank: int) -> Color:
-	var sum := Vector3.ZERO
-	var count := 0
-	for y in range(bank * 32, bank * 32 + 16):
-		for x in range(15 * 16, 16 * 16):
-			var c := image.get_pixel(x, y)
-			if c.a <= 0.0:
-				continue
-			sum += Vector3(c.r, c.g, c.b)
-			count += 1
-	return Color(sum.x / maxf(count, 1), sum.y / maxf(count, 1), sum.z / maxf(count, 1))
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "overlay_mean", image, bank)
+	return _gd_overlay_mean(image, bank)
 
 
 func _build_tileset(atlas_path: String, tileset_path: String) -> TileSet:
@@ -372,3 +316,136 @@ func _build_tileset(atlas_path: String, tileset_path: String) -> TileSet:
 	# Reload so the resource carries its path: PackedScene.pack then stores it as
 	# an ext_resource instead of embedding a copy in the region scene.
 	return load(tileset_path) as TileSet
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _parse_args(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _adapt_factor(target: Color, source: Color) -> Vector3:
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		return ClassDB.class_call_static("VvBakeM8TerrainTransitions", "adapt_factor", target, source)
+	return _gd_adapt_factor(target, source)
+
+
+func _apply_adapt(image: Image, bank: int, factor: Vector3) -> void:
+	if ClassDB.class_exists("VvBakeM8TerrainTransitions"):
+		ClassDB.class_call_static("VvBakeM8TerrainTransitions", "adapt_pixels", image, bank, factor)
+		return
+	_gd_apply_adapt(image, bank, factor)
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var force := false
+	var only := -1
+	for arg in args:
+		if arg == "--force":
+			force = true
+		elif arg.begins_with("--region="):
+			only = int(arg.trim_prefix("--region="))
+	return {"force": force, "only": only}
+
+
+func _gd_pick_tile(tiles: Array, w: int, h: int, x: int, y: int, host: int, banks: Dictionary) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_score := 0
+	var best_bank := 999
+	for bank in banks:
+		var pair: Array = banks[bank]
+		if host != int(pair[0]):
+			continue
+		var neighbor := int(pair[1])
+		var mask := 0
+		if _matches(tiles, w, h, x, y - 1, neighbor): mask |= 1
+		if _matches(tiles, w, h, x + 1, y, neighbor): mask |= 2
+		if _matches(tiles, w, h, x, y + 1, neighbor): mask |= 4
+		if _matches(tiles, w, h, x - 1, y, neighbor): mask |= 8
+		if mask == 0:
+			continue
+		var score := _gd_popcount(mask)
+		if score > best_score or (score == best_score and int(bank) < best_bank):
+			best = (_masks[bank] as Dictionary).get(mask, Vector2i(-1, -1))
+			best_score = score
+			best_bank = int(bank)
+	if best != Vector2i(-1, -1):
+		return best
+	# Isolated diagonal patches: diagonal is the neighbor and neither adjacent
+	# cardinal side is.
+	for bank in banks:
+		var pair: Array = banks[bank]
+		if host != int(pair[0]):
+			continue
+		var neighbor := int(pair[1])
+		for corner in ["NW", "NE", "SE", "SW"]:
+			var dx := -1 if "W" in corner else 1
+			var dy := -1 if "N" in corner else 1
+			var side_a := Vector2i(x + dx, y)
+			var side_b := Vector2i(x, y + dy)
+			if not _matches(tiles, w, h, x + dx, y + dy, neighbor):
+				continue
+			if _matches(tiles, w, h, side_a.x, side_a.y, neighbor) or _matches(tiles, w, h, side_b.x, side_b.y, neighbor):
+				continue
+			return (_corners[bank] as Dictionary).get(corner, Vector2i(-1, -1))
+	return Vector2i(-1, -1)
+
+
+func _gd_popcount(mask: int) -> int:
+	var n := 0
+	for bit in 4:
+		if mask & (1 << bit):
+			n += 1
+	return n
+
+
+func _gd_bank_of(atlas: Vector2i) -> int:
+	return atlas.y / 2
+
+
+func _gd_tile_mean(image: Image, id: int, row: int) -> Color:
+	var sum := Vector3.ZERO
+	var count := 0
+	for y in range(row * 32, row * 32 + 32):
+		for x in range(id * 32, id * 32 + 32):
+			if x >= image.get_width() or y >= image.get_height():
+				continue
+			var c := image.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b)
+			count += 1
+	return Color(sum.x / maxf(count, 1), sum.y / maxf(count, 1), sum.z / maxf(count, 1))
+
+
+func _gd_overlay_mean(image: Image, bank: int) -> Color:
+	var sum := Vector3.ZERO
+	var count := 0
+	for y in range(bank * 32, bank * 32 + 16):
+		for x in range(15 * 16, 16 * 16):
+			var c := image.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			sum += Vector3(c.r, c.g, c.b)
+			count += 1
+	return Color(sum.x / maxf(count, 1), sum.y / maxf(count, 1), sum.z / maxf(count, 1))
+
+
+func _gd_adapt_factor(target: Color, source: Color) -> Vector3:
+	return Vector3(
+		clampf(target.r / maxf(source.r, 0.001), 0.55, 1.8),
+		clampf(target.g / maxf(source.g, 0.001), 0.55, 1.8),
+		clampf(target.b / maxf(source.b, 0.001), 0.55, 1.8))
+
+
+func _gd_apply_adapt(image: Image, bank: int, factor: Vector3) -> void:
+	for py in range(int(bank) * 32, int(bank) * 32 + 32):
+		for px in 256:
+			var c := image.get_pixel(px, py)
+			if c.a <= 0.0:
+				continue
+			image.set_pixel(px, py, Color(
+				clampf(c.r * factor.x, 0.0, 1.0),
+				clampf(c.g * factor.y, 0.0, 1.0),
+				clampf(c.b * factor.z, 0.0, 1.0), c.a))

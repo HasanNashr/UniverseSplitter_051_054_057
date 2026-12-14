@@ -13,6 +13,11 @@ extends SceneTree
 ##
 ## The scene is authoritative after baking; without --force the tool refuses
 ## to overwrite or double-place.
+##
+## Port ke Rust (gdext): VvBakeKampungEnvironment memegang grid okupansi murni
+## (mark/has/block/claim/uji footprint). Skrip ini tetap memegang scene, RNG,
+## pembangunan prop dan Texture/Resource; tanpa ekstensi fungsi jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const PACK := "res://assets/source/vector_valley_pack_vol2_batchc"
 const REGION_PATH := "res://scenes/world/regions/Kampung.tscn"
@@ -68,6 +73,7 @@ var rng := RandomNumberGenerator.new()
 var occupied := {}
 var map_w := 0
 var map_h := 0
+var _rust: Object = null
 
 
 
@@ -111,6 +117,7 @@ func _init() -> void:
 		quit(1)
 		return
 
+	_ensure_rust()
 	_mark_occupied(root, defs, tiles, w, h)
 	var group := Node2D.new()
 	group.name = "BatchC"
@@ -145,13 +152,13 @@ func _mark_occupied(root: Node, defs: RefCounted, tiles: Array, w: int, h: int) 
 		for x in w:
 			var id := int(tiles[y * w + x])
 			if id != GRASS or defs.is_solid_tile(MAP_INDEX, x, y):
-				occupied[Vector2i(x, y)] = true
+				_mark(Vector2i(x, y))
 	for node in root.find_children("*", "Marker2D", true, false):
 		var marker := node as Marker2D
 		var center := Vector2i(int(marker.position.x) / TILE, int(marker.position.y) / TILE)
 		for dy in range(-ENTITY_CLEARANCE, ENTITY_CLEARANCE + 1):
 			for dx in range(-ENTITY_CLEARANCE, ENTITY_CLEARANCE + 1):
-				occupied[center + Vector2i(dx, dy)] = true
+				_mark(center + Vector2i(dx, dy))
 	var decor := root.get_node_or_null("Decor")
 	if decor != null:
 		for child in decor.find_children("*", "Node2D", true, false):
@@ -159,39 +166,11 @@ func _mark_occupied(root: Node, defs: RefCounted, tiles: Array, w: int, h: int) 
 				continue
 			var pos := (child as Node2D).position
 			var cell := Vector2i(int(pos.x) / TILE, int(pos.y) / TILE)
-			for dy in range(-2, 3):
-				for dx in range(-2, 3):
-					occupied[cell + Vector2i(dx, dy)] = true
+			_block(cell, 2)
 	for landmark in WorldView.LANDMARKS.get(0, []):
 		_block(Vector2i(int(landmark[0]), int(landmark[1])), 4)
 	for spot in WorldView.CANOPY_SPOTS.get(0, []):
 		_block(Vector2i(int(spot.x) / TILE, int(spot.y) / TILE), 2)
-
-
-func _block(cell: Vector2i, radius: int) -> void:
-	for dy in range(-radius, radius + 1):
-		for dx in range(-radius, radius + 1):
-			occupied[cell + Vector2i(dx, dy)] = true
-
-
-func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
-	# Keep the whole sprite inside the map: it grows upward from the anchor,
-	# so a prop near the top or side edge would be clipped or invisible.
-	if cell.x - half_w < 0 or cell.x + half_w >= map_w:
-		return false
-	if cell.y - half_h < 0 or cell.y >= map_h:
-		return false
-	for dy in range(-half_h, 1):
-		for dx in range(-half_w, half_w + 1):
-			if occupied.has(cell + Vector2i(dx, dy)):
-				return false
-	return true
-
-
-func _claim(cell: Vector2i, half_w: int, half_h: int) -> void:
-	for dy in range(-half_h, 1):
-		for dx in range(-half_w, half_w + 1):
-			occupied[cell + Vector2i(dx, dy)] = true
 
 
 func _place_buildings(group: Node2D, owner: Node, tiles: Array, w: int, h: int) -> int:
@@ -237,7 +216,7 @@ func _place_scatter(group: Node2D, owner: Node, tiles: Array, w: int, h: int) ->
 		while made < wanted and attempts < 400:
 			attempts += 1
 			var cell := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(2, h - 3))
-			if occupied.has(cell):
+			if _has(cell):
 				continue
 			if int(tiles[cell.y * w + cell.x]) != GRASS:
 				continue
@@ -345,3 +324,72 @@ func _build_prop_scene(id: String) -> PackedScene:
 		return null
 	print("SAVED %s/%s.tscn" % [PROP_SCENE_DIR, id])
 	return packed
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvBakeKampungEnvironment"):
+		_rust = ClassDB.class_call_static("VvBakeKampungEnvironment", "create", map_w, map_h)
+
+
+func _mark(cell: Vector2i) -> void:
+	if _rust != null:
+		_rust.call("mark", cell)
+		return
+	occupied[cell] = true
+
+
+func _has(cell: Vector2i) -> bool:
+	if _rust != null:
+		return _rust.call("has", cell)
+	return occupied.has(cell)
+
+
+func _block(cell: Vector2i, radius: int) -> void:
+	if _rust != null:
+		_rust.call("block", cell, radius)
+		return
+	_gd_block(cell, radius)
+
+
+func _free(cell: Vector2i, half_w: int, half_h: int) -> bool:
+	if _rust != null:
+		return _rust.call("is_free", cell, half_w, half_h)
+	return _gd_free(cell, half_w, half_h)
+
+
+func _claim(cell: Vector2i, half_w: int, half_h: int) -> void:
+	if _rust != null:
+		_rust.call("claim", cell, half_w, half_h)
+		return
+	_gd_claim(cell, half_w, half_h)
+
+
+func _gd_block(cell: Vector2i, radius: int) -> void:
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			occupied[cell + Vector2i(dx, dy)] = true
+
+
+func _gd_free(cell: Vector2i, half_w: int, half_h: int) -> bool:
+	# Keep the whole sprite inside the map: it grows upward from the anchor,
+	# so a prop near the top or side edge would be clipped or invisible.
+	if cell.x - half_w < 0 or cell.x + half_w >= map_w:
+		return false
+	if cell.y - half_h < 0 or cell.y >= map_h:
+		return false
+	for dy in range(-half_h, 1):
+		for dx in range(-half_w, half_w + 1):
+			if occupied.has(cell + Vector2i(dx, dy)):
+				return false
+	return true
+
+
+func _gd_claim(cell: Vector2i, half_w: int, half_h: int) -> void:
+	for dy in range(-half_h, 1):
+		for dx in range(-half_w, half_w + 1):
+			occupied[cell + Vector2i(dx, dy)] = true

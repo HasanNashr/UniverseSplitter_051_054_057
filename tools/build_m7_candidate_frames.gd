@@ -17,6 +17,10 @@ extends SceneTree
 ##
 ## Outputs (per character):
 ##   resources/characters/candidates/party_<name>_battle_frames_candidate.tres
+##
+## Port ke Rust (gdext): plan frame strip, region atlas dan label senjata
+## dihitung VvBuildM7CandidateFrames bila ekstensi dimuat; jika tidak, jatuh ke
+## implementasi GDScript asli (_gd_).
 
 const CANDIDATE_ASSET_DIR := "res://assets/world/actors/vol4a_candidates/rev4_complete_armed"
 const OUTPUT_DIR := "res://resources/characters/candidates"
@@ -84,13 +88,13 @@ func _build_candidate(entry: Dictionary) -> void:
 			push_error("M7 candidate: missing strip or metadata for %s (%s)" % [character, state])
 			failures += 1
 			continue
-		var count := int(meta.get("frame_count", 0))
-		if count <= 0 or strip.get_width() != CELL * count or strip.get_height() != CELL:
-			push_error("M7 candidate: %s is %s for %d frames" % [strip_path, str(strip.get_size()), count])
+		var plan := _strip_plan(meta, strip.get_width(), strip.get_height())
+		if not bool(plan["ok"]):
+			push_error("M7 candidate: %s is %s for %d frames" % [strip_path, str(strip.get_size()), int(plan["count"])])
 			failures += 1
 			continue
-		_replace_animation(candidate, StringName(state), strip, count,
-			float(meta.get("fps", 4.0)), bool(meta.get("loop", false)))
+		_replace_animation(candidate, StringName(state), strip, int(plan["count"]),
+			float(plan["fps"]), bool(plan["loop"]))
 		armed += 1
 	candidate.set_meta("anchor_margin", ANCHOR_MARGIN)
 	candidate.set_meta("character", base.get_meta("character", ""))
@@ -110,6 +114,24 @@ func _build_candidate(entry: Dictionary) -> void:
 		return
 	print("BUILT %s (%d/7 armed states, %d animations)" % [
 		output_path, armed, candidate.get_animation_names().size()])
+
+
+func _strip_plan(meta: Dictionary, width: int, height: int) -> Dictionary:
+	if ClassDB.class_exists("VvBuildM7CandidateFrames"):
+		return ClassDB.class_call_static("VvBuildM7CandidateFrames", "strip_plan", meta, width, height, CELL)
+	return _gd_strip_plan(meta, width, height)
+
+
+func _weapon_for(character: String) -> String:
+	if ClassDB.class_exists("VvBuildM7CandidateFrames"):
+		return ClassDB.class_call_static("VvBuildM7CandidateFrames", "weapon_for", character)
+	return _gd_weapon_for(character)
+
+
+func _cell_region(index: int) -> Rect2:
+	if ClassDB.class_exists("VvBuildM7CandidateFrames"):
+		return ClassDB.class_call_static("VvBuildM7CandidateFrames", "cell_region", index, CELL)
+	return _gd_cell_region(index)
 
 
 func _read_metadata(path: String) -> Dictionary:
@@ -133,7 +155,28 @@ func _replace_animation(frames: SpriteFrames, animation: StringName, strip: Text
 		frames.add_frame(animation, _cell_texture(strip, index), 1.0)
 
 
-func _weapon_for(character: String) -> String:
+func _cell_texture(strip: Texture2D, index: int) -> AtlasTexture:
+	var texture := AtlasTexture.new()
+	texture.atlas = strip
+	texture.region = _cell_region(index)
+	texture.filter_clip = true
+	return texture
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_strip_plan(meta: Dictionary, width: int, height: int) -> Dictionary:
+	var count := int(meta.get("frame_count", 0))
+	return {
+		"ok": count > 0 and width == CELL * count and height == CELL,
+		"count": count,
+		"fps": float(meta.get("fps", 4.0)),
+		"loop": bool(meta.get("loop", false)),
+	}
+
+
+func _gd_weapon_for(character: String) -> String:
 	match character:
 		"vektor":
 			return "sword"
@@ -146,9 +189,5 @@ func _weapon_for(character: String) -> String:
 	return ""
 
 
-func _cell_texture(strip: Texture2D, index: int) -> AtlasTexture:
-	var texture := AtlasTexture.new()
-	texture.atlas = strip
-	texture.region = Rect2(index * CELL, 0, CELL, CELL)
-	texture.filter_clip = true
-	return texture
+func _gd_cell_region(index: int) -> Rect2:
+	return Rect2(index * CELL, 0, CELL, CELL)

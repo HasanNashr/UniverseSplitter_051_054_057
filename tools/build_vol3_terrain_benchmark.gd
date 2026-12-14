@@ -15,6 +15,10 @@ extends SceneTree
 ##
 ## Mask mapping from the pack metadata: N=1 NE=2 E=4 SE=8 S=16 SW=32 W=64 NW=128.
 ## Existing output is skipped unless --force is passed. No mirror padding.
+##
+## Port ke Rust (gdext): pemetaan mask ke sel atlas, uji bit peering dan
+## daftar sel shape dihitung VvBuildVol3TerrainBenchmark bila ekstensi
+## dimuat; jika tidak, metode jatuh ke implementasi GDScript asli (_gd_).
 
 const PACK := "res://assets/source/vector_valley_pack_vol3_combat_p0/terrain"
 const TILESET_DIR := "res://assets/world/terrain"
@@ -62,9 +66,7 @@ func _build(family: String) -> void:
 	if texture == null:
 		push_error("Atlas terrain tidak ditemukan: " + base)
 		return
-	var cells: Dictionary = {}
-	for key in meta["mask_to_cell"]:
-		cells[int(key)] = Vector2i(int(meta["mask_to_cell"][key][0]), int(meta["mask_to_cell"][key][1]))
+	var cells: Dictionary = _mask_cells(meta["mask_to_cell"])
 
 	var tileset := TileSet.new()
 	tileset.tile_size = Vector2i(TILE, TILE)
@@ -101,15 +103,7 @@ func _build(family: String) -> void:
 	# Terrain-painted shapes: a blob with a hole, a 1-tile path and a diagonal
 	# contact. Godot picks the tile for every cell from its neighbours.
 	var shape: Array[Vector2i] = []
-	for y in range(2, 9):
-		for x in range(2, 12):
-			if x >= 5 and x <= 8 and y >= 4 and y <= 6:
-				continue  # hole
-			shape.append(Vector2i(x, y))
-	for x in range(12, 18):
-		shape.append(Vector2i(x, 5))  # narrow path
-	shape.append(Vector2i(14, 6))
-	shape.append(Vector2i(15, 7))  # diagonal contact
+	shape.assign(_shape_cells())
 	layer.set_cells_terrain_connect(shape, 0, 0, false)
 
 	# Mask gallery: every supplied mask cell in a row, for seam inspection.
@@ -127,16 +121,75 @@ func _build(family: String) -> void:
 
 	var camera := Camera2D.new()
 	camera.name = "Camera2D"
-	camera.position = Vector2(9 * TILE, 9 * TILE) * 0.5
+	camera.position = _camera_position(TILE)
 	camera.zoom = Vector2(3, 3)
 	root.add_child(camera)
 	camera.owner = root
 	_save_scene(root, scene_path)
 
 
+## --- Helper murni: Rust bila tersedia, fallback GDScript ---
+
+
 func _peering(data: TileData, mask: int, bit: int, flag: int) -> void:
-	if mask & flag != 0:
+	if _mask_has(mask, flag):
 		data.set_terrain_peering_bit(bit, 0)
+
+
+func _mask_cells(mask_to_cell: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvBuildVol3TerrainBenchmark"):
+		return ClassDB.class_call_static("VvBuildVol3TerrainBenchmark", "mask_cells", mask_to_cell)
+	return _gd_mask_cells(mask_to_cell)
+
+
+func _mask_has(mask: int, flag: int) -> bool:
+	if ClassDB.class_exists("VvBuildVol3TerrainBenchmark"):
+		return ClassDB.class_call_static("VvBuildVol3TerrainBenchmark", "mask_has", mask, flag)
+	return _gd_mask_has(mask, flag)
+
+
+func _shape_cells() -> Array:
+	if ClassDB.class_exists("VvBuildVol3TerrainBenchmark"):
+		return ClassDB.class_call_static("VvBuildVol3TerrainBenchmark", "shape_cells")
+	return _gd_shape_cells()
+
+
+func _camera_position(tile: int) -> Vector2:
+	if ClassDB.class_exists("VvBuildVol3TerrainBenchmark"):
+		return ClassDB.class_call_static("VvBuildVol3TerrainBenchmark", "camera_position", tile)
+	return _gd_camera_position(tile)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_mask_cells(mask_to_cell: Dictionary) -> Dictionary:
+	var cells := {}
+	for key in mask_to_cell:
+		cells[int(key)] = Vector2i(int(mask_to_cell[key][0]), int(mask_to_cell[key][1]))
+	return cells
+
+
+func _gd_mask_has(mask: int, flag: int) -> bool:
+	return mask & flag != 0
+
+
+func _gd_shape_cells() -> Array:
+	var shape: Array = []
+	for y in range(2, 9):
+		for x in range(2, 12):
+			if x >= 5 and x <= 8 and y >= 4 and y <= 6:
+				continue  # hole
+			shape.append(Vector2i(x, y))
+	for x in range(12, 18):
+		shape.append(Vector2i(x, 5))  # narrow path
+	shape.append(Vector2i(14, 6))
+	shape.append(Vector2i(15, 7))  # diagonal contact
+	return shape
+
+
+func _gd_camera_position(tile: int) -> Vector2:
+	return Vector2(9 * tile, 9 * tile) * 0.5
 
 
 func _save(resource: Resource, path: String) -> void:

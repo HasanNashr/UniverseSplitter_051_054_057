@@ -12,6 +12,10 @@ extends SceneTree
 ##
 ## Existing files are skipped unless --force is given, so hand edits made in
 ## the Godot editor are never overwritten implicitly.
+##
+## Port ke Rust (gdext): geometri (region frame, collision tile, ukuran
+## collider prop) dan aturan timpa dihitung VvBuildPackResources bila ekstensi
+## dimuat; jika tidak, jatuh ke implementasi GDScript asli (_gd_).
 
 const ATLAS_DIR := "res://assets/world/actors/pack"
 const CHARACTERS := ["vektor", "lina", "bram", "sari"]
@@ -73,7 +77,7 @@ func _build_all() -> void:
 
 
 func _save(resource: Resource, path: String) -> bool:
-	if not force and ResourceLoader.exists(path):
+	if not _should_save(ResourceLoader.exists(path), force):
 		print("SKIP %s (sudah ada, pakai --force untuk menimpa)" % path)
 		return false
 	var dir := path.get_base_dir()
@@ -84,6 +88,30 @@ func _save(resource: Resource, path: String) -> bool:
 		return false
 	print("SAVED %s" % path)
 	return true
+
+
+func _should_save(exists: bool, force_flag: bool) -> bool:
+	if ClassDB.class_exists("VvBuildPackResources"):
+		return ClassDB.class_call_static("VvBuildPackResources", "should_save", exists, force_flag)
+	return _gd_should_save(exists, force_flag)
+
+
+func _cell_region(col: int, row: int) -> Rect2:
+	if ClassDB.class_exists("VvBuildPackResources"):
+		return ClassDB.class_call_static("VvBuildPackResources", "cell_region", col, row, CELL, FEET)
+	return _gd_cell_region(col, row)
+
+
+func _collision_square() -> PackedVector2Array:
+	if ClassDB.class_exists("VvBuildPackResources"):
+		return ClassDB.class_call_static("VvBuildPackResources", "collision_square", TILE_SIZE)
+	return _gd_collision_square()
+
+
+func _prop_geometry(texture_size: Vector2, footprint: Vector2) -> Dictionary:
+	if ClassDB.class_exists("VvBuildPackResources"):
+		return ClassDB.class_call_static("VvBuildPackResources", "prop_geometry", texture_size, footprint)
+	return _gd_prop_geometry(texture_size, footprint)
 
 
 # --- Character SpriteFrames -------------------------------------------------
@@ -140,7 +168,7 @@ func _build_frames(character: String) -> void:
 func _cell_texture(atlas: Texture2D, col: int, row: int) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = atlas
-	texture.region = Rect2(col * CELL, row * CELL, CELL, FEET)
+	texture.region = _cell_region(col, row)
 	texture.filter_clip = true
 	return texture
 
@@ -168,11 +196,7 @@ func _build_tileset() -> void:
 	tileset.set_physics_layer_collision_layer(0, 1)
 	# Solid water: pure water cells only. Shore tiles stay walkable (shallow
 	# edge); painting one of these anywhere makes that cell block movement.
-	var half := float(TILE_SIZE.x) * 0.5
-	var square := PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half),
-		Vector2(half, half), Vector2(-half, half),
-	])
+	var square := _collision_square()
 	for coords in [Vector2i(3, 7), Vector2i(6, 7), Vector2i(7, 7), Vector2i(0, 8)]:
 		var data := source.get_tile_data(coords, 0)
 		data.add_collision_polygon(0)
@@ -226,26 +250,29 @@ func _build_prop(prop_name: String) -> void:
 		root.add_child(shadow)
 		shadow.owner = root
 
+	var footprint: Vector2 = spec["footprint"]
+	var geometry := _prop_geometry(texture.get_size(), footprint)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = texture
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.centered = true
-	sprite.offset = Vector2(0, -texture.get_height() * 0.5)
+	var sprite_offset: Vector2 = geometry["sprite_offset"]
+	sprite.offset = sprite_offset
 	root.add_child(sprite)
 	sprite.owner = root
 
-	var footprint: Vector2 = spec["footprint"]
-	if footprint != Vector2.ZERO:
+	if bool(geometry["has_body"]):
+		var size: Vector2 = geometry["size"]
 		var body := StaticBody2D.new()
 		body.name = "Body"
 		var shape := CollisionShape2D.new()
 		shape.name = "Collision"
 		var rect := RectangleShape2D.new()
-		var size := Vector2(texture.get_width() * footprint.x, texture.get_height() * footprint.y)
-		rect.size = size.round()
+		rect.size = size
 		shape.shape = rect
-		shape.position = Vector2(0, -size.y * 0.5)
+		var shape_position: Vector2 = geometry["shape_position"]
+		shape.position = shape_position
 		body.add_child(shape)
 		shape.owner = body
 		root.add_child(body)
@@ -297,3 +324,32 @@ func _build_pack_actor() -> void:
 		return
 	_save(packed, PACK_ACTOR_PATH)
 	root.free()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_should_save(exists: bool, force_flag: bool) -> bool:
+	return force_flag or not exists
+
+
+func _gd_cell_region(col: int, row: int) -> Rect2:
+	return Rect2(col * CELL, row * CELL, CELL, FEET)
+
+
+func _gd_collision_square() -> PackedVector2Array:
+	var half := float(TILE_SIZE.x) * 0.5
+	return PackedVector2Array([
+		Vector2(-half, -half), Vector2(half, -half),
+		Vector2(half, half), Vector2(-half, half),
+	])
+
+
+func _gd_prop_geometry(texture_size: Vector2, footprint: Vector2) -> Dictionary:
+	var size := Vector2(texture_size.x * footprint.x, texture_size.y * footprint.y)
+	return {
+		"has_body": footprint != Vector2.ZERO,
+		"size": size.round(),
+		"shape_position": Vector2(0, -size.y * 0.5),
+		"sprite_offset": Vector2(0, -texture_size.y * 0.5),
+	}

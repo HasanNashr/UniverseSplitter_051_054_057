@@ -14,6 +14,11 @@ extends SceneTree
 ##
 ## Without --force a region that already has a Decor node is skipped: this
 ## tool never overwrites human edits implicitly.
+##
+## Port ke Rust (gdext): VvBakeKampungDecor memegang logika murni (baca tile,
+## footprint clearance marker entitas, anchor prop). Skrip ini tetap memegang
+## scene, RNG dan instancing prop; tanpa ekstensi fungsi jatuh ke implementasi
+## GDScript asli (_gd_).
 
 const REGION_PATH := "res://scenes/world/regions/Kampung.tscn"
 const PROP_DIR := "res://scenes/world/props/kampung"
@@ -28,6 +33,7 @@ const BUSH_STEP := 7
 const ENTITY_CLEARANCE := 2
 
 const WorldDefs = preload("res://scripts/world/world_defs.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 
 func _init() -> void:
@@ -82,7 +88,7 @@ func _init() -> void:
 			# Place the lamp on the first grass cell above a road cell in
 			# this column, then stop scanning the column.
 			lamp_tile = above
-			_add_prop(decor, root, "lamp_post", Vector2(above.x * TILE + 8, above.y * TILE + TILE), placed)
+			_add_prop(decor, root, "lamp_post", _anchor(above), placed)
 			placed += 1
 			break
 	for x in range(3, w - 3, BUSH_STEP):
@@ -94,7 +100,7 @@ func _init() -> void:
 				continue
 			if lamp_tile != Vector2i(-1, -1) and below.distance_to(lamp_tile) < 4:
 				continue
-			_add_prop(decor, root, "flower_bush", Vector2(below.x * TILE + 8, below.y * TILE + TILE), placed)
+			_add_prop(decor, root, "flower_bush", _anchor(below), placed)
 			placed += 1
 			break
 
@@ -125,12 +131,6 @@ func _init() -> void:
 	quit(0)
 
 
-func _tile_at(tiles: Array, w: int, cell: Vector2i) -> int:
-	if cell.x < 0 or cell.y < 0 or cell.x >= w or cell.y * w + cell.x >= tiles.size():
-		return -1
-	return int(tiles[cell.y * w + cell.x])
-
-
 ## Every entity marker claims a small radius so decor never hides an NPC,
 ## portal, sign or chest.
 func _entity_tiles(root: Node) -> Dictionary:
@@ -138,9 +138,8 @@ func _entity_tiles(root: Node) -> Dictionary:
 	for node in root.find_children("*", "Marker2D", true, false):
 		var marker := node as Marker2D
 		var center := Vector2i(int(marker.position.x) / TILE, int(marker.position.y) / TILE)
-		for dy in range(-ENTITY_CLEARANCE, ENTITY_CLEARANCE + 1):
-			for dx in range(-ENTITY_CLEARANCE, ENTITY_CLEARANCE + 1):
-				out[center + Vector2i(dx, dy)] = true
+		for cell in _clearance_cells(center, ENTITY_CLEARANCE):
+			out[cell] = true
 	return out
 
 
@@ -155,3 +154,42 @@ func _add_prop(parent: Node2D, owner: Node, prop_name: String, position: Vector2
 	(node as Node2D).position = position
 	parent.add_child(node)
 	node.owner = owner
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _tile_at(tiles: Array, w: int, cell: Vector2i) -> int:
+	if ClassDB.class_exists("VvBakeKampungDecor"):
+		return ClassDB.class_call_static("VvBakeKampungDecor", "tile_at", RustBridge.plain(tiles), w, cell)
+	return _gd_tile_at(tiles, w, cell)
+
+
+func _clearance_cells(center: Vector2i, radius: int) -> Array:
+	if ClassDB.class_exists("VvBakeKampungDecor"):
+		return ClassDB.class_call_static("VvBakeKampungDecor", "clearance_cells", center, radius)
+	return _gd_clearance_cells(center, radius)
+
+
+func _anchor(cell: Vector2i) -> Vector2:
+	if ClassDB.class_exists("VvBakeKampungDecor"):
+		return ClassDB.class_call_static("VvBakeKampungDecor", "anchor", cell, TILE)
+	return _gd_anchor(cell)
+
+
+func _gd_tile_at(tiles: Array, w: int, cell: Vector2i) -> int:
+	if cell.x < 0 or cell.y < 0 or cell.x >= w or cell.y * w + cell.x >= tiles.size():
+		return -1
+	return int(tiles[cell.y * w + cell.x])
+
+
+func _gd_clearance_cells(center: Vector2i, radius: int) -> Array:
+	var out: Array = []
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			out.append(center + Vector2i(dx, dy))
+	return out
+
+
+func _gd_anchor(cell: Vector2i) -> Vector2:
+	return Vector2(cell.x * TILE + 8, cell.y * TILE + TILE)
