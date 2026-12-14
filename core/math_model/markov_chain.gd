@@ -23,19 +23,20 @@ const ATTACK_DEFEND: Array = [
 	[0.8, 0.3],
 	[0.2, 0.7],
 ]
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 
 ## x(n+1) = P x(n) for a two-state column vector.
 static func advance(matrix: Array, x: Vector2) -> Vector2:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "advance", matrix, x)
+		return ClassDB.class_call_static("VvMarkovChain", "advance", RustBridge.plain(matrix), x)
 	return _gd_advance(matrix, x)
 
 
 ## Generic matrix-vector product, y[i] = sum_j P[i][j] * x[j].
 static func advance_state(matrix: Array, x: Array) -> Array:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "advance_state", matrix, x)
+		return ClassDB.class_call_static("VvMarkovChain", "advance_state", RustBridge.plain(matrix), RustBridge.plain(x))
 	return _gd_advance_state(matrix, x)
 
 
@@ -46,7 +47,7 @@ static func advance_state(matrix: Array, x: Array) -> Array:
 static func stationary(matrix: Array, tolerance := EPSILON, max_iterations := 128) -> Array:
 	if ClassDB.class_exists("VvMarkovChain"):
 		return ClassDB.class_call_static(
-			"VvMarkovChain", "stationary", matrix, tolerance, max_iterations
+			"VvMarkovChain", "stationary", RustBridge.plain(matrix), tolerance, max_iterations
 		)
 	return _gd_stationary(matrix, tolerance, max_iterations)
 
@@ -60,7 +61,7 @@ static func as_vec2(values: Array) -> Vector2:
 ## True when every column sums to 1 within tolerance (a valid Markov matrix).
 static func columns_sum_to_one(matrix: Array, tolerance := 1e-6) -> bool:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "columns_sum_to_one", matrix, tolerance)
+		return ClassDB.class_call_static("VvMarkovChain", "columns_sum_to_one", RustBridge.plain(matrix), tolerance)
 	return _gd_columns_sum_to_one(matrix, tolerance)
 
 
@@ -69,7 +70,7 @@ static func columns_sum_to_one(matrix: Array, tolerance := 1e-6) -> bool:
 ## still returns a valid action.
 static func sample(probabilities: Array, roll: float) -> int:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "sample", probabilities, roll)
+		return ClassDB.class_call_static("VvMarkovChain", "sample", RustBridge.plain(probabilities), roll)
 	return _gd_sample(probabilities, roll)
 
 
@@ -77,7 +78,7 @@ static func sample(probabilities: Array, roll: float) -> int:
 ## compare P*pi with pi).
 static func distance(a: Array, b: Array) -> float:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "distance", a, b)
+		return ClassDB.class_call_static("VvMarkovChain", "distance", RustBridge.plain(a), RustBridge.plain(b))
 	return _gd_distance(a, b)
 
 

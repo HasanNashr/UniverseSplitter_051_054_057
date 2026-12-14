@@ -8,7 +8,7 @@ use godot::prelude::*;
 /// sums to one and x(n+1) = P x(n) keeps the probabilities summing to one.
 #[derive(GodotClass)]
 #[class(base = RefCounted, init)]
-struct VvMarkovChain {
+pub(crate) struct VvMarkovChain {
     base: Base<RefCounted>,
 }
 
@@ -62,7 +62,11 @@ impl VvMarkovChain {
     /// plain Array of probabilities summing to one; falls back to uniform for
     /// a non-stochastic matrix so callers never divide by zero.
     #[func]
-    fn stationary(matrix: Array<Variant>, tolerance: f64, max_iterations: i64) -> Array<Variant> {
+    pub(crate) fn stationary(
+        matrix: Array<Variant>,
+        tolerance: f64,
+        max_iterations: i64,
+    ) -> Array<Variant> {
         let size = matrix.len();
         if size == 0 {
             return Array::<Variant>::new();
@@ -151,7 +155,7 @@ impl VvMarkovChain {
     /// cumulative probability passes it. The final state absorbs rounding so a
     /// roll of 0.999 still returns a valid action.
     #[func]
-    fn sample(probabilities: Array<Variant>, roll: f64) -> i64 {
+    pub(crate) fn sample(probabilities: Array<Variant>, roll: f64) -> i64 {
         let mut total = 0.0f64;
         let clamped = roll.clamp(0.0, 0.999999);
         for i in 0..probabilities.len() {

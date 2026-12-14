@@ -41,6 +41,22 @@ cd rust && cargo build
    dengan jalur Rust dan (bila ekstensi tidak tersedia) jalur GDScript.
 7. Jangan commit/push tanpa izin pengguna.
 
+## Pitfall gdext 0.5.x (ditemukan saat port)
+
+- `Dictionary` generik: GDScript `Dictionary` = `Dictionary<Variant, Variant>`.
+  `insert` memakai `AsArg`: untuk value pakai `&Variant::from(...)`, key `&str`
+  langsung (`result.insert("valid", &Variant::from(valid))`).
+- Array bertipe dari GDScript (`Array[Vector2i]`, `Array[String]`, ...) DITOLAK
+  parameter Rust `Array<Variant>` ("expected array of type Untyped").
+  `try_to_relaxed` tidak menolong. Shim wajib menormalkan dulu:
+  `RustBridge.plain(values)` (lihat `core/rust_bridge.gd`).
+- `Color::new` tidak ada: pakai `Color::from_rgba(r, g, b, a)`.
+- `Array::push` yang menerima Array lain butuh `&arr.to_variant()`.
+- Konversi angka dari Variant: coba `i64` dulu, baru `f64` (int tidak otomatis
+  jadi f64); JSON memuat int.
+- `#[func] pub(crate) fn` boleh dipakai agar kelas Rust lain bisa memanggilnya
+  langsung lintas modul.
+
 ## Template Rust
 
 ```rust
@@ -77,6 +93,26 @@ mod core;
 ## Status
 
 - [x] Scaffold crate + .gdextension + smoke test di Godot 4.8
-- [x] core/math_model/markov_chain.gd -> VvMarkovChain (math suite 267/267 lulus
-      dengan jalur Rust dan dengan fallback GDScript)
-- [ ] core/math_model lainnya (weather_chain, math_rules, answer_check, vector_gate, forest_current, harbor_chart, basis_bridge, basis_bridge_data)
+- [x] core/math_model/markov_chain.gd -> VvMarkovChain
+- [x] core/math_model/math_rules.gd -> VvMathRules, answer_check.gd -> VvAnswerCheck,
+      weather_chain.gd -> VvWeatherChain (math suite 267/267 lulus di jalur
+      Rust maupun fallback GDScript)
+- [ ] core/math_model instance classes: vector_gate, forest_current, harbor_chart,
+      basis_bridge, basis_bridge_data
+
+## Rencana menyeluruh ("port semua GDScript")
+
+Inventaris 216 file .gd: core 31, scripts 114, autoload 3, tests 44, tools 24.
+
+Urutan:
+1. core/ (31 file) - logika murni, diverifikasi suite math/world/combat/rpg.
+2. autoload/ (3 file) - App, SaveService, AudioService (butuh Node/singleton).
+3. scripts/ (114 file) - UI/battle/world/vfx: node presentasi, tahap lanjut
+   (butuh GDExtensionScriptInstance atau penggantian tipe node di scene).
+4. tools/ (24 file) - tool pengembangan, tidak ikut build produksi; terakhir.
+
+tests/ (44 file) TETAP GDScript: suite tes adalah alat verifikasi port,
+bukan target port.
+
+Aturan per batch: satu batch kecil (2-4 file), build, jalankan suite terkait
+di jalur Rust dan jalur fallback, baru lanjut.
