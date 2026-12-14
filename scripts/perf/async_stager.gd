@@ -20,6 +20,11 @@ extends RefCounted
 ##
 ## Catatan: anggaran berlaku ANTAR resource. Satu resource yang lebih lambat
 ## dari anggaran tetap menahan frame selama load-nya (tidak bisa dipotong).
+##
+## Port ke Rust (gdext): VvAsyncStager memegang aritmetika murni (clamp
+## anggaran, progress, keputusan threaded, kamus stats); loop await dan state
+## antrean tetap di sini. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
 
 var budget_usec: int
 var allow_threads := true
@@ -32,7 +37,13 @@ var _frames := 0
 
 
 func _init(p_budget_usec: int = 4_000) -> void:
-	budget_usec = maxi(1, p_budget_usec)
+	budget_usec = _normalized_budget(p_budget_usec)
+
+
+func _normalized_budget(p_budget_usec: int) -> int:
+	if ClassDB.class_exists("VvAsyncStager"):
+		return ClassDB.class_call_static("VvAsyncStager", "normalized_budget", p_budget_usec)
+	return _gd_normalized_budget(p_budget_usec)
 
 
 func add(path: String) -> void:
@@ -50,9 +61,15 @@ func size() -> int:
 
 
 func progress() -> float:
-	if _paths.is_empty():
-		return 1.0
-	return float(_paths.size() - _queue.size()) / float(_paths.size())
+	if ClassDB.class_exists("VvAsyncStager"):
+		return ClassDB.class_call_static("VvAsyncStager", "progress", _paths.size(), _queue.size())
+	return _gd_progress()
+
+
+func _threaded() -> bool:
+	if ClassDB.class_exists("VvAsyncStager"):
+		return ClassDB.class_call_static("VvAsyncStager", "threaded", allow_threads, OS.has_feature("threads"))
+	return _gd_threaded()
 
 
 func cancel() -> void:
@@ -61,14 +78,11 @@ func cancel() -> void:
 
 
 func stats() -> Dictionary:
-	return {
-		"requested": _paths.size(),
-		"max_slice_usec": _max_slice_usec,
-		"total_usec": _total_usec,
-		"frames": _frames,
-		"budget_usec": budget_usec,
-		"threaded": allow_threads and OS.has_feature("threads"),
-	}
+	if ClassDB.class_exists("VvAsyncStager"):
+		return ClassDB.class_call_static(
+			"VvAsyncStager", "stats", _paths.size(), _max_slice_usec,
+			_total_usec, _frames, budget_usec, _threaded())
+	return _gd_stats()
 
 
 ## Menjalankan staging sampai selesai; hasilnya path -> Resource yang berhasil.
@@ -76,7 +90,7 @@ func run(tree: SceneTree) -> Dictionary:
 	var out: Dictionary = {}
 	if _queue.is_empty():
 		return out
-	if allow_threads and OS.has_feature("threads"):
+	if _threaded():
 		return await _run_threaded(tree, out)
 	return await _run_sliced(tree, out)
 
@@ -129,3 +143,31 @@ func _run_threaded(tree: SceneTree, out: Dictionary) -> Dictionary:
 		if not pending.is_empty():
 			await tree.process_frame
 	return out
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_normalized_budget(p_budget_usec: int) -> int:
+	return maxi(1, p_budget_usec)
+
+
+func _gd_progress() -> float:
+	if _paths.is_empty():
+		return 1.0
+	return float(_paths.size() - _queue.size()) / float(_paths.size())
+
+
+func _gd_threaded() -> bool:
+	return allow_threads and OS.has_feature("threads")
+
+
+func _gd_stats() -> Dictionary:
+	return {
+		"requested": _paths.size(),
+		"max_slice_usec": _max_slice_usec,
+		"total_usec": _total_usec,
+		"frames": _frames,
+		"budget_usec": budget_usec,
+		"threaded": _gd_threaded(),
+	}

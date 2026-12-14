@@ -1,6 +1,11 @@
 extends RefCounted
 ## Deterministic pixel-art textures shared by both renderers of the Phase 3
 ## renderer A/B proof. Generated at runtime so the PoC needs no external art.
+##
+## Port ke Rust (gdext): VvAbArt melukis tiap tekstur ke buffer RGBA8 dan
+## mengembalikannya sebagai PackedByteArray; cache tekstur serta pembuatan
+## Image/ImageTexture tetap di sini. Bila ekstensi tidak dimuat, fungsi jatuh
+## ke implementasi GDScript asli (_gd).
 
 const TILE := 16
 const TILE_COUNT := 12
@@ -28,11 +33,26 @@ const MUTED := Color("#9cb6b8")
 static var _cache: Dictionary = {}
 
 
+static func _texture_from_pixels(w: int, h: int, data: PackedByteArray) -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
+
+
+static func _cache_texture(key: String, tex: ImageTexture) -> ImageTexture:
+	_cache[key] = tex
+	return tex
+
+
 # --- Public textures -----------------------------------------------------
 
 static func tile_atlas() -> ImageTexture:
 	if _cache.has("atlas"):
 		return _cache["atlas"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("atlas", _texture_from_pixels(TILE * ATLAS_COLS, TILE, ClassDB.class_call_static("VvAbArt", "atlas_pixels")))
+	return _gd_tile_atlas()
+
+
+static func _gd_tile_atlas() -> ImageTexture:
 	var img := Image.create(TILE * ATLAS_COLS, TILE, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for id in range(TILE_COUNT):
@@ -63,6 +83,12 @@ static func npc_texture(variant: int) -> ImageTexture:
 static func enemy_texture() -> ImageTexture:
 	if _cache.has("enemy"):
 		return _cache["enemy"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("enemy", _texture_from_pixels(16, 16, ClassDB.class_call_static("VvAbArt", "enemy_pixels")))
+	return _gd_enemy_texture()
+
+
+static func _gd_enemy_texture() -> ImageTexture:
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var body := Color("#7a4fa0")
@@ -84,6 +110,12 @@ static func enemy_texture() -> ImageTexture:
 static func trainer_texture() -> ImageTexture:
 	if _cache.has("trainer"):
 		return _cache["trainer"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("trainer", _texture_from_pixels(16, 16, ClassDB.class_call_static("VvAbArt", "trainer_pixels")))
+	return _gd_trainer_texture()
+
+
+static func _gd_trainer_texture() -> ImageTexture:
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_rect(img, 5, 2, 6, 5, Color("#b04848"))
@@ -102,6 +134,12 @@ static func trainer_texture() -> ImageTexture:
 static func crystal_texture() -> ImageTexture:
 	if _cache.has("crystal"):
 		return _cache["crystal"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("crystal", _texture_from_pixels(16, 24, ClassDB.class_call_static("VvAbArt", "crystal_pixels")))
+	return _gd_crystal_texture()
+
+
+static func _gd_crystal_texture() -> ImageTexture:
 	var img := Image.create(16, 24, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var core := Color("#59f0e2")
@@ -123,6 +161,12 @@ static func crystal_texture() -> ImageTexture:
 static func canopy_texture() -> ImageTexture:
 	if _cache.has("canopy"):
 		return _cache["canopy"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("canopy", _texture_from_pixels(48, 32, ClassDB.class_call_static("VvAbArt", "canopy_pixels")))
+	return _gd_canopy_texture()
+
+
+static func _gd_canopy_texture() -> ImageTexture:
 	var img := Image.create(48, 32, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_ellipse(img, 24, 18, 21, 11, Color("#16301f"))
@@ -139,6 +183,12 @@ static func canopy_texture() -> ImageTexture:
 static func house_texture() -> ImageTexture:
 	if _cache.has("house"):
 		return _cache["house"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("house", _texture_from_pixels(48, 40, ClassDB.class_call_static("VvAbArt", "house_pixels")))
+	return _gd_house_texture()
+
+
+static func _gd_house_texture() -> ImageTexture:
 	var img := Image.create(48, 40, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_rect(img, 4, 14, 40, 24, Color("#c9b48a"))
@@ -160,6 +210,12 @@ static func house_texture() -> ImageTexture:
 static func portal_texture() -> ImageTexture:
 	if _cache.has("portal"):
 		return _cache["portal"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("portal", _texture_from_pixels(32, 48, ClassDB.class_call_static("VvAbArt", "portal_pixels")))
+	return _gd_portal_texture()
+
+
+static func _gd_portal_texture() -> ImageTexture:
 	var img := Image.create(32, 48, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y in range(6, 46):
@@ -181,6 +237,12 @@ static func portal_texture() -> ImageTexture:
 static func gate_texture() -> ImageTexture:
 	if _cache.has("gate"):
 		return _cache["gate"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("gate", _texture_from_pixels(16, 32, ClassDB.class_call_static("VvAbArt", "gate_pixels")))
+	return _gd_gate_texture()
+
+
+static func _gd_gate_texture() -> ImageTexture:
 	var img := Image.create(16, 32, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var wood := Color("#6a4a2a")
@@ -201,6 +263,12 @@ static func gate_texture() -> ImageTexture:
 static func shadow_texture() -> ImageTexture:
 	if _cache.has("shadow"):
 		return _cache["shadow"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("shadow", _texture_from_pixels(16, 6, ClassDB.class_call_static("VvAbArt", "shadow_pixels")))
+	return _gd_shadow_texture()
+
+
+static func _gd_shadow_texture() -> ImageTexture:
 	var img := Image.create(16, 6, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_ellipse(img, 8, 3, 7, 2, Color(0, 0, 0, 0.38))
@@ -212,6 +280,12 @@ static func shadow_texture() -> ImageTexture:
 static func light_gradient() -> ImageTexture:
 	if _cache.has("light"):
 		return _cache["light"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("light", _texture_from_pixels(128, 128, ClassDB.class_call_static("VvAbArt", "light_pixels")))
+	return _gd_light_gradient()
+
+
+static func _gd_light_gradient() -> ImageTexture:
 	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
 	for y in range(128):
 		for x in range(128):
@@ -226,6 +300,12 @@ static func light_gradient() -> ImageTexture:
 static func water_texture() -> ImageTexture:
 	if _cache.has("watertex"):
 		return _cache["watertex"]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture("watertex", _texture_from_pixels(32, 32, ClassDB.class_call_static("VvAbArt", "water_pixels")))
+	return _gd_water_texture()
+
+
+static func _gd_water_texture() -> ImageTexture:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	img.fill(WATER)
 	for y in range(32):
@@ -314,6 +394,14 @@ static func _paint_water(img: Image, col: int, frame: int) -> void:
 
 
 static func _character(key: String, hair: Color, cloth: Color, accent: Color, skin: Color) -> ImageTexture:
+	if _cache.has(key):
+		return _cache[key]
+	if ClassDB.class_exists("VvAbArt"):
+		return _cache_texture(key, _texture_from_pixels(16, 16, ClassDB.class_call_static("VvAbArt", "character_pixels", hair, cloth, accent, skin)))
+	return _gd_character(key, hair, cloth, accent, skin)
+
+
+static func _gd_character(key: String, hair: Color, cloth: Color, accent: Color, skin: Color) -> ImageTexture:
 	if _cache.has(key):
 		return _cache[key]
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)

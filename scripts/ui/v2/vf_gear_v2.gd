@@ -5,6 +5,11 @@ extends VBoxContainer
 ## Migrated presentation over the same RpgSession services as the legacy
 ## GearPage: equipment preview/compare, equip/unequip and the talisman. No
 ## gameplay rule is reimplemented here and nothing is applied on preview.
+##
+## Port ke Rust (gdext): VvVfGearV2 memegang keputusan murni (label opsi,
+## teks pratinjau/konfirmasi, baris perbandingan stat, kartu talisman). Semua
+## node dan mutasi RpgSession tetap di sini; fallback ke implementasi asli
+## (_gd) bila ekstensi tidak dimuat.
 
 var menu: VfMenuV2
 var rpg: RpgSession
@@ -145,10 +150,12 @@ func refresh() -> void:
 	var current := int(rpg.party.equipped[ally])
 	var candidate := _candidate if _candidate >= 0 else current
 	var model: Dictionary = rpg.party.equipment_preview(ally, candidate)
-	_current.text = "Terpasang pada %s: %s" % [
-		str(rpg.catalog.ally(ally).get("name", "Anggota")),
-		str(rpg.catalog.equipment_entry(current).get("name", "-")),
-	]
+	var ally_name := str(rpg.catalog.ally(ally).get("name", "Anggota"))
+	var current_name := str(rpg.catalog.equipment_entry(current).get("name", "-"))
+	if _rust_available():
+		_current.text = str(ClassDB.class_call_static("VvVfGearV2", "current_text", ally_name, current_name))
+	else:
+		_current.text = "Terpasang pada %s: %s" % [ally_name, current_name]
 	for child in _options.get_children():
 		var button := child as Button
 		if button == null or not button.has_meta("vf_item"):
@@ -156,25 +163,27 @@ func refresh() -> void:
 		var index := int(button.get_meta("vf_item"))
 		var entry := rpg.catalog.equipment_entry(index)
 		var unavailable := rpg.party.equipment_reason(ally, index)
-		var state := "Tersedia"
-		if index == current:
-			state = "Terpasang"
-		elif unavailable != "":
-			state = "Tidak tersedia"
-		button.text = "%s · %s" % [entry.get("name", "Perlengkapan %d" % index), state]
-		button.tooltip_text = unavailable
+		var option: Dictionary
+		if _rust_available():
+			option = ClassDB.class_call_static("VvVfGearV2", "option_state", entry, index, current, unavailable)
+		else:
+			option = _gd_option_state(entry, index, current, unavailable)
+		button.text = str(option["text"])
+		button.tooltip_text = str(option["tooltip"])
 		button.set_pressed_no_signal(index == candidate)
-	var reason := str(model["reason"])
-	_preview.text = "Pratinjau · %s" % model["item"]
-	if bool(model["changed"]) and reason != "":
-		_preview.text += "\n" + reason
+	var texts: Dictionary
+	if _rust_available():
+		texts = ClassDB.class_call_static("VvVfGearV2", "gear_texts", model)
+	else:
+		texts = _gd_gear_texts(model)
+	_preview.text = str(texts["preview_text"])
 	_fill_stat_comparison("Atk", "atk", model)
 	_fill_stat_comparison("Def", "def", model)
 	_fill_stat_comparison("Hp", "max_hp", model)
 	_fill_stat_comparison("Spd", "speed", model)
-	_confirm.text = "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang"
-	_confirm.disabled = reason != ""
-	_confirm.tooltip_text = reason if reason != "" else "Pasang perlengkapan terpilih."
+	_confirm.text = str(texts["confirm_text"])
+	_confirm.disabled = bool(texts["confirm_disabled"])
+	_confirm.tooltip_text = str(texts["confirm_tooltip"])
 
 	var talisman_current := int(rpg.party.talisman)
 	var talisman_candidate := _talisman_candidate if _talisman_candidate >= 0 else talisman_current
@@ -184,19 +193,16 @@ func refresh() -> void:
 			var chip := child as Button
 			if chip != null and chip.has_meta("vf_talisman"):
 				chip.set_pressed_no_signal(int(chip.get_meta("vf_talisman")) == talisman_candidate)
-	var talisman_reason := str(talisman_model["reason"])
-	_talisman_preview.text = "Aktif · %s" % rpg.catalog.talisman_entry(talisman_current).get("name", "—")
-	if bool(talisman_model["changed"]):
-		_talisman_preview.text += "\nPratinjau · %s" % talisman_model["name"]
-	var effect := str(talisman_model["effect"])
-	if not effect.is_empty():
-		_talisman_preview.text += "\n" + effect
-	if bool(talisman_model["changed"]) and talisman_reason != "":
-		_talisman_preview.text += "\n" + talisman_reason
-	_talisman_confirm.disabled = talisman_reason != ""
-	_talisman_confirm.text = "Pasang %s" % talisman_model["name"] if bool(talisman_model["changed"]) else "Pasang talisman"
-	_talisman_confirm.tooltip_text = talisman_reason if talisman_reason != "" else "Pasang talisman terpilih."
-	_cancel.disabled = not bool(model["changed"]) and _talisman_candidate < 0
+	var talisman: Dictionary
+	if _rust_available():
+		talisman = ClassDB.class_call_static("VvVfGearV2", "talisman_state", talisman_model, str(rpg.catalog.talisman_entry(talisman_current).get("name", "—")), _talisman_candidate)
+	else:
+		talisman = _gd_talisman_state(talisman_model, talisman_current)
+	_talisman_preview.text = str(talisman["preview_text"])
+	_talisman_confirm.disabled = bool(talisman["confirm_disabled"])
+	_talisman_confirm.text = str(talisman["confirm_text"])
+	_talisman_confirm.tooltip_text = str(talisman["confirm_tooltip"])
+	_cancel.disabled = bool(talisman["cancel_disabled"])
 
 
 func _fill_stat_comparison(prefix: String, stat: String, model: Dictionary) -> void:
@@ -207,15 +213,21 @@ func _fill_stat_comparison(prefix: String, stat: String, model: Dictionary) -> v
 	var delta_label := _compare.get_node_or_null(prefix + "Delta") as Label
 	if current == null or preview == null or delta_label == null:
 		return
-	current.text = str(model["now"][stat])
-	preview.text = str(model["preview"][stat])
-	var delta := int(model["delta"][stat])
-	if delta == 0:
-		delta_label.text = "0"
-		delta_label.add_theme_color_override("font_color", Color("94a8ab"))
+	var line: Dictionary
+	if _rust_available():
+		line = ClassDB.class_call_static("VvVfGearV2", "stat_line", model, stat)
 	else:
-		delta_label.text = ("+" if delta > 0 else "") + str(delta)
-		delta_label.add_theme_color_override("font_color", Color("37cdbc") if delta > 0 else Color("f5ad94"))
+		line = _gd_stat_line(model, stat)
+	current.text = str(line["current"])
+	preview.text = str(line["preview"])
+	delta_label.text = str(line["delta_text"])
+	match str(line["delta_state"]):
+		"up":
+			delta_label.add_theme_color_override("font_color", Color("37cdbc"))
+		"down":
+			delta_label.add_theme_color_override("font_color", Color("f5ad94"))
+		_:
+			delta_label.add_theme_color_override("font_color", Color("94a8ab"))
 
 
 func _on_confirm() -> void:
@@ -255,3 +267,69 @@ func _on_cancel() -> void:
 	_talisman_candidate = -1
 	_note.text = "Pilihan dibatalkan."
 	refresh()
+
+
+## --- Jembatan Rust + implementasi GDScript asli (fallback) ---
+
+
+func _rust_available() -> bool:
+	return ClassDB.class_exists("VvVfGearV2")
+
+
+func _gd_option_state(entry: Dictionary, index: int, current: int, unavailable: String) -> Dictionary:
+	var state := "Tersedia"
+	if index == current:
+		state = "Terpasang"
+	elif unavailable != "":
+		state = "Tidak tersedia"
+	return {
+		"text": "%s · %s" % [entry.get("name", "Perlengkapan %d" % index), state],
+		"tooltip": unavailable,
+	}
+
+
+func _gd_gear_texts(model: Dictionary) -> Dictionary:
+	var reason := str(model["reason"])
+	var preview := "Pratinjau · %s" % model["item"]
+	if bool(model["changed"]) and reason != "":
+		preview += "\n" + reason
+	return {
+		"preview_text": preview,
+		"confirm_text": "Pasang %s" % model["item"] if bool(model["changed"]) else "Pasang",
+		"confirm_disabled": reason != "",
+		"confirm_tooltip": reason if reason != "" else "Pasang perlengkapan terpilih.",
+	}
+
+
+func _gd_stat_line(model: Dictionary, stat: String) -> Dictionary:
+	var delta := int(model["delta"][stat])
+	var state := "flat"
+	if delta > 0:
+		state = "up"
+	elif delta < 0:
+		state = "down"
+	return {
+		"current": str(model["now"][stat]),
+		"preview": str(model["preview"][stat]),
+		"delta_text": "0" if delta == 0 else ("+" if delta > 0 else "") + str(delta),
+		"delta_state": state,
+	}
+
+
+func _gd_talisman_state(model: Dictionary, talisman_current: int) -> Dictionary:
+	var reason := str(model["reason"])
+	var preview := "Aktif · %s" % rpg.catalog.talisman_entry(talisman_current).get("name", "—")
+	if bool(model["changed"]):
+		preview += "\nPratinjau · %s" % model["name"]
+	var effect := str(model["effect"])
+	if not effect.is_empty():
+		preview += "\n" + effect
+	if bool(model["changed"]) and reason != "":
+		preview += "\n" + reason
+	return {
+		"preview_text": preview,
+		"confirm_text": "Pasang %s" % model["name"] if bool(model["changed"]) else "Pasang talisman",
+		"confirm_disabled": reason != "",
+		"confirm_tooltip": reason if reason != "" else "Pasang talisman terpilih.",
+		"cancel_disabled": not bool(model["changed"]) and _talisman_candidate < 0,
+	}

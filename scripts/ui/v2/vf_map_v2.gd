@@ -3,8 +3,14 @@ extends VBoxContainer
 ## Vector Flow V2 map page.
 ##
 ## Uses the legacy region topology and minimap with live RpgSession data.
+##
+## Port ke Rust (gdext): VvVfMapV2 memegang keputusan murni (wilayah
+## dikunjungi, status eksplorasi, resize rute, baris detail, pencarian entri
+## jurnal). Node, gambar rute, dan pembacaan RpgSession tetap di sini;
+## fallback ke implementasi asli (_gd) bila ekstensi tidak dimuat.
 
 const WorldPages = preload("res://scripts/ui/vf_pages_world.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 @export_range(120, 300) var compact_route_height := 174
 @export_range(280, 760) var route_label_breakpoint := 520
@@ -69,38 +75,50 @@ func refresh() -> void:
 			if child is Button and child.has_meta("vf_map"):
 				(child as Button).set_pressed_no_signal(int((child as Button).get_meta("vf_map")) == _selected)
 	var info := data.map_info(_selected)
-	var entry: Dictionary = _entry_for(_selected)
-	_name.text = "%s  ·  %s" % [info.get("name", "?"), _exploration_status(_selected)]
+	var entry: Dictionary
+	if _rust_available():
+		entry = ClassDB.class_call_static("VvVfMapV2", "entry_for", RustBridge.plain(rpg.journal.map_entries(rpg.stage)), _selected)
+	else:
+		entry = _entry_for(_selected)
+	if _rust_available():
+		_name.text = str(ClassDB.class_call_static("VvVfMapV2", "name_text", info.get("name", "?"), _exploration_status(_selected)))
+	else:
+		_name.text = "%s  ·  %s" % [info.get("name", "?"), _exploration_status(_selected)]
 	if _route_map != null:
 		_route_map.queue_redraw()
 	var visited := _is_discovered(_selected)
 	_preview_slot.visible = visited
 	if visited:
 		_preview.set_map(info, rpg.stage.crate_tile(_selected), rpg.position if _selected == rpg.stage.map_id else Vector2(-1, -1))
-		_detail.text = "Musuh dikalahkan %d/%d  ·  Pengawas %d/%d" % [
-			int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)),
-			int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)),
-		]
+		_detail.text = _detail_line(entry, true)
 	else:
-		_detail.text = "Pratinjau lokal terbuka setelah wilayah dikunjungi."
+		_detail.text = _detail_line(entry, false)
 
 
 func _is_discovered(region: int) -> bool:
+	if _rust_available():
+		return bool(ClassDB.class_call_static("VvVfMapV2", "is_discovered", region, rpg.stage.map_id, RustBridge.plain(rpg.journal.discovered_maps)))
 	var explored := rpg.journal.discovered_maps
 	return region == rpg.stage.map_id or (region < explored.size() and bool(explored[region]))
 
 
 func _exploration_status(region: int) -> String:
+	if _rust_available():
+		return str(ClassDB.class_call_static("VvVfMapV2", "exploration_status", region, rpg.stage.map_id, RustBridge.plain(rpg.journal.discovered_maps)))
 	if region == rpg.stage.map_id:
 		return "Lokasi saat ini"
 	return "Dikunjungi" if _is_discovered(region) else "Belum dikunjungi"
 
 
 func _resize_routes() -> void:
-	var compact := _route_map.size.x < route_label_breakpoint
-	_route_map.custom_minimum_size.y = minf(compact_route_height, _route_height) if compact else _route_height
+	var state: Dictionary
+	if _rust_available():
+		state = ClassDB.class_call_static("VvVfMapV2", "resize_state", _route_map.size.x, route_label_breakpoint, compact_route_height, _route_height)
+	else:
+		state = _gd_resize_state()
+	_route_map.custom_minimum_size.y = float(state["min_height"])
 	if _region_detail != null:
-		_region_detail.vertical = compact
+		_region_detail.vertical = bool(state["compact"])
 	_route_map.queue_redraw()
 
 
@@ -146,3 +164,29 @@ func _entry_for(map: int) -> Dictionary:
 		if int(entry["index"]) == map:
 			return entry
 	return {}
+
+
+## --- Jembatan Rust + implementasi GDScript asli (fallback) ---
+
+
+func _rust_available() -> bool:
+	return ClassDB.class_exists("VvVfMapV2")
+
+
+func _detail_line(entry: Dictionary, visited: bool) -> String:
+	if _rust_available():
+		return str(ClassDB.class_call_static("VvVfMapV2", "detail_text", entry, visited))
+	if visited:
+		return "Musuh dikalahkan %d/%d  ·  Pengawas %d/%d" % [
+			int(entry.get("enemies_cleared", 0)), int(entry.get("enemies_total", 0)),
+			int(entry.get("trainers_cleared", 0)), int(entry.get("trainers_total", 0)),
+		]
+	return "Pratinjau lokal terbuka setelah wilayah dikunjungi."
+
+
+func _gd_resize_state() -> Dictionary:
+	var compact := _route_map.size.x < route_label_breakpoint
+	return {
+		"compact": compact,
+		"min_height": minf(compact_route_height, _route_height) if compact else _route_height,
+	}

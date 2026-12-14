@@ -1,5 +1,10 @@
 extends Camera2D
 ## Framing for the rendered world only. Coordinates remain in logical pixels.
+##
+## Port ke Rust (gdext): matematika follow (clamp, look-ahead, smoothing,
+## grace gerak, latch reduced-motion platform) dipegang VvExplorationCameraV2
+## bila ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript
+## asli (_gd_). @export dan node Camera2D tetap di sini.
 
 @export_range(0.0, 24.0, 1.0) var look_ahead_pixels := 12.0
 @export_range(1.0, 30.0, 0.5) var follow_rate := 12.0
@@ -14,9 +19,32 @@ var _last_view := Vector2.ZERO
 var _look_ahead := Vector2.ZERO
 var _movement_grace_left := 0.0
 var _platform_reduced := false
+var _rust: Object = null
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvExplorationCameraV2"):
+		_rust = ClassDB.class_call_static("VvExplorationCameraV2", "create")
 
 
 func follow_exploration(center: Vector2, facing: Vector2, view_size: Vector2,
+		map_size: Vector2, delta: float, reset: bool) -> Vector2:
+	_ensure_rust()
+	if _rust != null:
+		var plan: Dictionary = _rust.call("follow", center, facing, view_size, map_size, delta, reset,
+			look_ahead_pixels, follow_rate, look_ahead_rate, teleport_threshold, movement_grace_seconds,
+			VfMotion.prefers_reduced_motion(), VfTheme.session_reduced_motion)
+		position = plan["position"]
+		return plan["top_left"]
+	return _gd_follow_exploration(center, facing, view_size, map_size, delta, reset)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_follow_exploration(center: Vector2, facing: Vector2, view_size: Vector2,
 		map_size: Vector2, delta: float, reset: bool) -> Vector2:
 	var teleported := center.distance_squared_to(_last_center) > teleport_threshold * teleport_threshold
 	var snap := reset or view_size != _last_view or teleported

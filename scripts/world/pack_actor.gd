@@ -6,6 +6,10 @@ extends Node2D
 ## regions are 96x88 so the feet sit on the bottom edge of every texture;
 ## the sprite is scaled and offset once in `PackActor.tscn`, so instances only
 ## override the exported state below.
+##
+## Port ke Rust (gdext): nama animasi dan keputusan sinkronisasi dihitung
+## VvPackActor bila ekstensi dimuat; jika tidak, metode jatuh ke implementasi
+## GDScript asli (_gd_). Node AnimatedSprite2D dan @export tetap di sini.
 
 @export var sprite_frames: SpriteFrames:
 	set(value):
@@ -46,6 +50,41 @@ func _sync(force := false) -> void:
 	var anim := get_node_or_null("Anim") as AnimatedSprite2D
 	if anim == null:
 		return
+	if ClassDB.class_exists("VvPackActor"):
+		var anim_name: String = ClassDB.class_call_static("VvPackActor", "anim_name", moving, facing)
+		if ClassDB.class_call_static("VvPackActor", "assign_frames", sprite_frames != null, anim.sprite_frames != sprite_frames):
+			anim.sprite_frames = sprite_frames
+		var has_animation := anim.sprite_frames != null and anim.sprite_frames.has_animation(anim_name)
+		var plan: Dictionary = ClassDB.class_call_static("VvPackActor", "sync_plan", force, has_animation, anim.animation == anim_name, anim.is_playing())
+		if not plan["has_animation"]:
+			return
+		anim.speed_scale = speed_scale
+		if plan["play"]:
+			anim.animation = anim_name
+			anim.play()
+		elif plan["resume"]:
+			anim.play()
+		return
+	_gd_sync(force)
+
+
+## Point the actor at a movement vector; keeps the last direction when stopped.
+func face_vector(direction: Vector2) -> void:
+	if direction == Vector2.ZERO:
+		return
+	if ClassDB.class_exists("VvPackActor"):
+		facing = ClassDB.class_call_static("VvPackActor", "face_vector", direction)
+		return
+	_gd_face_vector(direction)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_sync(force := false) -> void:
+	var anim := get_node_or_null("Anim") as AnimatedSprite2D
+	if anim == null:
+		return
 	if sprite_frames != null and anim.sprite_frames != sprite_frames:
 		anim.sprite_frames = sprite_frames
 	var anim_name := ("walk_" if moving else "idle_") + facing
@@ -59,8 +98,7 @@ func _sync(force := false) -> void:
 		anim.play()
 
 
-## Point the actor at a movement vector; keeps the last direction when stopped.
-func face_vector(direction: Vector2) -> void:
+func _gd_face_vector(direction: Vector2) -> void:
 	if direction == Vector2.ZERO:
 		return
 	if absf(direction.x) > absf(direction.y):

@@ -6,6 +6,11 @@ extends Node2D
 ## call hit_at() / weakness_at() / break_at() from existing battle signals.
 ## All effects are pooled and capped, and reduced motion removes the burst
 ## rotation while keeping the readable colour + number.
+##
+## Port ke Rust (gdext): VvCombatPolish memegang hitungan murni (warna elemen,
+## label popup, kurva alpha, radius ring, pulse, ray break, parameter flash);
+## node, pool dan draw call tetap di sini. Bila ekstensi tidak dimuat, metode
+## jatuh ke implementasi GDScript asli (_gd_).
 
 const FLASH_SHADER := preload("res://assets/shaders/hd2d_combat_flash.gdshader")
 
@@ -43,7 +48,9 @@ func break_at(pos: Vector2) -> void:
 
 
 func element_color(element: String) -> Color:
-	return ELEMENT_COLORS.get(element, Color.WHITE)
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "element_color", element)
+	return _gd_element_color(element)
 
 
 func _spawn(kind: String, pos: Vector2, data: Dictionary) -> void:
@@ -66,10 +73,9 @@ func _spawn_flash(pos: Vector2, color: Color, rays: float, life: float) -> void:
 	quad.position = pos - quad.size * 0.5
 	var mat := ShaderMaterial.new()
 	mat.shader = FLASH_SHADER
-	mat.set_shader_parameter("flash_color", color)
-	mat.set_shader_parameter("rays", rays)
-	mat.set_shader_parameter("reduced_motion", reduced_motion)
-	mat.set_shader_parameter("progress", 0.0)
+	var params := _flash_params(color, rays)
+	for key in params:
+		mat.set_shader_parameter(String(key), params[key])
 	quad.material = mat
 	add_child(quad)
 	_flashes.append({"node": quad, "material": mat, "age": 0.0, "life": life})
@@ -82,7 +88,7 @@ func _process(delta: float) -> void:
 		return float(entry["age"]) < float(entry["max_life"]))
 	for flash in _flashes:
 		flash["age"] = float(flash["age"]) + delta
-		var progress := clampf(float(flash["age"]) / float(flash["life"]), 0.0, 1.0)
+		var progress := _progress_at(float(flash["age"]), float(flash["life"]))
 		(flash["material"] as ShaderMaterial).set_shader_parameter("progress", progress)
 	var expired := _flashes.filter(func(entry: Dictionary) -> bool:
 		return float(entry["age"]) >= float(entry["life"]))
@@ -98,21 +104,21 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for fx in _fx:
-		var p := clampf(float(fx["age"]) / float(fx["max_life"]), 0.0, 1.0)
+		var p := _progress_at(float(fx["age"]), float(fx["max_life"]))
 		var pos: Vector2 = fx["pos"]
 		# Hold full opacity for the first half so the demo card always reads.
-		var alpha := minf((1.0 - p) * 2.0, 1.0)
+		var alpha := _alpha_at(float(fx["age"]), float(fx["max_life"]))
 		match String(fx["kind"]):
 			"hit":
 				var color: Color = fx["color"]
-				draw_arc(pos, 6.0 + p * 20.0, 0.0, TAU, 24,
+				draw_arc(pos, _hit_radius(p), 0.0, TAU, 24,
 					Color(color.r, color.g, color.b, alpha * 0.7), 1.5)
 				var diamond := PackedVector2Array([
 					pos + Vector2(0, -3), pos + Vector2(3, 0),
 					pos + Vector2(0, 3), pos + Vector2(-3, 0),
 				])
 				draw_colored_polygon(diamond, Color(color.r, color.g, color.b, alpha * 0.8))
-				var label := "-%d" % int(fx["amount"]) if int(fx["amount"]) > 0 else "hit"
+				var label := _hit_label(int(fx["amount"]))
 				var at := pos + Vector2(-8, -24.0 - p * 20.0)
 				draw_string(font, at + Vector2(1, 1), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
 					Color(0, 0, 0, alpha * 0.7))
@@ -121,8 +127,8 @@ func _draw() -> void:
 			"weakness":
 				var color: Color = fx["color"]
 				var icon := _element_icon(String(fx["element"]))
-				var pulse := 1.0 + sin(p * PI) * 0.45
-				draw_arc(pos, 10.0 + p * 18.0, 0.0, TAU, 28,
+				var pulse := _pulse(p)
+				draw_arc(pos, _weakness_radius(p), 0.0, TAU, 28,
 					Color(color.r, color.g, color.b, alpha * 0.8), 2.0)
 				if icon != null:
 					var side := 16.0 * pulse
@@ -134,10 +140,8 @@ func _draw() -> void:
 			"break":
 				var color: Color = fx["color"]
 				for i in 6:
-					var angle := float(i) * TAU / 6.0 + 0.35
-					var dir := Vector2.from_angle(angle)
-					var length := 5.0 + p * 22.0
-					draw_line(pos + dir * 4.0, pos + dir * length,
+					var ray := _break_ray(i, p)
+					draw_line(pos + ray[0], pos + ray[1],
 						Color(color.r, color.g, color.b, alpha), 2.0)
 				draw_string(font, pos + Vector2(-20, -18.0 - p * 8.0), "BREAK",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
@@ -163,3 +167,64 @@ func clear() -> void:
 			node.queue_free()
 	_flashes.clear()
 	queue_redraw()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_element_color(element: String) -> Color:
+	return ELEMENT_COLORS.get(element, Color.WHITE)
+
+
+func _flash_params(color: Color, rays: float) -> Dictionary:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "flash_params", color, rays, reduced_motion)
+	return {"flash_color": color, "rays": rays, "reduced_motion": reduced_motion, "progress": 0.0}
+
+
+func _progress_at(age: float, life: float) -> float:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "progress_at", age, life)
+	return clampf(age / life, 0.0, 1.0)
+
+
+func _alpha_at(age: float, max_life: float) -> float:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "alpha_at", age, max_life)
+	var p := clampf(age / max_life, 0.0, 1.0)
+	return minf((1.0 - p) * 2.0, 1.0)
+
+
+func _hit_label(amount: int) -> String:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return str(ClassDB.class_call_static("VvCombatPolish", "hit_label", amount))
+	if amount > 0:
+		return "-%d" % amount
+	return "hit"
+
+
+func _hit_radius(p: float) -> float:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "hit_radius", p)
+	return 6.0 + p * 20.0
+
+
+func _weakness_radius(p: float) -> float:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "weakness_radius", p)
+	return 10.0 + p * 18.0
+
+
+func _pulse(p: float) -> float:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "pulse", p)
+	return 1.0 + sin(p * PI) * 0.45
+
+
+func _break_ray(index: int, p: float) -> PackedVector2Array:
+	if ClassDB.class_exists("VvCombatPolish"):
+		return ClassDB.class_call_static("VvCombatPolish", "break_ray", index, p)
+	var angle := float(index) * TAU / 6.0 + 0.35
+	var dir := Vector2.from_angle(angle)
+	var length := 5.0 + p * 22.0
+	return PackedVector2Array([dir * 4.0, dir * length])

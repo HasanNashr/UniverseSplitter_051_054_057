@@ -40,6 +40,20 @@ var _native_shot_dir := ""
 var _auto_shots := false
 var _spawn_shot_done := false
 
+## Port ke Rust (gdext): VvWorldProof memegang keputusan murni proof (ukuran
+## logis viewport, deteksi touch, rencana cmdline, split perintah QA, key shot,
+## format teks laporan, blok simpanan sesi). Node, scene, sinyal dan QA bridge
+## tetap di sini; tanpa ekstensi metode jatuh ke implementasi GDScript asli
+## (_gd).
+var _rust: Object = null
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldProof"):
+		_rust = ClassDB.class_call_static("VvWorldProof", "create")
+
 var session: RpgSession
 ## Menu presentation root: the legacy hub is a CanvasLayer, V2 is a Control.
 var menu_layer: Node
@@ -76,6 +90,7 @@ const EXPLORATION_TOUCH := "res://scenes/world/v2/ExplorationTouchV2.tscn"
 
 
 func _ready() -> void:
+	_ensure_rust()
 	# One authoritative RPG state shared with the Vector Flow menu pages.
 	session = RpgSessionScript.shared()
 	session.reset_new()
@@ -233,12 +248,7 @@ func _layout() -> void:
 			if not is_equal_approx(get_window().content_scale_factor, factor):
 				get_window().content_scale_factor = factor
 	var vp := get_viewport().get_visible_rect().size
-	var logical := LOGICAL_SIZE
-	if vp.x < vp.y and vp.x > 0.0:
-		# Portrait framing is visual-only; game rules and collision keep 16px tiles.
-		logical = Vector2(160, clampf(roundf(160.0 * vp.y / vp.x), 160, 350))
-	elif vp.y > 0.0:
-		logical = Vector2(clampf(roundf(160.0 * vp.x / vp.y), 240, 360), 160)
+	var logical := _layout_logical(vp)
 	sub_viewport.size = Vector2i(logical) * WORLD_RENDER_SCALE
 	var rect := PlayerMover.fit_rect(vp, logical)
 	display.position = rect.position.round()
@@ -248,6 +258,24 @@ func _layout() -> void:
 	if touch_layer == null and _touch_enabled():
 		_build_touch_controls()
 	_refresh_touch_visibility()
+
+
+## Logical world size for the current viewport (portrait framing is
+## visual-only; game rules and collision keep 16px tiles).
+func _layout_logical(vp: Vector2) -> Vector2:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("layout_logical", vp, LOGICAL_SIZE)
+	return _gd_layout_logical(vp)
+
+
+func _gd_layout_logical(vp: Vector2) -> Vector2:
+	var logical := LOGICAL_SIZE
+	if vp.x < vp.y and vp.x > 0.0:
+		logical = Vector2(160, clampf(roundf(160.0 * vp.y / vp.x), 160, 350))
+	elif vp.y > 0.0:
+		logical = Vector2(clampf(roundf(160.0 * vp.x / vp.y), 240, 360), 160)
+	return logical
 
 
 func _refresh_touch_visibility() -> void:
@@ -271,7 +299,7 @@ func _connect_signals() -> void:
 		play_transition(0.5, 0.36)
 		view.burst("portal", controller.player_center())
 		if _region_reveal == null:
-			hud.show_toast("Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]))
+			hud.show_toast(_region_toast(from_map, to_map)))
 	controller.save_requested.connect(save_world)
 	controller.load_requested.connect(load_world)
 	controller.battle_started.connect(_open_battle_scene)
@@ -287,16 +315,30 @@ func _connect_signals() -> void:
 		_refresh_touch_visibility())
 	controller.dialogue_opened.connect(func(_s: String, _p: Array, _id: String) -> void:
 		if _auto_shots:
-			var sid := _id.get_slice(":", 1)
-			if sid == "":
-				sid = "open"
-			_request_shot("03-dialogue-%s" % sid)
-	)
+			_request_shot(_dialogue_shot_key(_id))
+)
 
 
 func _request_shot(key: String) -> void:
 	if _shot_requested == "":
 		_shot_requested = key
+
+
+func _region_toast(from_map: int, to_map: int) -> String:
+	_ensure_rust()
+	if _rust != null:
+		return str(_rust.call("region_toast_text", defs.map_name(from_map), defs.map_name(to_map)))
+	return "Portal: %s -> %s" % [defs.map_name(from_map), defs.map_name(to_map)]
+
+
+func _dialogue_shot_key(id: String) -> String:
+	_ensure_rust()
+	if _rust != null:
+		return str(_rust.call("dialogue_shot_key", id))
+	var sid := id.get_slice(":", 1)
+	if sid == "":
+		sid = "open"
+	return "03-dialogue-%s" % sid
 
 
 func _on_map_changed(index: int) -> void:
@@ -311,7 +353,14 @@ func _on_map_changed(index: int) -> void:
 	if debug_log:
 		print("[WORLD] map=%d %s" % [index, defs.map_name(index)])
 	if _auto_shots:
-		_request_shot("04-map-%d-%s" % [index, defs.map_name(index).to_lower().replace(" ", "-")])
+		var key := _gd_shot_key_for_map(index)
+		if _rust != null:
+			key = str(_rust.call("shot_key_for_map", index, defs.map_name(index)))
+		_request_shot(key)
+
+
+func _gd_shot_key_for_map(index: int) -> String:
+	return "04-map-%d-%s" % [index, defs.map_name(index).to_lower().replace(" ", "-")]
 
 
 func _on_route_stage(stage: String) -> void:
@@ -321,12 +370,23 @@ func _on_route_stage(stage: String) -> void:
 		_request_shot("02-kakek-prompt")
 	if stage == "arrived" or stage == "stuck":
 		var st := controller.get_state()
-		print("[ROUTE] %s map=%d (%s) pos=%.2f,%.2f tile=%d,%d flags=%d portal_uses=%d ticks=%d" % [
-			stage, int(st["map"]), st["map_name"], float(st["x"]), float(st["y"]),
-			int(st["tile_x"]), int(st["tile_y"]), int(st["flags"]), int(st["portal_uses"]), int(st["ticks"])])
+		print(_route_log_line(stage, st))
 		if _exit_on_route and not _route_reported:
 			_route_reported = true
 			get_tree().quit(0 if stage == "arrived" else 1)
+
+
+func _route_log_line(stage: String, st: Dictionary) -> String:
+	_ensure_rust()
+	if _rust != null:
+		return str(_rust.call("route_log_line", stage, st))
+	return _gd_route_log_line(stage, st)
+
+
+func _gd_route_log_line(stage: String, st: Dictionary) -> String:
+	return "[ROUTE] %s map=%d (%s) pos=%.2f,%.2f tile=%d,%d flags=%d portal_uses=%d ticks=%d" % [
+		stage, int(st["map"]), st["map_name"], float(st["x"]), float(st["y"]),
+		int(st["tile_x"]), int(st["tile_y"]), int(st["flags"]), int(st["portal_uses"]), int(st["ticks"])]
 
 
 # --- Process -------------------------------------------------------------
@@ -417,9 +477,7 @@ func open_menu() -> void:
 	# its input and simulation stop while it is open.
 	get_tree().paused = true
 	# Presentation is swappable (V2 prototype); the legacy hub is the fallback.
-	var hub_path := "res://scenes/boot/MenuHub.tscn"
-	if bool(ProjectSettings.get_setting("vector_flow/use_v2", false)) and ResourceLoader.exists("res://scenes/ui/v2/VectorFlowMenuV2.tscn"):
-		hub_path = "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
+	var hub_path := _menu_hub_path()
 	_menu_is_v2 = hub_path == "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
 	print("[MENU] open requested; use_v2=", ProjectSettings.get_setting("vector_flow/use_v2", false), " path=", hub_path)
 	var hub_scene := load(hub_path) as PackedScene
@@ -429,6 +487,16 @@ func open_menu() -> void:
 	print("[MENU] added; paused=", get_tree().paused)
 	if menu_layer.has_signal("closed"):
 		menu_layer.closed.connect(close_menu)
+
+
+func _menu_hub_path() -> String:
+	_ensure_rust()
+	var legacy := "res://scenes/boot/MenuHub.tscn"
+	var v2 := "res://scenes/ui/v2/VectorFlowMenuV2.tscn"
+	var use_v2 := bool(ProjectSettings.get_setting("vector_flow/use_v2", false))
+	if _rust != null:
+		return str(_rust.call("menu_hub_path", use_v2, ResourceLoader.exists(v2), legacy, v2))
+	return v2 if use_v2 and ResourceLoader.exists(v2) else legacy
 
 
 func close_menu() -> void:
@@ -450,6 +518,13 @@ func close_menu() -> void:
 # --- Touch controls -------------------------------------------------------
 
 func _touch_enabled() -> bool:
+	_ensure_rust()
+	if _rust != null:
+		return bool(_rust.call("touch_enabled", DisplayServer.is_touchscreen_available(), DisplayServer.window_get_size()))
+	return _gd_touch_enabled()
+
+
+func _gd_touch_enabled() -> bool:
 	return DisplayServer.is_touchscreen_available() or DisplayServer.window_get_size().x < 600
 
 
@@ -705,15 +780,24 @@ func _close_puzzle() -> void:
 ## Full quick-save payload: the world snapshot plus the session bits the
 ## world payload does not carry (journal, slot bookkeeping, exact position).
 func quick_save_payload() -> Dictionary:
+	var session_block: Dictionary = _gd_session_save_block()
+	_ensure_rust()
+	if _rust != null:
+		session_block = _rust.call("session_save_block", session.position, session.spotted_count,
+			session.current_slot, session.revision, session.journal.to_dict())
 	return {
 		"world": controller.save_payload(),
-		"session": {
-			"position": [session.position.x, session.position.y],
-			"spotted_count": session.spotted_count,
-			"slot": session.current_slot,
-			"revision": session.revision,
-			"journal": session.journal.to_dict(),
-		},
+		"session": session_block,
+	}
+
+
+func _gd_session_save_block() -> Dictionary:
+	return {
+		"position": [session.position.x, session.position.y],
+		"spotted_count": session.spotted_count,
+		"slot": session.current_slot,
+		"revision": session.revision,
+		"journal": session.journal.to_dict(),
 	}
 
 
@@ -726,16 +810,30 @@ func apply_quick_save(data: Dictionary) -> bool:
 		return false
 	var rpg: Dictionary = data.get("session", {})
 	if not rpg.is_empty():
-		session.journal.from_dict(rpg.get("journal", {}))
-		var pos: Array = rpg.get("position", [])
-		if pos.size() == 2:
-			session.position = Vector2(float(pos[0]), float(pos[1]))
-		session.spotted_count = int(rpg.get("spotted_count", session.spotted_count))
-		session.current_slot = int(rpg.get("slot", session.current_slot))
-		session.revision = int(rpg.get("revision", session.revision))
+		if _rust != null:
+			var block: Dictionary = _rust.call("read_session_block", data, session.spotted_count,
+				session.current_slot, session.revision)
+			session.journal.from_dict(block["journal"])
+			if block["position"] is Vector2:
+				session.position = block["position"]
+			session.spotted_count = int(block["spotted_count"])
+			session.current_slot = int(block["slot"])
+			session.revision = int(block["revision"])
+		else:
+			_gd_apply_session_block(rpg)
 	session.field_snapshot = controller.save_payload()
 	session.sync_context()
 	return true
+
+
+func _gd_apply_session_block(rpg: Dictionary) -> void:
+	session.journal.from_dict(rpg.get("journal", {}))
+	var pos: Array = rpg.get("position", [])
+	if pos.size() == 2:
+		session.position = Vector2(float(pos[0]), float(pos[1]))
+	session.spotted_count = int(rpg.get("spotted_count", session.spotted_count))
+	session.current_slot = int(rpg.get("slot", session.current_slot))
+	session.revision = int(rpg.get("revision", session.revision))
 
 
 func save_world() -> void:
@@ -830,10 +928,18 @@ func _poll_commands() -> void:
 		_run_command(_cmd_line_queue.pop_front())
 
 
-func _run_command(cmd: String) -> void:
+func _split_command(cmd: String) -> Dictionary:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("split_command", cmd)
 	var parts := cmd.split(":", true, 1)
-	var head := parts[0]
-	var arg := parts[1] if parts.size() > 1 else ""
+	return {"head": parts[0], "arg": parts[1] if parts.size() > 1 else ""}
+
+
+func _run_command(cmd: String) -> void:
+	var parts := _split_command(cmd)
+	var head := str(parts["head"])
+	var arg := str(parts["arg"])
 	match head:
 		"shot":
 			_shot_requested = arg if arg != "" else "manual"
@@ -882,13 +988,7 @@ func _publish_state() -> void:
 	if not (OS.has_feature("web") and OS.has_feature("qa_bridge")):
 		return
 	var st := controller.get_state()
-	st["viewport_w"] = get_viewport().get_visible_rect().size.x
-	st["viewport_h"] = get_viewport().get_visible_rect().size.y
-	st["display_x"] = display.position.x
-	st["display_y"] = display.position.y
-	st["display_w"] = display.size.x
-	st["display_h"] = display.size.y
-	st["fps"] = Engine.get_frames_per_second()
+	st = _merge_state(st)
 	st["objective_hud"] = hud.objective_label.text
 	st["clue_hud"] = hud.clue_label.text
 	st["direction_hud"] = hud.direction_label.text
@@ -899,14 +999,34 @@ func _publish_state() -> void:
 	st["minimap_h"] = hud.minimap.size.y
 	st["hud_root_w"] = hud.root.size.x
 	st["hud_root_h"] = hud.root.size.y
-	st["debug_log"] = debug_log
-	st["exploration_v2"] = _exploration_v2
-	st["puzzle_open"] = puzzle_layer != null
-	st["menu_open"] = menu_open
 	var result_node: Node = battle_scene.find_child("Result", true, false) if battle_scene != null else null
 	st["battle_v2"] = battle_scene != null and battle_scene.find_child("BattleInterfaceV2", true, false) != null
 	st["battle_result"] = result_node != null and (result_node as Control).visible
 	JavaScriptBridge.eval("window.__vvState = %s;" % JSON.stringify(st))
+
+
+func _merge_state(st: Dictionary) -> Dictionary:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("merge_state", st, get_viewport().get_visible_rect().size,
+			display.position, display.size, Engine.get_frames_per_second(),
+			debug_log, _exploration_v2, puzzle_layer != null, menu_open)
+	return _gd_merge_state(st)
+
+
+func _gd_merge_state(st: Dictionary) -> Dictionary:
+	st["viewport_w"] = get_viewport().get_visible_rect().size.x
+	st["viewport_h"] = get_viewport().get_visible_rect().size.y
+	st["display_x"] = display.position.x
+	st["display_y"] = display.position.y
+	st["display_w"] = display.size.x
+	st["display_h"] = display.size.y
+	st["fps"] = Engine.get_frames_per_second()
+	st["debug_log"] = debug_log
+	st["exploration_v2"] = _exploration_v2
+	st["puzzle_open"] = puzzle_layer != null
+	st["menu_open"] = menu_open
+	return st
 
 
 func _capture_shot(key: String) -> void:
@@ -929,18 +1049,46 @@ func _capture_shot(key: String) -> void:
 # --- Command line (native proof runs) -------------------------------------
 
 func _parse_cmdline() -> void:
-	for arg in OS.get_cmdline_user_args():
+	var args: Array = []
+	for raw_arg in OS.get_cmdline_user_args():
+		args.append(str(raw_arg))
+	_ensure_rust()
+	var plan: Dictionary = _gd_parse_cmdline(args) if _rust == null else _rust.call("parse_cmdline", args)
+	if bool(plan.get("autoroute", false)):
+		controller.start_normal_route()
+	if bool(plan.get("debug_log", false)):
+		debug_log = true
+	if bool(plan.get("exit_on_route", false)):
+		_exit_on_route = true
+	for command in plan.get("commands", []):
+		_cmd_line_queue.append(str(command))
+	var shot_dir := str(plan.get("shot_dir", ""))
+	if shot_dir != "":
+		_native_shot_dir = shot_dir
+	if bool(plan.get("auto_shots", false)):
+		_auto_shots = true
+	if bool(plan.get("no_encounters", false)):
+		controller.encounters_enabled = false
+
+
+func _gd_parse_cmdline(args: Array) -> Dictionary:
+	var plan := {
+		"autoroute": false, "debug_log": false, "exit_on_route": false,
+		"auto_shots": false, "no_encounters": false, "shot_dir": "", "commands": [],
+	}
+	for arg in args:
 		if arg == "--autoroute":
-			controller.start_normal_route()
+			plan["autoroute"] = true
 		elif arg == "--log":
-			debug_log = true
+			plan["debug_log"] = true
 		elif arg == "--exit-on-route":
-			_exit_on_route = true
+			plan["exit_on_route"] = true
 		elif arg.begins_with("--cmd="):
-			_cmd_line_queue.append(arg.substr(6))
+			plan["commands"].append(arg.substr(6))
 		elif arg.begins_with("--shot-dir="):
-			_native_shot_dir = arg.substr(11)
+			plan["shot_dir"] = arg.substr(11)
 		elif arg == "--shots":
-			_auto_shots = true
+			plan["auto_shots"] = true
 		elif arg == "--no-encounters":
-			controller.encounters_enabled = false
+			plan["no_encounters"] = true
+	return plan

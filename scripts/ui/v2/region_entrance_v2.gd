@@ -1,5 +1,9 @@
 extends Control
 ## One-shot presentation of a region entry already resolved by the world.
+##
+## Port ke Rust (gdext): VvRegionEntranceV2 memegang keputusan layout
+## (compact, offset band, ukuran font, lebar kartu). Tween dan node tetap di
+## sini; bila ekstensi tidak dimuat, layout jatuh ke implementasi asli (_gd).
 
 @export_range(0.0, 3.0, 0.05) var hold_seconds := 1.55
 @export_range(0.0, 0.5, 0.01) var reveal_seconds := 0.15
@@ -50,12 +54,17 @@ func dismiss() -> void:
 ## Compact keeps the reveal contextual: a small name pill without the ornament
 ## or the desktop card width, so it covers as little of the field as possible.
 func _apply_layout() -> void:
-	var compact := size.x < compact_width
-	_band.offset_top = compact_top if compact else wide_top
+	var state: Dictionary
+	if ClassDB.class_exists("VvRegionEntranceV2"):
+		state = ClassDB.class_call_static("VvRegionEntranceV2", "layout_state", size.x, compact_width, compact_top, wide_top, max_card_width, compact_card_width)
+	else:
+		state = _gd_layout_state()
+	var compact := bool(state["compact"])
+	_band.offset_top = float(state["band_top"])
 	_band.offset_bottom = _band.offset_top
 	_ornament.visible = not compact
-	_name_label.add_theme_font_size_override("font_size", 17 if compact else 25)
-	_card.custom_minimum_size.x = minf(compact_card_width, size.x - 28.0) if compact else maxf(0.0, minf(max_card_width, size.x - 28.0))
+	_name_label.add_theme_font_size_override("font_size", int(state["name_font"]))
+	_card.custom_minimum_size.x = float(state["card_width"])
 	if compact:
 		_card.add_theme_stylebox_override("panel", _compact_panel())
 	else:
@@ -73,3 +82,16 @@ func _compact_panel() -> StyleBoxFlat:
 		_compact_style.content_margin_top = 3.0
 		_compact_style.content_margin_bottom = 4.0
 	return _compact_style
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_layout_state() -> Dictionary:
+	var compact := size.x < compact_width
+	return {
+		"compact": compact,
+		"band_top": compact_top if compact else wide_top,
+		"name_font": 17 if compact else 25,
+		"card_width": minf(compact_card_width, size.x - 28.0) if compact else maxf(0.0, minf(max_card_width, size.x - 28.0)),
+	}

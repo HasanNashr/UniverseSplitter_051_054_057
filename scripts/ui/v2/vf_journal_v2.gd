@@ -5,6 +5,13 @@ extends VBoxContainer
 ## Migrated presentation: the same RpgSession journal services as the legacy
 ## page (main quest, side quest, puzzles, bestiary, discovered maps) rendered
 ## in V2 typography. No game state is changed.
+##
+## Port ke Rust (gdext): VvVfJournalV2 memegang keputusan murni (breakpoint
+## kolom quest, status misi utama/sampingan, baris bestiary, label stage,
+## hitungan wilayah). Node dan pembacaan RpgSession tetap di sini; fallback ke
+## implementasi asli (_gd) bila ekstensi tidak dimuat.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 @export var entry_surface: StyleBox
 @export_range(420, 900) var quest_column_breakpoint := 620
@@ -41,7 +48,10 @@ func _ready() -> void:
 
 
 func _resize_quests() -> void:
-	_quests.vertical = size.x < quest_column_breakpoint
+	if _rust_available():
+		_quests.vertical = bool(ClassDB.class_call_static("VvVfJournalV2", "quests_vertical", size.x, quest_column_breakpoint))
+	else:
+		_quests.vertical = size.x < quest_column_breakpoint
 
 
 func refresh() -> void:
@@ -51,29 +61,45 @@ func refresh() -> void:
 	_main_title.text = str(main["title"])
 	_main_text.text = str(main["text"])
 	if _main_status != null:
-		var complete := bool(main["done"])
-		_main_status.text = "MISI UTAMA  ·  SELESAI" if complete else "MISI UTAMA  ·  AKTIF"
-		_main_status.add_theme_color_override("font_color", VfTheme.TEAL if complete else VfTheme.GOLD)
+		var status: Dictionary
+		if _rust_available():
+			status = ClassDB.class_call_static("VvVfJournalV2", "main_status", bool(main["done"]))
+		else:
+			status = _gd_main_status(bool(main["done"]))
+		_main_status.text = str(status["text"])
+		_main_status.add_theme_color_override("font_color", VfTheme.TEAL if str(status["tone"]) == "teal" else VfTheme.GOLD)
 	var side: Dictionary = rpg.journal.side_quest(rpg.stage)
 	_side_title.text = str(side["title"])
 	if _side_status != null:
-		_side_status.text = "MISI SAMPINGAN  ·  %s" % _stage_label(str(side["stage_label"])).to_upper()
+		if _rust_available():
+			_side_status.text = str(ClassDB.class_call_static("VvVfJournalV2", "side_status", str(side["stage_label"])))
+		else:
+			_side_status.text = "MISI SAMPINGAN  ·  %s" % _gd_stage_label(str(side["stage_label"])).to_upper()
 	_side_text.text = str(side["text"])
 	_clear_rows(_puzzle_rows)
 	for puzzle in rpg.journal.puzzles(rpg.stage):
 		_add_entry(_puzzle_rows, str(puzzle["title"]), str(puzzle["progress"]), str(puzzle["detail"]))
 	_clear_rows(_bestiary_rows)
 	for entry in rpg.journal.bestiary_entries():
-		var progress := "Dilihat %d/%d  ·  Dikalahkan %d" % [entry["seen"], entry["total"], entry["defeated"]]
-		var details := "HP %d–%d  ·  %s" % [
-			entry["hp_min"], entry["hp_max"], ", ".join(PackedStringArray(entry["maps"])),
-		]
+		var progress := ""
+		var details := ""
+		if _rust_available():
+			progress = str(ClassDB.class_call_static("VvVfJournalV2", "bestiary_progress", entry))
+			details = str(ClassDB.class_call_static("VvVfJournalV2", "bestiary_details", entry))
+		else:
+			progress = "Dilihat %d/%d  ·  Dikalahkan %d" % [entry["seen"], entry["total"], entry["defeated"]]
+			details = "HP %d–%d  ·  %s" % [
+				entry["hp_min"], entry["hp_max"], ", ".join(PackedStringArray(entry["maps"])),
+			]
 		_add_entry(_bestiary_rows, str(entry["name"]), progress, details)
-	var discovered := 0
-	for entry in rpg.journal.map_entries(rpg.stage):
-		if bool(entry["discovered"]):
-			discovered += 1
-	_discovery.text = "Wilayah dikunjungi %d/%d" % [discovered, rpg.catalog.map_count()]
+	if _rust_available():
+		_discovery.text = str(ClassDB.class_call_static("VvVfJournalV2", "discovery_text", RustBridge.plain(rpg.journal.map_entries(rpg.stage)), rpg.catalog.map_count()))
+	else:
+		var discovered := 0
+		for entry in rpg.journal.map_entries(rpg.stage):
+			if bool(entry["discovered"]):
+				discovered += 1
+		_discovery.text = "Wilayah dikunjungi %d/%d" % [discovered, rpg.catalog.map_count()]
 
 
 func _clear_rows(rows: VBoxContainer) -> void:
@@ -108,6 +134,20 @@ func _entry_label(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func _stage_label(stage: String) -> String:
+## --- Jembatan Rust + implementasi GDScript asli (fallback) ---
+
+
+func _rust_available() -> bool:
+	return ClassDB.class_exists("VvVfJournalV2")
+
+
+func _gd_main_status(done: bool) -> Dictionary:
+	return {
+		"text": "MISI UTAMA  ·  SELESAI" if done else "MISI UTAMA  ·  AKTIF",
+		"tone": "teal" if done else "gold",
+	}
+
+
+func _gd_stage_label(stage: String) -> String:
 	const LABELS := {"none": "belum aktif", "active": "aktif", "boss_down": "bos tumbang", "done": "selesai"}
 	return str(LABELS.get(stage, stage))

@@ -97,22 +97,22 @@ func _ready() -> void:
 
 
 func _parse_args() -> void:
-	tier = VfxTier.current_tier()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--tier="):
-			tier = VfxTier.tier_from_string(arg.trim_prefix("--tier="))
-		elif arg.begins_with("--shot="):
-			_shot_dir = arg.trim_prefix("--shot=")
-		elif arg.begins_with("--size="):
-			var parts := arg.trim_prefix("--size=").split("x")
-			if parts.size() == 2:
-				_shot_size = Vector2i(int(parts[0]), int(parts[1]))
-		elif arg.begins_with("--shot-frames="):
-			_shot_frames = maxi(int(arg.trim_prefix("--shot-frames=")), 1)
-		elif arg == "--reduced-motion":
-			reduced_motion = true
-		elif arg == "--bench":
-			_bench = true
+	var parsed := _parse_args_plan(OS.get_cmdline_user_args())
+	tier = int(parsed["tier"])
+	_shot_dir = String(parsed["shot_dir"])
+	_shot_size = parsed["shot_size"]
+	_shot_frames = int(parsed["shot_frames"])
+	reduced_motion = bool(parsed["reduced_motion"])
+	_bench = bool(parsed["bench"])
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvShowcase"):
+		var plain: Array = []
+		for arg in args:
+			plain.append(arg)
+		return ClassDB.class_call_static("VvShowcase", "parse_args", plain, VfxTier.current_tier())
+	return _gd_parse_args(args)
 
 
 func _build_world() -> void:
@@ -377,10 +377,13 @@ func _apply_settings() -> void:
 func _update_chip() -> void:
 	if _tier_label == null:
 		return
-	_tier_label.text = "TIER · %s    MOTION · %s" % [
-		VfxTier.tier_name(tier).to_upper(),
-		"REDUCED" if reduced_motion else "FULL",
-	]
+	_tier_label.text = _chip_text(VfxTier.tier_name(tier), reduced_motion)
+
+
+func _chip_text(tier_name: String, p_reduced_motion: bool) -> String:
+	if ClassDB.class_exists("VvShowcase"):
+		return ClassDB.class_call_static("VvShowcase", "chip_text", tier_name, p_reduced_motion)
+	return _gd_chip_text(tier_name, p_reduced_motion)
 
 
 func _relayout() -> void:
@@ -391,21 +394,10 @@ func _relayout() -> void:
 		_relayout.call_deferred()
 		return
 	_vp = get_viewport_rect().size
-	var portrait := _vp.y > _vp.x
-	var compact := _vp.y < 560.0 or _vp.x < 720.0
-	var margin := 12.0 if compact else 24.0
-	var top_margin := 32.0 if portrait else margin
-	var bottom_margin := 28.0 if portrait else margin
-	if portrait:
-		_world_rect = Rect2(margin, top_margin, _vp.x - margin * 2.0, _vp.y * 0.46)
-		_ui_rect = Rect2(margin, _world_rect.end.y + 10.0, _vp.x - margin * 2.0,
-			_vp.y - _world_rect.end.y - bottom_margin - top_margin)
-	else:
-		var world_w := _vp.x * (0.55 if compact else 0.58)
-		_world_rect = Rect2(margin, margin, world_w - margin * 1.5,
-			_vp.y - margin * 2.0)
-		_ui_rect = Rect2(_world_rect.end.x + margin * 0.5, margin,
-			_vp.x - _world_rect.end.x - margin * 1.5, _vp.y - margin * 2.0)
+	var state := _layout_state(_vp)
+	var compact := bool(state["compact"])
+	_world_rect = state["world_rect"]
+	_ui_rect = state["ui_rect"]
 
 	_world.setup(_world_rect)
 	_water.configure(Vector2i(_world.pond_rect.size), tier)
@@ -420,13 +412,12 @@ func _relayout() -> void:
 
 	_ui_column.position = _ui_rect.position
 	_ui_column.size = _ui_rect.size
-	_ui_column.add_theme_constant_override("separation", 6 if compact else 8)
-	_title_label.add_theme_font_size_override("font_size", 24 if compact else 30)
-	_subtitle.add_theme_font_size_override("font_size", 12 if compact else 13)
-	_footer.add_theme_font_size_override("font_size", 10 if compact else 11)
-	_footer.text = "sentuh · gerak / A / B / Z / P" if compact \
-		else "V toggle VFX · R reduced motion · T region"
-	_combat_stage.custom_minimum_size = Vector2(0, 56 if compact else 72)
+	_ui_column.add_theme_constant_override("separation", int(state["separation"]))
+	_title_label.add_theme_font_size_override("font_size", int(state["title_font"]))
+	_subtitle.add_theme_font_size_override("font_size", int(state["subtitle_font"]))
+	_footer.add_theme_font_size_override("font_size", int(state["footer_font"]))
+	_footer.text = String(state["footer_text"])
+	_combat_stage.custom_minimum_size = Vector2(0, int(state["combat_stage_height"]))
 
 	_mobile.visible = compact
 	if compact:
@@ -453,19 +444,18 @@ func _sync_content_scale() -> bool:
 	var window := get_window()
 	if window == null:
 		return false
-	var window_size := Vector2(DisplayServer.window_get_size())
-	if window_size.x <= 0.0 or window_size.y <= 0.0:
+	var plan := _content_scale_plan(Vector2(DisplayServer.window_get_size()),
+		window.content_scale_factor)
+	if not bool(plan["changed"]):
 		return false
-	var natural := minf(window_size.x / 1280.0, window_size.y / 720.0)
-	if natural <= 0.0:
-		return false
-	var factor := 1.0
-	if window_size.y < 560.0 or window_size.x < 720.0:
-		factor = 1.0 / natural
-	if is_equal_approx(window.content_scale_factor, factor):
-		return false
-	window.content_scale_factor = factor
+	window.content_scale_factor = float(plan["factor"])
 	return true
+
+
+func _content_scale_plan(window_size: Vector2, current: float) -> Dictionary:
+	if ClassDB.class_exists("VvShowcase"):
+		return ClassDB.class_call_static("VvShowcase", "content_scale_plan", window_size, current)
+	return _gd_content_scale_plan(window_size, current)
 
 
 func _take_shot_later() -> void:
@@ -528,17 +518,22 @@ func _draw() -> void:
 func _demo_hit() -> void:
 	if _combat_stage == null or _combat == null:
 		return
-	var stage_width := maxf(_combat_stage.size.x - 120.0, 80.0)
-	var pos := Vector2(44.0 + fmod(float(_demo_index * 47), stage_width),
-		32.0 + float(_demo_index % 2) * 14.0)
+	var plan := _demo_hit_plan(_demo_index, _combat_stage.size.x)
 	# Always show a damage number, plus one rotating flavour effect, so the
 	# feedback card never reads as an empty placeholder in a screenshot.
-	_combat.hit_at(pos, 37 + (_demo_index % 5) * 11)
-	if _demo_index % 2 == 1:
-		_combat.weakness_at(pos + Vector2(36, 6), ["fire", "ice", "thunder"][_demo_index % 3])
-	elif _demo_index % 3 == 2:
-		_combat.break_at(pos + Vector2(-30, 8))
+	_combat.hit_at(plan["pos"], int(plan["damage"]))
+	var effect := String(plan["effect"])
+	if effect == "weakness":
+		_combat.weakness_at(plan["effect_pos"], String(plan["element"]))
+	elif effect == "break":
+		_combat.break_at(plan["effect_pos"])
 	_demo_index += 1
+
+
+func _demo_hit_plan(index: int, stage_width: float) -> Dictionary:
+	if ClassDB.class_exists("VvShowcase"):
+		return ClassDB.class_call_static("VvShowcase", "demo_hit_plan", index, stage_width)
+	return _gd_demo_hit_plan(index, stage_width)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -596,6 +591,108 @@ func _report_bench() -> void:
 
 
 func _avg(values: Array) -> float:
+	if ClassDB.class_exists("VvShowcase"):
+		return float(ClassDB.class_call_static("VvShowcase", "avg", values))
+	return _gd_avg(values)
+
+
+func _p95(values: Array) -> float:
+	if ClassDB.class_exists("VvShowcase"):
+		return float(ClassDB.class_call_static("VvShowcase", "p95", values))
+	return _gd_p95(values)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _layout_state(vp: Vector2) -> Dictionary:
+	if ClassDB.class_exists("VvShowcase"):
+		return ClassDB.class_call_static("VvShowcase", "layout_state", vp)
+	return _gd_layout_state(vp)
+
+
+func _gd_layout_state(vp: Vector2) -> Dictionary:
+	var portrait := vp.y > vp.x
+	var compact := vp.y < 560.0 or vp.x < 720.0
+	var margin := 12.0 if compact else 24.0
+	var top_margin := 32.0 if portrait else margin
+	var bottom_margin := 28.0 if portrait else margin
+	var world_rect: Rect2
+	var ui_rect: Rect2
+	if portrait:
+		world_rect = Rect2(margin, top_margin, vp.x - margin * 2.0, vp.y * 0.46)
+		ui_rect = Rect2(margin, world_rect.end.y + 10.0, vp.x - margin * 2.0,
+			vp.y - world_rect.end.y - bottom_margin - top_margin)
+	else:
+		var world_w := vp.x * (0.55 if compact else 0.58)
+		world_rect = Rect2(margin, margin, world_w - margin * 1.5,
+			vp.y - margin * 2.0)
+		ui_rect = Rect2(world_rect.end.x + margin * 0.5, margin,
+			vp.x - world_rect.end.x - margin * 1.5, vp.y - margin * 2.0)
+	return {
+		"portrait": portrait,
+		"compact": compact,
+		"world_rect": world_rect,
+		"ui_rect": ui_rect,
+		"separation": 6 if compact else 8,
+		"title_font": 24 if compact else 30,
+		"subtitle_font": 12 if compact else 13,
+		"footer_font": 10 if compact else 11,
+		"footer_text": "sentuh · gerak / A / B / Z / P" if compact \
+			else "V toggle VFX · R reduced motion · T region",
+		"combat_stage_height": 56 if compact else 72,
+	}
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var out := {
+		"tier": VfxTier.current_tier(),
+		"shot_dir": "",
+		"shot_size": Vector2i.ZERO,
+		"shot_frames": 45,
+		"reduced_motion": false,
+		"bench": false,
+	}
+	for arg in args:
+		if arg.begins_with("--tier="):
+			out["tier"] = VfxTier.tier_from_string(arg.trim_prefix("--tier="))
+		elif arg.begins_with("--shot="):
+			out["shot_dir"] = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			if parts.size() == 2:
+				out["shot_size"] = Vector2i(int(parts[0]), int(parts[1]))
+		elif arg.begins_with("--shot-frames="):
+			out["shot_frames"] = maxi(int(arg.trim_prefix("--shot-frames=")), 1)
+		elif arg == "--reduced-motion":
+			out["reduced_motion"] = true
+		elif arg == "--bench":
+			out["bench"] = true
+	return out
+
+
+func _gd_content_scale_plan(window_size: Vector2, current: float) -> Dictionary:
+	if window_size.x <= 0.0 or window_size.y <= 0.0:
+		return {"factor": current, "changed": false}
+	var natural := minf(window_size.x / 1280.0, window_size.y / 720.0)
+	if natural <= 0.0:
+		return {"factor": current, "changed": false}
+	var factor := 1.0
+	if window_size.y < 560.0 or window_size.x < 720.0:
+		factor = 1.0 / natural
+	if is_equal_approx(current, factor):
+		return {"factor": current, "changed": false}
+	return {"factor": factor, "changed": true}
+
+
+func _gd_chip_text(tier_name: String, p_reduced_motion: bool) -> String:
+	return "TIER · %s    MOTION · %s" % [
+		tier_name.to_upper(),
+		"REDUCED" if p_reduced_motion else "FULL",
+	]
+
+
+func _gd_avg(values: Array) -> float:
 	if values.is_empty():
 		return 0.0
 	var total := 0.0
@@ -604,10 +701,33 @@ func _avg(values: Array) -> float:
 	return total / float(values.size())
 
 
-func _p95(values: Array) -> float:
+func _gd_p95(values: Array) -> float:
 	if values.is_empty():
 		return 0.0
 	var sorted := values.duplicate()
 	sorted.sort()
 	var index := clampi(int(float(sorted.size()) * 0.95), 0, sorted.size() - 1)
 	return float(sorted[index])
+
+
+func _gd_demo_hit_plan(index: int, stage_width: float) -> Dictionary:
+	var width := maxf(stage_width - 120.0, 80.0)
+	var pos := Vector2(44.0 + fmod(float(index * 47), width),
+		32.0 + float(index % 2) * 14.0)
+	var effect := ""
+	var element := ""
+	var effect_pos := pos
+	if index % 2 == 1:
+		effect = "weakness"
+		element = ["fire", "ice", "thunder"][index % 3]
+		effect_pos = pos + Vector2(36, 6)
+	elif index % 3 == 2:
+		effect = "break"
+		effect_pos = pos + Vector2(-30, 8)
+	return {
+		"pos": pos,
+		"damage": 37 + (index % 5) * 11,
+		"effect": effect,
+		"element": element,
+		"effect_pos": effect_pos,
+	}

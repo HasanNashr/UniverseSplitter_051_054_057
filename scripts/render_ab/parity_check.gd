@@ -9,6 +9,11 @@ extends Node
 ##    (cell center + 8 on Y / Z) with the same sprite offset
 ## 4. player pivot and camera target in both renderers
 ## 5. the scripted Kampung/Hutan route actually completes a full loop
+##
+## Port ke Rust (gdext): VvParityCheck memegang referensi tabrakan independen
+## dan proyeksi anchor 3D; scene, node lookup dan pembukuan _expect tetap di
+## sini. Bila ekstensi tidak dimuat, fungsi jatuh ke implementasi GDScript
+## asli (_gd).
 
 const ABWorldSim = preload("res://scripts/render_ab/world_sim.gd")
 const Renderer2D = preload("res://scripts/render_ab/renderer_2d.gd")
@@ -93,6 +98,12 @@ func _check_collision(sim: RefCounted, raw: Dictionary, ents: Dictionary) -> voi
 
 
 func _ref_hits(p: Vector2, w: int, h: int, tiles: Array, map_idx: int, ents: Dictionary, flags: Dictionary) -> bool:
+	if ClassDB.class_exists("VvParityCheck"):
+		return ClassDB.class_call_static("VvParityCheck", "ref_hits", p, w, h, tiles, map_idx, ents, flags)
+	return _gd_ref_hits(p, w, h, tiles, map_idx, ents, flags)
+
+
+func _gd_ref_hits(p: Vector2, w: int, h: int, tiles: Array, map_idx: int, ents: Dictionary, flags: Dictionary) -> bool:
 	var corners := [p + Vector2(2, 2), p + Vector2(13.9, 2), p + Vector2(2, 13.9), p + Vector2(13.9, 13.9)]
 	for c in corners:
 		var tx := int(floor(c.x / 16.0))
@@ -156,6 +167,12 @@ func _check_actor_pivots(sim: RefCounted) -> void:
 
 
 func anchor3_xz(v: Vector3) -> Vector2:
+	if ClassDB.class_exists("VvParityCheck"):
+		return ClassDB.class_call_static("VvParityCheck", "anchor3_xz", v)
+	return _gd_anchor3_xz(v)
+
+
+func _gd_anchor3_xz(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 

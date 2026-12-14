@@ -88,6 +88,19 @@ var _prev_mask := 0
 var _crate_push_wait := 0
 var _solid_callable: Callable
 
+## Port ke Rust (gdext): VvWorldController memegang aturan murni per tick
+## (tile/center, patrol trainer, merchant, konsumsi tombol, konteks interaksi,
+## split perintah QA). Node, sinyal dan state tetap di sini; tanpa ekstensi
+## metode jatuh ke implementasi GDScript asli (_gd).
+var _rust: Object = null
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldController"):
+		_rust = ClassDB.class_call_static("VvWorldController", "create")
+
 
 func setup(p_defs: WorldDefs, p_state: WorldState) -> void:
 	defs = p_defs
@@ -165,6 +178,15 @@ func fixed_tick() -> void:
 
 
 func _consume_interact(mask: int) -> bool:
+	_ensure_rust()
+	if _rust != null:
+		var result: Dictionary = _rust.call("consume_press", mask, _prev_mask, external_mask, _interact_pressed, PlayerMover.BTN_A)
+		_interact_pressed = bool(result["queued"])
+		return bool(result["pressed"])
+	return _gd_consume_interact(mask)
+
+
+func _gd_consume_interact(mask: int) -> bool:
 	var pressed := false
 	if external_mask >= 0:
 		var bit := PlayerMover.BTN_A
@@ -176,6 +198,15 @@ func _consume_interact(mask: int) -> bool:
 
 
 func _consume_path(mask: int) -> bool:
+	_ensure_rust()
+	if _rust != null:
+		var result: Dictionary = _rust.call("consume_press", mask, _prev_mask, external_mask, _path_pressed, PlayerMover.BTN_P)
+		_path_pressed = bool(result["queued"])
+		return bool(result["pressed"])
+	return _gd_consume_path(mask)
+
+
+func _gd_consume_path(mask: int) -> bool:
 	var pressed := false
 	if external_mask >= 0:
 		var bit := PlayerMover.BTN_P
@@ -241,6 +272,13 @@ func player_center() -> Vector2:
 
 
 func tile_of(px: Vector2) -> Vector2i:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("tile_of", px)
+	return _gd_tile_of(px)
+
+
+func _gd_tile_of(px: Vector2) -> Vector2i:
 	return Vector2i(int(floor(px.x / 16.0)), int(floor(px.y / 16.0)))
 
 
@@ -391,6 +429,13 @@ func _update_nearest() -> void:
 
 
 func _center_of(rec: Dictionary) -> Vector2:
+	_ensure_rust()
+	if _rust != null and not rec.has("patrol"):
+		return _rust.call("center_of", rec)
+	return _gd_center_of(rec)
+
+
+func _gd_center_of(rec: Dictionary) -> Vector2:
 	if rec.has("center"):
 		var c: Array = rec["center"]
 		return Vector2(float(c[0]), float(c[1]))
@@ -415,6 +460,14 @@ func _center_of(rec: Dictionary) -> Vector2:
 ## derived from the global tick, so it is deterministic, needs no extra save
 ## state, and the encounter FOV, sprite and minimap agree with each other.
 func trainer_position(rec: Dictionary) -> Vector2:
+	_ensure_rust()
+	var patrol: Dictionary = rec.get("patrol", {})
+	if _rust != null and not patrol.is_empty():
+		return _rust.call("trainer_position", rec, state.ticks, trainer_patrol_speed)
+	return _gd_trainer_position(rec)
+
+
+func _gd_trainer_position(rec: Dictionary) -> Vector2:
 	var patrol: Dictionary = rec.get("patrol", {})
 	if patrol.is_empty():
 		return _center_of(rec)
@@ -430,6 +483,14 @@ func trainer_position(rec: Dictionary) -> Vector2:
 
 ## Unit direction of the current patrol leg (used for facing and the FOV cone).
 func trainer_direction(rec: Dictionary) -> Vector2:
+	_ensure_rust()
+	var patrol: Dictionary = rec.get("patrol", {})
+	if _rust != null and not patrol.is_empty():
+		return _rust.call("trainer_direction", rec, state.ticks, trainer_patrol_speed)
+	return _gd_trainer_direction(rec)
+
+
+func _gd_trainer_direction(rec: Dictionary) -> Vector2:
 	var patrol: Dictionary = rec.get("patrol", {})
 	if patrol.is_empty():
 		return Vector2.ZERO
@@ -443,6 +504,13 @@ func trainer_direction(rec: Dictionary) -> Vector2:
 
 
 func _patrol_point(patrol: Dictionary, key: String) -> Vector2:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("patrol_point", patrol, key)
+	return _gd_patrol_point(patrol, key)
+
+
+func _gd_patrol_point(patrol: Dictionary, key: String) -> Vector2:
 	var p: Array = patrol.get(key, [0, 0])
 	return Vector2(float(p[0]) + 8.0, float(p[1]) + 8.0)
 
@@ -501,6 +569,13 @@ func interaction_context() -> Dictionary:
 		"harbor": "Peta Arus",
 		"forest": "Teka-teki Arus",
 	}.get(puzzle, ""))
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("interaction_context", nearest, puzzle_name)
+	return _gd_interaction_context(puzzle_name)
+
+
+func _gd_interaction_context(puzzle_name: String) -> Dictionary:
 	if nearest.is_empty():
 		if puzzle_name.is_empty():
 			return {}
@@ -525,7 +600,25 @@ func interaction_context() -> Dictionary:
 
 
 func is_near_merchant() -> bool:
+	_ensure_rust()
+	if _rust != null:
+		return bool(_rust.call("is_near_merchant", nearest))
+	return _gd_is_near_merchant()
+
+
+func _gd_is_near_merchant() -> bool:
 	return nearest.get("kind", "") == "npc" and "pedagang" in str(nearest.get("name", "")).to_lower()
+
+
+func _reward_toast(coins: int, tonics: int) -> String:
+	_ensure_rust()
+	if _rust != null:
+		return str(_rust.call("reward_toast", coins, tonics))
+	return _gd_reward_toast(coins, tonics)
+
+
+func _gd_reward_toast(coins: int, tonics: int) -> String:
+	return "Hadiah: %d koin%s" % [coins, ", %d tonik" % tonics if tonics > 0 else ""]
 
 
 func submit_vector_gate(answer: Vector2i) -> void:
@@ -583,10 +676,7 @@ func _apply_events(events: Array) -> void:
 				toast.emit(str(event.get("text", "")))
 			"reward":
 				coins_changed.emit(state.stage.coins)
-				toast.emit("Hadiah: %d koin%s" % [
-					int(event.get("coins", 0)),
-					", %d tonik" % int(event.get("tonics", 0)) if int(event.get("tonics", 0)) > 0 else "",
-				])
+				toast.emit(_reward_toast(int(event.get("coins", 0)), int(event.get("tonics", 0))))
 			"heal":
 				toast.emit("HP dan stamina regu pulih.")
 			"quest":
@@ -1096,10 +1186,18 @@ func press_path() -> void:
 	_path_pressed = true
 
 
-func run_command(cmd: String) -> bool:
+func _split_command(cmd: String) -> Dictionary:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("split_command", cmd)
 	var parts := cmd.split(":", true, 1)
-	var head := parts[0]
-	var arg := parts[1] if parts.size() > 1 else ""
+	return {"head": parts[0], "arg": parts[1] if parts.size() > 1 else ""}
+
+
+func run_command(cmd: String) -> bool:
+	var parts := _split_command(cmd)
+	var head := str(parts["head"])
+	var arg := str(parts["arg"])
 	match head:
 		"move":
 			external_mask = int(arg)

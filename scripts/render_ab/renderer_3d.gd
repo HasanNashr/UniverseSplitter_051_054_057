@@ -2,6 +2,11 @@ extends Node3D
 ## Renderer B - isolated Node3D world, orthographic Camera3D, 2D pixel sprites
 ## as billboards, low-poly primitive props, world grid mapped to XZ.
 ## Reads ABWorldSim only; no 3D physics, no Forward+ effects.
+##
+## Port ke Rust (gdext): VvRenderer3D memegang matematika murni (tetangga tile
+## dinding, posisi kamera ortografis miring, jitter pohon, fade kanopi, palet
+## dinding per map); mesh, material dan node tetap di sini. Bila ekstensi tidak
+## dimuat, fungsi jatuh ke implementasi GDScript asli (_gd).
 
 const ABArt = preload("res://scripts/render_ab/ab_art.gd")
 const TILE := 16
@@ -201,10 +206,10 @@ func _build_wall_mesh() -> void:
 	var w := int(d["w"])
 	var h := int(d["h"])
 	var tiles: Array = d["tiles"]
-	var is_village: bool = int(sim.map_index) == 0
-	var height := 22.0 if is_village else 26.0
-	var side := Color("#a8906a") if is_village else Color("#243f2a")
-	var top := Color("#8a3a34") if is_village else Color("#35603c")
+	var style: Dictionary = _wall_style(sim.map_index)
+	var height: float = style["height"]
+	var side: Color = style["side"]
+	var top: Color = style["top"]
 	for ty in range(h):
 		for tx in range(w):
 			var id := int(tiles[ty * w + tx])
@@ -249,6 +254,12 @@ func _build_wall_mesh() -> void:
 
 
 func _tile_or_solid(tx: int, ty: int, w: int, h: int, tiles: Array) -> int:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "tile_or_solid", tx, ty, w, h, tiles)
+	return _gd_tile_or_solid(tx, ty, w, h, tiles)
+
+
+func _gd_tile_or_solid(tx: int, ty: int, w: int, h: int, tiles: Array) -> int:
 	if tx < 0 or ty < 0 or tx >= w or ty >= h:
 		return 1
 	return int(tiles[ty * w + tx])
@@ -386,7 +397,7 @@ func _build_props() -> void:
 	crown_mm.instance_count = CANOPY_SPOTS.size()
 	for i in range(CANOPY_SPOTS.size()):
 		var p := CANOPY_SPOTS[i]
-		var jitter := Vector2(sin(float(i) * 12.9) * 10.0, cos(float(i) * 7.7) * 8.0)
+		var jitter := _tree_jitter(i)
 		var t := Transform3D(Basis.IDENTITY, Vector3(p.x + jitter.x, 9.0, p.y + jitter.y))
 		trunk_mm.set_instance_transform(i, t)
 		crown_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(p.x + jitter.x, 24.0, p.y + jitter.y)))
@@ -523,15 +534,13 @@ func sync(delta: float) -> void:
 	if player_node != null:
 		player_node.position = Vector3(c.x, 0, c.y + 8.0)
 	if camera != null:
-		var rad := deg_to_rad(TILT_DEG)
 		var target: Vector2 = sim.camera_target()
-		camera.position = Vector3(target.x, sin(rad) * CAM_DIST, target.y + cos(rad) * CAM_DIST)
+		camera.position = _camera_position(target, TILT_DEG, CAM_DIST)
 	for mat in canopy_mats:
 		var idx := canopy_mats.find(mat)
-		var pos2: Vector2 = CANOPY_SPOTS[idx]
-		var near := absf(pos2.x - c.x) < 40.0 and absf(pos2.y - (c.y - 8)) < 32.0
-		var target_alpha := 0.30 if near else 1.0
-		mat.albedo_color.a = lerpf(mat.albedo_color.a, target_alpha, clampf(delta * 8.0, 0.0, 1.0))
+		var near := _canopy_near(CANOPY_SPOTS[idx], c)
+		var target_alpha := _canopy_target_alpha(near)
+		mat.albedo_color.a = _fade_alpha(mat.albedo_color.a, target_alpha, delta)
 	if crystal_light != null:
 		crystal_light.light_energy = 1.3 + sin(Time.get_ticks_msec() * 0.002) * 0.15
 	for g in sim.gates_on_map():
@@ -578,3 +587,72 @@ func _add_quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vecto
 	st.add_vertex(p3)
 	st.set_uv(uv2)
 	st.add_vertex(p2)
+
+
+## --- Helper Rust (VvRenderer3D) dengan fallback GDScript ---
+
+
+func _camera_position(target: Vector2, tilt_deg: float, cam_dist: float) -> Vector3:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "camera_position", target, tilt_deg, cam_dist)
+	return _gd_camera_position(target, tilt_deg, cam_dist)
+
+
+func _tree_jitter(index: int) -> Vector2:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "tree_jitter", index)
+	return _gd_tree_jitter(index)
+
+
+func _canopy_near(target: Vector2, center: Vector2) -> bool:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "canopy_near", target, center)
+	return _gd_canopy_near(target, center)
+
+
+func _canopy_target_alpha(near: bool) -> float:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "canopy_target_alpha", near)
+	return _gd_canopy_target_alpha(near)
+
+
+func _fade_alpha(current: float, target: float, delta: float) -> float:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "fade_alpha", current, target, delta)
+	return _gd_fade_alpha(current, target, delta)
+
+
+func _wall_style(map_index: int) -> Dictionary:
+	if ClassDB.class_exists("VvRenderer3D"):
+		return ClassDB.class_call_static("VvRenderer3D", "wall_style", map_index)
+	return _gd_wall_style(map_index)
+
+
+func _gd_camera_position(target: Vector2, tilt_deg: float, cam_dist: float) -> Vector3:
+	var rad := deg_to_rad(tilt_deg)
+	return Vector3(target.x, sin(rad) * cam_dist, target.y + cos(rad) * cam_dist)
+
+
+func _gd_tree_jitter(index: int) -> Vector2:
+	return Vector2(sin(float(index) * 12.9) * 10.0, cos(float(index) * 7.7) * 8.0)
+
+
+func _gd_canopy_near(target: Vector2, center: Vector2) -> bool:
+	return absf(target.x - center.x) < 40.0 and absf(target.y - (center.y - 8)) < 32.0
+
+
+func _gd_canopy_target_alpha(near: bool) -> float:
+	return 0.30 if near else 1.0
+
+
+func _gd_fade_alpha(current: float, target: float, delta: float) -> float:
+	return lerpf(current, target, clampf(delta * 8.0, 0.0, 1.0))
+
+
+func _gd_wall_style(map_index: int) -> Dictionary:
+	var is_village: bool = int(map_index) == 0
+	return {
+		"height": 22.0 if is_village else 26.0,
+		"side": Color("#a8906a") if is_village else Color("#243f2a"),
+		"top": Color("#8a3a34") if is_village else Color("#35603c"),
+	}

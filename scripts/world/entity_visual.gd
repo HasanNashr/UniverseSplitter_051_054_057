@@ -7,6 +7,10 @@ extends Node2D
 ## Exports mirror the values the legacy code-built node used, so a scene
 ## instance renders exactly like the old node and can be tuned per entity in
 ## the Inspector without touching the view script.
+##
+## Port ke Rust (gdext): pencarian child bernama dihitung VvEntityVisual bila
+## ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript asli
+## (_gd_). @export dan struktur scene tetap di sini.
 
 ## Rendered height of the sprite in world pixels (0 = keep the texture size).
 @export var visual_height := 16.0
@@ -21,12 +25,33 @@ extends Node2D
 
 
 func sprite() -> Sprite2D:
-	return get_node_or_null("Sprite") as Sprite2D
+	if ClassDB.class_exists("VvEntityVisual"):
+		return ClassDB.class_call_static("VvEntityVisual", "child_of", self, "Sprite") as Sprite2D
+	return _gd_sprite()
 
 
 func shadow() -> Sprite2D:
-	return get_node_or_null("Shadow") as Sprite2D
+	if ClassDB.class_exists("VvEntityVisual"):
+		return ClassDB.class_call_static("VvEntityVisual", "child_of", self, "Shadow") as Sprite2D
+	return _gd_shadow()
 
 
 func glow() -> Sprite2D:
+	if ClassDB.class_exists("VvEntityVisual"):
+		return ClassDB.class_call_static("VvEntityVisual", "child_of", self, "Glow") as Sprite2D
+	return _gd_glow()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_sprite() -> Sprite2D:
+	return get_node_or_null("Sprite") as Sprite2D
+
+
+func _gd_shadow() -> Sprite2D:
+	return get_node_or_null("Shadow") as Sprite2D
+
+
+func _gd_glow() -> Sprite2D:
 	return get_node_or_null("Glow") as Sprite2D

@@ -5,6 +5,11 @@ extends Control
 ## Add as a full-rect child of the HUD CanvasLayer and connect action_pressed
 ## to the existing input intent layer. It never writes gameplay state itself.
 ## Layout: movement cross bottom-left, action cluster bottom-right.
+##
+## Port ke Rust (gdext): VvMobilePolish memegang hitungan murni (inset safe
+## area dan posisi/ukuran tombol per spec); Button, sinyal, konstanta dan
+## @export tetap di sini. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd_).
 
 signal action_pressed(action: String)
 
@@ -70,29 +75,27 @@ func _safe_insets() -> Vector2:
 		return Vector2.ZERO
 	var safe := DisplayServer.get_display_safe_area()
 	var screen := DisplayServer.screen_get_size()
-	var left := clampf(float(safe.position.x), 0.0, 40.0)
-	var bottom := clampf(float(screen.y - (safe.position.y + safe.size.y)), 0.0, 40.0)
-	return Vector2(left, bottom)
+	if ClassDB.class_exists("VvMobilePolish"):
+		return ClassDB.class_call_static("VvMobilePolish", "safe_insets", true,
+			safe.position, safe.size, screen)
+	return _gd_safe_insets(safe, screen)
 
 
 func _layout() -> void:
 	var viewport := size
 	if viewport.x <= 0.0 or viewport.y <= 0.0:
-		var parent := get_parent_area_size()
-		viewport = parent
+		viewport = get_parent_area_size()
 	var inset := _safe_insets()
-	var margin := Vector2(MARGIN, MARGIN) + inset
-	var cluster := Vector2(BUTTON * 3.0 + GAP * 2.0, BUTTON * 2.0 + GAP)
-	var move_origin := Vector2(margin.x, viewport.y - margin.y - cluster.y)
-	var act_origin := Vector2(viewport.x - margin.x - (BUTTON * 2.0 + GAP),
-		viewport.y - margin.y - cluster.y)
-	for entry in _entries:
-		var button: Button = entry["button"]
-		var spec: Dictionary = entry["spec"]
-		var cell: Vector2i = spec["cell"]
-		var origin := move_origin if String(spec["cluster"]) == "move" else act_origin
-		button.position = origin + Vector2(cell.x * (BUTTON + GAP), cell.y * (BUTTON + GAP))
-		button.size = Vector2(BUTTON, BUTTON)
+	if ClassDB.class_exists("VvMobilePolish"):
+		var cells: Array = ClassDB.class_call_static("VvMobilePolish", "layout",
+			ACTION_SPECS, viewport, inset, BUTTON, GAP, MARGIN)
+		for i in _entries.size():
+			var entry: Dictionary = _entries[i]
+			var button: Button = entry["button"]
+			button.position = cells[i]["position"]
+			button.size = cells[i]["size"]
+		return
+	_gd_layout(viewport, inset)
 
 
 func touch_targets() -> Array[Rect2]:
@@ -115,3 +118,27 @@ func min_target_size() -> float:
 	for rect in touch_targets():
 		smallest = minf(smallest, minf(rect.size.x, rect.size.y))
 	return 0.0 if smallest == INF else smallest
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_safe_insets(safe: Rect2i, screen: Vector2i) -> Vector2:
+	var left := clampf(float(safe.position.x), 0.0, 40.0)
+	var bottom := clampf(float(screen.y - (safe.position.y + safe.size.y)), 0.0, 40.0)
+	return Vector2(left, bottom)
+
+
+func _gd_layout(viewport: Vector2, inset: Vector2) -> void:
+	var margin := Vector2(MARGIN, MARGIN) + inset
+	var cluster := Vector2(BUTTON * 3.0 + GAP * 2.0, BUTTON * 2.0 + GAP)
+	var move_origin := Vector2(margin.x, viewport.y - margin.y - cluster.y)
+	var act_origin := Vector2(viewport.x - margin.x - (BUTTON * 2.0 + GAP),
+		viewport.y - margin.y - cluster.y)
+	for entry in _entries:
+		var button: Button = entry["button"]
+		var spec: Dictionary = entry["spec"]
+		var cell: Vector2i = spec["cell"]
+		var origin := move_origin if String(spec["cluster"]) == "move" else act_origin
+		button.position = origin + Vector2(cell.x * (BUTTON + GAP), cell.y * (BUTTON + GAP))
+		button.size = Vector2(BUTTON, BUTTON)

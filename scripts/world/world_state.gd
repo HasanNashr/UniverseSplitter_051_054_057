@@ -36,6 +36,12 @@ var weather_turn := 0
 ## retried save can never append the same record twice.
 var battle_log: Dictionary = {}
 
+## Port ke Rust (gdext): VvWorldState memegang aturan pembukuan murni (mask
+## flag, clue/talked/visited, log battle idempoten, sinkron peti, proyeksi
+## simpanan). Field hidup dan stage/party tetap di sini; tanpa ekstensi metode
+## jatuh ke implementasi GDScript asli (_gd).
+var _rust: Object = null
+
 ## Views over the stage payload (kept for Phase 4 call sites and tests).
 var flags: int:
 	get:
@@ -51,12 +57,20 @@ var progress_fc: int:
 
 
 func _init(p_catalog: RpgCatalog = null, p_stage: RpgStageState = null, p_party: RpgParty = null) -> void:
+	_ensure_rust()
 	catalog = p_catalog if p_catalog != null else RpgCatalog.from_legacy()
 	# Optional injection: the Vector Flow menu and the world must share one
 	# authoritative stage/party (RpgSession) instead of two drifting copies.
 	stage = p_stage if p_stage != null else RpgStageState.new(catalog)
 	party = p_party if p_party != null else RpgParty.new(catalog)
 	reset()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldState"):
+		_rust = ClassDB.class_call_static("VvWorldState", "create")
 
 
 func reset() -> void:
@@ -83,6 +97,12 @@ func reset() -> void:
 # --- Flags / quest progress ------------------------------------------------
 
 func has_flag(bit: int) -> bool:
+	if _rust != null:
+		return bool(_rust.call("has_flag", stage.flags, bit))
+	return _gd_has_flag(bit)
+
+
+func _gd_has_flag(bit: int) -> bool:
 	return bit != 0 and (stage.flags & bit) != 0
 
 
@@ -92,6 +112,16 @@ func has_flag_name(name: String) -> bool:
 
 ## OR-merge one flag bit. Returns true when the mask actually changed.
 func set_flag(bit: int) -> bool:
+	if _rust != null:
+		var result: Dictionary = _rust.call("set_flag", stage.flags, bit)
+		if bool(result["changed"]):
+			stage.flags = int(result["flags"])
+			return true
+		return false
+	return _gd_set_flag(bit)
+
+
+func _gd_set_flag(bit: int) -> bool:
 	if bit == 0 or (stage.flags & bit) != 0:
 		return false
 	stage.flags |= bit
@@ -116,6 +146,12 @@ func all_flags(names: Array) -> bool:
 
 
 func add_clue(id: String, text: String) -> bool:
+	if _rust != null:
+		return bool(_rust.call("add_clue", clues, id, text))
+	return _gd_add_clue(id, text)
+
+
+func _gd_add_clue(id: String, text: String) -> bool:
 	if id == "" or clues.has(id):
 		return false
 	clues[id] = text
@@ -123,15 +159,35 @@ func add_clue(id: String, text: String) -> bool:
 
 
 func mark_talked(id: String) -> void:
+	if _rust != null:
+		_rust.call("mark_talked", talked, id)
+		return
+	_gd_mark_talked(id)
+
+
+func _gd_mark_talked(id: String) -> void:
 	if id != "":
 		talked[id] = true
 
 
 func was_talked(id: String) -> bool:
+	if _rust != null:
+		return bool(_rust.call("was_talked", talked, id))
+	return _gd_was_talked(id)
+
+
+func _gd_was_talked(id: String) -> bool:
 	return talked.has(id)
 
 
 func mark_visited(index: int) -> void:
+	if _rust != null:
+		_rust.call("mark_visited", visited, index)
+		return
+	_gd_mark_visited(index)
+
+
+func _gd_mark_visited(index: int) -> void:
 	visited[index] = true
 
 
@@ -199,6 +255,17 @@ func apply_stage_state(text: String) -> Dictionary:
 ## Stage fields are authoritative for chests: a chest whose grant flag is set
 ## cannot be reopened after a reload.
 func _sync_chests_from_flags() -> void:
+	if _rust != null:
+		if catalog == null:
+			return
+		var sources: Array = []
+		sources.assign(catalog.flags.get("chest_flag_sources", []))
+		_rust.call("sync_chests_from_flags", chest_taken, sources, stage.flags)
+		return
+	_gd_sync_chests_from_flags()
+
+
+func _gd_sync_chests_from_flags() -> void:
 	if catalog == null:
 		return
 	for source in catalog.flags.get("chest_flag_sources", []):
@@ -209,6 +276,30 @@ func _sync_chests_from_flags() -> void:
 # --- Serialisation -------------------------------------------------------
 
 func to_dict() -> Dictionary:
+	if _rust != null:
+		return _rust.call("to_dict", {
+			"map_index": map_index,
+			"player_pos": player_pos,
+			"facing": facing,
+			"stamina": stamina,
+			"stage": stage.to_dict(),
+			"party": party.to_dict(),
+			"chest_taken": chest_taken,
+			"visited": visited,
+			"clues": clues,
+			"talked": talked,
+			"portal_uses": portal_uses,
+			"ticks": ticks,
+			"basis_open": basis_open,
+			"basis_pair": basis_pair,
+			"weather_index": weather_index,
+			"weather_turn": weather_turn,
+			"battle_log": battle_log,
+		})
+	return _gd_to_dict()
+
+
+func _gd_to_dict() -> Dictionary:
 	return {
 		"map_index": map_index,
 		"player_x": player_pos.x,
@@ -285,6 +376,12 @@ func from_dict(data: Dictionary) -> bool:
 ## Append one battle stance record under a unique key. Returns false when the
 ## key already exists, so retrying the same save is idempotent.
 func record_battle_entry(key: String, row: Dictionary) -> bool:
+	if _rust != null:
+		return bool(_rust.call("record_battle_entry", battle_log, key, row))
+	return _gd_record_battle_entry(key, row)
+
+
+func _gd_record_battle_entry(key: String, row: Dictionary) -> bool:
 	if key == "" or battle_log.has(key):
 		return false
 	battle_log[key] = row.duplicate(true)
@@ -292,4 +389,10 @@ func record_battle_entry(key: String, row: Dictionary) -> bool:
 
 
 func battle_log_size() -> int:
+	if _rust != null:
+		return int(_rust.call("battle_log_size", battle_log))
+	return _gd_battle_log_size()
+
+
+func _gd_battle_log_size() -> int:
 	return battle_log.size()

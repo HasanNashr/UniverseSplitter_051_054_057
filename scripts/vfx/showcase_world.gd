@@ -5,6 +5,10 @@ extends Node2D
 ## Draws a layered village/forest scene inside an arbitrary rect and exposes
 ## anchor points (pond, crystal, actor, house door) so the VFX nodes can be
 ## positioned without hard-coded coordinates. Presentation only.
+##
+## Port ke Rust (gdext): VvShowcaseWorld menghitung anchor dari rect + waktu
+## bila ekstensi dimuat; semua draw call tetap di sini. Jika tidak, metode
+## jatuh ke implementasi GDScript asli (_gd_).
 
 const SKY_TOP := Color("#06121d")
 const SKY_MID := Color("#0f2c38")
@@ -48,15 +52,17 @@ func _process(delta: float) -> void:
 
 
 func _recompute() -> void:
-	var w := rect.size
-	var horizon := w.y * 0.56
-	pond_rect = Rect2(Vector2(w.x * 0.08, horizon + w.y * 0.10),
-		Vector2(w.x * 0.28, w.y * 0.17))
-	crystal_pos = Vector2(w.x * 0.42, horizon + w.y * 0.14)
-	house_door = Vector2(w.x * 0.78, horizon + w.y * 0.24)
-	var walk := 0.5 + 0.5 * sin(time * 0.35)
-	actor_pos = Vector2(lerpf(w.x * 0.40, w.x * 0.66, walk),
-		horizon + w.y * 0.28 + sin(time * 2.2) * 2.0)
+	var state := _layout_state()
+	pond_rect = state["pond_rect"]
+	crystal_pos = state["crystal_pos"]
+	house_door = state["house_door"]
+	actor_pos = state["actor_pos"]
+
+
+func _layout_state() -> Dictionary:
+	if ClassDB.class_exists("VvShowcaseWorld"):
+		return ClassDB.class_call_static("VvShowcaseWorld", "layout", rect, time)
+	return _gd_layout_state()
 
 
 func _draw() -> void:
@@ -255,3 +261,19 @@ func _ellipse(center: Vector2, radii: Vector2, color: Color, segments := 32) -> 
 		var a := TAU * float(i) / float(segments)
 		pts.append(center + Vector2(cos(a) * radii.x, sin(a) * radii.y))
 	draw_colored_polygon(pts, color)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_layout_state() -> Dictionary:
+	var w := rect.size
+	var horizon := w.y * 0.56
+	var pond := Rect2(Vector2(w.x * 0.08, horizon + w.y * 0.10),
+		Vector2(w.x * 0.28, w.y * 0.17))
+	var crystal := Vector2(w.x * 0.42, horizon + w.y * 0.14)
+	var door := Vector2(w.x * 0.78, horizon + w.y * 0.24)
+	var walk := 0.5 + 0.5 * sin(time * 0.35)
+	var actor := Vector2(lerpf(w.x * 0.40, w.x * 0.66, walk),
+		horizon + w.y * 0.28 + sin(time * 2.2) * 2.0)
+	return {"pond_rect": pond, "crystal_pos": crystal, "house_door": door, "actor_pos": actor}

@@ -5,6 +5,12 @@ extends Resource
 ## Values are tuning, not gameplay: they only choose the pitch, volume and
 ## cadence of the existing footstep sample. Movement speed stays authoritative
 ## in GameTuning/PlayerMover.
+##
+## Port ke Rust (gdext): matches/step_pitch/step_interval dihitung
+## VvFootstepSurface bila ekstensi dimuat; jika tidak, metode jatuh ke
+## implementasi GDScript asli (_gd_). @export tetap hidup di sini.
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 ## Display name used by tests and the debug HUD.
 @export var surface_name := "dirt"
@@ -25,12 +31,33 @@ extends Resource
 
 
 func matches(tile_id: int) -> bool:
-	return tile_ids.has(tile_id)
+	if ClassDB.class_exists("VvFootstepSurface"):
+		return ClassDB.class_call_static("VvFootstepSurface", "matches", RustBridge.plain(tile_ids), tile_id)
+	return _gd_matches(tile_id)
 
 
 func step_pitch(sprinting: bool, jitter: float) -> float:
-	return maxf(0.25, (pitch * (sprint_pitch if sprinting else 1.0)) + jitter)
+	if ClassDB.class_exists("VvFootstepSurface"):
+		return ClassDB.class_call_static("VvFootstepSurface", "step_pitch", pitch, sprint_pitch, sprinting, jitter)
+	return _gd_step_pitch(sprinting, jitter)
 
 
 func step_interval(sprinting: bool) -> float:
+	if ClassDB.class_exists("VvFootstepSurface"):
+		return ClassDB.class_call_static("VvFootstepSurface", "step_interval", walk_interval, sprint_interval, sprinting)
+	return _gd_step_interval(sprinting)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_matches(tile_id: int) -> bool:
+	return tile_ids.has(tile_id)
+
+
+func _gd_step_pitch(sprinting: bool, jitter: float) -> float:
+	return maxf(0.25, (pitch * (sprint_pitch if sprinting else 1.0)) + jitter)
+
+
+func _gd_step_interval(sprinting: bool) -> float:
 	return sprint_interval if sprinting else walk_interval

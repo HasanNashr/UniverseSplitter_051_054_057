@@ -2,6 +2,11 @@ extends Node2D
 ## Renderer A - layered 2D.
 ## Terrain + water + y-sorted props/actors + foreground canopy + local sprite
 ## lighting + contact shadows, framed by a Camera2D. Reads ABWorldSim only.
+##
+## Port ke Rust (gdext): VvRenderer2D memegang matematika murni (pemisahan
+## layer air/tanah, anchor kaki aktor, fade kanopi, pusat portal); node dan
+## material tetap di sini. Bila ekstensi tidak dimuat, fungsi jatuh ke
+## implementasi GDScript asli (_gd).
 
 const ABArt = preload("res://scripts/render_ab/ab_art.gd")
 const TILE := 16
@@ -124,7 +129,7 @@ func _rebuild_map() -> void:
 	for ty in range(h):
 		for tx in range(w):
 			var id := int(tiles[ty * w + tx])
-			if id == 6:
+			if _tile_layer(id) == 1:
 				water.set_cell(Vector2i(tx, ty), 0, Vector2i(ABArt.TILE_COUNT, 0))
 			else:
 				ground.set_cell(Vector2i(tx, ty), 0, Vector2i(id, 0))
@@ -142,7 +147,7 @@ func _rebuild_map() -> void:
 	for p in sim.portals_on_map():
 		var r: Array = p["rect"]
 		var pn := Node2D.new()
-		pn.position = Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
+		pn.position = _portal_center(Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])))
 		var spr := Sprite2D.new()
 		spr.texture = ABArt.portal_texture()
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -209,7 +214,7 @@ func _rebuild_actors() -> void:
 		var node := Node2D.new()
 		node.name = str(a["stable_id"]).replace(":", "_")
 		var center: Vector2 = a["center"]
-		node.position = Vector2(center.x, center.y + 8)
+		node.position = _actor_anchor(center)
 		var shadow := Sprite2D.new()
 		shadow.texture = ABArt.shadow_texture()
 		shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -311,13 +316,13 @@ func sync(delta: float) -> void:
 		_rebuild_map()
 	var c: Vector2 = sim.center()
 	if player_node != null:
-		player_node.position = Vector2(c.x, c.y + 8)
+		player_node.position = _player_anchor(c)
 	if camera != null:
 		camera.position = sim.camera_target().round()
 	for cs in canopy_sprites:
-		var near := absf(cs.position.x - c.x) < 40.0 and absf(cs.position.y - (c.y - 8)) < 32.0
-		var target_alpha := 0.30 if near else 1.0
-		cs.modulate.a = lerpf(cs.modulate.a, target_alpha, clampf(delta * 8.0, 0.0, 1.0))
+		var near := _canopy_near(cs.position, c)
+		var target_alpha := _canopy_target_alpha(near)
+		cs.modulate.a = _fade_alpha(cs.modulate.a, target_alpha, delta)
 	if crystal_node != null:
 		crystal_node.get_child(0).position.y = -12.0 + sin(Time.get_ticks_msec() * 0.002) * 1.5
 	for sid in chest_nodes.keys():
@@ -345,3 +350,76 @@ func _count_nodes(n: Node) -> int:
 	for ch in n.get_children():
 		total += _count_nodes(ch)
 	return total
+
+
+## --- Helper Rust (VvRenderer2D) dengan fallback GDScript ---
+
+
+func _tile_layer(id: int) -> int:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "tile_layer", id)
+	return _gd_tile_layer(id)
+
+
+func _actor_anchor(center: Vector2) -> Vector2:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "actor_anchor", center)
+	return _gd_actor_anchor(center)
+
+
+func _player_anchor(center: Vector2) -> Vector2:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "player_anchor", center)
+	return _gd_player_anchor(center)
+
+
+func _canopy_near(target: Vector2, center: Vector2) -> bool:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "canopy_near", target, center)
+	return _gd_canopy_near(target, center)
+
+
+func _canopy_target_alpha(near: bool) -> float:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "canopy_target_alpha", near)
+	return _gd_canopy_target_alpha(near)
+
+
+func _fade_alpha(current: float, target: float, delta: float) -> float:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "fade_alpha", current, target, delta)
+	return _gd_fade_alpha(current, target, delta)
+
+
+func _portal_center(rect: Rect2) -> Vector2:
+	if ClassDB.class_exists("VvRenderer2D"):
+		return ClassDB.class_call_static("VvRenderer2D", "portal_center", rect)
+	return _gd_portal_center(rect)
+
+
+func _gd_tile_layer(id: int) -> int:
+	return 1 if id == 6 else 0
+
+
+func _gd_actor_anchor(center: Vector2) -> Vector2:
+	return Vector2(center.x, center.y + 8)
+
+
+func _gd_player_anchor(center: Vector2) -> Vector2:
+	return Vector2(center.x, center.y + 8)
+
+
+func _gd_canopy_near(target: Vector2, center: Vector2) -> bool:
+	return absf(target.x - center.x) < 40.0 and absf(target.y - (center.y - 8)) < 32.0
+
+
+func _gd_canopy_target_alpha(near: bool) -> float:
+	return 0.30 if near else 1.0
+
+
+func _gd_fade_alpha(current: float, target: float, delta: float) -> float:
+	return lerpf(current, target, clampf(delta * 8.0, 0.0, 1.0))
+
+
+func _gd_portal_center(rect: Rect2) -> Vector2:
+	return rect.position + rect.size * 0.5

@@ -19,6 +19,11 @@ extends RefCounted
 ## WorldDefs resolves each record through this layout when a marker exists and
 ## keeps the legacy contract values otherwise (bind-if-present). A region with
 ## no scene therefore behaves exactly as before.
+##
+## Port ke Rust (gdext): lookup murni (path region, flatten tile, anchor,
+## hitungan, id, cek terrain) dihitung VvRegionLayout bila ekstensi dimuat;
+## ResourceLoader, template Node dan state instance tetap di sini. Tanpa
+## ekstensi, metode jatuh ke implementasi GDScript asli (_gd).
 
 ## Authored regions. Add one line per region once its scene exists.
 const REGION_SCENES := {
@@ -47,7 +52,9 @@ var _visual: Dictionary = {}
 
 
 func region_path(map_index: int) -> String:
-	return str(REGION_SCENES.get(map_index, ""))
+	if ClassDB.class_exists("VvRegionLayout"):
+		return str(ClassDB.class_call_static("VvRegionLayout", "region_path", REGION_SCENES, map_index))
+	return _gd_region_path(map_index)
 
 
 func load_all() -> void:
@@ -167,17 +174,16 @@ func map_indices() -> Array:
 func anchor(map_index: int, kind: String, stable_id: String) -> Variant:
 	if not _anchors.has(map_index):
 		return null
-	var anchors: Dictionary = _anchors[map_index]
-	var per_kind: Dictionary = anchors.get(kind, {})
-	return per_kind.get(stable_id)
+	if ClassDB.class_exists("VvRegionLayout"):
+		return ClassDB.class_call_static("VvRegionLayout", "anchor", _anchors[map_index], kind, stable_id)
+	return _gd_anchor(map_index, kind, stable_id)
 
 
 func count(map_index: int) -> int:
-	var total := 0
 	var anchors: Dictionary = _anchors.get(map_index, {})
-	for kind in anchors:
-		total += (anchors[kind] as Dictionary).size()
-	return total
+	if ClassDB.class_exists("VvRegionLayout"):
+		return int(ClassDB.class_call_static("VvRegionLayout", "count", anchors))
+	return _gd_count(anchors)
 
 
 # --- Authored terrain layers ----------------------------------------------
@@ -185,7 +191,9 @@ func count(map_index: int) -> int:
 ## True when the region scene has a painted Terrain TileMapLayer.
 func has_terrain(map_index: int) -> bool:
 	var layers: Dictionary = _layers.get(map_index, {})
-	return not (layers.get("terrain", {}) as Dictionary).is_empty()
+	if ClassDB.class_exists("VvRegionLayout"):
+		return bool(ClassDB.class_call_static("VvRegionLayout", "has_terrain", layers))
+	return _gd_has_terrain(layers)
 
 
 func terrain_atlas(map_index: int, cell: Vector2i) -> Variant:
@@ -203,9 +211,46 @@ func water_atlas(map_index: int, cell: Vector2i) -> Variant:
 ## Flattened tile ids for collision, in maps.json order. Returns null when the
 ## scene does not cover the whole authored map (w x h).
 func tiles(map_index: int, width: int, height: int) -> Variant:
+	var layers: Dictionary = _layers.get(map_index, {})
+	if ClassDB.class_exists("VvRegionLayout"):
+		return ClassDB.class_call_static("VvRegionLayout", "tiles", layers, width, height)
+	return _gd_tiles(layers, width, height)
+
+
+func ids(map_index: int, kind: String) -> Array:
+	var anchors: Dictionary = _anchors.get(map_index, {})
+	if ClassDB.class_exists("VvRegionLayout"):
+		return ClassDB.class_call_static("VvRegionLayout", "ids", anchors, kind)
+	return _gd_ids(anchors, kind)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_region_path(map_index: int) -> String:
+	return str(REGION_SCENES.get(map_index, ""))
+
+
+func _gd_anchor(map_index: int, kind: String, stable_id: String) -> Variant:
+	var anchors: Dictionary = _anchors[map_index]
+	var per_kind: Dictionary = anchors.get(kind, {})
+	return per_kind.get(stable_id)
+
+
+func _gd_count(anchors: Dictionary) -> int:
+	var total := 0
+	for kind in anchors:
+		total += (anchors[kind] as Dictionary).size()
+	return total
+
+
+func _gd_has_terrain(layers: Dictionary) -> bool:
+	return not (layers.get("terrain", {}) as Dictionary).is_empty()
+
+
+func _gd_tiles(layers: Dictionary, width: int, height: int) -> Variant:
 	if width <= 0 or height <= 0:
 		return null
-	var layers: Dictionary = _layers.get(map_index, {})
 	var terrain: Dictionary = layers.get("terrain", {})
 	var water: Dictionary = layers.get("water", {})
 	var out: Array = []
@@ -227,6 +272,5 @@ func tiles(map_index: int, width: int, height: int) -> Variant:
 	return out
 
 
-func ids(map_index: int, kind: String) -> Array:
-	var anchors: Dictionary = _anchors.get(map_index, {})
+func _gd_ids(anchors: Dictionary, kind: String) -> Array:
 	return (anchors.get(kind, {}) as Dictionary).keys()

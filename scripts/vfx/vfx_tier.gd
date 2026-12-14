@@ -6,6 +6,10 @@ extends RefCounted
 ## ("Web budgets and fallbacks"): Low Web/mobile gets a handful of ambient
 ## particles and no dynamic lights, Medium desktop 1-2 localized lights, and
 ## High is opt-in only after Web validation. Nothing here changes gameplay.
+##
+## Port ke Rust (gdext): VvVfxTier memegang lookup tier/budget bila ekstensi
+## dimuat; jika tidak, metode jatuh ke implementasi GDScript asli (_gd_).
+## Enum dan tabel tetap di sini sebagai sumber kebenaran publik.
 
 enum Tier { LOW, MEDIUM, HIGH }
 
@@ -58,20 +62,61 @@ const PARTICLE_COUNTS := {
 
 
 static func budget(tier: int) -> Dictionary:
-	return BUDGETS.get(clampi(tier, 0, 2), BUDGETS[Tier.MEDIUM]).duplicate()
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "budget", tier)
+	return _gd_budget(tier)
 
 
 static func tier_name(tier: int) -> String:
-	return TIER_NAMES[clampi(tier, 0, 2)]
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "tier_name", tier)
+	return _gd_tier_name(tier)
 
 
 static func tier_from_string(value: String) -> int:
-	var index := TIER_NAMES.find(value.to_lower())
-	return index if index >= 0 else Tier.MEDIUM
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "tier_from_string", value)
+	return _gd_tier_from_string(value)
 
 
 ## Runtime default. Mobile Web starts Low; desktop Web Medium; native High.
 static func current_tier() -> int:
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "current_tier")
+	return _gd_current_tier()
+
+
+static func particle_count(preset: String, tier: int) -> int:
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "particle_count", preset, tier)
+	return _gd_particle_count(preset, tier)
+
+
+## Rough draw-call estimate for docs/profiling: one quad per water layer,
+## shadow, glow and particle layer, plus one atmosphere quad.
+static func estimated_draw_calls(tier: int) -> int:
+	if ClassDB.class_exists("VvVfxTier"):
+		return ClassDB.class_call_static("VvVfxTier", "estimated_draw_calls", tier)
+	return _gd_estimated_draw_calls(tier)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_budget(tier: int) -> Dictionary:
+	return BUDGETS.get(clampi(tier, 0, 2), BUDGETS[Tier.MEDIUM]).duplicate()
+
+
+static func _gd_tier_name(tier: int) -> String:
+	return TIER_NAMES[clampi(tier, 0, 2)]
+
+
+static func _gd_tier_from_string(value: String) -> int:
+	var index := TIER_NAMES.find(value.to_lower())
+	return index if index >= 0 else Tier.MEDIUM
+
+
+static func _gd_current_tier() -> int:
 	if OS.has_feature("mobile"):
 		return Tier.LOW
 	if OS.has_feature("web"):
@@ -79,14 +124,12 @@ static func current_tier() -> int:
 	return Tier.HIGH
 
 
-static func particle_count(preset: String, tier: int) -> int:
+static func _gd_particle_count(preset: String, tier: int) -> int:
 	var row: Array = PARTICLE_COUNTS.get(preset, [0, 0, 0])
 	return int(row[clampi(tier, 0, 2)])
 
 
-## Rough draw-call estimate for docs/profiling: one quad per water layer,
-## shadow, glow and particle layer, plus one atmosphere quad.
-static func estimated_draw_calls(tier: int) -> int:
-	var b := budget(tier)
+static func _gd_estimated_draw_calls(tier: int) -> int:
+	var b := _gd_budget(tier)
 	return 1 + int(b["water_layers"]) + int(b["contact_shadows"]) \
 		+ int(b["crystal_lights"]) * 2 + 3 + 1

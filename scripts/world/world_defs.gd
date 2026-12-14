@@ -38,6 +38,12 @@ var minimap_encoding: Dictionary = {}
 ## marker keep the legacy contract values.
 var region_layout: RefCounted = null
 
+## Port ke Rust (gdext): VvWorldDefs memegang aturan murni (geometri map,
+## encoding minimap, anchor entity, graph/portal/gate lookup, ladder quest).
+## Dokumen kontrak dan region_layout tetap di sini; tanpa ekstensi metode jatuh
+## ke implementasi GDScript asli (_gd).
+var _rust: Object = null
+
 var _dialogues: Dictionary = {}
 var _main_quest: Dictionary = {}
 var _quests: Dictionary = {}
@@ -54,6 +60,7 @@ var _terrain_views: Dictionary = {}
 
 
 func _init() -> void:
+	_ensure_rust()
 	var maps_doc := _load_doc(MAPS_PATH)
 	maps = maps_doc.get("maps", [])
 	minimap_encoding = (maps_doc.get("collision", {}) as Dictionary).get("minimap_tile_encoding", {})
@@ -69,6 +76,13 @@ func _init() -> void:
 		if f is Dictionary:
 			_flag_bits[str(f.get("name", ""))] = int(f.get("bit", 0))
 	_index_entities()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldDefs"):
+		_rust = ClassDB.class_call_static("VvWorldDefs", "create")
 
 
 func _load_doc(path: String) -> Dictionary:
@@ -162,6 +176,12 @@ func _resolve_record(kind: String, rec: Dictionary) -> Dictionary:
 ## separate from the scene reader so an unchanged marker returns the legacy
 ## record untouched (same reference, no coordinate drift).
 func _record_anchor(kind: String, rec: Dictionary) -> Vector2:
+	if _rust != null:
+		return _rust.call("record_anchor", kind, rec, TILE)
+	return _gd_record_anchor(kind, rec)
+
+
+func _gd_record_anchor(kind: String, rec: Dictionary) -> Vector2:
 	match kind:
 		"npcs":
 			var p: Array = rec.get("position", [0, 0])
@@ -189,6 +209,13 @@ func _record_anchor(kind: String, rec: Dictionary) -> Vector2:
 ## floor(position / 16), portal center_tile, trainer patrol length) survive an
 ## unmoved marker byte for byte and shift coherently when one is moved.
 func _apply_anchor(kind: String, rec: Dictionary, anchor: Vector2) -> void:
+	if _rust != null:
+		_rust.call("apply_anchor", kind, rec, anchor, TILE)
+		return
+	_gd_apply_anchor(kind, rec, anchor)
+
+
+func _gd_apply_anchor(kind: String, rec: Dictionary, anchor: Vector2) -> void:
 	var delta := anchor - _record_anchor(kind, rec)
 	if delta == Vector2.ZERO:
 		return
@@ -216,12 +243,25 @@ func _apply_anchor(kind: String, rec: Dictionary, anchor: Vector2) -> void:
 
 
 func _keep_number(original: Variant, value: float) -> Variant:
+	if _rust != null:
+		return _rust.call("keep_number", original, value)
+	return _gd_keep_number(original, value)
+
+
+func _gd_keep_number(original: Variant, value: float) -> Variant:
 	if original is int and is_equal_approx(value, roundf(value)):
 		return int(roundf(value))
 	return value
 
 
 func _shift_pair(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if _rust != null:
+		_rust.call("shift_pair", rec, key, delta)
+		return
+	_gd_shift_pair(rec, key, delta)
+
+
+func _gd_shift_pair(rec: Dictionary, key: String, delta: Vector2) -> void:
 	if not rec.has(key):
 		return
 	var pair: Array = rec[key]
@@ -236,6 +276,13 @@ func _shift_pair(rec: Dictionary, key: String, delta: Vector2) -> void:
 ## Tile coordinates follow the entity centre, so half-tile moves still land
 ## on a valid tile and an unmoved marker keeps the exact legacy tile.
 func _shift_tile(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if _rust != null:
+		_rust.call("shift_tile", rec, key, delta, TILE)
+		return
+	_gd_shift_tile(rec, key, delta)
+
+
+func _gd_shift_tile(rec: Dictionary, key: String, delta: Vector2) -> void:
 	if not rec.has(key):
 		return
 	var tile: Array = rec[key]
@@ -245,6 +292,13 @@ func _shift_tile(rec: Dictionary, key: String, delta: Vector2) -> void:
 
 ## Only the origin moves; size (w, h) and any extra fields stay as authored.
 func _shift_rect(rec: Dictionary, key: String, delta: Vector2) -> void:
+	if _rust != null:
+		_rust.call("shift_rect", rec, key, delta)
+		return
+	_gd_shift_rect(rec, key, delta)
+
+
+func _gd_shift_rect(rec: Dictionary, key: String, delta: Vector2) -> void:
 	if not rec.has(key):
 		return
 	var rect: Array = rec[key]
@@ -284,15 +338,36 @@ func map_size_tiles(index: int) -> Vector2i:
 
 
 func map_pixel_size(index: int) -> Vector2i:
+	if _rust != null:
+		return _rust.call("map_pixel_size", map_size_tiles(index), TILE)
+	return _gd_map_pixel_size(index)
+
+
+func _gd_map_pixel_size(index: int) -> Vector2i:
 	return map_size_tiles(index) * TILE
 
 
 func spawn(index: int) -> Vector2:
+	if _rust != null:
+		return _rust.call("spawn", map_def(index))
+	return _gd_spawn(index)
+
+
+func _gd_spawn(index: int) -> Vector2:
 	var s: Array = map_def(index).get("spawn", [0, 0])
 	return Vector2(float(s[0]), float(s[1]))
 
 
 func tile_at(index: int, tx: int, ty: int) -> int:
+	if _rust != null:
+		var d := map_def(index)
+		var tiles: Array = []
+		tiles.assign(d.get("tiles", []))
+		return int(_rust.call("tile_at", tiles, int(d.get("w", 0)), int(d.get("h", 0)), tx, ty, OOB_TILE))
+	return _gd_tile_at(index, tx, ty)
+
+
+func _gd_tile_at(index: int, tx: int, ty: int) -> int:
 	var d := map_def(index)
 	var w := int(d.get("w", 0))
 	var h := int(d.get("h", 0))
@@ -303,11 +378,25 @@ func tile_at(index: int, tx: int, ty: int) -> int:
 
 
 func is_solid_tile(index: int, tx: int, ty: int) -> bool:
+	if _rust != null:
+		var solid: Array = []
+		solid.assign(SOLID_TILES)
+		return bool(_rust.call("is_solid_tile", tile_at(index, tx, ty), solid))
+	return _gd_is_solid_tile(index, tx, ty)
+
+
+func _gd_is_solid_tile(index: int, tx: int, ty: int) -> bool:
 	return SOLID_TILES.has(tile_at(index, tx, ty))
 
 
 ## Legacy minimap encoding: {1: 1, 6: 2, other: 0} (collision section).
 func minimap_value(tile_id: int) -> int:
+	if _rust != null:
+		return int(_rust.call("minimap_value", tile_id, minimap_encoding))
+	return _gd_minimap_value(tile_id)
+
+
+func _gd_minimap_value(tile_id: int) -> int:
 	if minimap_encoding.has(str(tile_id)):
 		return int(minimap_encoding[str(tile_id)])
 	return int(minimap_encoding.get("other", 0))
@@ -381,6 +470,12 @@ func dialogue(id: String) -> Dictionary:
 
 
 func dialogue_pages(id: String) -> Array:
+	if _rust != null:
+		return _rust.call("dialogue_pages_text", dialogue(id).get("pages", []))
+	return _gd_dialogue_pages(id)
+
+
+func _gd_dialogue_pages(id: String) -> Array:
 	var pages: Array = []
 	for p in dialogue(id).get("pages", []):
 		pages.append(str(p))
@@ -394,6 +489,14 @@ func dialogue_speaker(id: String) -> String:
 ## Main quest ladder: first matching stage in priority order
 ## (ending > key > quest > default), exactly like GameEngine::get_quest_text.
 func main_quest_text(flags: int) -> String:
+	if _rust != null:
+		var bits: Dictionary = _flag_bits.duplicate()
+		bits.merge(FLAG_BITS, false)
+		return str(_rust.call("main_quest_text", _main_quest.get("stages", []), flags, bits))
+	return _gd_main_quest_text(flags)
+
+
+func _gd_main_quest_text(flags: int) -> String:
 	for stage in _main_quest.get("stages", []):
 		if not (stage is Dictionary):
 			continue
@@ -458,6 +561,12 @@ func graph_nodes() -> Array:
 
 
 func neighbors(index: int) -> Array:
+	if _rust != null:
+		return _rust.call("neighbors", index, graph_edges())
+	return _gd_neighbors(index)
+
+
+func _gd_neighbors(index: int) -> Array:
 	var out: Array = []
 	for edge in graph_edges():
 		var a := int(edge[0])
@@ -470,6 +579,12 @@ func neighbors(index: int) -> Array:
 
 
 func portal_between(from_map: int, to_map: int) -> Dictionary:
+	if _rust != null:
+		return _rust.call("portal_between", portals_on(from_map), to_map)
+	return _gd_portal_between(from_map, to_map)
+
+
+func _gd_portal_between(from_map: int, to_map: int) -> Dictionary:
 	for p in portals_on(from_map):
 		if int(p.get("target_map", -1)) == to_map:
 			return p
@@ -477,6 +592,12 @@ func portal_between(from_map: int, to_map: int) -> Dictionary:
 
 
 func gate_by_id(index: int, gate_id: int) -> Dictionary:
+	if _rust != null:
+		return _rust.call("gate_by_id", gates_on(index), gate_id)
+	return _gd_gate_by_id(index, gate_id)
+
+
+func _gd_gate_by_id(index: int, gate_id: int) -> Dictionary:
 	for g in gates_on(index):
 		if int(g.get("id", -1)) == gate_id:
 			return g
@@ -516,6 +637,12 @@ func flags_doc() -> Dictionary:
 
 
 func progress_key_def(key: String) -> Dictionary:
+	if _rust != null:
+		return _rust.call("progress_key_def", _flags.get("progress_keys", []), key)
+	return _gd_progress_key_def(key)
+
+
+func _gd_progress_key_def(key: String) -> Dictionary:
 	for entry in _flags.get("progress_keys", []):
 		if str(entry.get("key", "")) == key:
 			return entry

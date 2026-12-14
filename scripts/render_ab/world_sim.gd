@@ -42,6 +42,7 @@ var station_index := 0
 var stuck_time := 0.0
 
 var _rng_seed := 7
+var _rust: Object = null
 
 
 func _init() -> void:
@@ -51,26 +52,102 @@ func _init() -> void:
 	assert(ent_raw is Dictionary, "entities.json must parse")
 	maps = (maps_raw as Dictionary)["maps"]
 	entities = ent_raw as Dictionary
+	_ensure_rust()
 	_load_map(0, Vector2(maps[0]["spawn"][0], maps[0]["spawn"][1]))
 	_build_route()
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldSim"):
+		_rust = ClassDB.class_call_static("VvWorldSim", "create")
+
+
+## Kirim field publik ke VvWorldSim sebelum tiap panggilan: skrip lain menulis
+## field ini langsung (player_pos, flags, auto_route, ...).
+func _sync() -> void:
+	if _rust == null:
+		return
+	_rust.call("sync", {
+		"maps": maps, "entities": entities, "map_index": map_index,
+		"player_pos": player_pos, "flags": flags, "chest_taken": chest_taken,
+		"route_legs": route_legs, "route_index": route_index,
+		"route_loops": route_loops, "path": path, "path_index": path_index,
+		"auto_route": auto_route, "arrived": arrived,
+		"portal_uses": portal_uses, "portal_lock": portal_lock,
+		"station": station, "station_index": station_index,
+		"stuck_time": stuck_time,
+	})
+
+
+## Tarik hasil mutasi kembali ke field publik.
+func _pull() -> void:
+	if _rust == null:
+		return
+	var st: Dictionary = _rust.call("pull")
+	map_index = int(st["map_index"])
+	player_pos = st["player_pos"]
+	flags = st["flags"]
+	chest_taken = st["chest_taken"]
+	route_legs.assign(st["route_legs"])
+	route_index = int(st["route_index"])
+	route_loops = int(st["route_loops"])
+	path.assign(st["path"])
+	path_index = int(st["path_index"])
+	auto_route = bool(st["auto_route"])
+	arrived = bool(st["arrived"])
+	portal_uses = int(st["portal_uses"])
+	portal_lock = float(st["portal_lock"])
+	station = str(st["station"])
+	station_index = int(st["station_index"])
+	stuck_time = float(st["stuck_time"])
 
 
 # --- Map and collision ---------------------------------------------------
 
 func map_def() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("map_def")
+	return _gd_map_def()
+
+
+func _gd_map_def() -> Dictionary:
 	return maps[map_index]
 
 
 func map_name() -> String:
+	if _rust != null:
+		_sync()
+		return str(_rust.call("map_name"))
+	return _gd_map_name()
+
+
+func _gd_map_name() -> String:
 	return str(map_def()["name"])
 
 
 func map_size() -> Vector2i:
+	if _rust != null:
+		_sync()
+		return _rust.call("map_size")
+	return _gd_map_size()
+
+
+func _gd_map_size() -> Vector2i:
 	var d := map_def()
 	return Vector2i(int(d["w"]) * TILE, int(d["h"]) * TILE)
 
 
 func tile_at(tx: int, ty: int) -> int:
+	if _rust != null:
+		_sync()
+		return _rust.call("tile_at", tx, ty)
+	return _gd_tile_at(tx, ty)
+
+
+func _gd_tile_at(tx: int, ty: int) -> int:
 	var d := map_def()
 	var w := int(d["w"])
 	var h := int(d["h"])
@@ -81,10 +158,24 @@ func tile_at(tx: int, ty: int) -> int:
 
 
 func is_solid_tile(tx: int, ty: int) -> bool:
+	if _rust != null:
+		_sync()
+		return _rust.call("is_solid_tile", tx, ty)
+	return _gd_is_solid_tile(tx, ty)
+
+
+func _gd_is_solid_tile(tx: int, ty: int) -> bool:
 	return SOLID_TILES.has(tile_at(tx, ty))
 
 
 func gate_closed_at(px: float, py: float) -> bool:
+	if _rust != null:
+		_sync()
+		return _rust.call("gate_closed_at", px, py)
+	return _gd_gate_closed_at(px, py)
+
+
+func _gd_gate_closed_at(px: float, py: float) -> bool:
 	for g in entities.get("gates", []):
 		if int(g["map"]) != map_index:
 			continue
@@ -105,6 +196,13 @@ func _gate_open(g: Dictionary) -> bool:
 
 
 func is_solid_point(px: float, py: float) -> bool:
+	if _rust != null:
+		_sync()
+		return _rust.call("is_solid_point", px, py)
+	return _gd_is_solid_point(px, py)
+
+
+func _gd_is_solid_point(px: float, py: float) -> bool:
 	var tx := int(floor(px / TILE))
 	var ty := int(floor(py / TILE))
 	if is_solid_tile(tx, ty):
@@ -113,6 +211,13 @@ func is_solid_point(px: float, py: float) -> bool:
 
 
 func hits_wall(pos: Vector2) -> bool:
+	if _rust != null:
+		_sync()
+		return _rust.call("hits_wall", pos)
+	return _gd_hits_wall(pos)
+
+
+func _gd_hits_wall(pos: Vector2) -> bool:
 	var corners := [
 		pos + BOX_MIN,
 		pos + Vector2(BOX_MAX.x, BOX_MIN.y),
@@ -126,12 +231,26 @@ func hits_wall(pos: Vector2) -> bool:
 
 
 func center() -> Vector2:
+	if _rust != null:
+		_sync()
+		return _rust.call("center")
+	return _gd_center()
+
+
+func _gd_center() -> Vector2:
 	return player_pos + Vector2(8.0, 8.0)
 
 
 ## Camera target shared by both renderers: player center clamped to the map
 ## like the legacy camera (view 640x360 logical in this PoC).
 func camera_target() -> Vector2:
+	if _rust != null:
+		_sync()
+		return _rust.call("camera_target")
+	return _gd_camera_target()
+
+
+func _gd_camera_target() -> Vector2:
 	var half := Vector2(320.0, 180.0)
 	var size := Vector2(map_size())
 	var c := center()
@@ -151,6 +270,15 @@ func camera_target() -> Vector2:
 # --- Actors / entities as data ------------------------------------------
 
 func actors_on_map() -> Array[Dictionary]:
+	if _rust != null:
+		_sync()
+		var out: Array[Dictionary] = []
+		out.assign(_rust.call("actors_on_map"))
+		return out
+	return _gd_actors_on_map()
+
+
+func _gd_actors_on_map() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for npc in entities.get("npcs", []):
 		if int(npc["map"]) != map_index:
@@ -181,6 +309,15 @@ func actors_on_map() -> Array[Dictionary]:
 
 
 func portals_on_map() -> Array[Dictionary]:
+	if _rust != null:
+		_sync()
+		var out: Array[Dictionary] = []
+		out.assign(_rust.call("portals_on_map"))
+		return out
+	return _gd_portals_on_map()
+
+
+func _gd_portals_on_map() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for p in entities.get("portals", []):
 		if int(p["map"]) == map_index:
@@ -189,6 +326,15 @@ func portals_on_map() -> Array[Dictionary]:
 
 
 func landmarks_on_map() -> Array[Dictionary]:
+	if _rust != null:
+		_sync()
+		var out: Array[Dictionary] = []
+		out.assign(_rust.call("landmarks_on_map"))
+		return out
+	return _gd_landmarks_on_map()
+
+
+func _gd_landmarks_on_map() -> Array[Dictionary]:
 	# Visual landmarks anchored in legacy data: the crystal sits near the
 	# village sign plaza / forest pond clue board.
 	var out: Array[Dictionary] = []
@@ -202,6 +348,15 @@ func landmarks_on_map() -> Array[Dictionary]:
 
 
 func chests_on_map() -> Array[Dictionary]:
+	if _rust != null:
+		_sync()
+		var out: Array[Dictionary] = []
+		out.assign(_rust.call("chests_on_map"))
+		return out
+	return _gd_chests_on_map()
+
+
+func _gd_chests_on_map() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c in entities.get("chests", []):
 		if int(c["map"]) != map_index:
@@ -216,6 +371,15 @@ func chests_on_map() -> Array[Dictionary]:
 
 
 func gates_on_map() -> Array[Dictionary]:
+	if _rust != null:
+		_sync()
+		var out: Array[Dictionary] = []
+		out.assign(_rust.call("gates_on_map"))
+		return out
+	return _gd_gates_on_map()
+
+
+func _gd_gates_on_map() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for g in entities.get("gates", []):
 		if int(g["map"]) != map_index:
@@ -251,6 +415,15 @@ func _build_route() -> void:
 
 
 func _start_leg() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("start_leg")
+		_pull()
+		return
+	_gd_start_leg()
+
+
+func _gd_start_leg() -> void:
 	if route_legs.is_empty():
 		return
 	var leg: Dictionary = route_legs[route_index]
@@ -260,6 +433,15 @@ func _start_leg() -> void:
 
 
 func _build_path(goal: Vector2i) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("build_path", goal)
+		_pull()
+		return
+	_gd_build_path(goal)
+
+
+func _gd_build_path(goal: Vector2i) -> void:
 	var start := Vector2i(int(player_pos.x) / TILE, int(player_pos.y) / TILE)
 	var goal_t := goal
 	var came: Dictionary = {}
@@ -297,6 +479,13 @@ func _build_path(goal: Vector2i) -> void:
 
 
 func _walkable_for_path(t: Vector2i) -> bool:
+	if _rust != null:
+		_sync()
+		return _rust.call("walkable_for_path", t)
+	return _gd_walkable_for_path(t)
+
+
+func _gd_walkable_for_path(t: Vector2i) -> bool:
 	if is_solid_tile(t.x, t.y):
 		return false
 	var px := t.x * TILE + 8.0
@@ -307,6 +496,15 @@ func _walkable_for_path(t: Vector2i) -> bool:
 # --- Per-frame step ------------------------------------------------------
 
 func step(delta: float) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("step", delta)
+		_pull()
+		return
+	_gd_step(delta)
+
+
+func _gd_step(delta: float) -> void:
 	if portal_lock > 0.0:
 		portal_lock = maxf(0.0, portal_lock - delta)
 	if not auto_route or arrived:
@@ -339,6 +537,15 @@ func step(delta: float) -> void:
 
 
 func _move_with_collision(motion: Vector2) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("move_with_collision", motion)
+		_pull()
+		return
+	_gd_move_with_collision(motion)
+
+
+func _gd_move_with_collision(motion: Vector2) -> void:
 	# Legacy axis order: X first, then Y, sliding along walls.
 	var nx := player_pos.x + motion.x
 	if not hits_wall(Vector2(nx, player_pos.y)):
@@ -351,6 +558,15 @@ func _move_with_collision(motion: Vector2) -> void:
 
 
 func _check_portal() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("check_portal")
+		_pull()
+		return
+	_gd_check_portal()
+
+
+func _gd_check_portal() -> void:
 	if portal_lock > 0.0:
 		return
 	var c := center()
@@ -367,6 +583,15 @@ func _check_portal() -> void:
 
 
 func _check_chests() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("check_chests")
+		_pull()
+		return
+	_gd_check_chests()
+
+
+func _gd_check_chests() -> void:
 	var c := center()
 	for chest in chests_on_map():
 		if bool(chest["taken"]):
@@ -379,6 +604,15 @@ func _check_chests() -> void:
 
 
 func _load_map(index: int, pos: Vector2) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("load_map", index, pos)
+		_pull()
+		return
+	_gd_load_map(index, pos)
+
+
+func _gd_load_map(index: int, pos: Vector2) -> void:
 	map_index = index
 	player_pos = pos
 	path.clear()
@@ -386,6 +620,15 @@ func _load_map(index: int, pos: Vector2) -> void:
 
 
 func _complete_leg(advance := true) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("complete_leg", advance)
+		_pull()
+		return
+	_gd_complete_leg(advance)
+
+
+func _gd_complete_leg(advance := true) -> void:
 	if route_legs.is_empty():
 		return
 	station = str(route_legs[route_index]["name"])
@@ -401,6 +644,15 @@ func _complete_leg(advance := true) -> void:
 
 
 func reset_route(full := true) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("reset_route", full)
+		_pull()
+		return
+	_gd_reset_route(full)
+
+
+func _gd_reset_route(full := true) -> void:
 	if full:
 		_load_map(0, Vector2(maps[0]["spawn"][0], maps[0]["spawn"][1]))
 		flags.clear()
@@ -418,6 +670,13 @@ func reset_route(full := true) -> void:
 # --- QA state ------------------------------------------------------------
 
 func get_state() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("get_state")
+	return _gd_get_state()
+
+
+func _gd_get_state() -> Dictionary:
 	return {
 		"map": map_index,
 		"map_name": map_name(),
@@ -442,6 +701,15 @@ func get_state() -> Dictionary:
 
 
 func route_leg_names() -> Array[String]:
+	if _rust != null:
+		_sync()
+		var out: Array[String] = []
+		out.assign(_rust.call("route_leg_names"))
+		return out
+	return _gd_route_leg_names()
+
+
+func _gd_route_leg_names() -> Array[String]:
 	var names: Array[String] = []
 	for leg in route_legs:
 		names.append(str(leg["name"]))

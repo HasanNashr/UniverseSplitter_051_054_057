@@ -6,23 +6,33 @@ const NPC := "res://assets/world/actors/npcs.png"
 const PROPS := "res://assets/world/props/landmarks.png"
 const TERRAIN := "res://assets/world/terrain/terrain-v2.png"
 
+## Port ke Rust (gdext): VvWorldVisuals memegang keputusan murni (arah/frame
+## hero, indeks archetype NPC, slug override per-NPC, clamp prop). Texture
+## loading dan cache tetap di sini; bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
+static var _rust: Object = null
+
+
+static func _ensure_rust() -> void:
+	if _rust == null and ClassDB.class_exists("VvWorldVisuals"):
+		_rust = ClassDB.class_call_static("VvWorldVisuals", "create")
+
+
 static func hero(facing: Vector2, walk: bool) -> Texture2D:
-	var direction := 0
-	if facing.y < -0.5: direction = 3
-	elif facing.x < -0.5: direction = 1
-	elif facing.x > 0.5: direction = 2
-	return Art.texture_at(ACTOR, 4, 2, direction + (4 if walk else 0))
+	_ensure_rust()
+	var frame := _gd_hero_frame(facing, walk)
+	if _rust != null:
+		frame = int(_rust.call("hero_frame", facing, walk))
+	return Art.texture_at(ACTOR, 4, 2, frame)
 
 static func npc(record: Dictionary) -> Texture2D:
 	var override := npc_override(record)
 	if override != null:
 		return override
-	var label := str(record.get("name", "")).to_lower()
-	var index := posmod(int(record.get("variant", 0)), 5)
-	if "kakek" in label: index = 1
-	elif "kapten" in label or "nelayan" in label: index = 5
-	elif "pedagang" in label: index = 6
-	elif "penjaga" in label or "pengawas" in label: index = 7
+	_ensure_rust()
+	var index := _gd_npc_index(record)
+	if _rust != null:
+		index = int(_rust.call("npc_index", record))
 	return Art.texture_at(NPC, 4, 2, index)
 
 
@@ -43,12 +53,11 @@ static func npc_override(record: Dictionary) -> Texture2D:
 		return null
 	if _npc_override_cache.has(stable_id):
 		return _npc_override_cache[stable_id]
-	# npc:<region>:<index>-<slug>  ->  <slug>
-	var suffix := stable_id.get_slice(":", 2)
-	var dash := suffix.find("-")
-	if dash >= 0:
-		suffix = suffix.substr(dash + 1)
-	var path := NPC_OVERRIDE_DIR + suffix.replace("-", "_") + NPC_OVERRIDE_SUFFIX
+	_ensure_rust()
+	var slug := _gd_npc_override_slug(stable_id)
+	if _rust != null:
+		slug = str(_rust.call("npc_override_slug", stable_id))
+	var path := NPC_OVERRIDE_DIR + slug + NPC_OVERRIDE_SUFFIX
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path) as Texture2D
@@ -56,4 +65,42 @@ static func npc_override(record: Dictionary) -> Texture2D:
 	return tex
 
 static func prop(index: int) -> Texture2D:
-	return Art.texture_at(PROPS, 4, 2, clampi(index, 0, 7))
+	_ensure_rust()
+	var clamped := _gd_prop_index(index)
+	if _rust != null:
+		clamped = int(_rust.call("prop_index", index))
+	return Art.texture_at(PROPS, 4, 2, clamped)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_hero_frame(facing: Vector2, walk: bool) -> int:
+	var direction := 0
+	if facing.y < -0.5: direction = 3
+	elif facing.x < -0.5: direction = 1
+	elif facing.x > 0.5: direction = 2
+	return direction + (4 if walk else 0)
+
+
+static func _gd_npc_index(record: Dictionary) -> int:
+	var label := str(record.get("name", "")).to_lower()
+	var index := posmod(int(record.get("variant", 0)), 5)
+	if "kakek" in label: index = 1
+	elif "kapten" in label or "nelayan" in label: index = 5
+	elif "pedagang" in label: index = 6
+	elif "penjaga" in label or "pengawas" in label: index = 7
+	return index
+
+
+static func _gd_npc_override_slug(stable_id: String) -> String:
+	# npc:<region>:<index>-<slug>  ->  <slug>
+	var suffix := stable_id.get_slice(":", 2)
+	var dash := suffix.find("-")
+	if dash >= 0:
+		suffix = suffix.substr(dash + 1)
+	return suffix.replace("-", "_")
+
+
+static func _gd_prop_index(index: int) -> int:
+	return clampi(index, 0, 7)

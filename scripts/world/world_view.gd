@@ -128,6 +128,19 @@ var _decor: Dictionary = {}
 var _flower_texture: Texture2D
 var _time := 0.0
 
+## Port ke Rust (gdext): VvWorldView memegang aturan murni tampilan (center
+## entity, tile entity, metrik fit sprite, nama/kecepatan animasi pack, target
+## kamera, skala dekor). Layer, streaming dan node tetap di sini; tanpa
+## ekstensi metode jatuh ke implementasi GDScript asli (_gd).
+var _rust: Object = null
+
+
+func _ensure_rust() -> void:
+	if _rust != null:
+		return
+	if ClassDB.class_exists("VvWorldView"):
+		_rust = ClassDB.class_call_static("VvWorldView", "create")
+
 
 func build(p_defs: RefCounted, p_controller: Node) -> void:
 	defs = p_defs
@@ -703,6 +716,13 @@ func _apply_enemy_flipbook(node: Node2D, kind: int) -> void:
 
 
 func _center_of(rec: Dictionary) -> Vector2:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("center_of", rec)
+	return _gd_center_of(rec)
+
+
+func _gd_center_of(rec: Dictionary) -> Vector2:
 	if rec.has("center"):
 		var c: Array = rec["center"]
 		return Vector2(float(c[0]), float(c[1]))
@@ -757,6 +777,19 @@ func _add_projected_shadow(node: Node2D, height: float) -> void:
 func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
 	if texture == null:
 		return
+	_ensure_rust()
+	if _rust == null:
+		_gd_fit_actor(sprite, texture, height)
+		return
+	sprite.texture = texture
+	var metrics: Dictionary = _rust.call("fit_metrics", float(texture.get_height()), height)
+	sprite.scale = Vector2.ONE * float(metrics["scale"])
+	sprite.offset = metrics["offset"]
+
+
+func _gd_fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
+	if texture == null:
+		return
 	sprite.texture = texture
 	sprite.scale = Vector2.ONE * height / maxf(1.0, float(texture.get_height()))
 	sprite.offset = Vector2(0, -float(texture.get_height()) * 0.5)
@@ -764,6 +797,18 @@ func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:
 
 ## Same fit for an AnimatedSprite2D frame.
 func _fit_anim(anim: AnimatedSprite2D, texture: Texture2D, height: float) -> void:
+	if texture == null or anim == null:
+		return
+	_ensure_rust()
+	if _rust == null:
+		_gd_fit_anim(anim, texture, height)
+		return
+	var metrics: Dictionary = _rust.call("fit_metrics", float(texture.get_height()), height)
+	anim.scale = Vector2.ONE * float(metrics["scale"])
+	anim.offset = metrics["offset"]
+
+
+func _gd_fit_anim(anim: AnimatedSprite2D, texture: Texture2D, height: float) -> void:
 	if texture == null or anim == null:
 		return
 	anim.scale = Vector2.ONE * height / maxf(1.0, float(texture.get_height()))
@@ -917,6 +962,36 @@ func _apply_player_animation(frame: int, moved: bool) -> void:
 ## dedicated authored cycles: speed_scale stays 1 so the 11 fps run is not
 ## multiplied by the old 1.35 sprint factor.
 func _apply_pack_player_animation(direction: int, moving: bool) -> void:
+	_ensure_rust()
+	if _rust == null:
+		_gd_apply_pack_player_animation(direction, moving)
+		return
+	var available: Array = []
+	for animation_name in player_anim.sprite_frames.get_animation_names():
+		available.append(str(animation_name))
+	var animation := str(_rust.call("pack_animation", direction, moving, state.sprinting, available))
+	if animation == "":
+		return
+	player_anim.visible = true
+	# A dedicated run keeps its authored 11 fps. Only the legacy fallback keeps
+	# the old 1.35x sprint speed-up on the walk cycle.
+	player_anim.speed_scale = float(_rust.call("pack_speed_scale", moving, state.sprinting, animation))
+	if player_anim.animation != animation:
+		player_anim.animation = animation
+		player_anim.frame = 0
+	# A freshly loaded AnimatedSprite2D has its animation assigned but is not
+	# playing; restart only when stopped so the cycle is never reset per tick.
+	if not player_anim.is_playing():
+		player_anim.play()
+	var target := float(player_anim.sprite_frames.get_meta("target_height", 32.0))
+	var texture := player_anim.sprite_frames.get_frame_texture(animation, 0)
+	if texture != null:
+		var metrics: Dictionary = _rust.call("fit_metrics", float(texture.get_height()), target)
+		player_anim.scale = Vector2.ONE * float(metrics["scale"])
+		player_anim.offset = metrics["offset"]
+
+
+func _gd_apply_pack_player_animation(direction: int, moving: bool) -> void:
 	var dir_name: String = ["down", "left", "right", "up"][direction]
 	var animation := "idle_" + dir_name
 	if moving:
@@ -987,6 +1062,13 @@ func _collect_entity_tiles() -> void:
 
 
 func _record_tile(rec: Dictionary) -> Vector2i:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("record_tile", rec)
+	return _gd_record_tile(rec)
+
+
+func _gd_record_tile(rec: Dictionary) -> Vector2i:
 	var point := Vector2(-1, -1)
 	if rec.has("tile"):
 		var t: Array = rec["tile"]
@@ -1134,7 +1216,7 @@ func _update_decor(steps: Vector2i, dimensions: Vector2i) -> void:
 			spr.texture = _flower_texture
 			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			spr.centered = true
-			spr.scale = Vector2.ONE * (0.10 + 0.03 * float(posmod(x + y, 3)))
+			spr.scale = Vector2.ONE * _decor_scale(x, y)
 			spr.position = Vector2(x * TILE + 8, y * TILE + 8)
 			spr.z_index = -1
 			spr.modulate = Color(1, 1, 1, 0.85)
@@ -1158,11 +1240,25 @@ func _sync_camera(center: Vector2, delta: float, map_switched: bool) -> void:
 	if exploration_camera_v2 and camera.has_method("follow_exploration"):
 		cam_pos = camera.follow_exploration(center, state.facing, logical_size, map_size, delta, map_switched)
 		return
-	var upper := (map_size - logical_size).max(Vector2.ZERO)
-	var target := (center - logical_size * 0.5).clamp(Vector2.ZERO, upper)
+	var target := _camera_target(center, logical_size, map_size)
 	cam_pos = target if map_switched else PlayerMover.camera_follow(cam_pos, target)
 	# cam_pos is top-left in logical pixels, while Camera2D uses the centre.
 	camera.position = (cam_pos + logical_size * 0.5).round()
+
+
+func _camera_target(center: Vector2, logical_size: Vector2, map_size: Vector2) -> Vector2:
+	_ensure_rust()
+	if _rust != null:
+		return _rust.call("camera_target", center, logical_size, map_size)
+	var upper := (map_size - logical_size).max(Vector2.ZERO)
+	return (center - logical_size * 0.5).clamp(Vector2.ZERO, upper)
+
+
+func _decor_scale(x: int, y: int) -> float:
+	_ensure_rust()
+	if _rust != null:
+		return float(_rust.call("decor_scale", x, y))
+	return 0.10 + 0.03 * float(posmod(x + y, 3))
 
 
 func sync(delta: float) -> void:

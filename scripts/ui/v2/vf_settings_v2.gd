@@ -5,6 +5,11 @@ extends VBoxContainer
 ## Same behaviour as the legacy settings page, same services: the menu owns
 ## reduced motion and cue audio, the window owns the text scale, and
 ## AudioService.director owns music/SFX volume. Nothing is reimplemented here.
+##
+## Port ke Rust (gdext): VvVfSettingsV2 memegang keputusan murni (breakpoint
+## section, nilai chip skala teks, label volume); chip, slider, dan sinyal tetap
+## di sini. Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript
+## asli (_gd).
 
 @export_range(480, 1000) var column_breakpoint := 660
 
@@ -42,7 +47,12 @@ func _ready() -> void:
 
 
 func _resize_sections() -> void:
-	_sections.vertical = size.x < column_breakpoint
+	if _sections == null:
+		return
+	if ClassDB.class_exists("VvVfSettingsV2"):
+		_sections.vertical = bool(ClassDB.class_call_static("VvVfSettingsV2", "sections_vertical", size.x, column_breakpoint))
+		return
+	_gd_resize_sections()
 
 
 func sync_reduced_motion() -> void:
@@ -57,8 +67,8 @@ func _bind_scale_chips() -> void:
 	for option in [100, 125, 150]:
 		var chip := scale_row.get_node_or_null("TextScale%d" % option) as Button
 		if chip != null:
-			var scale := float(option) / 100.0
-			chip.set_pressed_no_signal(is_equal_approx(scale, VfTheme.session_text_scale))
+			var scale := _scale_value(option)
+			chip.set_pressed_no_signal(_scale_selected(option))
 			chip.pressed.connect(func() -> void:
 				if menu != null:
 					menu.apply_text_scale(scale)
@@ -85,8 +95,33 @@ func _bind_sound() -> void:
 
 func _bind_volume(slider: HSlider, label: Label, initial: float, change_volume: Callable) -> void:
 	slider.set_value_no_signal(initial)
-	label.text = "%d dB" % roundi(slider.value)
+	label.text = _volume_label(slider.value)
 	slider.value_changed.connect(func(value: float) -> void:
 		change_volume.call(value)
-		label.text = "%d dB" % roundi(value)
+		label.text = _volume_label(value)
 	)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_resize_sections() -> void:
+	_sections.vertical = size.x < column_breakpoint
+
+
+func _scale_value(option: int) -> float:
+	if ClassDB.class_exists("VvVfSettingsV2"):
+		return float(ClassDB.class_call_static("VvVfSettingsV2", "scale_value", option))
+	return float(option) / 100.0
+
+
+func _scale_selected(option: int) -> bool:
+	if ClassDB.class_exists("VvVfSettingsV2"):
+		return bool(ClassDB.class_call_static("VvVfSettingsV2", "scale_selected", option, VfTheme.session_text_scale))
+	return is_equal_approx(float(option) / 100.0, VfTheme.session_text_scale)
+
+
+func _volume_label(value: float) -> String:
+	if ClassDB.class_exists("VvVfSettingsV2"):
+		return str(ClassDB.class_call_static("VvVfSettingsV2", "volume_label", value))
+	return "%d dB" % roundi(value)

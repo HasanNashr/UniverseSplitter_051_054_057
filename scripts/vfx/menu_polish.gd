@@ -5,6 +5,11 @@ extends Control
 ## Usage: add as a sibling of the widget you want to decorate, set
 ## target_path (or call bind()), and toggle focused. Draws only a border
 ## quad, so it costs one draw call per focused element.
+##
+## Port ke Rust (gdext): VvMenuPolish memegang hitungan murni (nilai focus,
+## parameter shader, rect frame relatif parent); node, material dan @export
+## tetap di sini. Bila ekstensi tidak dimuat, metode jatuh ke implementasi
+## GDScript asli (_gd_).
 
 const SHADER := preload("res://assets/shaders/hd2d_ui_focus.gdshader")
 
@@ -15,7 +20,7 @@ const SHADER := preload("res://assets/shaders/hd2d_ui_focus.gdshader")
 	set(value):
 		focused = value
 		if _material != null:
-			_material.set_shader_parameter("focus", 1.0 if focused else 0.35)
+			_material.set_shader_parameter("focus", _focus_value())
 @export var reduced_motion := false:
 	set(value):
 		reduced_motion = value
@@ -35,10 +40,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
-	_material.set_shader_parameter("accent", accent)
-	_material.set_shader_parameter("gold", gold)
-	_material.set_shader_parameter("focus", 1.0 if focused else 0.35)
-	_material.set_shader_parameter("reduced_motion", reduced_motion)
+	var params := _shader_params()
+	for key in params:
+		_material.set_shader_parameter(String(key), params[key])
 	_material.set_shader_parameter("line_width", 0.03)
 	_frame = ColorRect.new()
 	_frame.name = "FacetFrame"
@@ -74,9 +78,41 @@ func _sync() -> void:
 	# Relative to the parent's origin: using our own transform here would feed
 	# back into the next frame and drift the frame to zero.
 	var parent_item := get_parent() as CanvasItem
-	var parent_xform := parent_item.get_global_transform() if parent_item != null else Transform2D.IDENTITY
+	var parent_xform := Transform2D.IDENTITY
+	if parent_item != null:
+		parent_xform = parent_item.get_global_transform()
+	if ClassDB.class_exists("VvMenuPolish"):
+		var frame_rect: Rect2 = ClassDB.class_call_static("VvMenuPolish", "frame_rect",
+			rect.position, rect.size, frame_margin)
+		position = ClassDB.class_call_static("VvMenuPolish", "frame_position",
+			parent_xform, rect.position, frame_margin)
+		size = frame_rect.size
+	else:
+		_gd_sync(rect, parent_xform)
+	_frame.position = Vector2.ZERO
+	_frame.size = size
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _focus_value() -> float:
+	if ClassDB.class_exists("VvMenuPolish"):
+		return ClassDB.class_call_static("VvMenuPolish", "focus_value", focused)
+	return 1.0 if focused else 0.35
+
+
+func _shader_params() -> Dictionary:
+	if ClassDB.class_exists("VvMenuPolish"):
+		return ClassDB.class_call_static("VvMenuPolish", "shader_params",
+			accent, gold, focused, reduced_motion)
+	return {
+		"accent": accent, "gold": gold,
+		"focus": 1.0 if focused else 0.35, "reduced_motion": reduced_motion,
+	}
+
+
+func _gd_sync(rect: Rect2, parent_xform: Transform2D) -> void:
 	var outset := Vector2(frame_margin, frame_margin)
 	position = parent_xform.affine_inverse() * (rect.position - outset)
 	size = rect.size + outset * 2.0
-	_frame.position = Vector2.ZERO
-	_frame.size = size

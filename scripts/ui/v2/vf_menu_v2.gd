@@ -10,10 +10,17 @@ extends Control
 ##
 ## Editor-first: every static element is a node in VectorFlowMenuV2.tscn; this
 # script only fills data, switches pages and runs interruptible tweens.
+##
+## Port ke Rust (gdext): VvVfMenuV2 memegang keputusan murni (angka layout
+## responsif, pemetaan cue audio, teks meta header); node, tween, fokus, dan
+## audio tetap di sini. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
 
 ## Emitted when the prototype closes, matching the legacy menu contract so the
 ## field can unpause with either presentation.
 signal closed
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 @export var reduced_motion := false
 @export var artwork_switch_time := 0.22
@@ -301,16 +308,20 @@ func refresh_context() -> void:
 func _refresh_meta() -> void:
 	if data == null:
 		return
+	if not ClassDB.class_exists("VvVfMenuV2"):
+		_gd_refresh_meta()
+		return
+	var coins := int(rpg.inventory.coins) if rpg != null else data.coins
+	var tonics := int(rpg.inventory.tonics) if rpg != null else data.tonics
+	var texts: Dictionary = ClassDB.class_call_static("VvVfMenuV2", "meta_texts", rpg.catalog.map_name(rpg.stage.map_id), rpg.current_slot, coins, tonics)
 	if _meta_location != null:
-		_meta_location.text = rpg.catalog.map_name(rpg.stage.map_id).to_upper()
+		_meta_location.text = str(texts["location"])
 	if _meta_slot != null:
-		_meta_slot.text = "SLOT %d" % rpg.current_slot
+		_meta_slot.text = str(texts["slot"])
 	if _meta_supplies != null:
 		# Live values from the RPG session: the VfData snapshot is only filled
 		# when the world syncs it, so a menu action would leave the header stale.
-		var coins := int(rpg.inventory.coins) if rpg != null else data.coins
-		var tonics := int(rpg.inventory.tonics) if rpg != null else data.tonics
-		_meta_supplies.text = "%d KOIN  ·  %d TONIK" % [coins, tonics]
+		_meta_supplies.text = str(texts["supplies"])
 
 
 func _refresh_artwork() -> void:
@@ -364,6 +375,253 @@ func _play_entrance() -> void:
 ## space to the information column; below 560 px (phone portrait) the
 ## navigation moves to a top rail so the page keeps a full-width column.
 func _apply_layout() -> void:
+	if not ClassDB.class_exists("VvVfMenuV2"):
+		_gd_apply_layout()
+		return
+	# Same responsive contract as the legacy menu: on phone-sized windows the
+	# project scale is compensated so 1 logical px = 1 physical px, which makes
+	# the compact branch actually reachable in the web build.
+	if _open and visible and get_window().content_scale_mode != Window.CONTENT_SCALE_MODE_DISABLED:
+		var factor := VfTheme.responsive_scale_factor() * _text_scale
+		if not is_equal_approx(get_window().content_scale_factor, factor):
+			get_window().content_scale_factor = factor
+	var width := size.x
+	var state: Dictionary = ClassDB.class_call_static("VvVfMenuV2", "layout_state", width, _current, RustBridge.plain(_pages.keys()), RustBridge.plain(character_pages), RustBridge.plain(hybrid_pages), character_split, hybrid_split)
+	var compact := bool(state["compact"])
+	var narrow := bool(state["narrow"])
+	var character_layout := bool(state["character_layout"])
+	var split := float(state["split"])
+	var art := get_node_or_null("Artwork") as Control
+	if art != null:
+		var art_was_visible := art.visible
+		art.visible = bool(state["art_visible"])
+		art.anchor_left = split
+		art.offset_top = float(state["art_offset_top"])
+		art.modulate.a = float(state["art_alpha"])
+		var caption := art.get_node_or_null("CaptionSurface") as Control
+		if caption != null:
+			caption.visible = bool(state["caption_visible"])
+		if _art_name != null:
+			_art_name.visible = character_layout
+		if _art_role != null:
+			_art_role.visible = character_layout
+		if art.visible and not art_was_visible:
+			_refresh_artwork()
+	var nav := get_node_or_null("Navigation") as VfNavigationV2
+	if nav != null:
+		nav.set_compact(compact, narrow)
+		nav.offset_left = float(state["nav_offset_left"])
+		nav.offset_right = float(state["nav_offset_right"])
+		nav.offset_top = float(state["nav_offset_top"])
+		# The rail is anchored to the bottom in the scene; in the narrow top-rail
+		# layout the bottom anchor is dropped so offset_bottom is a real height.
+		nav.anchor_bottom = float(state["nav_anchor_bottom"])
+		nav.offset_bottom = float(state["nav_offset_bottom"])
+	var content := get_node_or_null("Content") as Control
+	if content != null:
+		content.offset_left = float(state["content_offset_left"])
+		content.offset_top = float(state["content_offset_top"])
+		content.anchor_right = split
+		content.offset_right = float(state["content_offset_right"])
+		content.offset_bottom = float(state["content_offset_bottom"])
+	var rail_divider := get_node_or_null("Background/CoordV") as Control
+	if rail_divider != null:
+		rail_divider.visible = bool(state["rail_divider_visible"])
+		rail_divider.offset_left = float(state["rail_divider_left"])
+		rail_divider.offset_right = rail_divider.offset_left + 1.0
+	var header_divider := get_node_or_null("Background/CoordH") as Control
+	if header_divider != null:
+		header_divider.offset_top = float(state["header_divider_top"])
+		header_divider.offset_bottom = header_divider.offset_top + 1.0
+	var brand := get_node_or_null("Brand/BrandTitle") as Label
+	if brand != null:
+		brand.add_theme_font_size_override("font_size", int(state["brand_font"]))
+	var close_button := get_node_or_null("CloseMenu") as Button
+	if close_button != null:
+		close_button.offset_left = float(state["close_offset_left"])
+	var meta := get_node_or_null("Meta") as Control
+	if meta != null:
+		meta.offset_left = float(state["meta_offset_left"])
+		meta.offset_right = float(state["meta_offset_right"])
+		meta.offset_top = float(state["meta_offset_top"])
+		meta.offset_bottom = float(state["meta_offset_bottom"])
+		(meta as HBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if bool(state["meta_alignment_begin"]) else BoxContainer.ALIGNMENT_END
+	var brand_box := get_node_or_null("Brand") as Control
+	if brand_box != null:
+		brand_box.offset_left = float(state["brand_offset_left"])
+	var brand_subtitle := get_node_or_null("Brand/BrandSub") as Label
+	if brand_subtitle != null:
+		brand_subtitle.visible = bool(state["brand_sub_visible"])
+	var meta_slot := get_node_or_null("Meta/MetaSlot") as Control
+	if meta_slot != null:
+		meta_slot.visible = bool(state["meta_slot_visible"])
+	var hints := get_node_or_null("Hints") as Label
+	if hints != null:
+		hints.visible = bool(state["hints_visible"])
+	# The page titles are authored at display size; at phone width they are
+	# overridden (never edited in the scene) so the longest one still fits.
+	for key in _pages:
+		var page := _pages[key] as Control
+		if page == null:
+			continue
+		var title := page.get_node_or_null("PageTitle") as Label
+		if title != null:
+			title.add_theme_font_size_override("font_size", int(state["page_title_font"]))
+
+
+## Compact party status for the pause menu: real HP from the RPG session.
+func _refresh_hub_party() -> void:
+	if _hub_party == null or rpg == null or data == null:
+		return
+	for child in _hub_party.get_children():
+		_hub_party.remove_child(child)
+		child.queue_free()
+	for i in data.ally_count():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var name_label := Label.new()
+		name_label.text = data.ally_name(i)
+		name_label.add_theme_font_size_override("font_size", 20)
+		name_label.add_theme_color_override("font_color", Color("f1e9d8"))
+		var role := Label.new()
+		role.text = data.ally_role(i)
+		role.add_theme_font_size_override("font_size", 13)
+		role.add_theme_color_override("font_color", Color("94a8ab"))
+		var hp := Label.new()
+		hp.text = _hub_hp_text(int(rpg.party.hp[i]), int(rpg.party.max_hp(i)))
+		hp.add_theme_font_size_override("font_size", 16)
+		hp.add_theme_color_override("font_color", Color("37cdbc"))
+		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(name_label)
+		row.add_child(role)
+		row.add_child(hp)
+		_hub_party.add_child(row)
+
+
+## --- Settings services ---------------------------------------------------
+
+## One cue per semantic action; the same AudioService stream as the legacy menu.
+func cue(kind: String) -> void:
+	if not audio_enabled:
+		return
+	if not ClassDB.class_exists("VvVfMenuV2"):
+		_gd_cue(kind)
+		return
+	var sound := str(ClassDB.class_call_static("VvVfMenuV2", "cue_audio", kind))
+	match sound:
+		"menu_open", "menu_cancel", "menu_confirm", "menu_move":
+			AudioService.cue(sound)
+		_:
+			AudioService.click()
+
+
+func apply_reduced_motion(value: bool) -> void:
+	VfTheme.session_reduced_motion = value
+	set_reduced_motion(value)
+
+
+func set_audio_enabled(value: bool) -> void:
+	audio_enabled = value
+
+
+func apply_text_scale(value: float) -> void:
+	VfTheme.session_text_scale = value
+	_text_scale = value
+	_apply_layout.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _qa_snapshot_callback != null:
+		JavaScriptBridge.get_interface("window").__vvV2Snapshot = null
+
+
+# Query only, so observing the paused menu needs no production frame loop.
+func _qa_snapshot(_args: Array) -> void:
+	var rects := {}
+	var controls := {}
+	var dialog: String = ""
+	for child in find_children("*", "Control", true, false):
+		var control := child as Control
+		if not control.is_visible_in_tree():
+			continue
+		var rect := control.get_global_rect()
+		var window := control.get_window()
+		if window != get_window():
+			rect.position += Vector2(window.position)
+		var key := str(control.name)
+		rects[key] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+		if control is Button:
+			controls[key] = {"text": control.text, "disabled": control.disabled, "pressed": control.button_pressed}
+		elif control is Label:
+			controls[key] = {"text": control.text}
+	var dialog_buttons := {}
+	for child in find_children("*", "ConfirmationDialog", true, false):
+		var modal := child as ConfirmationDialog
+		if not modal.visible:
+			continue
+		dialog = modal.title
+		for button in [modal.get_ok_button(), modal.get_cancel_button()]:
+			var rect: Rect2 = button.get_global_rect()
+			rect.position += Vector2(modal.position)
+			dialog_buttons[button.text] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+	var focused := get_viewport().gui_get_focus_owner()
+	var viewport_size := get_viewport_rect().size
+	var payload := {
+		"page": _current, "rects": rects, "controls": controls, "vp": [viewport_size.x, viewport_size.y],
+		"focus": str(focused.name) if focused != null else "",
+		"selected": data.selected_ally, "party": rpg.party.to_dict(),
+		"inventory": {"coins": rpg.inventory.coins, "tonics": rpg.inventory.tonics},
+		"slot": rpg.current_slot, "dialog": dialog, "dialog_buttons": dialog_buttons,
+		"fps": Engine.get_frames_per_second(), "scale": get_window().content_scale_factor,
+		"scroll": _page_scroll.scroll_vertical,
+	}
+	JavaScriptBridge.eval("window.__vvV2 = %s;" % JSON.stringify(payload))
+
+
+func _uses_reduced_motion() -> bool:
+	return reduced_motion or VfMotion.prefers_reduced_motion()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _hub_hp_text(hp: int, max_hp: int) -> String:
+	if ClassDB.class_exists("VvVfMenuV2"):
+		return str(ClassDB.class_call_static("VvVfMenuV2", "hub_hp_text", hp, max_hp))
+	return "HP %d/%d" % [hp, max_hp]
+
+
+func _gd_cue(kind: String) -> void:
+	match kind:
+		"open":
+			AudioService.cue("menu_open")
+		"back":
+			AudioService.cue("menu_cancel")
+		"confirm":
+			AudioService.cue("menu_confirm")
+		"select":
+			AudioService.cue("menu_move")
+		_:
+			AudioService.click()
+
+
+func _gd_refresh_meta() -> void:
+	if data == null:
+		return
+	if _meta_location != null:
+		_meta_location.text = rpg.catalog.map_name(rpg.stage.map_id).to_upper()
+	if _meta_slot != null:
+		_meta_slot.text = "SLOT %d" % rpg.current_slot
+	if _meta_supplies != null:
+		# Live values from the RPG session: the VfData snapshot is only filled
+		# when the world syncs it, so a menu action would leave the header stale.
+		var coins := int(rpg.inventory.coins) if rpg != null else data.coins
+		var tonics := int(rpg.inventory.tonics) if rpg != null else data.tonics
+		_meta_supplies.text = "%d KOIN  ·  %d TONIK" % [coins, tonics]
+
+
+func _gd_apply_layout() -> void:
 	# Same responsive contract as the legacy menu: on phone-sized windows the
 	# project scale is compensated so 1 logical px = 1 physical px, which makes
 	# the compact branch actually reachable in the web build.
@@ -459,119 +717,3 @@ func _apply_layout() -> void:
 		var title := page.get_node_or_null("PageTitle") as Label
 		if title != null:
 			title.add_theme_font_size_override("font_size", 28 if very_narrow else (34 if narrow else 46))
-
-
-## Compact party status for the pause menu: real HP from the RPG session.
-func _refresh_hub_party() -> void:
-	if _hub_party == null or rpg == null or data == null:
-		return
-	for child in _hub_party.get_children():
-		_hub_party.remove_child(child)
-		child.queue_free()
-	for i in data.ally_count():
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var name_label := Label.new()
-		name_label.text = data.ally_name(i)
-		name_label.add_theme_font_size_override("font_size", 20)
-		name_label.add_theme_color_override("font_color", Color("f1e9d8"))
-		var role := Label.new()
-		role.text = data.ally_role(i)
-		role.add_theme_font_size_override("font_size", 13)
-		role.add_theme_color_override("font_color", Color("94a8ab"))
-		var hp := Label.new()
-		hp.text = "HP %d/%d" % [int(rpg.party.hp[i]), int(rpg.party.max_hp(i))]
-		hp.add_theme_font_size_override("font_size", 16)
-		hp.add_theme_color_override("font_color", Color("37cdbc"))
-		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(name_label)
-		row.add_child(role)
-		row.add_child(hp)
-		_hub_party.add_child(row)
-
-
-## --- Settings services ---------------------------------------------------
-
-## One cue per semantic action; the same AudioService stream as the legacy menu.
-func cue(kind: String) -> void:
-	if not audio_enabled:
-		return
-	match kind:
-		"open":
-			AudioService.cue("menu_open")
-		"back":
-			AudioService.cue("menu_cancel")
-		"confirm":
-			AudioService.cue("menu_confirm")
-		"select":
-			AudioService.cue("menu_move")
-		_:
-			AudioService.click()
-
-
-func apply_reduced_motion(value: bool) -> void:
-	VfTheme.session_reduced_motion = value
-	set_reduced_motion(value)
-
-
-func set_audio_enabled(value: bool) -> void:
-	audio_enabled = value
-
-
-func apply_text_scale(value: float) -> void:
-	VfTheme.session_text_scale = value
-	_text_scale = value
-	_apply_layout.call_deferred()
-
-
-func _exit_tree() -> void:
-	if _qa_snapshot_callback != null:
-		JavaScriptBridge.get_interface("window").__vvV2Snapshot = null
-
-
-# Query only, so observing the paused menu needs no production frame loop.
-func _qa_snapshot(_args: Array) -> void:
-	var rects := {}
-	var controls := {}
-	var dialog: String = ""
-	for child in find_children("*", "Control", true, false):
-		var control := child as Control
-		if not control.is_visible_in_tree():
-			continue
-		var rect := control.get_global_rect()
-		var window := control.get_window()
-		if window != get_window():
-			rect.position += Vector2(window.position)
-		var key := str(control.name)
-		rects[key] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
-		if control is Button:
-			controls[key] = {"text": control.text, "disabled": control.disabled, "pressed": control.button_pressed}
-		elif control is Label:
-			controls[key] = {"text": control.text}
-	var dialog_buttons := {}
-	for child in find_children("*", "ConfirmationDialog", true, false):
-		var modal := child as ConfirmationDialog
-		if not modal.visible:
-			continue
-		dialog = modal.title
-		for button in [modal.get_ok_button(), modal.get_cancel_button()]:
-			var rect: Rect2 = button.get_global_rect()
-			rect.position += Vector2(modal.position)
-			dialog_buttons[button.text] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
-	var focused := get_viewport().gui_get_focus_owner()
-	var viewport_size := get_viewport_rect().size
-	var payload := {
-		"page": _current, "rects": rects, "controls": controls, "vp": [viewport_size.x, viewport_size.y],
-		"focus": str(focused.name) if focused != null else "",
-		"selected": data.selected_ally, "party": rpg.party.to_dict(),
-		"inventory": {"coins": rpg.inventory.coins, "tonics": rpg.inventory.tonics},
-		"slot": rpg.current_slot, "dialog": dialog, "dialog_buttons": dialog_buttons,
-		"fps": Engine.get_frames_per_second(), "scale": get_window().content_scale_factor,
-		"scroll": _page_scroll.scroll_vertical,
-	}
-	JavaScriptBridge.eval("window.__vvV2 = %s;" % JSON.stringify(payload))
-
-
-func _uses_reduced_motion() -> bool:
-	return reduced_motion or VfMotion.prefers_reduced_motion()

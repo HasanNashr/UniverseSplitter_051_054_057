@@ -6,6 +6,11 @@ extends CanvasLayer
 ## presets below (or pass explicit tint/vignette overrides). Put it on a layer
 ## below the HUD so text stays at full contrast. One full-rect quad, no screen
 ## texture and no post-processing pass.
+##
+## Port ke Rust (gdext): VvAtmosphere memegang keputusan murni (preset region
+## dan nilai shader akhir); node ColorRect, material dan @export tetap di
+## sini. Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript
+## asli (_gd_).
 
 const SHADER := preload("res://assets/shaders/hd2d_atmosphere.gdshader")
 
@@ -88,6 +93,42 @@ func _build() -> void:
 func _apply_region() -> void:
 	if _material == null:
 		return
+	if ClassDB.class_exists("VvAtmosphere"):
+		var state: Dictionary = ClassDB.class_call_static("VvAtmosphere", "shader_state",
+			region, tint_strength, vignette_strength, tier, reduced_motion)
+		for key in state:
+			_material.set_shader_parameter(String(key), state[key])
+		return
+	_gd_apply_region()
+
+
+func set_region(value: String) -> void:
+	region = value
+
+
+func set_reduced_motion(value: bool) -> void:
+	reduced_motion = value
+
+
+func material() -> ShaderMaterial:
+	return _material
+
+
+static func region_names() -> Array[String]:
+	if ClassDB.class_exists("VvAtmosphere"):
+		var out: Array[String] = []
+		for key in ClassDB.class_call_static("VvAtmosphere", "region_names"):
+			out.append(String(key))
+		return out
+	return _gd_region_names()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_apply_region() -> void:
+	if _material == null:
+		return
 	var cfg: Dictionary = REGIONS.get(region, REGIONS["default"])
 	_material.set_shader_parameter("top_tint", cfg["top"])
 	_material.set_shader_parameter("bottom_tint", cfg["bottom"])
@@ -105,19 +146,7 @@ func _apply_region() -> void:
 	_material.set_shader_parameter("reduced_motion", reduced_motion)
 
 
-func set_region(value: String) -> void:
-	region = value
-
-
-func set_reduced_motion(value: bool) -> void:
-	reduced_motion = value
-
-
-func material() -> ShaderMaterial:
-	return _material
-
-
-static func region_names() -> Array[String]:
+static func _gd_region_names() -> Array[String]:
 	var out: Array[String] = []
 	for key in REGIONS.keys():
 		out.append(String(key))

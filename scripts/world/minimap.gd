@@ -5,6 +5,10 @@ extends Control
 ## ({1: 1, 6: 2, other: 0} from maps.json collision rules): ground, solid wall
 ## and water. Entity markers (portal/NPC/chest/gate) and the player dot are
 ## drawn on top; the base texture is rebuilt only when the region changes.
+##
+## Port ke Rust (gdext): skala sel dan pusat entitas dihitung VvMinimap bila
+## ekstensi dimuat; jika tidak, metode jatuh ke implementasi GDScript asli
+## (_gd_). Konstanta warna, tekstur dan draw call tetap di sini.
 
 const TILE := 16
 const COL_GROUND := Color("#2a3c2e")
@@ -53,8 +57,7 @@ func set_map(index: int) -> void:
 func _rebuild() -> void:
 	var tiles: Vector2i = defs.map_size_tiles(map_index)
 	var tiles_max := maxi(tiles.x, tiles.y)
-	var preferred := default_cell_scale if tiles_max * default_cell_scale <= max_display_px else 1.0
-	_cell_scale = minf(1.0, compact_display_px / tiles_max) if _compact else preferred
+	_cell_scale = _cell_scale_for(tiles_max)
 	var img := Image.create(tiles.x, tiles.y, false, Image.FORMAT_RGBA8)
 	for y in range(tiles.y):
 		for x in range(tiles.x):
@@ -66,7 +69,7 @@ func _rebuild() -> void:
 				c = COL_WATER
 			img.set_pixel(x, y, c)
 	_texture = ImageTexture.create_from_image(img)
-	custom_minimum_size = Vector2(tiles) * float(_cell_scale)
+	custom_minimum_size = _display_size(tiles)
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -136,6 +139,32 @@ func _marker(tile: Vector2, color: Color, s: Vector2) -> void:
 
 
 func _center_of(rec: Dictionary) -> Vector2:
+	if ClassDB.class_exists("VvMinimap"):
+		return ClassDB.class_call_static("VvMinimap", "center_of", rec, TILE)
+	return _gd_center_of(rec)
+
+
+func _cell_scale_for(tiles_max: int) -> float:
+	if ClassDB.class_exists("VvMinimap"):
+		return ClassDB.class_call_static("VvMinimap", "cell_scale", tiles_max, default_cell_scale, max_display_px, compact_display_px, _compact)
+	return _gd_cell_scale(tiles_max)
+
+
+func _display_size(tiles: Vector2i) -> Vector2:
+	if ClassDB.class_exists("VvMinimap"):
+		return ClassDB.class_call_static("VvMinimap", "display_size", tiles, _cell_scale)
+	return Vector2(tiles) * float(_cell_scale)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_cell_scale(tiles_max: int) -> float:
+	var preferred := default_cell_scale if tiles_max * default_cell_scale <= max_display_px else 1.0
+	return minf(1.0, compact_display_px / tiles_max) if _compact else preferred
+
+
+func _gd_center_of(rec: Dictionary) -> Vector2:
 	if rec.has("center"):
 		var c: Array = rec["center"]
 		return Vector2(float(c[0]), float(c[1]))

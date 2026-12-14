@@ -8,6 +8,10 @@ extends Node
 ## Keys: 1 = renderer A, 2 = renderer B, M = auto-route on/off, R = reset route,
 ## C = capture mode (screenshots of both renderers at every route station),
 ## S = capture now, H = toggle HUD.
+##
+## Port ke Rust (gdext): VvAbRoot memegang fungsi murni (persentil frame time,
+## format key screenshot); node, input, capture dan JS bridge tetap di sini.
+## Bila ekstensi tidak dimuat, fungsi jatuh ke implementasi GDScript asli (_gd).
 
 const ABWorldSim = preload("res://scripts/render_ab/world_sim.gd")
 const Renderer2D = preload("res://scripts/render_ab/renderer_2d.gd")
@@ -229,7 +233,7 @@ func _store_shot(id: String, station_index: int, station: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return
-	var key := "%02d-%s-%s" % [station_index, station.replace("-", "_"), id]
+	var key := _shot_key(station_index, station, id)
 	if OS.has_feature("web") and OS.has_feature("qa_bridge"):
 		var png := img.save_png_to_buffer()
 		var b64 := Marshalls.raw_to_base64(png)
@@ -239,6 +243,16 @@ func _store_shot(id: String, station_index: int, station: String) -> void:
 		var dir := "res://evidence/phase3/native"
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 		img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [dir, key]))
+
+
+func _shot_key(station_index: int, station: String, id: String) -> String:
+	if ClassDB.class_exists("VvAbRoot"):
+		return ClassDB.class_call_static("VvAbRoot", "shot_key", station_index, station, id)
+	return _gd_shot_key(station_index, station, id)
+
+
+func _gd_shot_key(station_index: int, station: String, id: String) -> String:
+	return "%02d-%s-%s" % [station_index, station.replace("-", "_"), id]
 
 
 # --- QA state ------------------------------------------------------------
@@ -268,6 +282,12 @@ func _publish_state() -> void:
 
 
 func _percentile(values: Array, p: float) -> float:
+	if ClassDB.class_exists("VvAbRoot"):
+		return ClassDB.class_call_static("VvAbRoot", "percentile", values, p)
+	return _gd_percentile(values, p)
+
+
+func _gd_percentile(values: Array, p: float) -> float:
 	if values.is_empty():
 		return 0.0
 	var sorted: Array = values.duplicate()

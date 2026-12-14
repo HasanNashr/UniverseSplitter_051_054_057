@@ -11,6 +11,13 @@ extends Node2D
 ## Bounded by design: at most one ambient layer, three glows and two smoke
 ## sources per region, all freed when the region changes. Reduced motion turns
 ## emitters off and freezes flicker instead of moving things slowly.
+##
+## Port ke Rust (gdext): keputusan murni (rencana glow berbatas, batas smoke,
+## warna ambient, ringkasan debug) dihitung VvRegionEnvironment bila ekstensi
+## dimuat; node, material dan scene tetap di sini. Tanpa ekstensi, metode
+## jatuh ke implementasi GDScript asli (_gd).
+
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const MAX_GLOWS := 3
 const MAX_SMOKE := 2
@@ -163,20 +170,23 @@ func _rebuild() -> void:
 	var authored_points := profile.glow_points.duplicate()
 	if lighting_enabled():
 		authored_points.append_array(profile.lighting_glow_points)
-	for point in authored_points:
-		points.append(point)
-		colors.append(profile.glow_color)
-		radii.append(profile.glow_radius)
-	# Nearest runtime glows first: the cap should drop far-away lamps, not the
-	# one the player is standing next to.
-	var sorted_glows := _runtime_glows.duplicate()
-	var view_center := _view.get_center()
-	sorted_glows.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-		return a.distance_squared_to(view_center) < b.distance_squared_to(view_center))
-	for point in sorted_glows:
-		points.append(point)
-		colors.append(_runtime_glow_color)
-		radii.append(_runtime_glow_radius)
+	if ClassDB.class_exists("VvRegionEnvironment"):
+		var plan: Array = ClassDB.class_call_static(
+			"VvRegionEnvironment", "glow_plan",
+			RustBridge.plain(authored_points),
+			RustBridge.plain(_runtime_glows),
+			_view,
+			profile.glow_color,
+			profile.glow_radius,
+			_runtime_glow_color,
+			_runtime_glow_radius,
+			MAX_GLOWS)
+		for entry in plan:
+			points.append(entry["position"])
+			colors.append(entry["color"])
+			radii.append(entry["radius"])
+	else:
+		_gd_collect_glow_points(authored_points, points, colors, radii)
 	for i in mini(points.size(), MAX_GLOWS):
 		var glow := CrystalLight.new()
 		glow.name = "RegionGlow%d" % i
@@ -194,8 +204,11 @@ func _rebuild() -> void:
 		glow.z_index = -5
 		add_child(glow)
 		_glows.append(glow)
-	for i in mini(profile.smoke_points.size(), MAX_SMOKE):
-		_add_smoke(profile.smoke_points[i])
+	var smoke: Array = profile.smoke_points
+	if ClassDB.class_exists("VvRegionEnvironment"):
+		smoke = ClassDB.class_call_static("VvRegionEnvironment", "smoke_points", RustBridge.plain(profile.smoke_points), MAX_SMOKE)
+	for i in mini(smoke.size(), MAX_SMOKE):
+		_add_smoke(smoke[i])
 	_apply_reduced_motion()
 
 
@@ -248,9 +261,10 @@ func _apply_ambient_color() -> void:
 		_modulate = CanvasModulate.new()
 		_modulate.name = "RegionAmbientColor"
 		add_child(_modulate)
-	_modulate.color = _profile.ambient_color
-	if lighting_enabled():
-		_modulate.color *= _profile.lighting_ambient_color
+	if ClassDB.class_exists("VvRegionEnvironment"):
+		_modulate.color = ClassDB.class_call_static("VvRegionEnvironment", "ambient_modulate", _profile.ambient_color, _profile.lighting_ambient_color, lighting_enabled())
+		return
+	_modulate.color = _gd_ambient_color()
 
 
 func _apply_water() -> void:
@@ -320,6 +334,40 @@ func _sync_lighting_view() -> void:
 
 
 func debug_summary() -> String:
+	var preset := "" if _profile == null else _profile.particle_preset
+	if ClassDB.class_exists("VvRegionEnvironment"):
+		return str(ClassDB.class_call_static("VvRegionEnvironment", "debug_summary", _map_index, preset, particle_total(), _glows.size(), _smoke.size(), _runtime_glows.size()))
+	return _gd_debug_summary()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_ambient_color() -> Color:
+	var color: Color = _profile.ambient_color
+	if lighting_enabled():
+		color *= _profile.lighting_ambient_color
+	return color
+
+
+func _gd_collect_glow_points(authored_points: Array, points: Array[Vector2], colors: Array[Color], radii: Array[float]) -> void:
+	for point in authored_points:
+		points.append(point)
+		colors.append(_profile.glow_color)
+		radii.append(_profile.glow_radius)
+	# Nearest runtime glows first: the cap should drop far-away lamps, not the
+	# one the player is standing next to.
+	var sorted_glows := _runtime_glows.duplicate()
+	var view_center := _view.get_center()
+	sorted_glows.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(view_center) < b.distance_squared_to(view_center))
+	for point in sorted_glows:
+		points.append(point)
+		colors.append(_runtime_glow_color)
+		radii.append(_runtime_glow_radius)
+
+
+func _gd_debug_summary() -> String:
 	var preset := "" if _profile == null else _profile.particle_preset
 	return "map=%d preset=%s particles=%d glows=%d smoke=%d runtime_glows=%d" % [
 		_map_index, preset, particle_total(), _glows.size(), _smoke.size(), _runtime_glows.size()]

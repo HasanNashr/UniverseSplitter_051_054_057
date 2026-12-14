@@ -4,6 +4,11 @@ extends RefCounted
 ## Everything is generated at runtime from integer math, so there are no binary
 ## assets to track and the output is identical on every platform and run.
 ## Tiles are 16x16 (legacy tile size); actors are 16x16 with feet at the bottom.
+##
+## Port ke Rust (gdext): matematika murni (hash, shade, baris facing, frame air,
+## indeks sheet, key frame, region atlas) dihitung VvWorldArt bila ekstensi
+## dimuat; painter Image/ImageTexture dan cache sheet tetap di sini. Tanpa
+## ekstensi, fungsi jatuh ke implementasi GDScript asli (_gd).
 
 const TILE := 16
 const ATLAS_COLS := 12
@@ -57,12 +62,24 @@ static var _sheets: Dictionary = {}
 
 
 static func _hash(x: int, y: int) -> int:
+	if ClassDB.class_exists("VvWorldArt"):
+		return int(ClassDB.class_call_static("VvWorldArt", "hash", x, y))
+	return _gd_hash(x, y)
+
+
+static func _gd_hash(x: int, y: int) -> int:
 	var h := x * 374761393 + y * 668265263
 	h = (h ^ (h >> 13)) * 1274126177
 	return absi(h ^ (h >> 16))
 
 
 static func _shade(c: Color, f: float) -> Color:
+	if ClassDB.class_exists("VvWorldArt"):
+		return ClassDB.class_call_static("VvWorldArt", "shade", c, f)
+	return _gd_shade(c, f)
+
+
+static func _gd_shade(c: Color, f: float) -> Color:
 	return Color(clampf(c.r * f, 0.0, 1.0), clampf(c.g * f, 0.0, 1.0), clampf(c.b * f, 0.0, 1.0), c.a)
 
 
@@ -108,12 +125,16 @@ static func _sheet(path: String) -> Texture2D:
 
 static func _frame(path: String, cols: int, col: int, row: int, fw := SHEET_FRAME, fh := SHEET_FRAME) -> Texture2D:
 	var key := "%s|%d|%d|%d|%d|%d" % [path, cols, col, row, fw, fh]
+	if ClassDB.class_exists("VvWorldArt"):
+		key = str(ClassDB.class_call_static("VvWorldArt", "frame_key", path, cols, col, row, fw, fh))
 	if _sheets.has(key):
 		return _sheets[key]
 	var tex := _sheet(path)
 	var out: Texture2D = null
 	if tex != null:
 		var region := Rect2(posmod(col, cols) * fw, row * fh, fw, fh)
+		if ClassDB.class_exists("VvWorldArt"):
+			region = ClassDB.class_call_static("VvWorldArt", "atlas_region", col, row, cols, fw, fh)
 		if region.end.x <= tex.get_width() and region.end.y <= tex.get_height():
 			var at := AtlasTexture.new()
 			at.atlas = tex
@@ -126,6 +147,12 @@ static func _frame(path: String, cols: int, col: int, row: int, fw := SHEET_FRAM
 
 ## Row order shared by every actor sheet: 0 down, 1 left, 2 right, 3 up.
 static func dir_row(facing: Vector2) -> int:
+	if ClassDB.class_exists("VvWorldArt"):
+		return int(ClassDB.class_call_static("VvWorldArt", "dir_row", facing))
+	return _gd_dir_row(facing)
+
+
+static func _gd_dir_row(facing: Vector2) -> int:
 	if facing.y < -0.5:
 		return 3
 	if facing.x < -0.5:
@@ -137,6 +164,12 @@ static func dir_row(facing: Vector2) -> int:
 
 ## Column of the first animated water frame in terrain-v2.png.
 static func water_column(frame: int) -> int:
+	if ClassDB.class_exists("VvWorldArt"):
+		return int(ClassDB.class_call_static("VvWorldArt", "water_column", frame, TERRAIN_V2_COLS, WATER_FRAMES))
+	return _gd_water_column(frame)
+
+
+static func _gd_water_column(frame: int) -> int:
 	return (TERRAIN_V2_COLS - WATER_FRAMES) + posmod(frame, WATER_FRAMES)
 
 
@@ -247,6 +280,8 @@ static func shadow_texture() -> ImageTexture:
 ## 9 vines, 10 crystal, 11 lantern).
 static func prop_texture(index: int) -> Texture2D:
 	var i := clampi(index, 0, PROP_COUNT - 1)
+	if ClassDB.class_exists("VvWorldArt"):
+		i = int(ClassDB.class_call_static("VvWorldArt", "prop_index", index, PROP_COUNT))
 	return _frame(PROPS_SHEET, PROPS_COLS, i % PROPS_COLS, floori(float(i) / float(PROPS_COLS)))
 
 
@@ -311,7 +346,10 @@ static func npc_texture(variant: int, facing := Vector2.DOWN, frame := 0) -> Tex
 	var art := _frame(NPC_SHEET, NPC_COLS, dir_row(facing) * 3 + frame, posmod(variant, 8))
 	if art != null:
 		return art
-	var pal: Dictionary = NPC_PALETTES[posmod(variant, NPC_PALETTES.size())]
+	var palette_index := posmod(variant, NPC_PALETTES.size())
+	if ClassDB.class_exists("VvWorldArt"):
+		palette_index = int(ClassDB.class_call_static("VvWorldArt", "npc_palette_index", variant, NPC_PALETTES.size()))
+	var pal: Dictionary = NPC_PALETTES[palette_index]
 	return _actor(pal["skin"], pal["hair"], pal["cloth"], pal["accent"], facing, false)
 
 

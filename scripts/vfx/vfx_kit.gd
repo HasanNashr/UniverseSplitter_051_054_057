@@ -5,13 +5,17 @@ extends RefCounted
 ## Nothing here mutates gameplay state. Call install_world() from the scene
 ## that owns the field, or compose the smaller helpers by hand. All hooks are
 ## optional and tier-gated; see docs/phase11-visual.md.
+##
+## Port ke Rust (gdext): VvVfxKit memutuskan parameter air dan izin point light
+## bila ekstensi dimuat; pembuatan node, parenting dan material tetap di sini.
+## Jika tidak, metode jatuh ke implementasi GDScript asli (_gd_).
 
 static func attach_water(water_layer: CanvasItem, tier := VfxTier.Tier.MEDIUM,
 		reduced_motion := false) -> ShaderMaterial:
 	var mat := WaterVfx.make_material(reduced_motion)
-	mat.set_shader_parameter("ellipse_mask", false)
-	mat.set_shader_parameter("caustic_strength", 0.18 if tier == VfxTier.Tier.LOW else 0.35)
-	mat.set_shader_parameter("wobble_pixels", 0.0 if tier == VfxTier.Tier.LOW else 0.35)
+	var params := _water_params(tier)
+	for key in params:
+		mat.set_shader_parameter(key, params[key])
 	water_layer.material = mat
 	return mat
 
@@ -35,7 +39,7 @@ static func add_crystal_light(host: Node2D, at: Vector2, radius := 48.0,
 	light.position = at
 	light.radius = radius
 	light.light_color = color
-	light.enable_point_light = int(VfxTier.budget(tier)["point_lights"]) > 0 and tier == VfxTier.Tier.HIGH
+	light.enable_point_light = _crystal_point_light(tier)
 	host.add_child(light)
 	return light
 
@@ -94,3 +98,31 @@ static func install_world(host: Node, world_view: Node2D, region := "village",
 		"mixed", tier)
 	out["atmosphere"] = add_atmosphere(host, region, tier)
 	return out
+
+
+static func _water_params(tier: int) -> Dictionary:
+	if ClassDB.class_exists("VvVfxKit"):
+		return ClassDB.class_call_static("VvVfxKit", "water_params", tier)
+	return _gd_water_params(tier)
+
+
+static func _crystal_point_light(tier: int) -> bool:
+	if ClassDB.class_exists("VvVfxKit"):
+		return ClassDB.class_call_static("VvVfxKit", "crystal_point_light", tier,
+			int(VfxTier.budget(tier)["point_lights"]))
+	return _gd_crystal_point_light(tier)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_water_params(tier: int) -> Dictionary:
+	return {
+		"ellipse_mask": false,
+		"caustic_strength": 0.18 if tier == VfxTier.Tier.LOW else 0.35,
+		"wobble_pixels": 0.0 if tier == VfxTier.Tier.LOW else 0.35,
+	}
+
+
+static func _gd_crystal_point_light(tier: int) -> bool:
+	return int(VfxTier.budget(tier)["point_lights"]) > 0 and tier == VfxTier.Tier.HIGH

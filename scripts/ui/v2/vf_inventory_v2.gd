@@ -6,6 +6,11 @@ extends VBoxContainer
 ## same public services (use_preview, use_tonic, buy_preview, buy_tonic) - no
 ## game rule is reimplemented. Sample values are authored in the scene for the
 ## editor; `refresh()` fills the real data at runtime.
+##
+## Port ke Rust (gdext): VvVfInventoryV2 memegang keputusan murni (teks stok,
+## purse, kartu target, tombol pakai/beli, catatan aksi). Node dan panggilan
+## RpgSession tetap di sini; fallback ke implementasi asli (_gd) bila ekstensi
+## tidak dimuat.
 
 ## Emitted after an action changes party/inventory state (HUD refresh).
 signal state_changed
@@ -59,31 +64,27 @@ func refresh() -> void:
 	if rpg == null or _use == null:
 		return
 	var preview: Dictionary = rpg.inventory.use_preview(rpg.party)
-	_count.text = "%d / %d" % [rpg.inventory.tonics, rpg.inventory.max_tonics()]
-	_count.tooltip_text = "Jumlah tonik / kapasitas"
-	_purse.text = "%d koin  ·  %s" % [rpg.inventory.coins, rpg.catalog.map_name(rpg.stage.map_id)]
-	if int(preview["target"]) >= 0:
-		_target.text = "%s  ·  %d → %d/%d HP  (+%d)" % [
-			preview["target_name"], preview["before"], preview["after"], preview["max"], preview["heal"],
-		]
-		_target_gauge.max_value = maxi(1, int(preview["max"]))
-		_target_gauge.value = int(preview["after"])
-		_current_gauge.max_value = _target_gauge.max_value
-		_current_gauge.value = int(preview["before"])
+	if _rust_available():
+		_count.text = str(ClassDB.class_call_static("VvVfInventoryV2", "count_text", rpg.inventory.tonics, rpg.inventory.max_tonics()))
+		_purse.text = str(ClassDB.class_call_static("VvVfInventoryV2", "purse_text", rpg.inventory.coins, rpg.catalog.map_name(rpg.stage.map_id)))
+		var target: Dictionary = ClassDB.class_call_static("VvVfInventoryV2", "target_state", preview)
+		_target.text = str(target["target_text"])
+		_target_gauge.max_value = int(target["target_max"])
+		_target_gauge.value = int(target["target_value"])
+		_current_gauge.max_value = int(target["current_max"])
+		_current_gauge.value = int(target["current_value"])
+		_rule.visible = bool(target["rule_visible"])
+		var use: Dictionary = ClassDB.class_call_static("VvVfInventoryV2", "use_state", preview)
+		_use.disabled = bool(use["disabled"])
+		_use.tooltip_text = str(use["tooltip"])
+		var shop: Dictionary = rpg.inventory.buy_preview()
+		var shop_state: Dictionary = ClassDB.class_call_static("VvVfInventoryV2", "shop_state", shop)
+		_buy.disabled = bool(shop_state["buy_disabled"])
+		_buy.tooltip_text = str(shop_state["buy_tooltip"])
+		_shop.text = str(shop_state["shop_text"])
 	else:
-		_target.text = "Semua anggota ber-HP penuh."
-		_target_gauge.max_value = 1
-		_target_gauge.value = 1
-		_current_gauge.max_value = 1
-		_current_gauge.value = 1
-	var use_reason := str(preview["use_reason"])
-	_use.disabled = use_reason != ""
-	_use.tooltip_text = use_reason if use_reason != "" else "Pakai tonik pada anggota paling terluka."
-	_rule.visible = int(preview["target"]) >= 0
-	var shop: Dictionary = rpg.inventory.buy_preview()
-	_buy.disabled = not bool(shop["can_buy"])
-	_buy.tooltip_text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Beli tonik seharga %d koin." % int(shop["price"])
-	_shop.text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Pedagang siap  ·  %d koin per tonik" % int(shop["price"])
+		_gd_refresh_cards(preview)
+	_count.tooltip_text = "Jumlah tonik / kapasitas"
 	for child in _party_rows.get_children():
 		_party_rows.remove_child(child)
 		child.queue_free()
@@ -118,8 +119,13 @@ func refresh() -> void:
 
 func _on_use() -> void:
 	var result: Dictionary = rpg.use_tonic()
-	_note.text = "+%d HP untuk %s." % [int(result["heal"]), str(result["target_name"])] if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa memakai tonik."))
-	_note.add_theme_color_override("font_color", Color("75dfc9") if bool(result.get("ok", false)) else Color("f6b692"))
+	var note_state: Dictionary
+	if _rust_available():
+		note_state = ClassDB.class_call_static("VvVfInventoryV2", "use_note", result)
+	else:
+		note_state = _gd_use_note(result)
+	_note.text = str(note_state["text"])
+	_note.add_theme_color_override("font_color", Color("75dfc9") if bool(note_state["ok"]) else Color("f6b692"))
 	_note.show()
 	if menu_cue.is_valid():
 		menu_cue.call("confirm")
@@ -129,8 +135,13 @@ func _on_use() -> void:
 
 func _on_buy() -> void:
 	var result: Dictionary = rpg.buy_tonic()
-	_note.text = "Tonik dibeli · %d koin tersisa." % int(result["coins"]) if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa membeli."))
-	_note.add_theme_color_override("font_color", Color("75dfc9") if bool(result.get("ok", false)) else Color("f6b692"))
+	var note_state: Dictionary
+	if _rust_available():
+		note_state = ClassDB.class_call_static("VvVfInventoryV2", "buy_note", result)
+	else:
+		note_state = _gd_buy_note(result)
+	_note.text = str(note_state["text"])
+	_note.add_theme_color_override("font_color", Color("75dfc9") if bool(note_state["ok"]) else Color("f6b692"))
 	_note.show()
 	if menu_cue.is_valid():
 		menu_cue.call("confirm")
@@ -140,3 +151,51 @@ func _on_buy() -> void:
 
 ## Optional audio cue hook; the V2 menu assigns its cue function.
 var menu_cue: Callable
+
+
+## --- Jembatan Rust + implementasi GDScript asli (fallback) ---
+
+
+func _rust_available() -> bool:
+	return ClassDB.class_exists("VvVfInventoryV2")
+
+
+func _gd_refresh_cards(preview: Dictionary) -> void:
+	_count.text = "%d / %d" % [rpg.inventory.tonics, rpg.inventory.max_tonics()]
+	_purse.text = "%d koin  ·  %s" % [rpg.inventory.coins, rpg.catalog.map_name(rpg.stage.map_id)]
+	if int(preview["target"]) >= 0:
+		_target.text = "%s  ·  %d → %d/%d HP  (+%d)" % [
+			preview["target_name"], preview["before"], preview["after"], preview["max"], preview["heal"],
+		]
+		_target_gauge.max_value = maxi(1, int(preview["max"]))
+		_target_gauge.value = int(preview["after"])
+		_current_gauge.max_value = _target_gauge.max_value
+		_current_gauge.value = int(preview["before"])
+	else:
+		_target.text = "Semua anggota ber-HP penuh."
+		_target_gauge.max_value = 1
+		_target_gauge.value = 1
+		_current_gauge.max_value = 1
+		_current_gauge.value = 1
+	var use_reason := str(preview["use_reason"])
+	_use.disabled = use_reason != ""
+	_use.tooltip_text = use_reason if use_reason != "" else "Pakai tonik pada anggota paling terluka."
+	_rule.visible = int(preview["target"]) >= 0
+	var shop: Dictionary = rpg.inventory.buy_preview()
+	_buy.disabled = not bool(shop["can_buy"])
+	_buy.tooltip_text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Beli tonik seharga %d koin." % int(shop["price"])
+	_shop.text = str(shop["buy_reason"]) if str(shop["buy_reason"]) != "" else "Pedagang siap  ·  %d koin per tonik" % int(shop["price"])
+
+
+func _gd_use_note(result: Dictionary) -> Dictionary:
+	return {
+		"text": "+%d HP untuk %s." % [int(result["heal"]), str(result["target_name"])] if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa memakai tonik.")),
+		"ok": bool(result.get("ok", false)),
+	}
+
+
+func _gd_buy_note(result: Dictionary) -> Dictionary:
+	return {
+		"text": "Tonik dibeli · %d koin tersisa." % int(result["coins"]) if bool(result.get("ok", false)) else str(result.get("reason", "Tidak bisa membeli.")),
+		"ok": bool(result.get("ok", false)),
+	}

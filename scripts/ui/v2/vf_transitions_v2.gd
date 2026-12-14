@@ -5,6 +5,10 @@ extends Control
 ## A ShaderMaterial on a full-rect ColorRect; play_in() reveals the menu,
 ## play_out() covers it before closing. Interruptible and reduced-motion aware
 ## (reduced motion snaps instead of animating). Presentation only.
+##
+## Port ke Rust (gdext): VvVfTransitionsV2 memegang keputusan murni _animate
+## (snap saat reduced motion, rentang progress, durasi); ShaderMaterial dan
+## Tween tetap di sini. Bila ekstensi tidak dimuat, jatuh ke _gd_animate.
 
 @export var duration_in := 0.34
 @export var duration_out := 0.22
@@ -41,6 +45,22 @@ func play_out() -> void:
 func _animate(from_value: float, to_value: float, duration: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	if not ClassDB.class_exists("VvVfTransitionsV2"):
+		_gd_animate(from_value, to_value, duration)
+		return
+	var plan: Dictionary = ClassDB.class_call_static("VvVfTransitionsV2", "animate_plan", from_value, to_value, duration, reduced_motion or VfMotion.prefers_reduced_motion())
+	if bool(plan["snap"]):
+		set_progress(float(plan["progress"]))
+		return
+	set_progress(float(plan["from"]))
+	_tween = create_tween()
+	_tween.tween_method(set_progress, float(plan["from"]), float(plan["to"]), float(plan["duration"]))
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_animate(from_value: float, to_value: float, duration: float) -> void:
 	if reduced_motion or VfMotion.prefers_reduced_motion():
 		set_progress(to_value)
 		return

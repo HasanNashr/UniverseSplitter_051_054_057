@@ -4,9 +4,15 @@ extends CanvasLayer
 ##
 ## The HUD lives in the real viewport (anchored Controls) while the world is a
 ## fixed 240x160 SubViewport, so text stays crisp at every window size.
+##
+## Port ke Rust (gdext): tata letak responsif, panah objektif, teks cuaca,
+## verb prompt dan kebijakan toast dihitung VvHud bila ekstensi dimuat; jika
+## tidak, metode jatuh ke implementasi GDScript asli (_gd_). Node Control,
+## warna dan @export tetap di sini.
 
 const Minimap = preload("res://scripts/world/minimap.gd")
 const WeatherChain = preload("res://core/math_model/weather_chain.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const COL_IVORY := Color("#f1e9d8")
 const COL_GOLD := Color("#d8b478")
@@ -228,18 +234,19 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 
 
 func show_toast(text: String, seconds := -1.0) -> void:
-	if text == "":
+	if ClassDB.class_exists("VvHud"):
+		var current_text := toast_label.text if toast_label != null else ""
+		var plan: Dictionary = ClassDB.class_call_static("VvHud", "toast_plan", _toast_time, _toast_total,
+			current_text, text, seconds, toast_seconds)
+		_toast_time = float(plan["time"])
+		_toast_total = float(plan["total"])
+		match str(plan["action"]):
+			"queue":
+				_toast_queue.append(text)
+			"begin":
+				_begin_toast(text, seconds)
 		return
-	# The same message while it is still visible just stays longer instead of
-	# stacking copies in the queue.
-	if _toast_time > 0.0 and text == toast_label.text:
-		_toast_time = maxf(_toast_time, seconds if seconds >= 0.0 else toast_seconds)
-		_toast_total = maxf(_toast_total, _toast_time)
-		return
-	if _toast_time > 0.0:
-		_toast_queue.append(text)
-		return
-	_begin_toast(text, seconds)
+	_gd_show_toast(text, seconds)
 
 
 func _begin_toast(text: String, seconds: float) -> void:
@@ -261,22 +268,23 @@ func pending_toasts() -> int:
 func _process(delta: float) -> void:
 	if toast_label == null:
 		return
-	if _toast_time > 0.0:
-		_toast_time = maxf(0.0, _toast_time - delta)
-		var elapsed := _toast_total - _toast_time
-		var alpha := minf(elapsed / toast_fade_seconds, _toast_time / toast_fade_seconds)
-		alpha = clampf(alpha, 0.0, 1.0)
-		toast_label.modulate.a = alpha
-		# A short rise as the banner appears, settling as it fades.
-		var rise := (1.0 - alpha) * 4.0
-		toast_label.offset_top = _toast_base_top + rise
-		toast_label.offset_bottom = _toast_base_bottom + rise
-		if _toast_time <= 0.0:
-			_next_toast()
-	else:
+	if _toast_time <= 0.0:
 		toast_label.modulate.a = 0.0
 		if not _toast_queue.is_empty():
 			_next_toast()
+		return
+	if ClassDB.class_exists("VvHud"):
+		var fade: Dictionary = ClassDB.class_call_static("VvHud", "toast_fade", _toast_time, _toast_total,
+			delta, toast_fade_seconds)
+		_toast_time = float(fade["time"])
+		toast_label.modulate.a = float(fade["alpha"])
+		var rise := float(fade["rise"])
+		toast_label.offset_top = _toast_base_top + rise
+		toast_label.offset_bottom = _toast_base_bottom + rise
+		if bool(fade["expired"]):
+			_next_toast()
+		return
+	_gd_process_toast(delta)
 
 
 # --- State sync ----------------------------------------------------------
@@ -293,9 +301,9 @@ func refresh(controller: Node) -> void:
 		var target_map := int(target.get("map", -1))
 		if target_map == int(state.map_index):
 			var distance: float = controller.player_center().distance_to(Vector2(target.get("pos", Vector2.ZERO)))
-			direction_label.text = "%s · %d petak %s" % [str(target["label"]), maxi(1, roundi(distance / 16.0)), arrow.to_lower()]
+			direction_label.text = _direction_text(str(target["label"]), distance, arrow)
 		else:
-			direction_label.text = "%s · %s" % [str(target["label"]), where]
+			direction_label.text = _direction_text_map(str(target["label"]), where)
 	else:
 		direction_label.text = ""
 	if state.clues.is_empty():
@@ -340,14 +348,10 @@ func refresh(controller: Node) -> void:
 	elif controller.dialogue_active:
 		prompt_label.text = ""
 	elif not controller.nearest.is_empty():
-		var verb := "Bicara dengan"
-		match str(controller.nearest.get("kind", "")):
-			"sign":
-				verb = "Baca papan"
-			"chest":
-				verb = "Buka"
+		var kind := str(controller.nearest.get("kind", ""))
+		var verb := _prompt_verb(kind)
 		prompt_label.text = "E - %s %s" % [verb, str(controller.nearest.get("name", ""))]
-		if str(controller.nearest.get("kind", "")) == "npc":
+		if kind == "npc":
 			var pa: Dictionary = (controller.nearest.get("data", {}) as Dictionary).get("path_action", {})
 			if not pa.is_empty():
 				prompt_label.text += "  ·  P - %s" % str(pa.get("name", ""))
@@ -356,6 +360,101 @@ func refresh(controller: Node) -> void:
 
 
 func apply_layout(view_size: Vector2) -> void:
+	if ClassDB.class_exists("VvHud"):
+		var state: Dictionary = ClassDB.class_call_static("VvHud", "layout_state", view_size,
+			objective_min_width, compact_breakpoint, compact_width_ratio)
+		var width := float(state["width"])
+		for label in [objective_label, direction_label, side_label, meta_label, clue_label]:
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.custom_minimum_size.x = width
+		region_label.add_theme_font_size_override("font_size", int(state["region_font"]))
+		region_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if weather_label != null:
+			weather_label.add_theme_font_size_override("font_size", int(state["weather_font"]))
+		objective_label.add_theme_font_size_override("font_size", int(state["objective_font"]))
+		help_label.visible = bool(state["help_visible"])
+		minimap.set_compact(bool(state["compact"]))
+		return
+	_gd_apply_layout(view_size)
+
+
+## Compass word toward the objective (see VvHud.arrow_toward).
+func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:
+	if ClassDB.class_exists("VvHud"):
+		var pos: Vector2 = target.get("pos", Vector2.ZERO) as Vector2
+		return ClassDB.class_call_static("VvHud", "arrow_toward", int(target.get("map", -1)),
+			int(state.map_index), pos, controller.player_center(), near_arrow_distance)
+	return _gd_arrow_toward(target, state, controller)
+
+
+## Bab 5: current weather plus the next-step Markov odds, read from the same
+## WeatherChain the director advances when the player crosses a region.
+func _weather_text(controller: Node) -> String:
+	var director = controller.director
+	if director == null:
+		return ""
+	if ClassDB.class_exists("VvHud"):
+		return ClassDB.class_call_static("VvHud", "weather_text",
+			RustBridge.plain(director.weather_odds()), RustBridge.plain(WeatherChain.STATES), director.weather_label())
+	return _gd_weather_text(director)
+
+
+func _direction_text(label: String, distance: float, arrow: String) -> String:
+	if ClassDB.class_exists("VvHud"):
+		return ClassDB.class_call_static("VvHud", "direction_text", label, distance, arrow)
+	return "%s · %d petak %s" % [label, maxi(1, roundi(distance / 16.0)), arrow.to_lower()]
+
+
+func _direction_text_map(label: String, where: String) -> String:
+	if ClassDB.class_exists("VvHud"):
+		return ClassDB.class_call_static("VvHud", "direction_text_map", label, where)
+	return "%s · %s" % [label, where]
+
+
+func _prompt_verb(kind: String) -> String:
+	if ClassDB.class_exists("VvHud"):
+		return ClassDB.class_call_static("VvHud", "prompt_verb", kind)
+	match kind:
+		"sign":
+			return "Baca papan"
+		"chest":
+			return "Buka"
+	return "Bicara dengan"
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_show_toast(text: String, seconds := -1.0) -> void:
+	if text == "":
+		return
+	# The same message while it is still visible just stays longer instead of
+	# stacking copies in the queue.
+	if _toast_time > 0.0 and text == toast_label.text:
+		_toast_time = maxf(_toast_time, seconds if seconds >= 0.0 else toast_seconds)
+		_toast_total = maxf(_toast_total, _toast_time)
+		return
+	if _toast_time > 0.0:
+		_toast_queue.append(text)
+		return
+	_begin_toast(text, seconds)
+
+
+func _gd_process_toast(delta: float) -> void:
+	_toast_time = maxf(0.0, _toast_time - delta)
+	var elapsed := _toast_total - _toast_time
+	var alpha := minf(elapsed / toast_fade_seconds, _toast_time / toast_fade_seconds)
+	alpha = clampf(alpha, 0.0, 1.0)
+	toast_label.modulate.a = alpha
+	# A short rise as the banner appears, settling as it fades.
+	var rise := (1.0 - alpha) * 4.0
+	toast_label.offset_top = _toast_base_top + rise
+	toast_label.offset_bottom = _toast_base_bottom + rise
+	if _toast_time <= 0.0:
+		_next_toast()
+
+
+func _gd_apply_layout(view_size: Vector2) -> void:
 	var compact := view_size.x < compact_breakpoint
 	var width := objective_min_width
 	if compact:
@@ -372,12 +471,7 @@ func apply_layout(view_size: Vector2) -> void:
 	minimap.set_compact(compact)
 
 
-## Bab 5: current weather plus the next-step Markov odds, read from the same
-## WeatherChain the director advances when the player crosses a region.
-func _weather_text(controller: Node) -> String:
-	var director = controller.director
-	if director == null:
-		return ""
+func _gd_weather_text(director) -> String:
 	var odds: Array = director.weather_odds()
 	var names: Array[String] = WeatherChain.STATES
 	var parts: Array[String] = []
@@ -386,7 +480,7 @@ func _weather_text(controller: Node) -> String:
 	return "Cuaca: %s  ·  besok %s" % [director.weather_label(), " / ".join(parts)]
 
 
-func _arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:
+func _gd_arrow_toward(target: Dictionary, state: RefCounted, controller: Node) -> String:
 	if int(target.get("map", -1)) != state.map_index:
 		return ">>"
 	var to: Vector2 = (target.get("pos", Vector2.ZERO) as Vector2) - controller.player_center()
