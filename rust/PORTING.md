@@ -93,14 +93,20 @@ mod core;
 ## Status
 
 - [x] Scaffold crate + .gdextension + smoke test di Godot 4.8
-- [x] core/math_model/markov_chain.gd -> VvMarkovChain
-- [x] core/math_model/math_rules.gd -> VvMathRules, answer_check.gd -> VvAnswerCheck,
-      weather_chain.gd -> VvWeatherChain (math suite 267/267 lulus di jalur
-      Rust maupun fallback GDScript)
-- [ ] core/math_model instance classes: forest_current, basis_bridge,
-      basis_bridge_data
-- [x] vector_gate.gd -> VvVectorGate, harbor_chart.gd -> VvHarborChart
-      (math suite 267/267 di kedua jalur)
+- [x] core/math_model SELESAI (9 file): markov_chain, math_rules, answer_check,
+      weather_chain, vector_gate, harbor_chart, forest_current, basis_bridge,
+      basis_bridge_data - math suite 267/267 di jalur Rust dan fallback.
+- [x] core/combat batch 1 (6 file): battle_controller, battle_replay, battle_rules,
+      combat_types, reward_ledger, turn_scheduler - combat suite 154 checks lulus.
+- [x] core/rpg batch 1 (5 file): catalog, inventory_state, journal_state,
+      party_state, result - rpg suite 254 checks + RPG UI 67 checks lulus.
+- [x] core/tuning + core/data: game_tuning, legacy_content,
+      legacy_content_document - legacy content suite 519 checks lulus.
+- [ ] core/combat: battle_state, combat_data
+- [ ] core/rpg batch 2: job_progress, rpg_session, save_profile, save_store,
+      stage_state
+- [ ] core/world: story_director
+- [ ] autoload/, scripts/, tools/
 
 ## Rencana menyeluruh ("port semua GDScript")
 
