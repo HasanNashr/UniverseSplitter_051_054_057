@@ -1,1 +1,2 @@
-// Diisi bertahap oleh subagent port world.
+// Modul port Rust untuk core/world (tahap bertahap).
+pub mod story_director;

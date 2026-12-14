@@ -10,6 +10,11 @@ extends RefCounted
 ## applies them (open dialogue, set a flag, start a battle, reward coins...).
 ## Nothing here touches the scene tree, so the rules are unit-testable headless
 ## and never drift between a live visit and a reload.
+##
+## Port ke Rust (gdext): instance ini memegang VvStoryDirector bila ekstensi
+## dimuat; objek dunia (WorldDefs/WorldState) dan model puzzle tetap dipakai
+## lewat API publiknya. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (akhiran _gd).
 
 const VectorGate = preload("res://core/math_model/vector_gate.gd")
 const ForestCurrent = preload("res://core/math_model/forest_current.gd")
@@ -35,6 +40,8 @@ var basis_data: BasisBridgeData
 
 var last_events: Array = []
 
+var _rust: Object = null
+
 
 func _init(p_defs: RefCounted, p_state: RefCounted) -> void:
 	defs = p_defs
@@ -49,12 +56,57 @@ func _init(p_defs: RefCounted, p_state: RefCounted) -> void:
 	var hc_def: Dictionary = defs.harbor_chart_def()
 	harbor_chart = HarborChart.new(hc_def.get("terms", HarborChart.LEGACY_TERMS))
 	basis_bridge = BasisBridge.new(basis_data)
+	if ClassDB.class_exists("VvStoryDirector"):
+		_rust = ClassDB.class_call_static(
+			"VvStoryDirector",
+			"create",
+			defs,
+			state,
+			vector_gate,
+			forest_current,
+			harbor_chart,
+			basis_bridge,
+			basis_data
+		)
 	sync_from_stage()
+
+
+## Objek terakhir yang sudah didorong ke mirror Rust (hindari set_objects saat
+## re-entrant: Rust -> GDScript -> shim akan gagal bind_mut).
+var _synced_objects: Array = []
+
+
+## Dorong objek bersama ke mirror Rust sebelum setiap panggilan.
+func _sync() -> void:
+	if _rust == null:
+		return
+	var current: Array = [defs, state, vector_gate, forest_current, harbor_chart, basis_bridge, basis_data]
+	if current == _synced_objects:
+		return
+	_synced_objects = current
+	_rust.call(
+		"set_objects", defs, state, vector_gate, forest_current, harbor_chart, basis_bridge, basis_data
+	)
+
+
+## Tarik `last_events` dari mirror Rust setelah panggilan yang mengubahnya.
+func _pull() -> void:
+	if _rust == null:
+		return
+	last_events = _rust.call("last_events")
 
 
 ## Rebuild every puzzle model from the authoritative stage payload so a loaded
 ## save behaves exactly like the live session (no drift after reload).
 func sync_from_stage() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("sync_from_stage")
+		return
+	_gd_sync_from_stage()
+
+
+func _gd_sync_from_stage() -> void:
 	vector_gate.from_dict({"vg": 1 if state.stage.vg else 0})
 	forest_current.from_dict({"fc": state.stage.fc})
 	harbor_chart.from_dict({
@@ -76,12 +128,28 @@ const NEAR_RADIUS := 24.0
 
 
 func near_tile(tile: Vector2i, radius := NEAR_RADIUS) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("near_tile", tile, radius)
+		return result
+	return _gd_near_tile(tile, radius)
+
+
+func _gd_near_tile(tile: Vector2i, radius := NEAR_RADIUS) -> bool:
 	var c: Vector2 = state.player_pos + Vector2(8, 8)
 	var t := Vector2(float(tile.x) * 16.0 + 8.0, float(tile.y) * 16.0 + 8.0)
 	return c.distance_to(t) < radius
 
 
 func captain_tile() -> Vector2i:
+	if _rust != null:
+		_sync()
+		var result: Vector2i = _rust.call("captain_tile")
+		return result
+	return _gd_captain_tile()
+
+
+func _gd_captain_tile() -> Vector2i:
 	for npc in defs.npcs_on(HarborChart.MAP_INDEX):
 		if str(npc.get("name", "")) == "Kapten Perahu":
 			var t: Array = npc["tile"]
@@ -90,16 +158,40 @@ func captain_tile() -> Vector2i:
 
 
 func near_vector_sign() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("near_vector_sign")
+		return result
+	return _gd_near_vector_sign()
+
+
+func _gd_near_vector_sign() -> bool:
 	return state.map_index == VectorGate.MAP_INDEX and near_tile(VectorGate.SIGN_TILE)
 
 
 func near_captain() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("near_captain")
+		return result
+	return _gd_near_captain()
+
+
+func _gd_near_captain() -> bool:
 	return state.map_index == HarborChart.MAP_INDEX and near_tile(captain_tile())
 
 
 ## Legacy gate parity: a flag gate uses its requires_flag; the Danau gate is
 ## opened by the crate on the plate; the Menara gate by the vector puzzle.
 func gate_open(gate: Dictionary) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("gate_open", gate)
+		return result
+	return _gd_gate_open(gate)
+
+
+func _gd_gate_open(gate: Dictionary) -> bool:
 	if gate.is_empty():
 		return false
 	var req: Variant = gate.get("requires_flag")
@@ -116,12 +208,28 @@ func gate_open(gate: Dictionary) -> bool:
 
 
 func gate_open_by_id(map_index: int, gate_id: int) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("gate_open_by_id", map_index, gate_id)
+		return result
+	return _gd_gate_open_by_id(map_index, gate_id)
+
+
+func _gd_gate_open_by_id(map_index: int, gate_id: int) -> bool:
 	return gate_open(defs.gate_by_id(map_index, gate_id))
 
 
 # --- NPC dialogue --------------------------------------------------------
 
 func dialogue_pages_for(id: String, source_id: String) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("dialogue_pages_for", id, source_id)
+		return result
+	return _gd_dialogue_pages_for(id, source_id)
+
+
+func _gd_dialogue_pages_for(id: String, source_id: String) -> Array:
 	if state.was_talked(source_id):
 		var repeat: Array = defs.dialogue_repeat_pages(id)
 		if not repeat.is_empty():
@@ -130,6 +238,15 @@ func dialogue_pages_for(id: String, source_id: String) -> Array:
 
 
 func talk(npc: Dictionary) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("talk", npc)
+		_pull()
+		return result
+	return _gd_talk(npc)
+
+
+func _gd_talk(npc: Dictionary) -> Array:
 	last_events = []
 	var id := str(npc.get("dialogue_id", ""))
 	var source := str(npc.get("stable_id", ""))
@@ -156,6 +273,15 @@ func talk(npc: Dictionary) -> Array:
 # --- Signs ---------------------------------------------------------------
 
 func read_sign(sign: Dictionary) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("read_sign", sign)
+		_pull()
+		return result
+	return _gd_read_sign(sign)
+
+
+func _gd_read_sign(sign: Dictionary) -> Array:
 	last_events = []
 	var id := str(sign.get("text_id", ""))
 	if id == "":
@@ -180,6 +306,15 @@ func read_sign(sign: Dictionary) -> Array:
 # --- Chests --------------------------------------------------------------
 
 func open_chest(chest: Dictionary) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("open_chest", chest)
+		_pull()
+		return result
+	return _gd_open_chest(chest)
+
+
+func _gd_open_chest(chest: Dictionary) -> Array:
 	last_events = []
 	var id := str(chest.get("text_id", ""))
 	var doc: Dictionary = defs.dialogue_doc(id)
@@ -207,6 +342,14 @@ func open_chest(chest: Dictionary) -> Array:
 
 
 func item_text_for_flag(flag_name: String) -> String:
+	if _rust != null:
+		_sync()
+		var result: String = _rust.call("item_text_for_flag", flag_name)
+		return result
+	return _gd_item_text_for_flag(flag_name)
+
+
+func _gd_item_text_for_flag(flag_name: String) -> String:
 	var table: Dictionary = defs.flags_doc().get("item_text_by_flag", {})
 	if table.has(flag_name):
 		return str(table[flag_name])
@@ -216,6 +359,15 @@ func item_text_for_flag(flag_name: String) -> String:
 # --- NPC path actions (P) -------------------------------------------------
 
 func path_action(npc: Dictionary) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("path_action", npc)
+		_pull()
+		return result
+	return _gd_path_action(npc)
+
+
+func _gd_path_action(npc: Dictionary) -> Array:
 	last_events = []
 	var pa: Dictionary = npc.get("path_action", {})
 	if pa.is_empty():
@@ -319,6 +471,15 @@ func _sq_label(stage: int) -> String:
 # --- Forest current puzzle ----------------------------------------------
 
 func toggle_forest_current(index: int) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("toggle_forest_current", index)
+		_pull()
+		return result
+	return _gd_toggle_forest_current(index)
+
+
+func _gd_toggle_forest_current(index: int) -> Array:
 	last_events = []
 	if state.stage.fc == ForestCurrent.STAGE_LOCKED:
 		last_events.append({"type": "toast", "text": str(defs.forest_current_def().get("action_texts", {}).get("before_reading", "Baca dulu patok arus."))})
@@ -357,6 +518,15 @@ func _current_name(result: Dictionary) -> String:
 
 
 func try_forest_current() -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("try_forest_current")
+		_pull()
+		return result
+	return _gd_try_forest_current()
+
+
+func _gd_try_forest_current() -> Array:
 	last_events = []
 	if state.stage.fc != ForestCurrent.STAGE_ACTIVE:
 		last_events.append({"type": "toast", "text": "Baca patok dulu / hadiah sudah diambil."})
@@ -381,6 +551,15 @@ func try_forest_current() -> Array:
 # --- Vector gate ---------------------------------------------------------
 
 func submit_vector_gate(answer: Vector2i) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("submit_vector_gate", answer)
+		_pull()
+		return result
+	return _gd_submit_vector_gate(answer)
+
+
+func _gd_submit_vector_gate(answer: Vector2i) -> Array:
 	last_events = []
 	if state.stage.vg:
 		last_events.append({"type": "toast", "text": "Gerbang vektor sudah terbuka."})
@@ -409,6 +588,15 @@ func submit_vector_gate(answer: Vector2i) -> Array:
 # --- Harbor chart --------------------------------------------------------
 
 func submit_harbor_chart(answer: int) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("submit_harbor_chart", answer)
+		_pull()
+		return result
+	return _gd_submit_harbor_chart(answer)
+
+
+func _gd_submit_harbor_chart(answer: int) -> Array:
 	last_events = []
 	if state.stage.chart:
 		last_events.append({"type": "toast", "text": "Bagan sudah selesai."})
@@ -431,6 +619,15 @@ func submit_harbor_chart(answer: int) -> Array:
 
 
 func submit_harbor_report() -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("submit_harbor_report")
+		_pull()
+		return result
+	return _gd_submit_harbor_report()
+
+
+func _gd_submit_harbor_report() -> Array:
 	last_events = []
 	if state.stage.report:
 		last_events.append({"type": "toast", "text": "Laporan sudah diserahkan."})
@@ -457,6 +654,14 @@ func submit_harbor_report() -> Array:
 ## The authored board marker in Hutan, with the resource fallback when the
 ## region scene has no marker.
 func basis_board_tile() -> Vector2i:
+	if _rust != null:
+		_sync()
+		var result: Vector2i = _rust.call("basis_board_tile")
+		return result
+	return _gd_basis_board_tile()
+
+
+func _gd_basis_board_tile() -> Vector2i:
 	var point: Variant = null
 	if defs.has_method("puzzle_point"):
 		point = defs.puzzle_point(basis_data.map_index, basis_data.marker_id)
@@ -467,16 +672,40 @@ func basis_board_tile() -> Vector2i:
 
 
 func near_basis_board() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("near_basis_board")
+		return result
+	return _gd_near_basis_board()
+
+
+func _gd_near_basis_board() -> bool:
 	return state.map_index == basis_data.map_index and near_tile(basis_board_tile())
 
 
 func bridge_open() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("bridge_open")
+		return result
+	return _gd_bridge_open()
+
+
+func _gd_bridge_open() -> bool:
 	return basis_bridge.is_open()
 
 
 ## Water tiles covered by the bridge, in pixels. Used by the controller for
 ## collision and by the view for the plank art.
 func bridge_rect_px() -> Rect2:
+	if _rust != null:
+		_sync()
+		var result: Rect2 = _rust.call("bridge_rect_px")
+		return result
+	return _gd_bridge_rect_px()
+
+
+func _gd_bridge_rect_px() -> Rect2:
 	var rect: Rect2i = basis_data.bridge_rect
 	return Rect2(
 		Vector2(float(rect.position.x), float(rect.position.y)) * 16.0,
@@ -487,6 +716,14 @@ func bridge_rect_px() -> Rect2:
 ## True when the tile is water under the bridge and the bridge is still closed.
 ## The water itself is already solid, so only the open state changes collision.
 func bridge_blocks_tile(map_index: int, tile: Vector2i) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("bridge_blocks_tile", map_index, tile)
+		return result
+	return _gd_bridge_blocks_tile(map_index, tile)
+
+
+func _gd_bridge_blocks_tile(map_index: int, tile: Vector2i) -> bool:
 	if map_index != basis_data.map_index or basis_bridge.is_open():
 		return false
 	return basis_data.bridge_rect.has_point(tile)
@@ -494,6 +731,14 @@ func bridge_blocks_tile(map_index: int, tile: Vector2i) -> bool:
 
 ## True when the finished bridge turns that water tile into a walkable plank.
 func bridge_walkable_tile(map_index: int, tile: Vector2i) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("bridge_walkable_tile", map_index, tile)
+		return result
+	return _gd_bridge_walkable_tile(map_index, tile)
+
+
+func _gd_bridge_walkable_tile(map_index: int, tile: Vector2i) -> bool:
 	if map_index != basis_data.map_index or not basis_bridge.is_open():
 		return false
 	return basis_data.bridge_rect.has_point(tile)
@@ -501,11 +746,28 @@ func bridge_walkable_tile(map_index: int, tile: Vector2i) -> bool:
 
 ## Drop the selected columns when the player deselects one in the panel.
 func clear_basis_pair() -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("clear_basis_pair")
+		return
+	_gd_clear_basis_pair()
+
+
+func _gd_clear_basis_pair() -> void:
 	basis_bridge.clear_pair()
 	state.basis_pair = basis_bridge.pair_indices()
 
 
 func select_basis_pair(first: int, second: int) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("select_basis_pair", first, second)
+		_pull()
+		return result
+	return _gd_select_basis_pair(first, second)
+
+
+func _gd_select_basis_pair(first: int, second: int) -> Array:
 	last_events = []
 	if basis_bridge.is_open():
 		last_events.append({"type": "toast", "text": "Jembatan vektor sudah terbuka."})
@@ -538,6 +800,15 @@ func select_basis_pair(first: int, second: int) -> Array:
 ## Submit c = (c1, c2) for B c = t. Only accepted next to the board, exactly
 ## like the other field puzzles.
 func submit_basis_coordinates(coordinates: Vector2) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("submit_basis_coordinates", coordinates)
+		_pull()
+		return result
+	return _gd_submit_basis_coordinates(coordinates)
+
+
+func _gd_submit_basis_coordinates(coordinates: Vector2) -> Array:
 	last_events = []
 	if basis_bridge.is_open():
 		last_events.append({"type": "toast", "text": "Jembatan vektor sudah terbuka."})
@@ -572,20 +843,52 @@ func submit_basis_coordinates(coordinates: Vector2) -> Array:
 # --- Weather (Bab 5) -----------------------------------------------------
 
 func weather_label() -> String:
+	if _rust != null:
+		_sync()
+		var result: String = _rust.call("weather_label")
+		return result
+	return _gd_weather_label()
+
+
+func _gd_weather_label() -> String:
 	return WeatherChain.label(int(state.weather_index))
 
 
 func weather_tint() -> Color:
+	if _rust != null:
+		_sync()
+		var result: Color = _rust.call("weather_tint")
+		return result
+	return _gd_weather_tint()
+
+
+func _gd_weather_tint() -> Color:
 	return WeatherChain.tint(int(state.weather_index))
 
 
 func weather_odds() -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("weather_odds")
+		return result
+	return _gd_weather_odds()
+
+
+func _gd_weather_odds() -> Array:
 	return WeatherChain.next_odds(int(state.weather_index))
 
 
 ## One Markov step for the weather. `roll` keeps the call deterministic in
 ## tests; the live field passes randf().
 func advance_weather(roll: float) -> int:
+	if _rust != null:
+		_sync()
+		var result: int = _rust.call("advance_weather", roll)
+		return result
+	return _gd_advance_weather(roll)
+
+
+func _gd_advance_weather(roll: float) -> int:
 	var next_index: int = WeatherChain.next_index(int(state.weather_index), roll)
 	state.weather_index = next_index
 	state.weather_turn += 1
@@ -595,6 +898,14 @@ func advance_weather(roll: float) -> int:
 # --- Encounters / boss ---------------------------------------------------
 
 func enemy_spawn_allowed(enemy: Dictionary) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("enemy_spawn_allowed", enemy)
+		return result
+	return _gd_enemy_spawn_allowed(enemy)
+
+
+func _gd_enemy_spawn_allowed(enemy: Dictionary) -> bool:
 	if state.enemy_cleared(str(enemy.get("stable_id", ""))):
 		return false
 	match str(enemy.get("spawn_gate", "")):
@@ -606,14 +917,39 @@ func enemy_spawn_allowed(enemy: Dictionary) -> bool:
 
 
 func trainer_spawn_allowed(trainer: Dictionary) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("trainer_spawn_allowed", trainer)
+		return result
+	return _gd_trainer_spawn_allowed(trainer)
+
+
+func _gd_trainer_spawn_allowed(trainer: Dictionary) -> bool:
 	return not state.trainer_cleared(str(trainer.get("stable_id", "")))
 
 
 func is_boss(enemy: Dictionary) -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("is_boss", enemy)
+		return result
+	return _gd_is_boss(enemy)
+
+
+func _gd_is_boss(enemy: Dictionary) -> bool:
 	return str(enemy.get("stable_id", "")) == "enemy:07-pelabuhan-titik:01"
 
 
 func on_enemy_defeated(enemy: Dictionary) -> Array:
+	if _rust != null:
+		_sync()
+		var result: Array = _rust.call("on_enemy_defeated", enemy)
+		_pull()
+		return result
+	return _gd_on_enemy_defeated(enemy)
+
+
+func _gd_on_enemy_defeated(enemy: Dictionary) -> Array:
 	last_events = []
 	var id := str(enemy.get("stable_id", ""))
 	state.mark_enemy_cleared(id)
@@ -628,12 +964,28 @@ func on_enemy_defeated(enemy: Dictionary) -> Array:
 const CRATE_PUSH_LOCK := 10
 
 func crate_on_plate() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("crate_on_plate")
+		return result
+	return _gd_crate_on_plate()
+
+
+func _gd_crate_on_plate() -> bool:
 	return state.plate_gate_open()
 
 
 ## Corner rule: a push is refused when it corners the crate (blocked on a
 ## horizontal and a vertical side) unless the landing tile is the plate.
 func crate_push(dir: Vector2i, solid: Callable) -> Dictionary:
+	if _rust != null:
+		_sync()
+		var result: Dictionary = _rust.call("crate_push", dir, solid)
+		return result
+	return _gd_crate_push(dir, solid)
+
+
+func _gd_crate_push(dir: Vector2i, solid: Callable) -> Dictionary:
 	var crate: Vector2i = state.crate_tile(2)
 	if crate.x < 0:
 		return {"moved": false, "reason": "no_crate"}
@@ -650,6 +1002,14 @@ func crate_push(dir: Vector2i, solid: Callable) -> Dictionary:
 
 
 func sanitize_crates(map_index: int) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("sanitize_crates", map_index)
+		return
+	_gd_sanitize_crates(map_index)
+
+
+func _gd_sanitize_crates(map_index: int) -> void:
 	var crate: Vector2i = state.crate_tile(map_index)
 	if crate.x < 0:
 		return
@@ -680,28 +1040,76 @@ func _solid_tile(map_index: int, tile: Vector2i) -> bool:
 # --- Objective / journal ------------------------------------------------
 
 func objective_text() -> String:
+	if _rust != null:
+		_sync()
+		var result: String = _rust.call("objective_text")
+		return result
+	return _gd_objective_text()
+
+
+func _gd_objective_text() -> String:
 	return defs.main_quest_text(state.flags)
 
 
 func side_quest_objective() -> String:
+	if _rust != null:
+		_sync()
+		var result: String = _rust.call("side_quest_objective")
+		return result
+	return _gd_side_quest_objective()
+
+
+func _gd_side_quest_objective() -> String:
 	var sq_def: Dictionary = defs.side_quest_def()
 	var by_stage: Dictionary = sq_def.get("objective_by_stage", {})
 	return str(by_stage.get(_sq_label(int(state.stage.sq)), ""))
 
 
 func side_quest_state_name() -> String:
+	if _rust != null:
+		_sync()
+		var result: String = _rust.call("side_quest_state_name")
+		return result
+	return _gd_side_quest_state_name()
+
+
+func _gd_side_quest_state_name() -> String:
 	return _sq_label(int(state.stage.sq))
 
 
 func boss_active() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("boss_active")
+		return result
+	return _gd_boss_active()
+
+
+func _gd_boss_active() -> bool:
 	return int(state.stage.sq) == 1
 
 
 func ending_reached() -> bool:
+	if _rust != null:
+		_sync()
+		var result: bool = _rust.call("ending_reached")
+		return result
+	return _gd_ending_reached()
+
+
+func _gd_ending_reached() -> bool:
 	return state.has_flag_name("FLAG_ENDING")
 
 
 func objective_target() -> Dictionary:
+	if _rust != null:
+		_sync()
+		var result: Dictionary = _rust.call("objective_target")
+		return result
+	return _gd_objective_target()
+
+
+func _gd_objective_target() -> Dictionary:
 	if not state.has_flag_name("FLAG_QUEST"):
 		for npc in defs.npcs_on(0):
 			if str(npc.get("name", "")).contains("Kakek"):
