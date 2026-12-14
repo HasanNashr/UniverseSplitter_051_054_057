@@ -97,8 +97,10 @@ mod core;
 - [x] core/math_model/math_rules.gd -> VvMathRules, answer_check.gd -> VvAnswerCheck,
       weather_chain.gd -> VvWeatherChain (math suite 267/267 lulus di jalur
       Rust maupun fallback GDScript)
-- [ ] core/math_model instance classes: vector_gate, forest_current, harbor_chart,
-      basis_bridge, basis_bridge_data
+- [ ] core/math_model instance classes: forest_current, basis_bridge,
+      basis_bridge_data
+- [x] vector_gate.gd -> VvVectorGate, harbor_chart.gd -> VvHarborChart
+      (math suite 267/267 di kedua jalur)
 
 ## Rencana menyeluruh ("port semua GDScript")
 

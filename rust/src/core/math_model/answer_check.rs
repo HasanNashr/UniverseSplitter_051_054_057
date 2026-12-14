@@ -88,7 +88,7 @@ impl VvAnswerCheck {
 
     /// Scalar status for a submitted dot product.
     #[func]
-    fn check_dot(a: Vector2i, b: Vector2i, answer: i64) -> Dictionary<Variant, Variant> {
+    pub(crate) fn check_dot(a: Vector2i, b: Vector2i, answer: i64) -> Dictionary<Variant, Variant> {
         let accepted = VvMathRules::dot_i(a, b) == answer;
         let mut result = Dictionary::new();
         result.insert(
