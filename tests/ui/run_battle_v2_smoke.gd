@@ -26,6 +26,8 @@ func _ready() -> void:
 			VfTheme.session_text_scale = 1.5
 		elif arg.begins_with("--shot-dir="):
 			_shot_dir = arg.trim_prefix("--shot-dir=")
+		elif arg == "--lighting9":
+			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
 	# The headless display server reports a 64x64 dummy window, which makes
 	# every geometry assertion meaningless. Give it a real viewport instead;
 	# the layout, pointer and containment checks then run exactly as they do
@@ -41,6 +43,9 @@ func _ready() -> void:
 	var ui := battle.find_child("BattleInterfaceV2", true, false) as Control
 	_check(ui != null and battle.state == world.controller.battle_controller.state
 		and world.controller.battle_uses_ui_commands, "world mounts V2 with the same BattleState")
+	if "--lighting9" in OS.get_cmdline_user_args():
+		_check((battle.arena.get("_regional_light") != null) == RegionEnvironment.lighting_enabled(),
+			"battle regional lighting follows the preview and legacy art gate")
 	if ui == null:
 		get_tree().quit(1)
 		return

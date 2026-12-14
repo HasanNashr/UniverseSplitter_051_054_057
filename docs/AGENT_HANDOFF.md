@@ -1,5 +1,78 @@
 # Vector Valley development handoff
 
+## M9 HD-2D lighting and atmosphere (2026-12-14)
+
+Implementation is in the original repository on `godot-engine`, based on
+`bcc23c1`. M9 is in native review. Normal editor F5 activates lighting alongside
+the existing development presentation. `-- --legacy-art` restores the M9-off
+appearance. Production settings and export presets retain their existing defaults.
+The existing Web QA export can opt in with `?explore2=1&environment8=1&lighting9=1`.
+
+- Eight profiles expose ambient and directional light, projection direction and
+  length, local light points and energy, haze, water highlight and actor tint.
+  The existing particle controls and quality tiers remain the controls for cost.
+- `RegionEnvironment` owns one directional light and one world-space haze layer.
+  It reuses the existing regional particle budget and at most three local
+  `CrystalLight` instances. Low quality reduces haze and suppresses sun shafts.
+  The field keeps its existing canopy and roof fade, actor sorting and contacts.
+- Battle V2 shares the field profiles for actor and equipment grading and casts
+  shallow projected ellipses from the existing shadow anchors. The authored
+  battlefield profile, background presets and gameplay controller keep ownership
+  of composition and actor positions. The UI remains outside the lighting pass.
+- Main files are `resources/world/region_environment.tres`,
+  `scenes/world/WorldPhase9.tscn`, `scripts/world/region_environment*.gd`,
+  `scripts/world/world_view.gd`, `scripts/vfx/crystal_light.gd`,
+  `scripts/battle/battle_arena.gd`, `scripts/boot/main.gd`, and `autoload/app.gd`.
+  New shader `assets/shaders/regional_ground_air.gdshader`. Water uses the existing
+  `assets/shaders/hd2d_water.gdshader`. Test runners accept `--lighting9`.
+- Existing artwork suffices for this pass. Shadows and water highlights are
+  approximations. M7/M8 artwork requests and the M8-W closeout remain open.
+
+### Evidence and Hermes continuation
+
+- Native Godot 4.8 Compatibility. All eight matched field captures at
+  1280×720 and the Kampung→Hutan portal passed, including a separate
+  `--legacy-art` run. Exploration V2 at 1366×768 passed with zero failures.
+  It exercised the HUD, dialogue, completed puzzles and the ground-air
+  reduced-motion uniform. Battle V2 at 1280×720 passed with zero failures,
+  including win, defeat and return to the field. The 1920×1080 Gua battle
+  command and skill picker were captured with lighting on and off. Normal
+  windowed editor boot reached the title with preview enabled. Native runs
+  printed the environment's certificate-store diagnostic.
+- Raw logs and images are in `.godot/m9-review/`. The portable review package
+  is `Vector_Valley_M9_Development_Review.zip`. Field image indices 00–07 follow
+  the map order in `resources/world/region_environment.tres`.
+- A fresh Web QA export ran the focused M9 lane in Edge 159 with NVIDIA
+  D3D11/WebGL 2. It passed 3/3 with no captured page runtime errors. Evidence
+  is under `.godot/m9-review/browser-hw/`. The Danau entry capture shows
+  partial player overlap behind a foreground rock and bush. Verify legibility
+  while traversing that spot before adjusting the existing foreground fade.
+  Web Release, the other five browser regions and browser battle remain open.
+- Review Gua actor and interactable contrast along the whole route, Hutan
+  shafts and canopy coverage during camera pan, and Danau/Pelabuhan water
+  highlights in motion. Recheck outdoor and indoor battle grades during lunge,
+  equipped sprites and VFX with 100%, 125% and 150% text.
+- Rebuild Web QA and run the `lighting9` lane below, then validate a separate
+  normal Web Release boot with no QA bridge. Finish the M8-W checks against
+  the same release architecture. Do regional regression and world
+  playthroughs as Hermes QA. Check GPU cost on low-tier Web hardware during
+  movement and transitions. Keep the existing budgets and defer M11 tuning.
+
+```powershell
+$review = ((Get-Location).Path -replace '\\','/') + '/.godot/m9-review'
+$env:VV_QA_SAVE_ROOT = "$review/saves-hermes"
+New-Item -ItemType Directory -Force -Path $env:VV_QA_SAVE_ROOT | Out-Null
+godot --path . --resolution 1280x720 res://tests/benchmark/M8RegionCapture.tscn -- --lighting9 "--shot-dir=$review/field-hermes"
+godot --path . --resolution 1280x720 res://tests/benchmark/M8RegionCapture.tscn -- --lighting9 --legacy-art "--shot-dir=$review/legacy-hermes"
+godot --path . --resolution 1366x768 res://tests/ui/ExplorationV2Smoke.tscn -- --lighting9 "--shot-dir=$review/explore-hermes"
+godot --path . --resolution 1280x720 res://tests/ui/BattleV2Smoke.tscn -- --lighting9 "--shot-dir=$review/battle-hermes"
+godot --path . res://tests/benchmark/BattleV2Capture.tscn -- --window=1920x1080 --region=3 --representative --lighting9 "--shot-dir=$review/battle-gua-hermes"
+New-Item -ItemType Directory -Force -Path "$review/web-hermes" | Out-Null
+godot --headless --path . --export-release 'Web QA' "$review/web-hermes/index.html"
+$env:VV_QA_HW = '1'
+node tools/v2_browser_qa.mjs "$review/web-hermes" "$review/browser-hermes" lighting9
+```
+
 ## Ice and wind movement zones activated (2026-12-14)
 
 The optional ice/wind mechanics were checked against the legacy contract and

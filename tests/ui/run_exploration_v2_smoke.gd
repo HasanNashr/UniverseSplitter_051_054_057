@@ -16,6 +16,8 @@ func _ready() -> void:
 			_shot_dir = arg.trim_prefix("--shot-dir=")
 		elif arg == "--large-text":
 			VfTheme.session_text_scale = 1.5
+		elif arg == "--lighting9":
+			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
 	var legacy := WORLD.instantiate()
 	add_child(legacy)
 	_check(not legacy.get("_exploration_v2"), "default world mounts the legacy HUD")
@@ -38,6 +40,12 @@ func _ready() -> void:
 	VfTheme.session_reduced_motion = true
 	marker.call("present", "Kampung Vektor", true)
 	_check(marker.visible and is_equal_approx(marker.modulate.a, 1.0), "region reveal respects reduced motion")
+	if "--lighting9" in OS.get_cmdline_user_args():
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var ground_air := world.view.environment.get_node("GroundAir") as ColorRect
+		_check(ground_air.visible == RegionEnvironment.lighting_enabled(), "ground air follows the M9 preview and legacy art gate")
+		_check(bool(ground_air.material.get_shader_parameter("reduced_motion")), "M9 ground air freezes for reduced motion")
 	VfTheme.session_reduced_motion = false
 	marker.call("dismiss")
 	for candidate: Dictionary in world.defs.npcs_on(6):

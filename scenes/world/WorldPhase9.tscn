@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_phase9.gd" id="1_phase9"]
 [ext_resource type="Script" path="res://scripts/world/world_controller.gd" id="2_controller"]
@@ -9,6 +9,11 @@
 [ext_resource type="Script" path="res://scripts/world/exploration_camera_v2.gd" id="7_camera_v2"]
 [ext_resource type="Script" path="res://scripts/world/region_environment.gd" id="8_environment"]
 [ext_resource type="Resource" path="res://resources/world/region_environment.tres" id="9_environment_set"]
+[ext_resource type="Shader" path="res://assets/shaders/regional_ground_air.gdshader" id="10_air"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground_air"]
+resource_local_to_scene = true
+shader = ExtResource("10_air")
 
 [node name="WorldPhase9" type="Node"]
 script = ExtResource("1_phase9")
@@ -51,6 +56,17 @@ z_index = 10
 z_index = 9
 script = ExtResource("8_environment")
 profile_set = ExtResource("9_environment_set")
+
+[node name="Directional" type="DirectionalLight2D" parent="WorldViewport/WorldView/RegionEnvironment"]
+enabled = false
+energy = 0.10
+
+[node name="GroundAir" type="ColorRect" parent="WorldViewport/WorldView/RegionEnvironment"]
+visible = false
+z_as_relative = false
+z_index = 1
+mouse_filter = 2
+material = SubResource("ShaderMaterial_ground_air")
 
 [node name="Atmosphere" parent="WorldViewport/WorldView" instance=ExtResource("6_atmosphere")]
 layer = 11

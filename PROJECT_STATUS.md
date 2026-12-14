@@ -2,7 +2,9 @@
 
 ## Current status
 
-- **M8 regional environment upgrade in progress.** Editor F5 previews authored arrival and landmark compositions in all eight regions. The first pass reuses approved props with local control over repeated scenery and retains the original region layouts. Matched native captures, a Kampung portal check and Region Layout 671/671 are complete. Terrain coverage, new battle plates and broader Hermes QA remain open. See the M8 review and artwork request archives. M7 closeout remains with Hermes, M9 is pending, and performance work stays deferred to M11.
+- **M9 HD-2D lighting and atmosphere implemented for review (2026-12-14).** Editor F5 previews eight regional lighting profiles, atmospheric depth, grounded projections and shared Battle V2 actor grading. Native field and battle smoke passed, along with three hardware-accelerated Web QA checks. Full landscape review, Web Release verification and visual acceptance remain open. See the [M9 handoff](docs/AGENT_HANDOFF.md#m9-hd-2d-lighting-and-atmosphere-2026-12-14).
+
+- **M8 regional environment upgrade in progress.** Editor F5 previews authored arrival and landmark compositions in all eight regions. The first pass reuses approved props with local control over repeated scenery and retains the original region layouts. Matched native captures, a Kampung portal check and Region Layout 671/671 are complete. Terrain coverage, new battle plates and broader Hermes QA remain open. See the M8 review and artwork request archives. M7 closeout remains with Hermes and performance work stays deferred to M11.
 
 - **M6 provisionally accepted; M7 Character Sprite & Animation started (2026-12-13, not committed).** M6 is functionally complete for continued development. Performance optimization is deferred to M11 by the Development Lead's decision and is **not passing**: PerfRunner world load median 723 ms (budget 500) and world ready median 1139 ms (budget 1000), unchanged budgets and assertions; the pre-M6 checkpoint also fails. M7 now focuses on character presentation and animation with approved artwork.
 

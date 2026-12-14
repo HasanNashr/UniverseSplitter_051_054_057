@@ -12,6 +12,8 @@ uniform float caustic_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float foam_strength : hint_range(0.0, 1.0) = 0.45;
 uniform float wobble_pixels : hint_range(0.0, 2.0) = 0.35;
 uniform bool reduced_motion = false;
+uniform vec4 reflection_color : source_color = vec4(0.66, 0.85, 0.87, 1.0);
+uniform float reflection_strength : hint_range(0.0, 1.0) = 0.0;
 // Patch mode (standalone water sprite): clip to an ellipse so the pond has no
 // rectangular corners. Leave false when applied to a water TileMapLayer.
 uniform bool ellipse_mask = false;
@@ -46,6 +48,7 @@ void fragment() {
 		float edge = 1.0 - min(nx, ny);
 		float foam = edge * (0.55 + 0.45 * sin(t * 2.0 + uv.x * 24.0 + uv.y * 12.0));
 		col = mix(col, foam_color.rgb, clamp(foam, 0.0, 1.0) * foam_strength);
+		col = mix(col, reflection_color.rgb, reflection_strength * smoothstep(0.68, 1.0, band));
 		COLOR = vec4(col, base.a);
 	}
 }

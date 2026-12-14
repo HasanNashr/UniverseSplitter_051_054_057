@@ -65,6 +65,8 @@ var _atmosphere: ShaderMaterial
 var _atmosphere_layer: CanvasLayer
 var environment: RegionEnvironment
 var _runtime_glows: Array[Vector2] = []
+var _field_lighting: RegionEnvironmentProfile
+var _session_motion := false
 var _vfx: FieldVfx
 var _vfx_last_center := Vector2.ZERO
 var _dust_travel := 0.0
@@ -253,12 +255,16 @@ func _bind_environment() -> void:
 	if environment == null:
 		return
 	environment.tier = VfxTier.current_tier()
+	_session_motion = VfTheme.session_reduced_motion
 	environment.reduced_motion = VfMotion.prefers_reduced_motion() or VfTheme.session_reduced_motion
 
 
 func _apply_region_environment() -> void:
 	if environment == null:
 		return
+	if _session_motion != VfTheme.session_reduced_motion:
+		_session_motion = VfTheme.session_reduced_motion
+		environment.reduced_motion = _session_motion or VfMotion.prefers_reduced_motion()
 	var view_size := Vector2(get_viewport_rect().size) / ART_SCALE
 	var view_rect := Rect2(cam_pos, view_size)
 	if state.map_index == _env_applied_map and view_rect == _env_applied_view and _runtime_glows.size() == _env_applied_glows:
@@ -376,6 +382,15 @@ func _clear_children(node: Node, keep: Node = null) -> void:
 
 func _rebuild_map() -> void:
 	built_map = state.map_index
+	_field_lighting = null
+	if RegionEnvironment.lighting_enabled() and environment != null and environment.profile_set != null:
+		_field_lighting = environment.profile_set.profile_for(built_map)
+	if player_node != null:
+		var projection := player_node.get_node_or_null("ProjectedShadow")
+		if projection != null:
+			player_node.remove_child(projection)
+			projection.queue_free()
+		_add_projected_shadow(player_node, 20.0)
 	if _atmosphere != null:
 		_atmosphere.set_shader_parameter("top_tint", ATMOSPHERE_PRESETS.top_tint(built_map))
 		_atmosphere.set_shader_parameter("bottom_tint", ATMOSPHERE_PRESETS.bottom_tint)
@@ -608,8 +623,11 @@ func _build_authored_decor() -> void:
 		actors.add_child(prop)
 		if str(prop.get("prop_id")).contains("tree"):
 			_authored_canopy.append(prop)
-		if str(prop.get("prop_id")).contains("lamp"):
+		var prop_id := str(prop.get("prop_id"))
+		if prop_id.contains("lamp"):
 			_runtime_glows.append(prop.position)
+		if prop_id.contains("tree") or prop_id.contains("house") or prop_id.contains("stall"):
+			_add_projected_shadow(prop, 34.0 / maxf(0.25, absf(prop.scale.x)))
 	decor.free()
 
 
@@ -711,7 +729,29 @@ func _actor_node(center: Vector2, texture: Texture2D, height := 16.0, kind := "a
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.centered = true
 	_fit_actor(spr, texture, height)
+	_add_projected_shadow(node, height)
 	return node
+
+
+func _add_projected_shadow(node: Node2D, height: float) -> void:
+	if _field_lighting == null or _shadow_texture == null:
+		return
+	var reach := height * _field_lighting.shadow_length
+	if reach < 2.0:
+		return
+	var direction := _field_lighting.shadow_direction.normalized()
+	if direction.is_zero_approx():
+		return
+	var shadow := Sprite2D.new()
+	shadow.name = "ProjectedShadow"
+	shadow.texture = _shadow_texture
+	shadow.position = direction * reach * 0.42
+	shadow.rotation = direction.angle()
+	var pixels := _shadow_texture.get_size()
+	shadow.scale = Vector2(reach * 1.35 / pixels.x, height * 0.28 / pixels.y)
+	shadow.modulate = Color(0.59, 0.63, 0.70, 0.52)
+	shadow.z_index = -1
+	node.add_child(shadow)
 
 
 func _fit_actor(sprite: Sprite2D, texture: Texture2D, height: float) -> void:

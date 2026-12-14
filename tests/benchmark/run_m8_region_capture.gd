@@ -21,6 +21,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	ProjectSettings.set_setting(App.EXPLORATION_V2_SETTING, true)
 	ProjectSettings.set_setting("vector_flow/use_regional_composition", upgraded)
+	ProjectSettings.set_setting("vector_flow/use_hd2d_lighting", "--lighting9" in OS.get_cmdline_user_args())
 	VfTheme.session_reduced_motion = true
 	var world := WORLD.instantiate()
 	add_child(world)

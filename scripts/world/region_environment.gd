@@ -14,6 +14,7 @@ extends Node2D
 
 const MAX_GLOWS := 3
 const MAX_SMOKE := 2
+const LIGHTING_SETTING := "vector_flow/use_hd2d_lighting"
 
 @export var profile_set: RegionEnvironmentSet
 @export var tier := VfxTier.Tier.MEDIUM
@@ -33,12 +34,20 @@ var _smoke: Array[CPUParticles2D] = []
 var _modulate: CanvasModulate
 var _water: CanvasItem
 var _water_material: ShaderMaterial
+var _previous_water_material: Material
 var _profile: RegionEnvironmentProfile
 var _map_index := -1
 var _view := Rect2(0, 0, 240, 160)
 var _runtime_glows: Array[Vector2] = []
 var _runtime_glow_color := Color(1.0, 0.82, 0.45)
 var _runtime_glow_radius := 26.0
+var _light_cell := Vector2.INF
+@onready var _directional := get_node_or_null("Directional") as DirectionalLight2D
+@onready var _ground_air := get_node_or_null("GroundAir") as ColorRect
+
+
+static func lighting_enabled() -> bool:
+	return bool(ProjectSettings.get_setting(LIGHTING_SETTING, false)) and not DevelopmentPreview.legacy_requested()
 
 
 func _ready() -> void:
@@ -57,6 +66,8 @@ func apply_region(map_index: int, view: Rect2, water_layer: CanvasItem = null) -
 	if not enabled:
 		return
 	_view = view
+	if _water != null and _water != water_layer:
+		_restore_water()
 	_water = water_layer
 	var changed := map_index != _map_index
 	_map_index = map_index
@@ -64,18 +75,24 @@ func apply_region(map_index: int, view: Rect2, water_layer: CanvasItem = null) -
 	if _profile == null:
 		clear()
 		return
-	_apply_ambient_color()
-	_apply_water()
+	var lighting := lighting_enabled()
+	if not lighting:
+		_apply_ambient_color()
 	if changed:
 		_rebuild()
+		if lighting:
+			_apply_ambient_color()
+			_apply_lighting()
+	if changed or not lighting:
+		_apply_water()
+	_sync_lighting_view()
 
 
 func update_view(view: Rect2) -> void:
 	if view == _view:
 		return
 	_view = view
-	if _ambient != null:
-		_ambient.set_view_area(view)
+	_sync_lighting_view()
 
 
 func active_preset() -> String:
@@ -108,6 +125,12 @@ func clear() -> void:
 	_smoke.clear()
 	if _modulate != null:
 		_modulate.color = Color.WHITE
+	_restore_water()
+	if _directional != null:
+		_directional.enabled = false
+	if _ground_air != null:
+		_ground_air.hide()
+	_light_cell = Vector2.INF
 	_profile = null
 	_map_index = -1
 
@@ -137,7 +160,10 @@ func _rebuild() -> void:
 	var points: Array[Vector2] = []
 	var colors: Array[Color] = []
 	var radii: Array[float] = []
-	for point in profile.glow_points:
+	var authored_points := profile.glow_points.duplicate()
+	if lighting_enabled():
+		authored_points.append_array(profile.lighting_glow_points)
+	for point in authored_points:
 		points.append(point)
 		colors.append(profile.glow_color)
 		radii.append(profile.glow_radius)
@@ -158,6 +184,10 @@ func _rebuild() -> void:
 		glow.light_color = colors[i]
 		glow.radius = radii[i]
 		glow.flicker = 0.06
+		if lighting_enabled():
+			glow.intensity = 0.24
+			glow.enable_point_light = true
+			glow.point_energy = profile.local_light_energy
 		glow.reduced_motion = reduced_motion
 		# Sit above actors but under the foreground canopy: the host node is
 		# an air layer, its light pools belong near the ground.
@@ -205,6 +235,10 @@ func _apply_reduced_motion() -> void:
 	for puff in _smoke:
 		if is_instance_valid(puff):
 			puff.emitting = not reduced_motion
+	if _water_material != null:
+		_water_material.set_shader_parameter("reduced_motion", reduced_motion)
+	if _ground_air != null and _ground_air.material is ShaderMaterial:
+		_ground_air.material.set_shader_parameter("reduced_motion", reduced_motion)
 
 
 func _apply_ambient_color() -> void:
@@ -215,6 +249,8 @@ func _apply_ambient_color() -> void:
 		_modulate.name = "RegionAmbientColor"
 		add_child(_modulate)
 	_modulate.color = _profile.ambient_color
+	if lighting_enabled():
+		_modulate.color *= _profile.lighting_ambient_color
 
 
 func _apply_water() -> void:
@@ -223,10 +259,64 @@ func _apply_water() -> void:
 	if _profile != null and _profile.water_shimmer:
 		if _water_material == null:
 			_water_material = WaterVfx.make_material(reduced_motion)
+		if lighting_enabled():
+			_water_material.set_shader_parameter("reflection_color", _profile.water_highlight)
+			_water_material.set_shader_parameter("reflection_strength", _profile.water_reflection)
+			_water_material.set_shader_parameter("wobble_pixels", 0.10)
+		if _water.material != _water_material:
+			_previous_water_material = _water.material
 		_water.material = _water_material
-	elif _water_material != null and _water.material == _water_material:
-		# Only remove our own shimmer material, never the base water shader.
-		_water.material = null
+
+
+func _restore_water() -> void:
+	if is_instance_valid(_water) and _water_material != null and _water.material == _water_material:
+		_water.material = _previous_water_material
+		_previous_water_material = null
+
+
+func _apply_lighting() -> void:
+	if not lighting_enabled():
+		return
+	if _directional != null:
+		_directional.color = _profile.directional_color
+		_directional.energy = _profile.directional_energy
+		_directional.enabled = _profile.directional_energy > 0.0
+	if _ground_air != null and _ground_air.material is ShaderMaterial:
+		_ground_air.material.set_shader_parameter("fog_tint", _profile.fog_color)
+		_ground_air.material.set_shader_parameter("density", _profile.fog_density * (0.65 if tier == VfxTier.Tier.LOW else 1.0))
+		_ground_air.material.set_shader_parameter("shaft_strength", 0.0 if tier == VfxTier.Tier.LOW else _profile.shaft_strength)
+		_ground_air.material.set_shader_parameter("shaft_direction", _profile.shadow_direction.normalized())
+		_ground_air.show()
+
+
+func _sync_lighting_view() -> void:
+	if _ambient != null:
+		_ambient.set_view_area(_view)
+	if _profile == null or not lighting_enabled():
+		return
+	if _ground_air != null and _ground_air.visible:
+		_ground_air.position = _view.position.floor()
+		_ground_air.size = _view.size.ceil() + Vector2.ONE
+	var cell := _view.get_center().snapped(Vector2(48, 48))
+	if cell == _light_cell or _glows.is_empty():
+		return
+	_light_cell = cell
+	var authored_points := _profile.glow_points.duplicate()
+	authored_points.append_array(_profile.lighting_glow_points)
+	var points := authored_points.duplicate()
+	points.append_array(_runtime_glows)
+	points.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(cell) < b.distance_squared_to(cell))
+	for i in _glows.size():
+		var glow := _glows[i]
+		glow.visible = i < points.size()
+		if not glow.visible:
+			continue
+		var point: Vector2 = points[i]
+		var crystal := authored_points.has(point)
+		glow.position = point
+		glow.radius = _profile.glow_radius if crystal else _runtime_glow_radius
+		glow.set_tint(_profile.glow_color if crystal else _runtime_glow_color)
 
 
 func debug_summary() -> String:

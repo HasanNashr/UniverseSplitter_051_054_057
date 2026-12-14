@@ -23,6 +23,9 @@ webUrl.searchParams.set('vf2', '1');
 const exploreUrl = new URL(exportUrl);
 exploreUrl.searchParams.set('explore2', '1');
 exploreUrl.searchParams.set('vf2', '1');
+const lightingUrl = new URL(exploreUrl);
+lightingUrl.searchParams.set('environment8', '1');
+lightingUrl.searchParams.set('lighting9', '1');
 const legacyUrl = new URL(exportUrl);
 legacyUrl.searchParams.delete('vf2');
 
@@ -526,7 +529,8 @@ async function testBrowser(client) {
   await qa.navigate(probe);
   assert.deepEqual(await dbList(qa), [], 'Expected a clean IndexedDB origin before loading any game code');
   report.notes.push({ isolation: 'preboot origin IndexedDB database list empty' });
-  const titleState = await title(qa, suite === 'explore' ? exploreUrl : webUrl);
+  const startUrl = suite === 'lighting9' ? lightingUrl : (suite === 'explore' ? exploreUrl : webUrl);
+  const titleState = await title(qa, startUrl);
   await gpuInfo(qa);
   assert.deepEqual(await saveFiles(qa), {}, 'Expected no existing RPG save files after title boot');
   report.notes.push({ titleState });
@@ -571,6 +575,11 @@ async function testBrowser(client) {
   }
   if (suite === 'explore') {
     await testExplore(qa);
+    return;
+  }
+  if (suite === 'lighting9') {
+    await testLighting(qa);
+    await qa.close();
     return;
   }
   for (const [w, h] of [[1280, 720], [390, 844]]) {
@@ -673,6 +682,23 @@ async function testBattle(qa) {
 // NPC dialogue, puzzle modal, menu and battle transitions. Uses the same QA
 // bridge commands as the other lanes for world routing, but every interaction
 // under test is a real key event.
+async function testLighting(qa) {
+  await check('M9 outdoor field accepts real keyboard movement', async () => {
+    const before = await world(qa, state => state.map === 0 && state.exploration_v2);
+    await qa.key('d', 320);
+    const after = await world(qa, state => state.cx > before.cx);
+    await qa.screenshot('m9-kampung');
+    return { from: before.cx, to: after.cx };
+  }, qa);
+  for (const [map, name] of [[2, 'danau'], [3, 'gua']]) {
+    await check(`M9 ${name} renders after a region change`, async () => {
+      await command(qa, `region:${map}`);
+      await world(qa, state => state.map === map && state.minimap_w > 0);
+      await qa.screenshot(`m9-${name}`);
+    }, qa);
+  }
+}
+
 async function testExplore(qa) {
   const state = () => qa.evaluate('window.__vvState ?? {}');
   await waitFor('exploration state published', async () => (await state()).region_hud !== undefined, 20000);

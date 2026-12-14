@@ -23,6 +23,7 @@ const SHADER := preload("res://assets/shaders/hd2d_crystal_light.gdshader")
 		if _material != null:
 			_material.set_shader_parameter("reduced_motion", reduced_motion)
 @export var enable_point_light := false
+@export var point_energy := 0.6
 
 var _rect: ColorRect
 var _material: ShaderMaterial
@@ -53,7 +54,7 @@ func _build() -> void:
 		_point = PointLight2D.new()
 		_point.name = "PointLight"
 		_point.texture = VfxTextures.radial_soft(64, Color.WHITE, 1.8, 0.2)
-		_point.energy = 0.6
+		_point.energy = point_energy
 		_point.color = light_color
 		_point.texture_scale = radius / 32.0
 		add_child(_point)
@@ -69,6 +70,14 @@ func _resize() -> void:
 
 func set_reduced_motion(value: bool) -> void:
 	reduced_motion = value
+
+
+func set_tint(value: Color) -> void:
+	light_color = value
+	if _material != null:
+		_material.set_shader_parameter("light_color", value)
+	if _point != null:
+		_point.color = value
 
 
 func glow_color() -> Color:

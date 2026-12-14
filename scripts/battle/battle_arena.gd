@@ -134,6 +134,7 @@ var _enemy_slot: BattleActorSlot
 var _overlay: Control
 ## Optional editable three-layer background authored in BattleScene.tscn.
 var _layered_background: BattleBackground
+var _regional_light: RegionEnvironmentProfile
 var _break_anim := false
 ## Last battle phase seen by the presentation layer (boss charge cue).
 var _last_battle_phase := -1
@@ -290,6 +291,11 @@ func popups() -> Array:
 func bind(state: BattleState) -> void:
 	battle = state
 	profile = _profile_for(region_index)
+	_regional_light = null
+	if _layered_background != null and _layered_background.registered_landscape and RegionEnvironment.lighting_enabled():
+		var lighting := load("res://resources/world/region_environment.tres") as RegionEnvironmentSet
+		if lighting != null:
+			_regional_light = lighting.profile_for(region_index)
 	_backdrop = Art.backdrop(region_index)
 	if _layered_background != null:
 		_layered_background.configure(region_index)
@@ -641,6 +647,11 @@ func _shadow(at: Vector2, radius: float, color: Color = Color(0.01, 0.03, 0.05, 
 func paint_shadow(canvas: CanvasItem, at: Vector2, radius: float, color: Color = Color(0.01, 0.03, 0.05, 0.55)) -> void:
 	var alpha := clampf(color.a * shadow_strength, 0.0, 1.0)
 	radius *= shadow_radius_scale
+	if _regional_light != null and _regional_light.shadow_length > 0.0:
+		var direction := _regional_light.shadow_direction.normalized()
+		var reach := radius * _regional_light.shadow_length
+		canvas.draw_set_transform(at + direction * reach, direction.angle(), Vector2(1.0, 0.23))
+		canvas.draw_circle(Vector2.ZERO, radius * (0.8 + _regional_light.shadow_length), Color(color, alpha * 0.20))
 	canvas.draw_set_transform(at + Vector2(0, shadow_offset), 0.0, Vector2(1.0, shadow_squash))
 	# Soft stacked falloff: overlapping translucent rings fade from a wide
 	# penumbra to a small core instead of one opaque black disc.
@@ -762,6 +773,8 @@ func _draw_hero(index: int) -> void:
 	if not ally.downed:
 		var factor := _slot_scale(index)
 		tint = Color.WHITE.lerp(back_row_tint, clampf((1.0 - factor) * 2.4, 0.0, 0.5))
+	if _regional_light != null:
+		tint *= _regional_light.battle_actor_grade
 	var art := slot.art() if slot != null else null
 	if art != null:
 		slot.modulate = tint
@@ -791,6 +804,8 @@ func _draw_enemy() -> void:
 	if _ground_fx == null:
 		_shadow(feet, height * enemy_shadow_ratio)
 	var tint := Color(0.72,0.79,0.86,0.91) if battle.break_recovery else Color.WHITE
+	if _regional_light != null:
+		tint *= _regional_light.battle_actor_grade
 	if battle.enemy_hp <= 0: tint.a = 0.27
 	if _enemy_slot != null:
 		_enemy_slot.modulate = tint

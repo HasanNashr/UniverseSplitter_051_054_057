@@ -52,6 +52,8 @@ func _ready() -> void:
 			_bg_legacy = true
 		elif arg == "--large-text":
 			VfTheme.session_text_scale = 1.5
+		elif arg == "--lighting9":
+			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
 	if DisplayServer.get_name() == "headless":
 		push_error("BattleV2Capture needs a rendering display (no headless).")
 		get_tree().quit(2)
