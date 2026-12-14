@@ -20,7 +20,7 @@ impl VvBasisBridgeData {
     }
 
     #[func]
-    fn letters() -> Array<Variant> {
+    pub(crate) fn letters() -> Array<Variant> {
         ["A", "B", "C", "D"]
             .iter()
             .map(|letter| GString::from(*letter).to_variant())
