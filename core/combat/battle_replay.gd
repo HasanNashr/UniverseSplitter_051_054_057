@@ -9,6 +9,10 @@ extends RefCounted
 ## sampled field after the update, exactly like tools/legacy_oracle.mjs does for
 ## the WASM oracle. Outcome, final HP and the single reward are checked at the
 ## end.
+##
+## Port ke Rust (gdext): load_trace dan replay memanggil VvBattleReplay lewat
+## ClassDB bila ekstensi dimuat; make_battle tetap di sini karena membuat objek
+## BattleState GDScript. Fallback GDScript asli berakhiran _gd.
 
 const TRACE_PATH := "res://data/legacy/v1/traces/battle.seed7.json"
 const ENEMY_KIND := 4
@@ -16,10 +20,9 @@ const ENEMY_WORLD_HP := 120
 
 
 static func load_trace(path: String = TRACE_PATH) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed as Dictionary if parsed is Dictionary else {}
+	if ClassDB.class_exists("VvBattleReplay"):
+		return ClassDB.class_call_static("VvBattleReplay", "load_trace", path)
+	return _gd_load_trace(path)
 
 
 ## Build the battle exactly at the trace's start: tower enemy kind 4 at full
@@ -36,6 +39,22 @@ static func run(trace: Dictionary, combat_data: CombatData = null) -> Dictionary
 
 
 static func replay(trace: Dictionary, state: BattleState) -> Dictionary:
+	if ClassDB.class_exists("VvBattleReplay"):
+		return ClassDB.class_call_static("VvBattleReplay", "replay", trace, state)
+	return _gd_replay(trace, state)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_load_trace(path: String = TRACE_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed as Dictionary if parsed is Dictionary else {}
+
+
+static func _gd_replay(trace: Dictionary, state: BattleState) -> Dictionary:
 	var rows: Array = trace.get("frames", [])
 	var mismatches: Array = []
 	var first_mismatch: Dictionary = {}

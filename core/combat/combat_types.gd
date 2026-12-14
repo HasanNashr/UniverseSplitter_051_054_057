@@ -5,6 +5,10 @@ extends RefCounted
 ## Everything here is a direct port of the legacy Rust enums/constants in
 ## `game_wasm/src/lib.rs` and `game_wasm/src/party.rs`. The Godot side keeps the
 ## same names and numeric behaviour so golden replays can compare states.
+##
+## Port ke Rust (gdext): fungsi publik memanggil VvCombatTypes lewat ClassDB
+## bila ekstensi dimuat; jika tidak, jatuh ke implementasi GDScript asli
+## (akhiran _gd). Enum, PHASE_NAMES dan BTN_* tetap hidup di file ini.
 
 enum SkillKind { ATTACK, HEAVY, HEAL, GUARD }
 enum Phase { INTRO, MENU, PLAYER_PREP, PLAYER_ANIM, ENEMY_WINDUP, ENEMY_ANIM, BROKEN, WON, LOST }
@@ -28,16 +32,57 @@ const BTN_SPRINT := 128
 
 
 static func phase_name(phase: int) -> String:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "phase_name", phase)
+	return _gd_phase_name(phase)
+
+
+static func phase_from_name(name: String) -> int:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "phase_from_name", name)
+	return _gd_phase_from_name(name)
+
+
+static func skill_kind_name(kind: int) -> String:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "skill_kind_name", kind)
+	return _gd_skill_kind_name(kind)
+
+
+## Parse the contract's Rust-debug status field, e.g.
+## `{'__some__': {'__path__': 'StatusEffect::Burn'}}`.
+static func status_from_contract(value: Variant) -> int:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "status_from_contract", value)
+	return _gd_status_from_contract(value)
+
+
+static func status_name(status: int) -> String:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "status_name", status)
+	return _gd_status_name(status)
+
+
+static func status_label(status: int) -> String:
+	if ClassDB.class_exists("VvCombatTypes"):
+		return ClassDB.class_call_static("VvCombatTypes", "status_label", status)
+	return _gd_status_label(status)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_phase_name(phase: int) -> String:
 	if phase < 0 or phase >= PHASE_NAMES.size():
 		return "unknown"
 	return PHASE_NAMES[phase]
 
 
-static func phase_from_name(name: String) -> int:
+static func _gd_phase_from_name(name: String) -> int:
 	return PHASE_NAMES.find(name)
 
 
-static func skill_kind_name(kind: int) -> String:
+static func _gd_skill_kind_name(kind: int) -> String:
 	match kind:
 		SkillKind.ATTACK:
 			return "Attack"
@@ -50,9 +95,7 @@ static func skill_kind_name(kind: int) -> String:
 	return "?"
 
 
-## Parse the contract's Rust-debug status field, e.g.
-## `{'__some__': {'__path__': 'StatusEffect::Burn'}}`.
-static func status_from_contract(value: Variant) -> int:
+static func _gd_status_from_contract(value: Variant) -> int:
 	if value == null:
 		return Status.NONE
 	var text := str(value)
@@ -63,7 +106,7 @@ static func status_from_contract(value: Variant) -> int:
 	return Status.NONE
 
 
-static func status_name(status: int) -> String:
+static func _gd_status_name(status: int) -> String:
 	match status:
 		Status.BURN:
 			return "Burn"
@@ -72,7 +115,7 @@ static func status_name(status: int) -> String:
 	return "None"
 
 
-static func status_label(status: int) -> String:
+static func _gd_status_label(status: int) -> String:
 	match status:
 		Status.BURN:
 			return "Bakar"
