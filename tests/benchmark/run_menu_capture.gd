@@ -7,6 +7,10 @@ extends Node
 ## Opens the real MenuHub scene, goes to one page and, for the party page,
 ## cycles every member so the character-switch animation can be compared.
 ## Windowed run: headless has no rendering.
+##
+## Port ke Rust (gdext): VvRunMenuCapture memegang logika murni (parse argumen,
+## format kunci shot, laporan inventory). Node ini tetap membuka menu asli,
+## menekan tombol nyata dan menyimpan gambar; tanpa ekstensi semua jatuh ke _gd_.
 
 const MENU_HUB := preload("res://scenes/boot/MenuHub.tscn")
 
@@ -15,11 +19,9 @@ var page := "party"
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			shot_dir = arg.substr("--shot-dir=".length())
-		elif arg.begins_with("--page="):
-			page = arg.substr("--page=".length())
+	var parsed := _parse_args_plan(OS.get_cmdline_user_args())
+	shot_dir = String(parsed["shot_dir"])
+	page = String(parsed["page"])
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -47,9 +49,9 @@ func _ready() -> void:
 			# right after the selection changes.
 			for step in 3:
 				await get_tree().create_timer(0.07).timeout
-				await _shot("switch_frame_%d" % step)
+				await _shot(_switch_frame_key(step))
 		await get_tree().create_timer(0.5).timeout
-		await _shot("%s_%d_%s" % [page, i, vf.ally_name(i).to_lower()])
+		await _shot(_party_shot_key(page, i, vf.ally_name(i)))
 	if page == "inventory":
 		await _inventory_interaction()
 	get_tree().quit(0)
@@ -67,9 +69,7 @@ func _inventory_interaction() -> void:
 	await _press(KEY_ENTER)
 	await get_tree().create_timer(0.3).timeout
 	var note := get_tree().root.find_child("Note", true, false) as Label
-	print("INVENTORY use: tonik %d -> %d, catatan=%s" % [
-		tonics_before, RpgSession.shared().inventory.tonics,
-		note.text if note != null else "-"])
+	print(_inventory_report(tonics_before, RpgSession.shared().inventory.tonics, note.text if note != null else "-"))
 	await _shot("inventory_after_use")
 
 
@@ -112,5 +112,67 @@ func _shot(key: String) -> void:
 		push_error("Screenshot kosong: " + key)
 		return
 	DirAccess.make_dir_recursive_absolute(shot_dir)
-	image.save_png(shot_dir.path_join(key + ".png"))
+	image.save_png(_shot_path(shot_dir, key))
 	print("SHOT ", key)
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunMenuCapture"):
+		return ClassDB.class_call_static("VvRunMenuCapture", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _switch_frame_key(step: int) -> String:
+	if ClassDB.class_exists("VvRunMenuCapture"):
+		return ClassDB.class_call_static("VvRunMenuCapture", "switch_frame_key", step)
+	return _gd_switch_frame_key(step)
+
+
+func _party_shot_key(p_page: String, index: int, ally_name: String) -> String:
+	if ClassDB.class_exists("VvRunMenuCapture"):
+		return ClassDB.class_call_static("VvRunMenuCapture", "party_shot_key", p_page, index, ally_name)
+	return _gd_party_shot_key(p_page, index, ally_name)
+
+
+func _inventory_report(tonics_before: int, tonics_after: int, note_text: String) -> String:
+	if ClassDB.class_exists("VvRunMenuCapture"):
+		return ClassDB.class_call_static("VvRunMenuCapture", "inventory_report", tonics_before, tonics_after, note_text)
+	return _gd_inventory_report(tonics_before, tonics_after, note_text)
+
+
+func _shot_path(dir: String, key: String) -> String:
+	if ClassDB.class_exists("VvRunMenuCapture"):
+		return ClassDB.class_call_static("VvRunMenuCapture", "shot_path", dir, key)
+	return _gd_shot_path(dir, key)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var parsed := {"shot_dir": "", "page": "party"}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			parsed["shot_dir"] = arg.substr("--shot-dir=".length())
+		elif arg.begins_with("--page="):
+			parsed["page"] = arg.substr("--page=".length())
+	return parsed
+
+
+func _gd_switch_frame_key(step: int) -> String:
+	return "switch_frame_%d" % step
+
+
+func _gd_party_shot_key(p_page: String, index: int, ally_name: String) -> String:
+	return "%s_%d_%s" % [p_page, index, ally_name.to_lower()]
+
+
+func _gd_inventory_report(tonics_before: int, tonics_after: int, note_text: String) -> String:
+	return "INVENTORY use: tonik %d -> %d, catatan=%s" % [tonics_before, tonics_after, note_text]
+
+
+func _gd_shot_path(dir: String, key: String) -> String:
+	return dir.path_join(key + ".png")

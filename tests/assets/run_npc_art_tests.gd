@@ -110,11 +110,23 @@ func _test_portraits(candidate: bool) -> void:
 
 
 func _is_shared(tex: Texture2D) -> bool:
+	if ClassDB.class_exists("VvNpcArtRunTests"):
+		return ClassDB.class_call_static("VvNpcArtRunTests", "is_shared", tex)
+	return _gd_is_shared(tex)
+
+
+func _gd_is_shared(tex: Texture2D) -> bool:
 	return tex is AtlasTexture and (tex as AtlasTexture).atlas != null \
 		and (tex as AtlasTexture).atlas.resource_path == SHARED_NPC_SHEET
 
 
 func _path(tex: Variant) -> String:
+	if ClassDB.class_exists("VvNpcArtRunTests"):
+		return ClassDB.class_call_static("VvNpcArtRunTests", "path", tex)
+	return _gd_path(tex)
+
+
+func _gd_path(tex: Variant) -> String:
 	if tex is Texture2D:
 		return (tex as Texture2D).resource_path
 	return "<null>"

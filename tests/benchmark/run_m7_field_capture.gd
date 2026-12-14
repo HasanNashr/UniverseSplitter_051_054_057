@@ -13,6 +13,12 @@ extends Node
 ## gait review, so each sequence becomes a short GIF source.
 ##
 ## It uses disposable save data (VV_QA_SAVE_ROOT) and never touches user saves.
+##
+## Port ke Rust (gdext): VvRunM7FieldCapture memegang logika murni (parse
+## argumen, penamaan frame/sequence dan metadata, geometri scan map, posisi
+## portal/aktor). Node ini tetap memuat world asli, menyetir player lewat
+## external_mask, merekam frame dan menulis PNG; tanpa ekstensi semua jatuh ke
+## _gd_.
 
 const WorldScene = preload("res://scenes/world/WorldPhase9.tscn")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
@@ -27,11 +33,10 @@ var _start_ms := 0
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			shot_dir = arg.substr("--shot-dir=".length())
-		elif arg == "--explore-v2":
-			ProjectSettings.set_setting("vector_flow/use_exploration_v2", true)
+	var parsed := _parse_args_plan(OS.get_cmdline_user_args())
+	shot_dir = String(parsed["shot_dir"])
+	if bool(parsed["explore_v2"]):
+		ProjectSettings.set_setting("vector_flow/use_exploration_v2", true)
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -53,19 +58,12 @@ func _ready() -> void:
 	print("FIELD frames=", _anim.sprite_frames.resource_path)
 	print("FIELD animations=", _anim.sprite_frames.get_animation_names())
 	_print_feature_state("start")
-	if "--probe" in OS.get_cmdline_user_args():
-		var probe_map := 0
-		var probe_pos := Vector2(112, 24)
-		for arg in OS.get_cmdline_user_args():
-			if arg.begins_with("--map="):
-				probe_map = int(arg.trim_prefix("--map="))
-			elif arg.begins_with("--pos="):
-				var parts := arg.trim_prefix("--pos=").split(",")
-				if parts.size() == 2:
-					probe_pos = Vector2(float(parts[0]), float(parts[1]))
+	if bool(parsed["probe"]):
+		var probe_map := int(parsed["map"])
+		var probe_pos: Vector2 = parsed["position"]
 		_world.controller.enter_map(probe_map, probe_pos)
 		await get_tree().create_timer(0.7).timeout
-		if "--open-puzzle" in OS.get_cmdline_user_args():
+		if bool(parsed["open_puzzle"]):
 			_world._open_puzzle()
 			await get_tree().create_timer(0.5).timeout
 			var layer: Node = _world.puzzle_layer
@@ -79,7 +77,7 @@ func _ready() -> void:
 					edits.append((node as LineEdit).name)
 				print("PUZZLE UI buttons=", buttons, " edits=", edits)
 			await _save_window("basis_panel", {})
-			if "--drive-puzzle" in OS.get_cmdline_user_args() and puzzle != null:
+			if bool(parsed["drive_puzzle"]) and puzzle != null:
 				await _drive_basis_puzzle(puzzle)
 		await _save_window("hud_probe", {})
 		get_tree().quit(0)
@@ -97,7 +95,7 @@ func _ready() -> void:
 	await _run_blocked()
 	_print_feature_state("mid")
 	await _run_interaction()
-	if "--only-portal" in OS.get_cmdline_user_args():
+	if bool(parsed["only_portal"]):
 		await _run_portal()
 		get_tree().quit(0)
 		return
@@ -326,7 +324,7 @@ func _run_portal() -> void:
 	# The dialogue opened by the interaction sequence may leave the tree paused
 	# in this harness; real gameplay unpauses when the dialogue closes.
 	get_tree().paused = false
-	_world.controller.state.player_pos = Vector2(float(rect[0]) + float(rect[2]) * 0.5 - 8.0, float(rect[1]) + float(rect[3]) * 0.5 - 8.0)
+	_world.controller.state.player_pos = _portal_entry_position(rect)
 	var from := int(_world.controller.state.map_index)
 	# Portals are checked only while moving, so hold a direction inside the rect.
 	_world.controller.external_mask = PlayerMover.BTN_RIGHT
@@ -342,7 +340,7 @@ func _run_portal() -> void:
 		await _save_window("portal_back", {"skipped": "no reverse portal"})
 		return
 	var back_rect: Array = back["rect"]
-	_world.controller.state.player_pos = Vector2(float(back_rect[0]) + float(back_rect[2]) * 0.5 - 8.0, float(back_rect[1]) + float(back_rect[3]) * 0.5 - 8.0)
+	_world.controller.state.player_pos = _portal_entry_position(back_rect)
 	for tick in 40:
 		if int(_world.controller.state.map_index) == 0:
 			break
@@ -351,71 +349,56 @@ func _run_portal() -> void:
 
 
 func _center_of(rec: Dictionary) -> Vector2:
-	if rec.has("center"):
-		var c: Array = rec["center"]
-		return Vector2(float(c[0]), float(c[1]))
-	if rec.has("tile"):
-		var t: Array = rec["tile"]
-		return Vector2(float(t[0]) * 16.0 + 8.0, float(t[1]) * 16.0 + 8.0)
-	var p: Array = rec.get("position", [0, 0])
-	return Vector2(float(p[0]), float(p[1]))
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "center_of", rec)
+	return _gd_center_of(rec)
 
 
 func _find_open_spot(direction: Vector2i, length: int) -> Vector2:
 	var size: Vector2i = _world.defs.map_size_tiles(0)
-	for ty in range(3, size.y - 3):
-		for tx in range(3, size.x - 3):
-			var spot := Vector2(tx * 16 + 8, ty * 16 + 8)
-			if _path_clear(spot, direction, length):
-				return spot
+	for spot in _open_spot_candidates(size):
+		if _path_clear(spot, direction, length):
+			return spot
 	return Vector2(112, 24)
 
 
 ## Uses the controller's real solid test (tiles, crate, closed gates) on the
 ## four corners of the 12 px hitbox along the path.
 func _path_clear(spot: Vector2, direction: Vector2i, length: int) -> bool:
-	var dir := Vector2(direction)
-	var travel := 0.0
-	while travel <= float(length * 16):
-		for corner in [Vector2(2, 2), Vector2(13.9, 2), Vector2(2, 13.9), Vector2(13.9, 13.9)]:
-			var point: Vector2 = spot + dir * travel + corner
-			if _world.controller._is_solid_point(point.x, point.y):
-				return false
-		travel += 4.0
+	for point in _path_sample_points(spot, direction, length):
+		if _world.controller._is_solid_point(point.x, point.y):
+			return false
 	return true
 
 
 func _find_blocked_spot(direction: Vector2i) -> Vector2:
 	var size: Vector2i = _world.defs.map_size_tiles(0)
-	for ty in range(2, size.y - 2):
-		for tx in range(2, size.x - 2):
-			if _world.defs.is_solid_tile(0, tx, ty):
-				continue
-			if _world.defs.is_solid_tile(0, tx + direction.x, ty + direction.y):
-				return Vector2(tx * 16 + 8, ty * 16 + 8)
+	for tile in _blocked_candidates(size):
+		var tx: int = tile.x
+		var ty: int = tile.y
+		if _world.defs.is_solid_tile(0, tx, ty):
+			continue
+		if _world.defs.is_solid_tile(0, tx + direction.x, ty + direction.y):
+			return Vector2(tx * 16 + 8, ty * 16 + 8)
 	return Vector2.ZERO
 
 
 func _save(name: String, extra: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(shot_dir)
-	var frames: Array = []
-	var previous := 0
+	var shots: Array = []
 	for index in _captured.size():
 		var shot: Dictionary = _captured[index]
-		var path := shot_dir.path_join("%s-%02d-%s-f%d.png" % [name, index, shot["animation"], int(shot["frame"])])
-		(shot["image"] as Image).save_png(path)
-		frames.append({
-			"file": path.get_file(),
-			"animation": shot["animation"],
-			"frame": int(shot["frame"]),
-			"at_ms": int(shot["ms"]),
-			"duration_ms": int(shot["ms"]) - previous,
-		})
-		previous = int(shot["ms"])
-	var data := {"sequence": name, "frame_count": frames.size(), "frames": frames}
+		shots.append({"animation": String(shot["animation"]), "frame": int(shot["frame"]), "ms": int(shot["ms"])})
+	var plan := _frame_plan(name, shots)
+	var frames: Array = plan["frames"]
+	for index in frames.size():
+		var entry: Dictionary = frames[index]
+		var image: Image = _captured[index]["image"]
+		image.save_png(shot_dir.path_join(String(entry["file"])))
+	var data := {"sequence": String(plan["sequence"]), "frame_count": int(plan["frame_count"]), "frames": frames}
 	if _world.view != null and _world.view.player_node != null:
 		var screen: Vector2 = _world.view.player_node.get_global_transform_with_canvas().origin
-		data["player_screen"] = [int(screen.x), int(screen.y)]
+		data["player_screen"] = _screen_entry(screen)
 	data.merge(extra, true)
 	var file := FileAccess.open(shot_dir.path_join(name + "-meta.json"), FileAccess.WRITE)
 	if file != null:
@@ -431,3 +414,147 @@ func _save_window(name: String, extra: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(shot_dir)
 	image.save_png(shot_dir.path_join(name + ".png"))
 	print("FIELD SHOT %s %s" % [name, str(extra)])
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _frame_plan(name: String, shots: Array) -> Dictionary:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "frame_plan", name, shots)
+	return _gd_frame_plan(name, shots)
+
+
+func _portal_entry_position(rect: Array) -> Vector2:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "portal_entry_position", rect)
+	return _gd_portal_entry_position(rect)
+
+
+func _path_sample_points(spot: Vector2, direction: Vector2i, length: int) -> Array:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "path_sample_points", spot, direction, length)
+	return _gd_path_sample_points(spot, direction, length)
+
+
+func _open_spot_candidates(map_size: Vector2i) -> Array:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "open_spot_candidates", map_size)
+	return _gd_open_spot_candidates(map_size)
+
+
+func _blocked_candidates(map_size: Vector2i) -> Array:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "blocked_candidates", map_size)
+	return _gd_blocked_candidates(map_size)
+
+
+func _screen_entry(screen: Vector2) -> Array:
+	if ClassDB.class_exists("VvRunM7FieldCapture"):
+		return ClassDB.class_call_static("VvRunM7FieldCapture", "screen_entry", screen)
+	return _gd_screen_entry(screen)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var parsed := {
+		"shot_dir": "",
+		"explore_v2": false,
+		"probe": false,
+		"map": 0,
+		"position": Vector2(112, 24),
+		"open_puzzle": false,
+		"drive_puzzle": false,
+		"only_portal": false,
+	}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			parsed["shot_dir"] = arg.substr("--shot-dir=".length())
+		elif arg == "--explore-v2":
+			parsed["explore_v2"] = true
+		elif arg == "--probe":
+			parsed["probe"] = true
+		elif arg.begins_with("--map="):
+			parsed["map"] = int(arg.trim_prefix("--map="))
+		elif arg.begins_with("--pos="):
+			var parts := arg.trim_prefix("--pos=").split(",")
+			if parts.size() == 2:
+				parsed["position"] = Vector2(float(parts[0]), float(parts[1]))
+		elif arg == "--open-puzzle":
+			parsed["open_puzzle"] = true
+		elif arg == "--drive-puzzle":
+			parsed["drive_puzzle"] = true
+		elif arg == "--only-portal":
+			parsed["only_portal"] = true
+	return parsed
+
+
+func _gd_frame_plan(name: String, shots: Array) -> Dictionary:
+	var frames: Array = []
+	var previous := 0
+	for index in shots.size():
+		var shot: Dictionary = shots[index]
+		var path := shot_dir.path_join("%s-%02d-%s-f%d.png" % [name, index, shot["animation"], int(shot["frame"])])
+		frames.append({
+			"file": path.get_file(),
+			"animation": shot["animation"],
+			"frame": int(shot["frame"]),
+			"at_ms": int(shot["ms"]),
+			"duration_ms": int(shot["ms"]) - previous,
+		})
+		previous = int(shot["ms"])
+	return {"sequence": name, "frame_count": frames.size(), "frames": frames}
+
+
+func _gd_center_of(rec: Dictionary) -> Vector2:
+	if rec.has("center"):
+		var c: Array = rec["center"]
+		return Vector2(float(c[0]), float(c[1]))
+	if rec.has("tile"):
+		var t: Array = rec["tile"]
+		return Vector2(float(t[0]) * 16.0 + 8.0, float(t[1]) * 16.0 + 8.0)
+	var p: Array = rec.get("position", [0, 0])
+	return Vector2(float(p[0]), float(p[1]))
+
+
+func _gd_portal_entry_position(rect: Array) -> Vector2:
+	return Vector2(float(rect[0]) + float(rect[2]) * 0.5 - 8.0, float(rect[1]) + float(rect[3]) * 0.5 - 8.0)
+
+
+func _gd_path_sample_points(spot: Vector2, direction: Vector2i, length: int) -> Array:
+	var points: Array = []
+	var dir := Vector2(direction)
+	var travel := 0.0
+	while travel <= float(length * 16):
+		for corner in [Vector2(2, 2), Vector2(13.9, 2), Vector2(2, 13.9), Vector2(13.9, 13.9)]:
+			points.append(spot + dir * travel + corner)
+		travel += 4.0
+	return points
+
+
+func _gd_open_spot_candidates(map_size: Vector2i) -> Array:
+	var spots: Array = []
+	for ty in range(3, map_size.y - 3):
+		for tx in range(3, map_size.x - 3):
+			spots.append(Vector2(tx * 16 + 8, ty * 16 + 8))
+	return spots
+
+
+func _gd_blocked_candidates(map_size: Vector2i) -> Array:
+	var tiles: Array = []
+	for ty in range(2, map_size.y - 2):
+		for tx in range(2, map_size.x - 2):
+			tiles.append(Vector2i(tx, ty))
+	return tiles
+
+
+func _gd_screen_entry(screen: Vector2) -> Array:
+	return [int(screen.x), int(screen.y)]

@@ -15,6 +15,10 @@ extends Node
 ## Angka dicetak apa adanya; ambang batas sengaja longgar supaya tetap
 ## deterministik di host yang sibuk. Ini bukti headless native - bukan
 ## pengganti pengukuran FPS/memori browser.
+##
+## Port ke Rust (gdext): helper murni (_mib, _is_scene_file) dijalankan
+## VvPerfRunTests bila ekstensi dimuat; runner, asersi, dan ambang tetap di
+## sini. Jika tidak, helper jatuh ke implementasi _gd_.
 
 const AsyncStagerScript = preload("res://scripts/perf/async_stager.gd")
 const SCENES := {
@@ -75,7 +79,19 @@ func _orphans() -> int:
 
 
 func _mib(bytes: int) -> String:
+	if ClassDB.class_exists("VvPerfRunTests"):
+		return ClassDB.class_call_static("VvPerfRunTests", "mib", bytes)
+	return _gd_mib(bytes)
+
+
+func _gd_mib(bytes: int) -> String:
 	return "%.2f MiB" % (bytes / 1048576.0)
+
+
+func _is_scene_file(file: String) -> bool:
+	if ClassDB.class_exists("VvPerfRunTests"):
+		return ClassDB.class_call_static("VvPerfRunTests", "is_scene_file", file)
+	return file.ends_with(".tscn")
 
 
 # --- 0. Staging bertahap ----------------------------------------------------
@@ -88,7 +104,7 @@ func _test_staging() -> void:
 		if dir == null:
 			continue
 		for file in dir.get_files():
-			if file.ends_with(".tscn"):
+			if _is_scene_file(file):
 				paths.append(dir_path.path_join(file))
 	_check(paths.size() >= 4, "cukup scene untuk staging (%d)" % paths.size())
 	if paths.is_empty():
@@ -242,7 +258,7 @@ func _test_all_scenes_load() -> void:
 		for sub in dir.get_directories():
 			dirs.append(dir_path.path_join(sub))
 		for file in dir.get_files():
-			if not file.ends_with(".tscn"):
+			if not _is_scene_file(file):
 				continue
 			var path := dir_path.path_join(file)
 			checked += 1

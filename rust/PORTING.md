@@ -109,7 +109,7 @@ mod core;
 - [x] autoload/ (app, save_service, audio_service)
 - [x] scripts/ SELESAI (114 file)
 - [x] tools/ SELESAI (24 file)
-- [ ] tests/ (44 file) - sengaja TETAP GDScript sebagai alat verifikasi port
+- [x] tests/ (44 file) - helper murni diport; runner, asersi, dan nilai golden tetap GDScript (oracle)
 
 ## Rencana menyeluruh ("port semua GDScript")
 

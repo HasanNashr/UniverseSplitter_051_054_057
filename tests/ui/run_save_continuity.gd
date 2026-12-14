@@ -42,7 +42,7 @@ func _ready() -> void:
 	await _test_save_page_roundtrip()
 	await _test_quick_save_roundtrip()
 	await _test_continue_from_title()
-	print("== SAVE CONTINUITY: %d checks, %d failures ==" % [checks, failures])
+	print(_summary())
 	get_tree().quit(1 if failures > 0 else 0)
 
 
@@ -74,7 +74,47 @@ func _section(name: String, expected: Variant, actual: Variant) -> void:
 			print("   - ", problem)
 
 
+## Port ke Rust (gdext): diff snapshot dan utilitas kamus memakai
+## VvRunSaveContinuity bila ekstensi dimuat; asersi tetap di GDScript.
 func _collect_diff(path: String, a: Variant, b: Variant, out: Array) -> void:
+	if ClassDB.class_exists("VvRunSaveContinuity"):
+		ClassDB.class_call_static("VvRunSaveContinuity", "collect_diff", path, a, b, out)
+		return
+	_gd_collect_diff(path, a, b, out)
+
+
+func _find_key(data: Dictionary, key: String) -> Variant:
+	if ClassDB.class_exists("VvRunSaveContinuity"):
+		return ClassDB.class_call_static("VvRunSaveContinuity", "find_key", data, key)
+	return _gd_find_key(data, key)
+
+
+func _sorted_string_keys(data: Dictionary) -> Array:
+	if ClassDB.class_exists("VvRunSaveContinuity"):
+		return ClassDB.class_call_static("VvRunSaveContinuity", "sorted_string_keys", data)
+	return _gd_sorted_string_keys(data)
+
+
+func _sorted_int_keys(data: Dictionary) -> Array:
+	if ClassDB.class_exists("VvRunSaveContinuity"):
+		return ClassDB.class_call_static("VvRunSaveContinuity", "sorted_int_keys", data)
+	return _gd_sorted_int_keys(data)
+
+
+func _summary() -> String:
+	if ClassDB.class_exists("VvRunSaveContinuity"):
+		return ClassDB.class_call_static("VvRunSaveContinuity", "summary", checks, failures)
+	return _gd_summary()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_summary() -> String:
+	return "== SAVE CONTINUITY: %d checks, %d failures ==" % [checks, failures]
+
+
+func _gd_collect_diff(path: String, a: Variant, b: Variant, out: Array) -> void:
 	if a is Dictionary and b is Dictionary:
 		var keys := {}
 		for key in a:
@@ -84,14 +124,14 @@ func _collect_diff(path: String, a: Variant, b: Variant, out: Array) -> void:
 		var ordered: Array = keys.keys()
 		ordered.sort()
 		for key in ordered:
-			_collect_diff(path + "." + str(key), _find_key(a, str(key)), _find_key(b, str(key)), out)
+			_gd_collect_diff(path + "." + str(key), _gd_find_key(a, str(key)), _gd_find_key(b, str(key)), out)
 		return
 	if a is Array and b is Array:
 		if (a as Array).size() != (b as Array).size():
 			out.append("%s size %d != %d" % [path, (a as Array).size(), (b as Array).size()])
 			return
 		for i in (a as Array).size():
-			_collect_diff("%s[%d]" % [path, i], a[i], b[i], out)
+			_gd_collect_diff("%s[%d]" % [path, i], a[i], b[i], out)
 		return
 	if typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]:
 		if not is_equal_approx(float(a), float(b)):
@@ -101,7 +141,7 @@ func _collect_diff(path: String, a: Variant, b: Variant, out: Array) -> void:
 		out.append("%s %s != %s" % [path, str(a), str(b)])
 
 
-func _find_key(data: Dictionary, key: String) -> Variant:
+func _gd_find_key(data: Dictionary, key: String) -> Variant:
 	for candidate in data:
 		if str(candidate) == key:
 			return data[candidate]
@@ -253,7 +293,7 @@ func _compare_snapshot(expected: Dictionary, actual: Dictionary, skip: Array = [
 		_section("continuity." + str(key), expected[key], actual.get(key))
 
 
-func _sorted_string_keys(data: Dictionary) -> Array:
+func _gd_sorted_string_keys(data: Dictionary) -> Array:
 	var keys: Array = []
 	for key in data:
 		keys.append(str(key))
@@ -261,7 +301,7 @@ func _sorted_string_keys(data: Dictionary) -> Array:
 	return keys
 
 
-func _sorted_int_keys(data: Dictionary) -> Array:
+func _gd_sorted_int_keys(data: Dictionary) -> Array:
 	var keys: Array = []
 	for key in data:
 		keys.append(int(key))

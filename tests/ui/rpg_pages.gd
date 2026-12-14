@@ -4,6 +4,9 @@ extends Node
 ##
 ## Run through the scene so autoloads (AudioService, SaveService, App) exist:
 ##   godot --headless --path . res://tests/rpg/RpgUiTestRunner.tscn
+##
+## Port ke Rust (gdext): helper pohon murni memakai VvRpgPages bila ekstensi
+## dimuat; jika tidak, fallback implementasi GDScript asli (_gd_).
 
 const SaveStoreScript = preload("res://core/rpg/save_store.gd")
 const SessionScript = preload("res://core/rpg/rpg_session.gd")
@@ -71,13 +74,9 @@ func _page(page_name: String) -> Variant:
 
 
 func _find_by_meta(node: Node, key: String, value: int) -> Button:
-	if node is Button and node.has_meta(key) and int(node.get_meta(key)) == value:
-		return node as Button
-	for child in node.get_children():
-		var found := _find_by_meta(child, key, value)
-		if found != null:
-			return found
-	return null
+	if ClassDB.class_exists("VvRpgPages"):
+		return ClassDB.class_call_static("VvRpgPages", "find_by_meta", node, key, value)
+	return _gd_find_by_meta(node, key, value)
 
 
 # --- Inventori ---------------------------------------------------------
@@ -343,6 +342,26 @@ func _test_unique_actions() -> void:
 
 
 func _collect_actions(node: Node, seen: Dictionary, duplicates: Array[String]) -> void:
+	if ClassDB.class_exists("VvRpgPages"):
+		duplicates.assign(ClassDB.class_call_static("VvRpgPages", "collect_actions", node, seen))
+		return
+	_gd_collect_actions(node, seen, duplicates)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_find_by_meta(node: Node, key: String, value: int) -> Button:
+	if node is Button and node.has_meta(key) and int(node.get_meta(key)) == value:
+		return node as Button
+	for child in node.get_children():
+		var found := _gd_find_by_meta(child, key, value)
+		if found != null:
+			return found
+	return null
+
+
+func _gd_collect_actions(node: Node, seen: Dictionary, duplicates: Array[String]) -> void:
 	for child in node.get_children():
 		if child is Control:
 			var control := child as Control
@@ -351,4 +370,4 @@ func _collect_actions(node: Node, seen: Dictionary, duplicates: Array[String]) -
 				if seen.has(action):
 					duplicates.append(action)
 				seen[action] = true
-		_collect_actions(child, seen, duplicates)
+		_gd_collect_actions(child, seen, duplicates)

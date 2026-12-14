@@ -5,6 +5,8 @@ extends Node
 ##   godot --headless --path . res://tests/combat/CombatTestRunner.tscn
 ## The process exits with code 1 when any check fails.
 
+const RustBridge = preload("res://core/rust_bridge.gd")
+
 var checks := 0
 var failures := 0
 var data: CombatData
@@ -40,9 +42,41 @@ func check(condition: bool, name: String) -> void:
 
 func eq(actual: Variant, expected: Variant, name: String) -> void:
 	checks += 1
-	if actual != expected:
+	if not _same(actual, expected):
 		failures += 1
 		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+
+func _same(a: Variant, b: Variant) -> bool:
+	if ClassDB.class_exists("VvCombatRunTests"):
+		return ClassDB.class_call_static("VvCombatRunTests", "same", a, b)
+	return _gd_same(a, b)
+
+
+func _gd_same(a: Variant, b: Variant) -> bool:
+	if a is Array and b is Array:
+		var aa: Array = a as Array
+		var bb: Array = b as Array
+		if aa.size() != bb.size():
+			return false
+		for i in aa.size():
+			if not _gd_same(aa[i], bb[i]):
+				return false
+		return true
+	return a == b
+
+
+func _unique_count(values: Array) -> int:
+	if ClassDB.class_exists("VvCombatRunTests"):
+		return ClassDB.class_call_static("VvCombatRunTests", "unique_count", RustBridge.plain(values))
+	return _gd_unique_count(values)
+
+
+func _gd_unique_count(values: Array) -> int:
+	var unique := {}
+	for value in values:
+		unique[value] = true
+	return unique.size()
 
 
 # --- Contract data ------------------------------------------------------
@@ -401,10 +435,7 @@ func _test_battle_scene() -> void:
 		if id != "" and (control as Control).is_visible_in_tree():
 			action_ids.append(id)
 	eq(action_ids.size(), action_ids.duplicate().size(), "action ids collected")
-	var unique := {}
-	for id in action_ids:
-		unique[id] = true
-	eq(unique.size(), action_ids.size(), "no duplicate battle action ids")
+	eq(_unique_count(action_ids), action_ids.size(), "no duplicate battle action ids")
 	check(action_ids.has("battle_quick"), "quick attack control")
 	check(action_ids.has("battle_guard"), "guard control")
 	check(action_ids.has("battle_boost_up"), "boost up control")

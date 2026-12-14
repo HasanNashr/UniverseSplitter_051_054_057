@@ -13,6 +13,10 @@ extends SceneTree
 ## job-progress golden cases, the seeded movement trace, the seeded battle
 ## trace, v1 -> v2 save compatibility, and the main-quest critical path
 ## across save/load checkpoints.
+##
+## Port ke Rust (gdext): helper normalisasi murni (_int_matrix, _job_v2_input)
+## dijalankan VvRunParity bila ekstensi dimuat; harness, asersi, dan pembanding
+## GDScript vs Rust tetap di file ini (itu oracle).
 
 const CatalogScript = preload("res://core/rpg/catalog.gd")
 const StageScript = preload("res://core/rpg/stage_state.gd")
@@ -234,6 +238,12 @@ func _test_fresh_spawn(catalog: RpgCatalog, codec: Dictionary) -> void:
 
 ## JSON numbers arrive as floats; compare matrices as ints.
 func _int_matrix(rows: Variant) -> Array:
+	if ClassDB.class_exists("VvRunParity"):
+		return ClassDB.class_call_static("VvRunParity", "int_matrix", rows)
+	return _gd_int_matrix(rows)
+
+
+func _gd_int_matrix(rows: Variant) -> Array:
 	var out: Array = []
 	if not (rows is Array):
 		return out
@@ -397,6 +407,12 @@ func _new_store(profile: String = "parity") -> RpgSaveStore:
 
 
 func _job_v2_input(codec: Dictionary) -> String:
+	if ClassDB.class_exists("VvRunParity"):
+		return ClassDB.class_call_static("VvRunParity", "job_v2_input", codec)
+	return _gd_job_v2_input(codec)
+
+
+func _gd_job_v2_input(codec: Dictionary) -> String:
 	var cases: Array = codec.get("job_progress", {}).get("cases", [])
 	for entry in cases:
 		if str(entry.get("id", "")) == "v2-valid":

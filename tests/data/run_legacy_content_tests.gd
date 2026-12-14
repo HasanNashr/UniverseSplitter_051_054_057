@@ -43,18 +43,35 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _document(name: String) -> LegacyContentDocument:
-	var path := str(LegacyContent.DOCUMENTS.get(name, ""))
+	var path := _document_path(name)
 	if path == "" or not ResourceLoader.exists(path):
 		return null
 	return load(path) as LegacyContentDocument
+
+
+func _document_path(name: String) -> String:
+	if ClassDB.class_exists("VvLegacyContentRunTests"):
+		return ClassDB.class_call_static("VvLegacyContentRunTests", "document_path", LegacyContent.DOCUMENTS, name)
+	return _gd_document_path(name)
+
+
+func _gd_document_path(name: String) -> String:
+	return str(LegacyContent.DOCUMENTS.get(name, ""))
+
+
+func _sorted_names() -> Array:
+	if ClassDB.class_exists("VvLegacyContentRunTests"):
+		return ClassDB.class_call_static("VvLegacyContentRunTests", "sorted_names", LegacyContent.DOCUMENTS)
+	var keys := LegacyContent.DOCUMENTS.keys()
+	keys.sort()
+	return keys
 
 
 # --- Documents load and expose the contract shape -------------------------
 
 func _test_documents() -> void:
 	_begin("documents")
-	var names := LegacyContent.DOCUMENTS.keys()
-	names.sort()
+	var names := _sorted_names()
 	_check(names == ["dialogues", "items_skills", "party", "quests"], "four content documents registered")
 	for name in names:
 		var doc := _document(name)

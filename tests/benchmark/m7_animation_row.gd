@@ -6,12 +6,18 @@ extends Control
 ## Motion one-shot, assigns the candidate SpriteFrames animation and returns to
 ## battle_idle when it ends - except defeat, which holds its final pose.
 ## It is a development preview, never part of the production battle.
+##
+## Port ke Rust (gdext): VvM7AnimationRow memegang format teks, durasi frame
+## dan manifest; Control ini tetap memegang slot aktor, await dan penyimpanan
+## PNG. Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript
+## asli (_gd).
 
 signal cycle_finished
 
 ## Existing (unrevised) states inspected for weapon disappearance on
 ## transitions away from the armed idle. The row's own action is skipped.
 const TRANSITION_STATES := [&"guard", &"hit", &"victory", &"defeat", &"cast", &"attack"]
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 @export var character_name := "Vektor"
 @export var animation_name: StringName = &"attack"
@@ -53,14 +59,15 @@ func _ready() -> void:
 	_candidate.frames_finished.connect(_on_candidate_finished)
 	_name_label.text = "%s - %s" % [character_name, animation_name]
 	var count := candidate_frames.get_frame_count(animation_name) if candidate_frames != null else 0
-	_meta_label.text = "%d frame @ %.0f fps - non-loop\nanchor 64,120 - cell 128x128\nmotion: arena lunge + idle bob\ndisplay height %.1f px" % [
-		count, fps, display_height]
+	_meta_label.text = _meta_text(count, fps, display_height)
 	_state_label.text = "idle"
 	set_process(false)
 
 
 func capture_prefix() -> String:
-	return "%s-%s" % [character_name.to_lower(), String(animation_name)]
+	if ClassDB.class_exists("VvM7AnimationRow"):
+		return ClassDB.class_call_static("VvM7AnimationRow", "capture_prefix", character_name, String(animation_name))
+	return _gd_capture_prefix()
 
 
 func play_cycle() -> void:
@@ -183,11 +190,38 @@ func _write_manifest(dir: String, prefix: String) -> void:
 	var rect := stage.get_global_rect()
 	var idle_stage := get_node("Panel/Margin/Content/IdleStage") as Control
 	var idle_rect := idle_stage.get_global_rect()
+	var data := _manifest(rect, idle_rect)
+	var file := FileAccess.open(dir.path_join(prefix + "-meta.json"), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data, "  "))
+
+
+## --- Shim Rust (gdext) + implementasi GDScript asli ---
+
+
+func _meta_text(frame_count: int, p_fps: float, p_display_height: float) -> String:
+	if ClassDB.class_exists("VvM7AnimationRow"):
+		return ClassDB.class_call_static("VvM7AnimationRow", "meta_text", frame_count, p_fps, p_display_height)
+	return _gd_meta_text(frame_count, p_fps, p_display_height)
+
+
+func _manifest(rect: Rect2, idle_rect: Rect2) -> Dictionary:
+	if ClassDB.class_exists("VvM7AnimationRow"):
+		return ClassDB.class_call_static("VvM7AnimationRow", "manifest", character_name, String(animation_name), fps, hold_final, display_height, rect, idle_rect, RustBridge.plain(_frame_ms))
+	return _gd_manifest(rect, idle_rect)
+
+
+func _gd_meta_text(frame_count: int, p_fps: float, p_display_height: float) -> String:
+	return "%d frame @ %.0f fps - non-loop\nanchor 64,120 - cell 128x128\nmotion: arena lunge + idle bob\ndisplay height %.1f px" % [
+		frame_count, p_fps, p_display_height]
+
+
+func _gd_manifest(rect: Rect2, idle_rect: Rect2) -> Dictionary:
 	var durations: Array[int] = []
 	for index in _frame_ms.size():
 		var next: int = _frame_ms[index + 1] if index + 1 < _frame_ms.size() else 0
 		durations.append(maxi(0, next - _frame_ms[index]))
-	var data := {
+	return {
 		"character": character_name,
 		"animation": String(animation_name),
 		"fps": fps,
@@ -200,6 +234,7 @@ func _write_manifest(dir: String, prefix: String) -> void:
 		"frame_ms": _frame_ms,
 		"frame_durations_ms": durations,
 	}
-	var file := FileAccess.open(dir.path_join(prefix + "-meta.json"), FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(data, "  "))
+
+
+func _gd_capture_prefix() -> String:
+	return "%s-%s" % [character_name.to_lower(), String(animation_name)]

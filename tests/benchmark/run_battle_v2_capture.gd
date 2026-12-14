@@ -8,6 +8,10 @@ extends Node
 ## It mounts the real BattleScene with Battle V2, starts one encounter directly
 ## and captures the command, skill, target and boosted command states. It never
 ## touches save files or the world.
+##
+## Port ke Rust (gdext): VvRunBattleV2Capture memegang parsing argumen; Node ini
+## tetap memegang BattleScene, sinyal UI dan penyimpanan PNG. Bila ekstensi tidak
+## dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 const BATTLE := preload("res://scenes/battle/BattleScene.tscn")
 
@@ -27,33 +31,7 @@ var _battle: BattleScene
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			_shot_dir = arg.trim_prefix("--shot-dir=")
-		elif arg.begins_with("--kind="):
-			_kind = int(arg.trim_prefix("--kind="))
-		elif arg.begins_with("--hp="):
-			_hp = int(arg.trim_prefix("--hp="))
-		elif arg.begins_with("--window="):
-			var parts := arg.trim_prefix("--window=").split("x")
-			if parts.size() == 2:
-				_window = Vector2i(int(parts[0]), int(parts[1]))
-		elif arg.begins_with("--region="):
-			_region = int(arg.trim_prefix("--region="))
-		elif arg.begins_with("--text-scale="):
-			VfTheme.session_text_scale = float(arg.trim_prefix("--text-scale="))
-		elif arg == "--guides":
-			_guides = true
-		elif arg == "--representative":
-			_representative = true
-		elif arg.begins_with("--bg-filter="):
-			_bg_filter = arg.trim_prefix("--bg-filter=")
-		elif arg == "--bg-legacy":
-			_bg_legacy = true
-		elif arg == "--large-text":
-			VfTheme.session_text_scale = 1.5
-		elif arg == "--lighting9":
-			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
+	_apply_args(OS.get_cmdline_user_args())
 	if DisplayServer.get_name() == "headless":
 		push_error("BattleV2Capture needs a rendering display (no headless).")
 		get_tree().quit(2)
@@ -147,6 +125,96 @@ func _capture(name: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(_shot_dir)
-	var path := _shot_dir.path_join("%s-%d.png" % [name, _kind])
+	var path := _shot_dir.path_join(_capture_file(name, _kind))
 	var err := get_viewport().get_texture().get_image().save_png(path)
 	print("CAPTURE ", path, " -> ", error_string(err))
+
+
+## --- Shim Rust (gdext) + implementasi GDScript asli ---
+
+
+func _apply_args(args: PackedStringArray) -> void:
+	var parsed := _parse_args_plan(args)
+	_shot_dir = String(parsed["shot_dir"])
+	_kind = int(parsed["kind"])
+	_hp = int(parsed["hp"])
+	_window = parsed["window"]
+	_region = int(parsed["region"])
+	if bool(parsed["text_scale_changed"]):
+		VfTheme.session_text_scale = float(parsed["text_scale"])
+	_guides = bool(parsed["guides"])
+	_representative = bool(parsed["representative"])
+	_bg_filter = String(parsed["bg_filter"])
+	_bg_legacy = bool(parsed["bg_legacy"])
+	if bool(parsed["lighting9"]):
+		ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunBattleV2Capture"):
+		return ClassDB.class_call_static("VvRunBattleV2Capture", "parse_args", _plain_args(args), VfTheme.session_text_scale)
+	return _gd_parse_args(args)
+
+
+func _capture_file(name: String, p_kind: int) -> String:
+	if ClassDB.class_exists("VvRunBattleV2Capture"):
+		return ClassDB.class_call_static("VvRunBattleV2Capture", "capture_file", name, p_kind)
+	return _gd_capture_file(name, p_kind)
+
+
+func _plain_args(args: PackedStringArray) -> Array:
+	var plain: Array = []
+	for arg in args:
+		plain.append(arg)
+	return plain
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var out := {
+		"shot_dir": "",
+		"kind": 3,
+		"hp": 50,
+		"window": Vector2i.ZERO,
+		"region": 0,
+		"text_scale": VfTheme.session_text_scale,
+		"text_scale_changed": false,
+		"guides": false,
+		"representative": false,
+		"bg_filter": "",
+		"bg_legacy": false,
+		"lighting9": false,
+	}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			out["shot_dir"] = arg.trim_prefix("--shot-dir=")
+		elif arg.begins_with("--kind="):
+			out["kind"] = int(arg.trim_prefix("--kind="))
+		elif arg.begins_with("--hp="):
+			out["hp"] = int(arg.trim_prefix("--hp="))
+		elif arg.begins_with("--window="):
+			var parts := arg.trim_prefix("--window=").split("x")
+			if parts.size() == 2:
+				out["window"] = Vector2i(int(parts[0]), int(parts[1]))
+		elif arg.begins_with("--region="):
+			out["region"] = int(arg.trim_prefix("--region="))
+		elif arg.begins_with("--text-scale="):
+			out["text_scale"] = float(arg.trim_prefix("--text-scale="))
+			out["text_scale_changed"] = true
+		elif arg == "--guides":
+			out["guides"] = true
+		elif arg == "--representative":
+			out["representative"] = true
+		elif arg.begins_with("--bg-filter="):
+			out["bg_filter"] = arg.trim_prefix("--bg-filter=")
+		elif arg == "--bg-legacy":
+			out["bg_legacy"] = true
+		elif arg == "--large-text":
+			out["text_scale"] = 1.5
+			out["text_scale_changed"] = true
+		elif arg == "--lighting9":
+			out["lighting9"] = true
+	return out
+
+
+func _gd_capture_file(name: String, p_kind: int) -> String:
+	return "%s-%d.png" % [name, p_kind]

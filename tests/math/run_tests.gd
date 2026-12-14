@@ -18,6 +18,7 @@ const HarborChart = preload("res://core/math_model/harbor_chart.gd")
 const BasisBridge = preload("res://core/math_model/basis_bridge.gd")
 const MarkovChain = preload("res://core/math_model/markov_chain.gd")
 const WeatherChain = preload("res://core/math_model/weather_chain.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const QUESTS_PATH := "res://data/legacy/v1/quests.json"
 const FORMULAS_PATH := "res://data/legacy/v1/formulas.json"
@@ -75,13 +76,19 @@ func _check_near(actual: float, expected: float, tol: float, what: String) -> vo
 
 
 func _same(a: Variant, b: Variant) -> bool:
+	if ClassDB.class_exists("VvMathRunTests"):
+		return ClassDB.class_call_static("VvMathRunTests", "same", a, b)
+	return _gd_same(a, b)
+
+
+func _gd_same(a: Variant, b: Variant) -> bool:
 	if a is Array and b is Array:
 		var aa: Array = a as Array
 		var bb: Array = b as Array
 		if aa.size() != bb.size():
 			return false
 		for i in aa.size():
-			if not _same(aa[i], bb[i]):
+			if not _gd_same(aa[i], bb[i]):
 				return false
 		return true
 	return a == b
@@ -103,27 +110,45 @@ func _to_vec2i_array(values: Array) -> Array:
 
 
 func _sorted_keys(data: Dictionary) -> Array:
+	if ClassDB.class_exists("VvMathRunTests"):
+		return ClassDB.class_call_static("VvMathRunTests", "sorted_keys", data)
+	return _gd_sorted_keys(data)
+
+
+func _gd_sorted_keys(data: Dictionary) -> Array:
 	var keys := data.keys()
 	keys.sort()
 	return keys
 
 
 func _has_forbidden_key(value: Variant, forbidden: Array) -> bool:
+	if ClassDB.class_exists("VvMathRunTests"):
+		return ClassDB.class_call_static("VvMathRunTests", "has_forbidden_key", value, RustBridge.plain(forbidden))
+	return _gd_has_forbidden_key(value, forbidden)
+
+
+func _gd_has_forbidden_key(value: Variant, forbidden: Array) -> bool:
 	if value is Dictionary:
 		var dict: Dictionary = value as Dictionary
 		for key in dict:
 			if forbidden.has(str(key)):
 				return true
-			if _has_forbidden_key(dict[key], forbidden):
+			if _gd_has_forbidden_key(dict[key], forbidden):
 				return true
 	elif value is Array:
 		for item in value:
-			if _has_forbidden_key(item, forbidden):
+			if _gd_has_forbidden_key(item, forbidden):
 				return true
 	return false
 
 
 func _values_are_text_or_bool(data: Dictionary) -> bool:
+	if ClassDB.class_exists("VvMathRunTests"):
+		return ClassDB.class_call_static("VvMathRunTests", "values_are_text_or_bool", data)
+	return _gd_values_are_text_or_bool(data)
+
+
+func _gd_values_are_text_or_bool(data: Dictionary) -> bool:
 	for key in data:
 		var value: Variant = data[key]
 		if not (value is String or value is bool):

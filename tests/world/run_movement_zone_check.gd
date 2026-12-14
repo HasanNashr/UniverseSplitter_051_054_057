@@ -11,6 +11,7 @@ extends Node
 
 const WORLD := preload("res://scenes/world/WorldPhase9.tscn")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 var failures := 0
 var world: Node
@@ -137,6 +138,48 @@ func _ids(values: Array) -> Array[int]:
 
 ## First cell with tile id `id` and two open cells to the right.
 func _find_open_cell(map_index: int, id: int) -> Vector2i:
+	if ClassDB.class_exists("VvRunMovementZoneCheck"):
+		var map: Dictionary = world.defs.map_def(map_index)
+		var w := int(map.get("w", 0))
+		var h := int(map.get("h", 0))
+		return ClassDB.class_call_static("VvRunMovementZoneCheck", "find_open_cell",
+			RustBridge.plain(map.get("tiles", [])), _solid_grid(map_index, w, h), w, h, id)
+	return _gd_find_open_cell(map_index, id)
+
+
+## First cell of a horizontal run of `length` cells with tile id `id`.
+func _find_run(map_index: int, id: int, length: int) -> Vector2i:
+	if ClassDB.class_exists("VvRunMovementZoneCheck"):
+		var map: Dictionary = world.defs.map_def(map_index)
+		var w := int(map.get("w", 0))
+		var h := int(map.get("h", 0))
+		return ClassDB.class_call_static("VvRunMovementZoneCheck", "find_run",
+			RustBridge.plain(map.get("tiles", [])), _solid_grid(map_index, w, h), w, h, id, length)
+	return _gd_find_run(map_index, id, length)
+
+
+## An ice cell with a solid tile to the right and open space below, for the
+## tangential slide check.
+func _find_ice_wall_corner() -> Vector2i:
+	if ClassDB.class_exists("VvRunMovementZoneCheck"):
+		var map: Dictionary = world.defs.map_def(2)
+		var w := int(map.get("w", 0))
+		var h := int(map.get("h", 0))
+		return ClassDB.class_call_static("VvRunMovementZoneCheck", "find_ice_wall_corner",
+			RustBridge.plain(map.get("tiles", [])), _solid_grid(2, w, h), w, h, 2)
+	return _gd_find_ice_wall_corner()
+
+
+## Solid grid (row-major) for one map; WorldDefs stays the source.
+func _solid_grid(map_index: int, w: int, h: int) -> Array:
+	var solid: Array = []
+	for y in h:
+		for x in w:
+			solid.append(world.defs.is_solid_tile(map_index, x, y))
+	return solid
+
+
+func _gd_find_open_cell(map_index: int, id: int) -> Vector2i:
 	var map: Dictionary = world.defs.map_def(map_index)
 	var w := int(map.get("w", 0))
 	var h := int(map.get("h", 0))
@@ -151,8 +194,7 @@ func _find_open_cell(map_index: int, id: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## First cell of a horizontal run of `length` cells with tile id `id`.
-func _find_run(map_index: int, id: int, length: int) -> Vector2i:
+func _gd_find_run(map_index: int, id: int, length: int) -> Vector2i:
 	var map: Dictionary = world.defs.map_def(map_index)
 	var w := int(map.get("w", 0))
 	var h := int(map.get("h", 0))
@@ -170,9 +212,7 @@ func _find_run(map_index: int, id: int, length: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## An ice cell with a solid tile to the right and open space below, for the
-## tangential slide check.
-func _find_ice_wall_corner() -> Vector2i:
+func _gd_find_ice_wall_corner() -> Vector2i:
 	var map: Dictionary = world.defs.map_def(2)
 	var w := int(map.get("w", 0))
 	var h := int(map.get("h", 0))

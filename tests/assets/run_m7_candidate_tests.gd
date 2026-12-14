@@ -79,6 +79,20 @@ func _check_strip(path: String, cells: int) -> int:
 		"%s is %dx128" % [path, CELL * cells])
 	if image == null:
 		return 0
+	var alpha := _strip_alpha(image, CELL)
+	_check(bool(alpha["binary"]), path + " has binary alpha")
+	_check(not bool(alpha["boundary"]), path + " keeps content inside its cells")
+	_check(_bottom_pixel(image) == CELL - 9, path + " opaque baseline is y=119")
+	return cells
+
+
+func _strip_alpha(image: Image, cell: int) -> Dictionary:
+	if ClassDB.class_exists("VvM7CandidateRunTests"):
+		return ClassDB.class_call_static("VvM7CandidateRunTests", "strip_alpha", image, cell)
+	return _gd_strip_alpha(image, cell)
+
+
+func _gd_strip_alpha(image: Image, cell: int) -> Dictionary:
 	var binary := true
 	var boundary := false
 	for y in image.get_height():
@@ -88,15 +102,18 @@ func _check_strip(path: String, cells: int) -> int:
 				continue
 			if alpha != 255:
 				binary = false
-			if x % CELL == 0 or x % CELL == CELL - 1 or y == 0 or y == CELL - 1:
+			if x % cell == 0 or x % cell == cell - 1 or y == 0 or y == cell - 1:
 				boundary = true
-	_check(binary, path + " has binary alpha")
-	_check(not boundary, path + " keeps content inside its cells")
-	_check(_bottom_pixel(image) == CELL - 9, path + " opaque baseline is y=119")
-	return cells
+	return {"binary": binary, "boundary": boundary}
 
 
 func _bottom_pixel(image: Image) -> int:
+	if ClassDB.class_exists("VvM7CandidateRunTests"):
+		return ClassDB.class_call_static("VvM7CandidateRunTests", "bottom_pixel", image)
+	return _gd_bottom_pixel(image)
+
+
+func _gd_bottom_pixel(image: Image) -> int:
 	var bottom := 0
 	for y in image.get_height():
 		for x in image.get_width():
@@ -151,6 +168,12 @@ func _check_resources() -> void:
 
 
 func _references_candidate(frames: SpriteFrames) -> bool:
+	if ClassDB.class_exists("VvM7CandidateRunTests"):
+		return ClassDB.class_call_static("VvM7CandidateRunTests", "references_candidate", frames)
+	return _gd_references_candidate(frames)
+
+
+func _gd_references_candidate(frames: SpriteFrames) -> bool:
 	for name in frames.get_animation_names():
 		for index in frames.get_frame_count(name):
 			var texture := frames.get_frame_texture(name, index)

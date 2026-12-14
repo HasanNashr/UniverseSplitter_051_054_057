@@ -3,6 +3,10 @@ extends Node
 ## the integration hooks. Run headless through the project:
 ##   godot --headless --path . res://tests/vfx/VfxTestRunner.tscn
 ## The process exits with code 1 when any check fails.
+##
+## Port ke Rust (gdext): helper geometri murni (_rect_origin_ok, _rect_fits)
+## dijalankan VvVfxRunTests bila ekstensi dimuat; runner, check/eq, dan nilai
+## golden tetap di sini (itu oracle). Jika tidak, helper jatuh ke _gd_.
 
 var checks := 0
 var failures := 0
@@ -47,6 +51,18 @@ func eq(actual: Variant, expected: Variant, name: String) -> void:
 	if actual != expected:
 		failures += 1
 		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+
+func _rect_origin_ok(rect: Rect2) -> bool:
+	if ClassDB.class_exists("VvVfxRunTests"):
+		return ClassDB.class_call_static("VvVfxRunTests", "rect_origin_ok", rect)
+	return rect.position.x >= 0.0 and rect.position.y >= 0.0
+
+
+func _rect_fits(rect: Rect2, viewport: Vector2) -> bool:
+	if ClassDB.class_exists("VvVfxRunTests"):
+		return ClassDB.class_call_static("VvVfxRunTests", "rect_fits", rect, viewport)
+	return rect.end.x <= viewport.x and rect.end.y <= viewport.y
 
 
 # --- Shaders ------------------------------------------------------------
@@ -358,9 +374,9 @@ func _test_mobile_polish() -> void:
 		check(mobile.min_target_size() >= MobilePolish.MIN_TARGET,
 			"touch targets >= 44px at %s" % str(viewport))
 		for rect in mobile.touch_targets():
-			check(rect.position.x >= 0.0 and rect.position.y >= 0.0,
+			check(_rect_origin_ok(rect),
 				"touch target in viewport origin %s" % str(viewport))
-			check(rect.end.x <= viewport.x and rect.end.y <= viewport.y,
+			check(_rect_fits(rect, viewport),
 				"touch target in viewport bounds %s" % str(viewport))
 	var pressed: Array = []
 	mobile.action_pressed.connect(func(action: String) -> void: pressed.append(action))

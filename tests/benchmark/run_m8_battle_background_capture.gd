@@ -15,6 +15,11 @@ extends Node
 ## prints the resolved background/profile/actor metrics so grounding claims
 ## come from measurements, not impressions. It never writes saves and never
 ## touches production resources (in-memory preset overrides only).
+##
+## Port ke Rust (gdext): VvRunM8BattleBackgroundCapture memegang logika murni
+## (parse argumen, penamaan encounter/shot, metrik cover-scale dan koordinat
+## ternormalisasi). Node ini tetap memuat BattleScene asli, menerapkan override
+## dan mengambil gambar; tanpa ekstensi semua jatuh ke _gd_.
 
 const BATTLE := preload("res://scenes/battle/BattleScene.tscn")
 
@@ -52,34 +57,25 @@ func _ready() -> void:
 
 
 func _parse_args() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			_shot_dir = arg.trim_prefix("--shot-dir=")
-		elif arg.begins_with("--tag="):
-			_tag = arg.trim_prefix("--tag=")
-		elif arg.begins_with("--regions="):
-			_regions.clear()
-			for part in arg.trim_prefix("--regions=").split(","):
-				_regions.append(int(part))
-		elif arg.begins_with("--kinds="):
-			_kinds.clear()
-			for part in arg.trim_prefix("--kinds=").split(","):
-				_kinds.append(int(part))
-		elif arg.begins_with("--window="):
-			var parts := arg.trim_prefix("--window=").split("x")
-			if parts.size() == 2:
-				_window = Vector2i(int(parts[0]), int(parts[1]))
-		elif arg.begins_with("--plate="):
-			var spec := arg.trim_prefix("--plate=")
-			var eq := spec.find("=")
-			if eq > 0:
-				_plate_overrides[int(spec.substr(0, eq))] = spec.substr(eq + 1)
-		elif arg.begins_with("--bg-filter="):
-			_force_filter = TextureRect.TEXTURE_FILTER_NEAREST if arg.trim_prefix("--bg-filter=") == "nearest" else TextureRect.TEXTURE_FILTER_LINEAR
-		elif arg == "--no-attack":
-			_attack = false
-		elif arg == "--resolve-only":
-			_resolve_only = true
+	var parsed := _parse_args_plan(OS.get_cmdline_user_args())
+	_shot_dir = String(parsed["shot_dir"])
+	_tag = String(parsed["tag"])
+	_regions.clear()
+	for part in parsed["regions"]:
+		_regions.append(int(part))
+	_kinds.clear()
+	for part in parsed["kinds"]:
+		_kinds.append(int(part))
+	_window = parsed["window"]
+	_plate_overrides = parsed["plate_overrides"]
+	var filter_choice := int(parsed["filter_choice"])
+	_force_filter = -1
+	if filter_choice == 0:
+		_force_filter = TextureRect.TEXTURE_FILTER_NEAREST
+	elif filter_choice == 1:
+		_force_filter = TextureRect.TEXTURE_FILTER_LINEAR
+	_attack = bool(parsed["attack"])
+	_resolve_only = bool(parsed["resolve_only"])
 
 
 func _capture_battle(region: int, kind: int) -> void:
@@ -93,9 +89,9 @@ func _capture_battle(region: int, kind: int) -> void:
 	_advance_to_menu(battle)
 	await get_tree().create_timer(0.45).timeout
 	_print_metrics(battle, region, kind)
-	var key := "r%d-k%d" % [region, kind]
+	var key := _encounter_key(region, kind)
 	await _capture(key + "-idle")
-	if not _attack or kind != _kinds[0]:
+	if not _attack_enabled(_attack, kind, _kinds[0]):
 		battle.queue_free()
 		await get_tree().process_frame
 		return
@@ -188,9 +184,9 @@ func _print_metrics(battle: BattleScene, region: int, kind: int) -> void:
 		else:
 			print("  preset=<none> (legacy backdrop)")
 		if tex_size.x > 0 and tex_size.y > 0 and rect.size.x > 0:
-			var cover := maxf(rect.size.x / tex_size.x, rect.size.y / tex_size.y)
-			var stretch := get_window().size.x / maxf(arena.size.x, 1.0)
-			print("  cover_scale=%.4f canvas_stretch=%.4f effective=%.4f" % [cover, stretch, cover * stretch])
+			var metrics := _cover_metrics(rect.size, tex_size, get_window().size, arena.size)
+			print("  cover_scale=%.4f canvas_stretch=%.4f effective=%.4f" % [
+				float(metrics["cover"]), float(metrics["stretch"]), float(metrics["effective"])])
 	var profile := arena.profile
 	if profile != null:
 		print("  profile=%s region_index=%d ground_horizon=%.3f ground_depth=%s party_anchor=%s enemy_anchor=%s" % [
@@ -200,12 +196,14 @@ func _print_metrics(battle: BattleScene, region: int, kind: int) -> void:
 		var point := arena.ally_marker(i)
 		var height := arena.hero_height_at(i)
 		var bounds := arena.hero_visual_bounds(i)
+		var norm := _normalized_xy(point, arena.size)
 		print("  hero%d feet=%s norm=(%.4f, %.4f) height=%.1f bounds=%s" % [
-			i, str(point), point.x / maxf(arena.size.x, 1.0), point.y / maxf(arena.size.y, 1.0), height, str(bounds)])
+			i, str(point), float(norm["x"]), float(norm["y"]), height, str(bounds)])
 	var enemy := arena.enemy_center()
 	var enemy_height := arena.enemy_height()
+	var enemy_norm := _normalized_xy(enemy, arena.size)
 	print("  enemy feet=%s norm=(%.4f, %.4f) height=%.1f bounds=%s" % [
-		str(enemy), enemy.x / maxf(arena.size.x, 1.0), enemy.y / maxf(arena.size.y, 1.0), enemy_height,
+		str(enemy), float(enemy_norm["x"]), float(enemy_norm["y"]), enemy_height,
 		str(arena.enemy_visual_bounds())])
 
 
@@ -218,6 +216,115 @@ func _capture(name: String) -> void:
 		push_error("Screenshot kosong: " + name)
 		return
 	DirAccess.make_dir_recursive_absolute(_shot_dir)
-	var file := (_tag + "-" if not _tag.is_empty() else "") + name + ".png"
+	var file := _capture_file(_tag, name)
 	var err := image.save_png(_shot_dir.path_join(file))
 	print("CAPTURE ", file, " ", str(image.get_size()), " -> ", error_string(err))
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _encounter_key(region: int, kind: int) -> String:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "encounter_key", region, kind)
+	return _gd_encounter_key(region, kind)
+
+
+func _capture_file(tag: String, name: String) -> String:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "capture_file", tag, name)
+	return _gd_capture_file(tag, name)
+
+
+func _cover_metrics(rect_size: Vector2, tex_size: Vector2, window_size: Vector2i, arena_size: Vector2) -> Dictionary:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "cover_metrics", rect_size, tex_size, window_size, arena_size)
+	return _gd_cover_metrics(rect_size, tex_size, window_size, arena_size)
+
+
+func _normalized_xy(point: Vector2, arena_size: Vector2) -> Dictionary:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "normalized_xy", point, arena_size)
+	return _gd_normalized_xy(point, arena_size)
+
+
+func _attack_enabled(attack: bool, kind: int, first_kind: int) -> bool:
+	if ClassDB.class_exists("VvRunM8BattleBackgroundCapture"):
+		return ClassDB.class_call_static("VvRunM8BattleBackgroundCapture", "attack_enabled", attack, kind, first_kind)
+	return _gd_attack_enabled(attack, kind, first_kind)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var parsed := {
+		"shot_dir": "",
+		"tag": "",
+		"regions": [0, 1, 2, 3, 4, 5, 6, 7],
+		"kinds": [0, 4],
+		"window": Vector2i.ZERO,
+		"plate_overrides": {},
+		"filter_choice": -1,
+		"attack": true,
+		"resolve_only": false,
+	}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			parsed["shot_dir"] = arg.trim_prefix("--shot-dir=")
+		elif arg.begins_with("--tag="):
+			parsed["tag"] = arg.trim_prefix("--tag=")
+		elif arg.begins_with("--regions="):
+			var regions: Array = []
+			for part in arg.trim_prefix("--regions=").split(","):
+				regions.append(int(part))
+			parsed["regions"] = regions
+		elif arg.begins_with("--kinds="):
+			var kinds: Array = []
+			for part in arg.trim_prefix("--kinds=").split(","):
+				kinds.append(int(part))
+			parsed["kinds"] = kinds
+		elif arg.begins_with("--window="):
+			var parts := arg.trim_prefix("--window=").split("x")
+			if parts.size() == 2:
+				parsed["window"] = Vector2i(int(parts[0]), int(parts[1]))
+		elif arg.begins_with("--plate="):
+			var spec := arg.trim_prefix("--plate=")
+			var eq := spec.find("=")
+			if eq > 0:
+				parsed["plate_overrides"][int(spec.substr(0, eq))] = spec.substr(eq + 1)
+		elif arg.begins_with("--bg-filter="):
+			parsed["filter_choice"] = 0 if arg.trim_prefix("--bg-filter=") == "nearest" else 1
+		elif arg == "--no-attack":
+			parsed["attack"] = false
+		elif arg == "--resolve-only":
+			parsed["resolve_only"] = true
+	return parsed
+
+
+func _gd_encounter_key(region: int, kind: int) -> String:
+	return "r%d-k%d" % [region, kind]
+
+
+func _gd_capture_file(tag: String, name: String) -> String:
+	return (tag + "-" if not tag.is_empty() else "") + name + ".png"
+
+
+func _gd_cover_metrics(rect_size: Vector2, tex_size: Vector2, window_size: Vector2i, arena_size: Vector2) -> Dictionary:
+	var cover := maxf(rect_size.x / tex_size.x, rect_size.y / tex_size.y)
+	var stretch := window_size.x / maxf(arena_size.x, 1.0)
+	return {"cover": cover, "stretch": stretch, "effective": cover * stretch}
+
+
+func _gd_normalized_xy(point: Vector2, arena_size: Vector2) -> Dictionary:
+	return {"x": point.x / maxf(arena_size.x, 1.0), "y": point.y / maxf(arena_size.y, 1.0)}
+
+
+func _gd_attack_enabled(attack: bool, kind: int, first_kind: int) -> bool:
+	return attack and kind == first_kind

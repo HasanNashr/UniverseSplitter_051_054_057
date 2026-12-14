@@ -19,7 +19,7 @@ var shot_dir := ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := OS.get_environment("VV_QA_SAVE_ROOT")
-	if root.is_empty() or not root.is_absolute_path() or root.begins_with("user://"):
+	if not _save_root_valid(root):
 		push_error("Set VV_QA_SAVE_ROOT to a new absolute native QA directory.")
 		get_tree().quit(2)
 		return
@@ -75,8 +75,33 @@ func _ready() -> void:
 	await _test_save()
 	world.queue_free()
 	await _settle()
-	print("V2 READINESS: %d checks, %d failures" % [checks, failures])
+	print(_summary())
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## Port ke Rust (gdext): guard direktori QA dan baris laporan memakai
+## VvRunV2Readiness bila ekstensi dimuat.
+func _save_root_valid(root: String) -> bool:
+	if ClassDB.class_exists("VvRunV2Readiness"):
+		return ClassDB.class_call_static("VvRunV2Readiness", "save_root_is_valid", root)
+	return _gd_save_root_valid(root)
+
+
+func _summary() -> String:
+	if ClassDB.class_exists("VvRunV2Readiness"):
+		return ClassDB.class_call_static("VvRunV2Readiness", "summary", checks, failures)
+	return _gd_summary()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_save_root_valid(root: String) -> bool:
+	return not root.is_empty() and root.is_absolute_path() and not root.begins_with("user://")
+
+
+func _gd_summary() -> String:
+	return "V2 READINESS: %d checks, %d failures" % [checks, failures]
 
 
 func _test_actions() -> void:

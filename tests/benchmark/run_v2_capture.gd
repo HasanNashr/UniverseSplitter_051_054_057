@@ -12,6 +12,11 @@ extends Node
 ##
 ## Run once per resolution with --resolution; the viewport is never cropped or
 ## faked. Windowed run: headless has no rendering.
+##
+## Port ke Rust (gdext): VvRunV2Capture memegang logika murni (parse argumen,
+## penamaan kunci shot, ambang layout, metrik scroll dan baris laporan). Node
+## ini tetap memuat menu asli, mengirim input nyata dan mengambil gambar;
+## tanpa ekstensi semua jatuh ke _gd_.
 
 const MENU := preload("res://scenes/ui/v2/VectorFlowMenuV2.tscn")
 
@@ -22,15 +27,10 @@ var page := "party"
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			shot_dir = arg.substr("--shot-dir=".length())
-		elif arg.begins_with("--page="):
-			page = arg.substr("--page=".length())
-		elif arg.begins_with("--logical="):
-			var parts := arg.substr("--logical=".length()).split("x")
-			if parts.size() == 2:
-				logical = Vector2i(int(parts[0]), int(parts[1]))
+	var parsed := _parse_args_plan(OS.get_cmdline_user_args())
+	shot_dir = String(parsed["shot_dir"])
+	page = String(parsed["page"])
+	logical = parsed["logical"]
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -72,7 +72,7 @@ func _ready() -> void:
 	# Settled character shots: always wait out the 0.22 s wipe first.
 	menu.show_page(page)
 	await get_tree().create_timer(0.3).timeout
-	await _shot("%s_page" % page)
+	await _shot(_page_shot_key(page))
 	if page == "gear":
 		var sc := menu.get_node_or_null("Content/PageScroll") as ScrollContainer
 		var ph := sc.get_child(0) as Control if sc != null else null
@@ -86,7 +86,7 @@ func _ready() -> void:
 	for i in (range(VfData.shared().ally_count()) if page == "party" else []):
 		menu.select_character(i)
 		await get_tree().create_timer(0.4).timeout
-		await _shot("party_%d_%s_settled" % [i, VfData.shared().ally_name(i).to_lower()])
+		await _shot(_party_settled_key(i, VfData.shared().ally_name(i)))
 		if i == 1:
 			var burst: Array = []
 			for step in 3:
@@ -95,8 +95,9 @@ func _ready() -> void:
 				burst.append(get_viewport().get_texture().get_image())
 			for step in burst.size():
 				DirAccess.make_dir_recursive_absolute(shot_dir)
-				burst[step].save_png(shot_dir.path_join("switch_burst_%d.png" % step))
-				print("SHOT switch_burst_%d" % step)
+				var key := _switch_burst_key(step)
+				burst[step].save_png(shot_dir.path_join(key + ".png"))
+				print("SHOT ", key)
 
 	if page == "inventory":
 		await _inventory_interaction()
@@ -116,24 +117,24 @@ func _ready() -> void:
 	menu.select_character(2)
 	await get_tree().create_timer(0.5).timeout
 	await _shot("rapid_input_settled")
-	print("RAPID INPUT: selected=%d art_progress=%s" % [VfData.shared().selected_ally, str(_art_progress())])
+	print(_rapid_report(VfData.shared().selected_ally, str(_art_progress())))
 
 	# Reduced motion: instant swap.
 	menu.set_reduced_motion(true)
 	menu.select_character(3)
 	await get_tree().create_timer(0.1).timeout
 	await _shot("reduced_motion")
-	print("REDUCED MOTION: art_progress=%s" % str(_art_progress()))
+	print(_reduced_motion_report(str(_art_progress())))
 	menu.set_reduced_motion(false)
 
 	# Close in the middle of a transition, then reopen.
 	menu.select_character(0)
 	menu.close()
 	await get_tree().create_timer(0.4).timeout
-	print("CLOSE during transition: visible=%s" % str(menu.visible))
+	print(_close_report(menu.visible))
 	menu.open()
 	await get_tree().create_timer(0.4).timeout
-	print("REOPEN: visible=%s" % str(menu.visible))
+	print(_reopen_report(menu.visible))
 	await _shot("reopened")
 
 	# Pause menu composition with player-facing info and settled artwork.
@@ -150,7 +151,7 @@ func _ready() -> void:
 	if scroll != null:
 		var bar := scroll.get_v_scroll_bar()
 		var before := scroll.scroll_vertical
-		print("SCROLL content_h=%d viewport_h=%d max_scroll=%d" % [int(scroll.get_child(0).size.y), int(scroll.size.y), int(bar.max_value - bar.page)])
+		print(_scroll_report(int(scroll.get_child(0).size.y), int(scroll.size.y), _scroll_max(bar.max_value, bar.page)))
 		for i in 6:
 			var wheel := InputEventMouseButton.new()
 			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -160,7 +161,7 @@ func _ready() -> void:
 			Input.parse_input_event(wheel)
 			await get_tree().process_frame
 		await get_tree().create_timer(0.2).timeout
-		print("SCROLL after wheel: %d -> %d" % [before, scroll.scroll_vertical])
+		print(_scroll_after_report(before, scroll.scroll_vertical))
 		await _shot("scrolled_bottom")
 	get_tree().quit(0)
 
@@ -186,9 +187,8 @@ func _inventory_interaction() -> void:
 	await _press(KEY_ENTER)
 	await get_tree().create_timer(0.3).timeout
 	var note := get_tree().root.find_child("Note", true, false) as Label
-	print("INVENTORY use: tonik %d -> %d, HP %d -> %d, catatan=%s" % [
-		tonics_before, rpg.inventory.tonics, hp_before, int(rpg.party.hp[0]),
-		note.text if note != null else "-"])
+	print(_inventory_report(tonics_before, rpg.inventory.tonics, hp_before, int(rpg.party.hp[0]),
+		note.text if note != null else "-"))
 	await _shot("inventory_after_use")
 
 
@@ -202,7 +202,7 @@ func _settings_interaction() -> void:
 	toggle.grab_focus()
 	await _press(KEY_SPACE)
 	await get_tree().create_timer(0.2).timeout
-	print("SETTINGS reduced motion: %s -> %s" % [str(before), str(menu.reduced_motion)])
+	print(_settings_report(before, menu.reduced_motion))
 	await _shot("settings_after_toggle")
 
 
@@ -365,7 +365,7 @@ func _diagnose() -> void:
 		var text_width := font.get_string_size(nav_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		print("  nav 'Regu' rect=%s font=%d text_width=%.1f clipped=%s" % [
 			str(nav_button.get_global_rect()), font_size, text_width,
-			str(text_width > nav_button.size.x - 8.0)])
+			str(_nav_clipped(text_width, nav_button.size.x))])
 
 
 func _shot(key: String) -> void:
@@ -375,5 +375,171 @@ func _shot(key: String) -> void:
 		push_error("Screenshot kosong: " + key)
 		return
 	DirAccess.make_dir_recursive_absolute(shot_dir)
-	image.save_png(shot_dir.path_join(key + ".png"))
+	image.save_png(_shot_path(shot_dir, key))
 	print("SHOT ", key, " ", str(image.get_size()))
+
+
+## --- Delegasi Rust + implementasi GDScript asli (fallback) ---
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _page_shot_key(p_page: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "page_shot_key", p_page)
+	return _gd_page_shot_key(p_page)
+
+
+func _party_settled_key(index: int, ally_name: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "party_settled_key", index, ally_name)
+	return _gd_party_settled_key(index, ally_name)
+
+
+func _switch_burst_key(step: int) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "switch_burst_key", step)
+	return _gd_switch_burst_key(step)
+
+
+func _shot_path(dir: String, key: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "shot_path", dir, key)
+	return _gd_shot_path(dir, key)
+
+
+func _nav_clipped(text_width: float, button_width: float) -> bool:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "nav_clipped", text_width, button_width)
+	return _gd_nav_clipped(text_width, button_width)
+
+
+func _scroll_max(max_value: float, bar_page: float) -> int:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "scroll_max", max_value, bar_page)
+	return _gd_scroll_max(max_value, bar_page)
+
+
+func _scroll_report(content_h: int, viewport_h: int, max_scroll: int) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "scroll_report", content_h, viewport_h, max_scroll)
+	return _gd_scroll_report(content_h, viewport_h, max_scroll)
+
+
+func _scroll_after_report(before: int, after: int) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "scroll_after_report", before, after)
+	return _gd_scroll_after_report(before, after)
+
+
+func _inventory_report(tonics_before: int, tonics_after: int, hp_before: int, hp_after: int, note_text: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "inventory_report", tonics_before, tonics_after, hp_before, hp_after, note_text)
+	return _gd_inventory_report(tonics_before, tonics_after, hp_before, hp_after, note_text)
+
+
+func _settings_report(before: bool, after: bool) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "settings_report", before, after)
+	return _gd_settings_report(before, after)
+
+
+func _rapid_report(selected: int, art_progress: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "rapid_report", selected, art_progress)
+	return _gd_rapid_report(selected, art_progress)
+
+
+func _reduced_motion_report(art_progress: String) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "reduced_motion_report", art_progress)
+	return _gd_reduced_motion_report(art_progress)
+
+
+func _close_report(visible: bool) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "close_report", visible)
+	return _gd_close_report(visible)
+
+
+func _reopen_report(visible: bool) -> String:
+	if ClassDB.class_exists("VvRunV2Capture"):
+		return ClassDB.class_call_static("VvRunV2Capture", "reopen_report", visible)
+	return _gd_reopen_report(visible)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var parsed := {"shot_dir": "", "page": "party", "logical": Vector2i.ZERO}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			parsed["shot_dir"] = arg.substr("--shot-dir=".length())
+		elif arg.begins_with("--page="):
+			parsed["page"] = arg.substr("--page=".length())
+		elif arg.begins_with("--logical="):
+			var parts := arg.substr("--logical=".length()).split("x")
+			if parts.size() == 2:
+				parsed["logical"] = Vector2i(int(parts[0]), int(parts[1]))
+	return parsed
+
+
+func _gd_page_shot_key(p_page: String) -> String:
+	return "%s_page" % p_page
+
+
+func _gd_party_settled_key(index: int, ally_name: String) -> String:
+	return "party_%d_%s_settled" % [index, ally_name.to_lower()]
+
+
+func _gd_switch_burst_key(step: int) -> String:
+	return "switch_burst_%d" % step
+
+
+func _gd_shot_path(dir: String, key: String) -> String:
+	return dir.path_join(key + ".png")
+
+
+func _gd_nav_clipped(text_width: float, button_width: float) -> bool:
+	return text_width > button_width - 8.0
+
+
+func _gd_scroll_max(max_value: float, bar_page: float) -> int:
+	return int(max_value - bar_page)
+
+
+func _gd_scroll_report(content_h: int, viewport_h: int, max_scroll: int) -> String:
+	return "SCROLL content_h=%d viewport_h=%d max_scroll=%d" % [content_h, viewport_h, max_scroll]
+
+
+func _gd_scroll_after_report(before: int, after: int) -> String:
+	return "SCROLL after wheel: %d -> %d" % [before, after]
+
+
+func _gd_inventory_report(tonics_before: int, tonics_after: int, hp_before: int, hp_after: int, note_text: String) -> String:
+	return "INVENTORY use: tonik %d -> %d, HP %d -> %d, catatan=%s" % [tonics_before, tonics_after, hp_before, hp_after, note_text]
+
+
+func _gd_settings_report(before: bool, after: bool) -> String:
+	return "SETTINGS reduced motion: %s -> %s" % [str(before), str(after)]
+
+
+func _gd_rapid_report(selected: int, art_progress: String) -> String:
+	return "RAPID INPUT: selected=%d art_progress=%s" % [selected, art_progress]
+
+
+func _gd_reduced_motion_report(art_progress: String) -> String:
+	return "REDUCED MOTION: art_progress=%s" % art_progress
+
+
+func _gd_close_report(visible: bool) -> String:
+	return "CLOSE during transition: visible=%s" % str(visible)
+
+
+func _gd_reopen_report(visible: bool) -> String:
+	return "REOPEN: visible=%s" % str(visible)

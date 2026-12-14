@@ -21,7 +21,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_test_scenes()
 	_test_menu()
-	print("== %d checks, %d failures ==" % [checks, failures])
+	print(_summary())
 	get_tree().quit(1 if failures > 0 else 0)
 
 
@@ -37,6 +37,17 @@ func eq(actual: Variant, expected: Variant, name: String) -> void:
 	if actual != expected:
 		failures += 1
 		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+## Port ke Rust (gdext): baris laporan memakai VvRunTests bila dimuat.
+func _summary() -> String:
+	if ClassDB.class_exists("VvRunTests"):
+		return ClassDB.class_call_static("VvRunTests", "summary", checks, failures)
+	return _gd_summary()
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+func _gd_summary() -> String:
+	return "== %d checks, %d failures ==" % [checks, failures]
 
 
 # --- Saved theme resource ------------------------------------------------

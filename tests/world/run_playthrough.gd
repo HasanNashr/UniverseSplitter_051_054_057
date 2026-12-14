@@ -66,6 +66,18 @@ func _ready() -> void:
 
 
 func _parse_args() -> void:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		var parsed: Dictionary = ClassDB.class_call_static("VvRunPlaythrough", "parse_args", OS.get_cmdline_user_args())
+		_plan_name = str(parsed.get("plan", "main"))
+		_trace_path = str(parsed.get("trace", ""))
+		_skip_cutscene = bool(parsed.get("skip_cutscene", false))
+		_verbose = bool(parsed.get("verbose", false))
+		_max_ticks = int(parsed.get("max_ticks", 900000))
+		return
+	_gd_parse_args()
+
+
+func _gd_parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--plan="):
 			_plan_name = arg.substr(7)
@@ -87,6 +99,14 @@ func _log(kind: String, text: String) -> void:
 
 
 func _flags_text() -> String:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		return ClassDB.class_call_static("VvRunPlaythrough", "flags_text", int(state.flags), int(state.stage.sq),
+			bool(state.stage.vg), int(state.stage.fc), bool(state.stage.chart), bool(state.stage.report),
+			int(state.chest_taken.size()), int(state.stage.coins))
+	return _gd_flags_text()
+
+
+func _gd_flags_text() -> String:
 	return "f=%d sq=%d vg=%d fc=%d chart=%d report=%d keys=%d coins=%d" % [
 		int(state.flags), int(state.stage.sq), 1 if state.stage.vg else 0,
 		int(state.stage.fc), 1 if state.stage.chart else 0, 1 if state.stage.report else 0,
@@ -273,10 +293,22 @@ func _drain_dialogue() -> void:
 # --- Navigation ----------------------------------------------------------
 
 func _tile_of(pos: Vector2) -> Vector2i:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		return ClassDB.class_call_static("VvRunPlaythrough", "tile_of", pos)
+	return _gd_tile_of(pos)
+
+
+func _gd_tile_of(pos: Vector2) -> Vector2i:
 	return Vector2i(int(floor(pos.x / 16.0)), int(floor(pos.y / 16.0)))
 
 
 func _center_of_tile(t: Vector2i) -> Vector2:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		return ClassDB.class_call_static("VvRunPlaythrough", "center_of_tile", t)
+	return _gd_center_of_tile(t)
+
+
+func _gd_center_of_tile(t: Vector2i) -> Vector2:
 	return Vector2(float(t.x) * 16.0 + 8.0, float(t.y) * 16.0 + 8.0)
 
 
@@ -463,6 +495,12 @@ func _verbose_log(text: String) -> void:
 # --- Entity helpers ------------------------------------------------------
 
 func _entity_center(rec: Dictionary) -> Vector2:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		return ClassDB.class_call_static("VvRunPlaythrough", "entity_center", rec)
+	return _gd_entity_center(rec)
+
+
+func _gd_entity_center(rec: Dictionary) -> Vector2:
 	if rec.has("center"):
 		var c: Array = rec["center"]
 		return Vector2(float(c[0]), float(c[1]))
@@ -537,6 +575,12 @@ func _interact_with(expected_id: String, rec: Dictionary) -> bool:
 # --- Map travel ----------------------------------------------------------
 
 func _next_map_towards(from_map: int, target: int) -> int:
+	if ClassDB.class_exists("VvRunPlaythrough"):
+		return ClassDB.class_call_static("VvRunPlaythrough", "next_map_towards", defs.graph_edges(), from_map, target)
+	return _gd_next_map_towards(from_map, target)
+
+
+func _gd_next_map_towards(from_map: int, target: int) -> int:
 	if from_map == target:
 		return -1
 	var queue: Array[int] = [from_map]

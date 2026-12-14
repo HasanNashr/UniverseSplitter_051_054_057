@@ -1,5 +1,8 @@
 extends Node
 ## Small UI integration check with the same battle controller used in exploration.
+##
+## Port ke Rust (gdext): _fits memakai VvRunBattleV2Smoke bila ekstensi dimuat;
+## jika tidak, fallback implementasi GDScript asli (_gd_).
 
 const BATTLE := preload("res://scenes/battle/BattleScene.tscn")
 const WORLD := preload("res://scenes/world/WorldPhase9.tscn")
@@ -265,4 +268,13 @@ func _check(passed: bool, description: String) -> void:
 
 ## Rect containment with a half-pixel tolerance for scaled layouts.
 func _fits(rect: Rect2, bounds: Rect2) -> bool:
+	if ClassDB.class_exists("VvRunBattleV2Smoke"):
+		return ClassDB.class_call_static("VvRunBattleV2Smoke", "fits", rect, bounds)
+	return _gd_fits(rect, bounds)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_fits(rect: Rect2, bounds: Rect2) -> bool:
 	return bounds.grow(0.5).encloses(rect)

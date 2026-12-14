@@ -19,10 +19,16 @@ class FakeHost:
 	var flags: Dictionary = {}
 
 	func has_flag_name(flag_name: String) -> bool:
+		if ClassDB.class_exists("VvCinematicsRunTests"):
+			return ClassDB.class_call_static("VvCinematicsRunTests", "host_has_flag", flags, flag_name)
 		return bool(flags.get(flag_name, false))
 
 	func set_flag_name(flag_name: String) -> bool:
-		if has_flag_name(flag_name):
+		if ClassDB.class_exists("VvCinematicsRunTests"):
+			var result: Dictionary = ClassDB.class_call_static("VvCinematicsRunTests", "host_set_flag", flags, flag_name)
+			flags = result["flags"]
+			return bool(result["changed"])
+		if bool(flags.get(flag_name, false)):
 			return false
 		flags[flag_name] = true
 		return true
@@ -176,7 +182,7 @@ func _test_ledger_host() -> void:
 
 func _test_ledger_roundtrip() -> void:
 	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
-	var path := test_root.path_join("ledger_qa_test.json") if test_root != "" else TEST_LEDGER_PATH
+	var path := _ledger_path(test_root)
 	var ledger := Ledger.new()
 	ledger.mark_once("FLAG_CUTSCENE_EAST", "cutscene:kristal-di-timur")
 	eq(ledger.save_to(path), OK, "ledger: simpan")
@@ -203,7 +209,7 @@ func _test_audio_manifest() -> void:
 	]
 	for table in all_tables:
 		for id in table:
-			var path := "res://assets/audio/" + str(table[id])
+			var path := _audio_path(str(table[id]))
 			check(FileAccess.file_exists(path), "audio: berkas ada %s" % path)
 			if not FileAccess.file_exists(path):
 				continue
@@ -212,9 +218,35 @@ func _test_audio_manifest() -> void:
 			if stream != null:
 				check(stream.get_length() > 0.05, "audio: durasi > 0 %s" % path)
 
-	var field := load("res://assets/audio/" + str(AudioDirectorScript.BGM["field_kampung"])) as AudioStream
-	var battle := load("res://assets/audio/" + str(AudioDirectorScript.BGM["battle_hutan"])) as AudioStream
+	var field := load(_audio_path(str(AudioDirectorScript.BGM["field_kampung"]))) as AudioStream
+	var battle := load(_audio_path(str(AudioDirectorScript.BGM["battle_hutan"]))) as AudioStream
 	if field != null:
 		near(field.get_length(), 16.0, 0.1, "audio: field BGM 16 s")
 	if battle != null:
 		near(battle.get_length(), 12.0, 0.1, "audio: battle BGM 12 s")
+
+
+## --- Shim Rust (VvCinematicsRunTests) + fallback GDScript asli ---
+##
+## Semua check/eq/near dan nilai golden tetap di file ini. Helper di bawah
+## hanya meneruskan utilitas murni ke Rust bila ekstensi dimuat.
+
+
+func _ledger_path(test_root: String) -> String:
+	if ClassDB.class_exists("VvCinematicsRunTests"):
+		return ClassDB.class_call_static("VvCinematicsRunTests", "ledger_path", test_root, TEST_LEDGER_PATH)
+	return _gd_ledger_path(test_root)
+
+
+func _gd_ledger_path(test_root: String) -> String:
+	return test_root.path_join("ledger_qa_test.json") if test_root != "" else TEST_LEDGER_PATH
+
+
+func _audio_path(relative: String) -> String:
+	if ClassDB.class_exists("VvCinematicsRunTests"):
+		return ClassDB.class_call_static("VvCinematicsRunTests", "audio_path", relative)
+	return _gd_audio_path(relative)
+
+
+func _gd_audio_path(relative: String) -> String:
+	return "res://assets/audio/" + relative

@@ -9,6 +9,17 @@ func check(condition: bool, name: String) -> void:
 		failures += 1
 		print("FAIL: ", name)
 
+## Port ke Rust (gdext): baris laporan memakai VvRunPhase15 bila dimuat.
+func _summary() -> String:
+	if ClassDB.class_exists("VvRunPhase15"):
+		return ClassDB.class_call_static("VvRunPhase15", "summary", checks, failures)
+	return _gd_summary()
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+func _gd_summary() -> String:
+	return "PHASE 15 PUZZLES AND ART: %d checks, %d failures" % [checks, failures]
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
@@ -79,5 +90,5 @@ func _ready() -> void:
 	await get_tree().process_frame
 	world.queue_free()
 	await get_tree().process_frame
-	print("PHASE 15 PUZZLES AND ART: %d checks, %d failures" % [checks, failures])
+	print(_summary())
 	get_tree().quit(1 if failures else 0)

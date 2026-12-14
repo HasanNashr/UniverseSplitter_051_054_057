@@ -8,6 +8,17 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		print("FAIL: ", label)
 
+## Port ke Rust (gdext): baris laporan memakai VvRunModernStory bila dimuat.
+func _summary() -> String:
+	if ClassDB.class_exists("VvRunModernStory"):
+		return ClassDB.class_call_static("VvRunModernStory", "summary", checks, failures)
+	return _gd_summary()
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+func _gd_summary() -> String:
+	return "MODERN STORY INTEGRATION: %d checks, %d failures" % [checks, failures]
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
@@ -35,5 +46,5 @@ func _ready() -> void:
 	check(AudioService.director.current_bgm == "field_kampung", "field music restored")
 	world.queue_free()
 	await get_tree().process_frame
-	print("MODERN STORY INTEGRATION: %d checks, %d failures" % [checks, failures])
+	print(_summary())
 	get_tree().quit(1 if failures else 0)

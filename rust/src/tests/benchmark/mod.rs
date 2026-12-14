@@ -1,0 +1,14 @@
+pub mod M6EnvironmentCapture;
+pub mod m7_animation_row;
+pub mod run_battle_capture;
+pub mod run_battle_v2_capture;
+pub mod run_capture;
+pub mod run_m7_animation_battle_capture;
+pub mod run_m7_animation_preview;
+pub mod run_m7_field_capture;
+pub mod run_m8_battle_background_capture;
+pub mod run_m8_region_capture;
+pub mod run_menu_capture;
+pub mod run_portrait_capture;
+pub mod run_v2_capture;
+pub mod run_vfx_preview;

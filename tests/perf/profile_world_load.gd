@@ -9,6 +9,10 @@ extends Node
 ##   parts   - muat tiap dependensi langsung satu per satu (dengan waktu),
 ##             lalu muat scene dunia; selisihnya menunjukkan biaya tak terduga.
 ##   deps    - cetak dependensi resource yang dilaporkan ResourceLoader.
+##
+## Port ke Rust (gdext): parsing argumen dan format baris [PROFILE] dijalankan
+## VvProfileWorldLoad bila ekstensi dimuat; pemuatan resource dan pengukuran
+## waktu tetap di sini. Jika tidak, helper jatuh ke implementasi _gd_.
 
 const TARGET := "res://scenes/world/WorldPhase9.tscn"
 const PARTS := [
@@ -26,13 +30,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var mode := "direct"
-	var one_path := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--mode="):
-			mode = arg.trim_prefix("--mode=")
-		elif arg.begins_with("--path="):
-			one_path = arg.trim_prefix("--path=")
+	var parsed := _parse_args(OS.get_cmdline_user_args())
+	var mode: String = parsed["mode"]
+	var one_path: String = parsed["path"]
 	match mode:
 		"one":
 			_timed(one_path.get_file(), one_path)
@@ -100,15 +100,52 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _parse_args(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvProfileWorldLoad"):
+		return ClassDB.class_call_static("VvProfileWorldLoad", "parse_args", args)
+	return _gd_parse_args(args)
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var mode := "direct"
+	var one_path := ""
+	for arg in args:
+		if arg.begins_with("--mode="):
+			mode = arg.trim_prefix("--mode=")
+		elif arg.begins_with("--path="):
+			one_path = arg.trim_prefix("--path=")
+	return {"mode": mode, "path": one_path}
+
+
 func _timed(label: String, path: String) -> void:
 	var t0 := Time.get_ticks_usec()
 	var res := load(path)
 	var dt := (Time.get_ticks_usec() - t0) / 1000.0
-	print("[PROFILE] %-28s %8.1f ms  %s" % [label, dt, "ok" if res != null else "NULL"])
+	print(_format_timed(label, dt, res != null))
+
+
+func _format_timed(label: String, dt: float, ok: bool) -> String:
+	if ClassDB.class_exists("VvProfileWorldLoad"):
+		return ClassDB.class_call_static("VvProfileWorldLoad", "format_timed", label, dt, ok)
+	return _gd_format_timed(label, dt, ok)
+
+
+func _gd_format_timed(label: String, dt: float, ok: bool) -> String:
+	return "[PROFILE] %-28s %8.1f ms  %s" % [label, dt, "ok" if ok else "NULL"]
 
 
 func _timed_call(label: String, action: Callable) -> void:
 	var t0 := Time.get_ticks_usec()
 	action.call()
 	var dt := (Time.get_ticks_usec() - t0) / 1000.0
-	print("[PROFILE] %-28s %8.1f ms" % [label, dt])
+	print(_format_call(label, dt))
+
+
+func _format_call(label: String, dt: float) -> String:
+	if ClassDB.class_exists("VvProfileWorldLoad"):
+		return ClassDB.class_call_static("VvProfileWorldLoad", "format_call", label, dt)
+	return _gd_format_call(label, dt)
+
+
+func _gd_format_call(label: String, dt: float) -> String:
+	return "[PROFILE] %-28s %8.1f ms" % [label, dt]

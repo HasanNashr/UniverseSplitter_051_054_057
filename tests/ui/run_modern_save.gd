@@ -1,4 +1,6 @@
 extends Node
+## Port ke Rust (gdext): _within memakai VvRunModernSave bila ekstensi dimuat;
+## jika tidak, fallback implementasi GDScript asli (_gd_).
 const WorldScene = preload("res://scenes/world/WorldPhase9.tscn")
 var checks := 0
 var failures := 0
@@ -50,7 +52,7 @@ func _ready() -> void:
 	var load1 := session.load_slot(1)
 	check(load1.get("ok", false), "load slot 1")
 	await get_tree().process_frame
-	check(world.state.map_index == 0 and world.state.player_pos.distance_to(Vector2(112,96)) < 0.5, "slot load updates actual world position")
+	check(world.state.map_index == 0 and _within(world.state.player_pos, Vector2(112,96), 0.5), "slot load updates actual world position")
 	check(world.state.party.hp[0] == 60 and world.state.party.equipped[0] == 1, "slot 1 retains independent gear and HP")
 	check(world.state.party.jobs.jp[0][0] == 5 and world.state.party.jobs.learned[0][0] == 1, "slot 1 retains own job progress")
 	check(world.state.stage.coins == 47 and session.inventory.coins == 47 and world.state.clues.has("test-clue"), "slot 1 retains currency and world clue")
@@ -64,3 +66,18 @@ func _ready() -> void:
 	RpgSession.reset_shared()
 	print("MODERN SAVE INTEGRATION: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+## Jarak posisi ke target di bawah toleransi; target dan toleransi tetap
+## milik runner.
+func _within(pos: Vector2, target: Vector2, tolerance: float) -> bool:
+	if ClassDB.class_exists("VvRunModernSave"):
+		return ClassDB.class_call_static("VvRunModernSave", "within", pos, target, tolerance)
+	return _gd_within(pos, target, tolerance)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_within(pos: Vector2, target: Vector2, tolerance: float) -> bool:
+	return pos.distance_to(target) < tolerance

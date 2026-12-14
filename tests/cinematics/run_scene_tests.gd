@@ -53,7 +53,7 @@ func _frames(count: int) -> void:
 
 
 func _click(control: Control) -> void:
-	var at := control.get_global_rect().get_center()
+	var at := _rect_center(control.get_global_rect())
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	get_viewport().push_input(motion)
@@ -93,7 +93,7 @@ func _test_play_pause_button_skip() -> void:
 
 	check(player.skip_button.visible and not player.skip_button.disabled, "player: tombol lewati aktif")
 	var skip_rect := player.skip_button.get_global_rect()
-	check(get_viewport().get_visible_rect().encloses(skip_rect), "player: tombol lewati di layar")
+	check(_rect_encloses(get_viewport().get_visible_rect(), skip_rect), "player: tombol lewati di layar")
 	# Headless has no real mouse, so the pressed signal is emitted directly;
 	# the real click is covered by the browser QA run (see docs).
 	player.skip_button.pressed.emit()
@@ -277,3 +277,29 @@ func _test_demo_flow() -> void:
 	demo.ledger.save_to()
 	demo.queue_free()
 	await get_tree().process_frame
+
+
+## --- Shim Rust (VvRunSceneTests) + fallback GDScript asli ---
+##
+## Semua check/eq dan nilai golden tetap di file ini. Helper di bawah hanya
+## meneruskan geometri murni ke Rust bila ekstensi dimuat.
+
+
+func _rect_center(rect: Rect2) -> Vector2:
+	if ClassDB.class_exists("VvRunSceneTests"):
+		return ClassDB.class_call_static("VvRunSceneTests", "rect_center", rect)
+	return _gd_rect_center(rect)
+
+
+func _gd_rect_center(rect: Rect2) -> Vector2:
+	return rect.get_center()
+
+
+func _rect_encloses(outer: Rect2, inner: Rect2) -> bool:
+	if ClassDB.class_exists("VvRunSceneTests"):
+		return ClassDB.class_call_static("VvRunSceneTests", "rect_encloses", outer, inner)
+	return _gd_rect_encloses(outer, inner)
+
+
+func _gd_rect_encloses(outer: Rect2, inner: Rect2) -> bool:
+	return outer.encloses(inner)

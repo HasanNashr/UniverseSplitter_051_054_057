@@ -53,6 +53,12 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _feet_baseline(texture: Texture2D) -> int:
+	if ClassDB.class_exists("VvPackAssetRunTests"):
+		return ClassDB.class_call_static("VvPackAssetRunTests", "feet_baseline", texture)
+	return _gd_feet_baseline(texture)
+
+
+func _gd_feet_baseline(texture: Texture2D) -> int:
 	var image := texture.get_image()
 	if image == null:
 		return -1

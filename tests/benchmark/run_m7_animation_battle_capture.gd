@@ -12,6 +12,11 @@ extends Node
 ## presentation (fixture HP drop through the real arena path) and
 ## presentation probes for the three remaining candidate states.
 ## It never touches save files, combat math or production defaults.
+##
+## Port ke Rust (gdext): VvRunM7AnimationBattleCapture memegang parsing
+## argumen dan rencana probe; Node ini tetap memegang BattleScene, jalur
+## command dan penyimpanan PNG. Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
 
 const BATTLE := preload("res://scenes/battle/BattleScene.tscn")
 
@@ -20,9 +25,7 @@ var _battle: BattleScene
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			_shot_dir = arg.trim_prefix("--shot-dir=")
+	_shot_dir = _shot_dir_from_args(OS.get_cmdline_user_args())
 	if DisplayServer.get_name() == "headless":
 		push_error("M7AnimationBattleCapture needs a rendering display.")
 		get_tree().quit(2)
@@ -55,7 +58,7 @@ func _ready() -> void:
 		for tick in 8:
 			_battle.controller.tick(0)
 		await get_tree().create_timer(0.12).timeout
-		await _capture("real-attack-ally%d" % attacker)
+		await _capture(_attack_shot(attacker))
 	_advance_to_menu()
 	await get_tree().create_timer(0.3).timeout
 	# Bram defeat: fixture HP drop; the arena's real HP-delta path plays it and
@@ -68,9 +71,8 @@ func _ready() -> void:
 	await _capture("bram-defeat-real-path")
 	# Presentation probes: same arena call the combat phases use, forced here
 	# because reaching each ally's turn deterministically is out of scope.
-	await _probe(3, &"cast", "sari-cast-probe")
-	await _probe(0, &"attack", "vektor-attack-probe")
-	await _probe(1, &"attack", "lina-attack-probe")
+	for probe in _probe_plan():
+		await _probe(int(probe["index"]), StringName(String(probe["animation"])), String(probe["shot"]))
 	print("M7 BATTLE CAPTURE DONE: ", _shot_dir)
 	get_tree().quit(0)
 
@@ -103,3 +105,51 @@ func _capture(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(_shot_dir)
 	var err := get_viewport().get_texture().get_image().save_png(_shot_dir.path_join(name + ".png"))
 	print("CAPTURE ", name, " -> ", error_string(err))
+
+
+## --- Shim Rust (gdext) + implementasi GDScript asli ---
+
+
+func _shot_dir_from_args(args: PackedStringArray) -> String:
+	if ClassDB.class_exists("VvRunM7AnimationBattleCapture"):
+		return ClassDB.class_call_static("VvRunM7AnimationBattleCapture", "shot_dir", _plain_args(args))
+	return _gd_shot_dir_from_args(args)
+
+
+func _attack_shot(attacker: int) -> String:
+	if ClassDB.class_exists("VvRunM7AnimationBattleCapture"):
+		return ClassDB.class_call_static("VvRunM7AnimationBattleCapture", "attack_shot", attacker)
+	return _gd_attack_shot(attacker)
+
+
+func _probe_plan() -> Array:
+	if ClassDB.class_exists("VvRunM7AnimationBattleCapture"):
+		return ClassDB.class_call_static("VvRunM7AnimationBattleCapture", "probe_plan")
+	return _gd_probe_plan()
+
+
+func _plain_args(args: PackedStringArray) -> Array:
+	var plain: Array = []
+	for arg in args:
+		plain.append(arg)
+	return plain
+
+
+func _gd_shot_dir_from_args(args: PackedStringArray) -> String:
+	var dir := ""
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			dir = arg.trim_prefix("--shot-dir=")
+	return dir
+
+
+func _gd_attack_shot(attacker: int) -> String:
+	return "real-attack-ally%d" % attacker
+
+
+func _gd_probe_plan() -> Array:
+	return [
+		{"index": 3, "animation": "cast", "shot": "sari-cast-probe"},
+		{"index": 0, "animation": "attack", "shot": "vektor-attack-probe"},
+		{"index": 1, "animation": "attack", "shot": "lina-attack-probe"},
+	]

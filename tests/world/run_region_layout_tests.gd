@@ -54,15 +54,21 @@ func _check(cond: bool, what: String) -> void:
 
 
 ## Recursive value compare with float tolerance: legacy JSON mixes ints and
-## floats for the same field.
+## floats for the same field. Pure compare lives in Rust when available.
 func _same(a: Variant, b: Variant) -> bool:
+	if ClassDB.class_exists("VvRunRegionLayoutTests"):
+		return ClassDB.class_call_static("VvRunRegionLayoutTests", "same", a, b)
+	return _gd_same(a, b)
+
+
+func _gd_same(a: Variant, b: Variant) -> bool:
 	if a is Dictionary and b is Dictionary:
 		var da: Dictionary = a
 		var db: Dictionary = b
 		if da.size() != db.size():
 			return false
 		for key in da:
-			if not db.has(key) or not _same(da[key], db[key]):
+			if not db.has(key) or not _gd_same(da[key], db[key]):
 				return false
 		return true
 	if a is Array and b is Array:
@@ -71,7 +77,7 @@ func _same(a: Variant, b: Variant) -> bool:
 		if aa.size() != ab.size():
 			return false
 		for i in aa.size():
-			if not _same(aa[i], ab[i]):
+			if not _gd_same(aa[i], ab[i]):
 				return false
 		return true
 	if (a is int or a is float) and (b is int or b is float):
@@ -82,6 +88,12 @@ func _same(a: Variant, b: Variant) -> bool:
 ## The legacy anchor for a record, written independently of world_defs.gd so a
 ## wrong anchor formula cannot agree with itself.
 func _legacy_anchor(kind: String, rec: Dictionary) -> Vector2:
+	if ClassDB.class_exists("VvRunRegionLayoutTests"):
+		return ClassDB.class_call_static("VvRunRegionLayoutTests", "legacy_anchor", kind, rec, float(TILE))
+	return _gd_legacy_anchor(kind, rec)
+
+
+func _gd_legacy_anchor(kind: String, rec: Dictionary) -> Vector2:
 	match kind:
 		"npcs":
 			var p: Array = rec["position"]
@@ -115,11 +127,23 @@ func _find_entity_node(root: Node, kind: String, stable_id: String) -> Node:
 
 
 func _pair(rec: Dictionary, key: String) -> Vector2:
+	if ClassDB.class_exists("VvRunRegionLayoutTests"):
+		return ClassDB.class_call_static("VvRunRegionLayoutTests", "pair", rec, key)
+	return _gd_pair(rec, key)
+
+
+func _gd_pair(rec: Dictionary, key: String) -> Vector2:
 	var p: Array = rec.get(key, [0, 0])
 	return Vector2(float(p[0]), float(p[1]))
 
 
 func _tile(rec: Dictionary, key := "tile") -> Vector2i:
+	if ClassDB.class_exists("VvRunRegionLayoutTests"):
+		return ClassDB.class_call_static("VvRunRegionLayoutTests", "tile", rec, key)
+	return _gd_tile(rec, key)
+
+
+func _gd_tile(rec: Dictionary, key := "tile") -> Vector2i:
 	var t: Array = rec.get(key, [0, 0])
 	return Vector2i(int(t[0]), int(t[1]))
 

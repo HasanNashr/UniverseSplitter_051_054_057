@@ -7,6 +7,10 @@ extends Node
 ## Opens an actual encounter through the world controller (same path as
 ## tests/ui/run_modern_battle.gd), triggers a basic attack and a guard, and
 ## writes one PNG per effect. Windowed run: headless has no rendering.
+##
+## Port ke Rust (gdext): VvRunBattleCapture memegang parsing argumen dan nama
+## tangkapan; Node ini tetap memegang dunia, battle dan penyimpanan PNG. Bila
+## ekstensi tidak dimuat, metode jatuh ke implementasi GDScript asli (_gd).
 
 const WorldScene = preload("res://scenes/world/WorldPhase9.tscn")
 
@@ -21,20 +25,7 @@ var down_ally := -1
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot-dir="):
-			shot_dir = arg.substr("--shot-dir=".length())
-		elif arg.begins_with("--kind="):
-			kind_override = int(arg.substr("--kind=".length()))
-		elif arg.begins_with("--action="):
-			action = arg.substr("--action=".length())
-		elif arg.begins_with("--map="):
-			map_override = int(arg.substr("--map=".length()))
-		elif arg.begins_with("--equipment="):
-			for part in arg.substr("--equipment=".length()).split(","):
-				equipment_override.append(int(part))
-		elif arg.begins_with("--down-ally="):
-			down_ally = int(arg.substr("--down-ally=".length()))
+	_apply_args(OS.get_cmdline_user_args())
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -47,9 +38,9 @@ func _ready() -> void:
 	world.controller.enter_map(map_override, Vector2(112, 24))
 	var enemies: Array = world.defs.enemies_on(map_override)
 	var enemy: Dictionary = enemies[0] if not enemies.is_empty() else {"kind": 0, "stable_id": "capture:placeholder"}
-	var kind := int(enemy.get("kind", 0)) if kind_override < 0 else kind_override
+	var kind := _enemy_kind(kind_override, int(enemy.get("kind", 0)))
 	if not equipment_override.is_empty():
-		for i in mini(4, equipment_override.size()):
+		for i in _equipment_cap(equipment_override.size()):
 			var result: Dictionary = world.state.party.equip(i, equipment_override[i])
 			print("EQUIP ally%d=%d -> %s" % [i, equipment_override[i], str(result)])
 	world.controller.start_battle({"kind": kind, "hp": 45, "stable_id": str(enemy["stable_id"]), "trainer": false})
@@ -71,7 +62,7 @@ func _ready() -> void:
 		ally.hp = 0
 		ally.downed = true
 		await get_tree().create_timer(0.55).timeout
-		await _shot("03-defeat-ally%d" % down_ally)
+		await _shot(_defeat_shot_key(down_ally))
 	get_tree().quit(0)
 
 
@@ -118,3 +109,73 @@ func _shot(key: String) -> void:
 	DirAccess.make_dir_recursive_absolute(shot_dir)
 	image.save_png(shot_dir.path_join(key + ".png"))
 	print("SHOT ", key)
+
+
+## --- Shim Rust (gdext) + implementasi GDScript asli ---
+
+
+func _apply_args(args: PackedStringArray) -> void:
+	var parsed := _parse_args_plan(args)
+	shot_dir = String(parsed["shot_dir"])
+	kind_override = int(parsed["kind"])
+	action = String(parsed["action"])
+	map_override = int(parsed["map"])
+	equipment_override.assign(parsed["equipment"])
+	down_ally = int(parsed["down_ally"])
+
+
+func _parse_args_plan(args: PackedStringArray) -> Dictionary:
+	if ClassDB.class_exists("VvRunBattleCapture"):
+		return ClassDB.class_call_static("VvRunBattleCapture", "parse_args", _plain_args(args))
+	return _gd_parse_args(args)
+
+
+func _enemy_kind(kind_override_value: int, fallback: int) -> int:
+	if ClassDB.class_exists("VvRunBattleCapture"):
+		return ClassDB.class_call_static("VvRunBattleCapture", "enemy_kind", kind_override_value, fallback)
+	return fallback if kind_override_value < 0 else kind_override_value
+
+
+func _equipment_cap(size: int) -> int:
+	if ClassDB.class_exists("VvRunBattleCapture"):
+		return ClassDB.class_call_static("VvRunBattleCapture", "equipment_cap", size)
+	return mini(4, size)
+
+
+func _defeat_shot_key(ally: int) -> String:
+	if ClassDB.class_exists("VvRunBattleCapture"):
+		return ClassDB.class_call_static("VvRunBattleCapture", "defeat_shot_key", ally)
+	return "03-defeat-ally%d" % ally
+
+
+func _plain_args(args: PackedStringArray) -> Array:
+	var plain: Array = []
+	for arg in args:
+		plain.append(arg)
+	return plain
+
+
+func _gd_parse_args(args: PackedStringArray) -> Dictionary:
+	var out := {
+		"shot_dir": "",
+		"kind": -1,
+		"action": "quick",
+		"map": 1,
+		"equipment": [],
+		"down_ally": -1,
+	}
+	for arg in args:
+		if arg.begins_with("--shot-dir="):
+			out["shot_dir"] = arg.substr("--shot-dir=".length())
+		elif arg.begins_with("--kind="):
+			out["kind"] = int(arg.substr("--kind=".length()))
+		elif arg.begins_with("--action="):
+			out["action"] = arg.substr("--action=".length())
+		elif arg.begins_with("--map="):
+			out["map"] = int(arg.substr("--map=".length()))
+		elif arg.begins_with("--equipment="):
+			for part in arg.substr("--equipment=".length()).split(","):
+				out["equipment"].append(int(part))
+		elif arg.begins_with("--down-ally="):
+			out["down_ally"] = int(arg.substr("--down-ally=".length()))
+	return out

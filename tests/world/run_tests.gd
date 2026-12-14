@@ -15,6 +15,7 @@ const WorldController = preload("res://scripts/world/world_controller.gd")
 const PlayerMover = preload("res://scripts/world/player_mover.gd")
 const Minimap = preload("res://scripts/world/minimap.gd")
 const WorldView = preload("res://scripts/world/world_view.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 const TRACE_PATH := "res://data/legacy/v1/traces/movement.seed1.json"
 
@@ -461,6 +462,12 @@ func _walk_to(ctl: Node, goal: Vector2i, max_ticks: int, expect_portal := false)
 
 
 func _entity_tile(rec: Dictionary) -> Vector2i:
+	if ClassDB.class_exists("VvWorldRunTests"):
+		return ClassDB.class_call_static("VvWorldRunTests", "entity_tile", rec)
+	return _gd_entity_tile(rec)
+
+
+func _gd_entity_tile(rec: Dictionary) -> Vector2i:
 	if rec.has("tile"):
 		var t: Array = rec["tile"]
 		return Vector2i(int(t[0]), int(t[1]))
@@ -480,7 +487,13 @@ func _entity_tile(rec: Dictionary) -> Vector2i:
 
 
 func _entity_reachable(rec: Dictionary, reach: Dictionary) -> bool:
-	var t := _entity_tile(rec)
+	if ClassDB.class_exists("VvWorldRunTests"):
+		return ClassDB.class_call_static("VvWorldRunTests", "entity_reachable", rec, reach)
+	return _gd_entity_reachable(rec, reach)
+
+
+func _gd_entity_reachable(rec: Dictionary, reach: Dictionary) -> bool:
+	var t := _gd_entity_tile(rec)
 	if t.x < 0:
 		return false
 	if reach.has(t):
@@ -492,6 +505,12 @@ func _entity_reachable(rec: Dictionary, reach: Dictionary) -> bool:
 
 
 func _plate_tile(defs: RefCounted, map_index: int) -> Vector2i:
+	if ClassDB.class_exists("VvWorldRunTests"):
+		return ClassDB.class_call_static("VvWorldRunTests", "plate_tile", RustBridge.plain(defs.plates_on(map_index)))
+	return _gd_plate_tile(defs, map_index)
+
+
+func _gd_plate_tile(defs: RefCounted, map_index: int) -> Vector2i:
 	var plates: Array = defs.plates_on(map_index)
 	if plates.is_empty():
 		return Vector2i(-1, -1)
@@ -500,6 +519,12 @@ func _plate_tile(defs: RefCounted, map_index: int) -> Vector2i:
 
 
 func _gate_blocks(defs: RefCounted, map_index: int, tile: Vector2i, flags: int, vg: bool, plate: bool) -> bool:
+	if ClassDB.class_exists("VvWorldRunTests"):
+		return ClassDB.class_call_static("VvWorldRunTests", "gate_blocks", RustBridge.plain(defs.gates_on(map_index)), map_index, tile, flags, vg, plate)
+	return _gd_gate_blocks(defs, map_index, tile, flags, vg, plate)
+
+
+func _gd_gate_blocks(defs: RefCounted, map_index: int, tile: Vector2i, flags: int, vg: bool, plate: bool) -> bool:
 	var center := Vector2(float(tile.x) * 16.0 + 8.0, float(tile.y) * 16.0 + 8.0)
 	for g in defs.gates_on(map_index):
 		var open := true
@@ -519,6 +544,20 @@ func _gate_blocks(defs: RefCounted, map_index: int, tile: Vector2i, flags: int, 
 
 
 func _reachable_tiles(defs: RefCounted, map_index: int, flags: int, vg: bool, plate: bool) -> Dictionary:
+	if ClassDB.class_exists("VvWorldRunTests"):
+		var size: Vector2i = defs.map_size_tiles(map_index)
+		var spawn_px: Vector2 = defs.spawn(map_index)
+		var start := Vector2i(int(spawn_px.x / 16.0), int(spawn_px.y / 16.0))
+		var solid: Array = []
+		for y in size.y:
+			for x in size.x:
+				solid.append(defs.is_solid_tile(map_index, x, y))
+		return ClassDB.class_call_static("VvWorldRunTests", "reachable_tiles", size, start,
+			RustBridge.plain(solid), RustBridge.plain(defs.gates_on(map_index)), map_index, flags, vg, plate)
+	return _gd_reachable_tiles(defs, map_index, flags, vg, plate)
+
+
+func _gd_reachable_tiles(defs: RefCounted, map_index: int, flags: int, vg: bool, plate: bool) -> Dictionary:
 	var size: Vector2i = defs.map_size_tiles(map_index)
 	var spawn_px: Vector2 = defs.spawn(map_index)
 	var start := Vector2i(int(spawn_px.x / 16.0), int(spawn_px.y / 16.0))
@@ -536,7 +575,7 @@ func _reachable_tiles(defs: RefCounted, map_index: int, flags: int, vg: bool, pl
 				continue
 			if defs.is_solid_tile(map_index, nxt.x, nxt.y):
 				continue
-			if _gate_blocks(defs, map_index, nxt, flags, vg, plate):
+			if _gd_gate_blocks(defs, map_index, nxt, flags, vg, plate):
 				continue
 			visited[nxt] = true
 			queue.append(nxt)

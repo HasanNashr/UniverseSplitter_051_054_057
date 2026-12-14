@@ -1,4 +1,6 @@
 extends Node
+## Port ke Rust (gdext): _encounter_request memakai VvRunModernBattle bila
+## ekstensi dimuat; jika tidak, fallback implementasi GDScript asli (_gd_).
 const WorldScene = preload("res://scenes/world/WorldPhase9.tscn")
 const Art = preload("res://scripts/battle/combat_art.gd")
 var checks := 0
@@ -23,7 +25,7 @@ func _ready() -> void:
 	world.state.party.jobs.learned[0][0] = 1
 	var enemy: Dictionary = world.defs.enemies_on(1)[0]
 	var coins: int = world.state.stage.coins
-	world.controller.start_battle({"kind": int(enemy.get("kind", 0)), "hp": 45, "stable_id": str(enemy["stable_id"]), "trainer": false})
+	world.controller.start_battle(_encounter_request(enemy, 45))
 	await get_tree().process_frame
 	var combat: BattleState = world.controller.battle_controller.state
 	check(world.battle_layer != null and world.battle_scene != null, "actual encounter opens visual arena")
@@ -72,3 +74,17 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("MODERN BATTLE INTEGRATION: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+## Battle request dari definisi musuh; hp tetap fixture di pemanggil.
+func _encounter_request(enemy: Dictionary, hp: int) -> Dictionary:
+	if ClassDB.class_exists("VvRunModernBattle"):
+		return ClassDB.class_call_static("VvRunModernBattle", "encounter_request", enemy, hp)
+	return _gd_encounter_request(enemy, hp)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_encounter_request(enemy: Dictionary, hp: int) -> Dictionary:
+	return {"kind": int(enemy.get("kind", 0)), "hp": hp, "stable_id": str(enemy["stable_id"]), "trainer": false}

@@ -3,6 +3,10 @@ extends SceneTree
 ## save_codec.json, party/job/equipment/supplies/journal rules and the v2
 ## slot + browser-local persistence split.
 ##
+## Port ke Rust (gdext): helper murni (_test_root_dir, _unique_count) dijalankan
+## VvRpgRunTests bila ekstensi dimuat; runner, check/eq, dan semua nilai golden
+## tetap di sini (itu oracle). Jika tidak, helper jatuh ke implementasi _gd_.
+##
 ## Run:
 ##   godot --headless --path . -s tests/rpg/run_tests.gd
 
@@ -15,6 +19,7 @@ const JournalScript = preload("res://core/rpg/journal_state.gd")
 const SaveProfileScript = preload("res://core/rpg/save_profile.gd")
 const SaveStoreScript = preload("res://core/rpg/save_store.gd")
 const SessionScript = preload("res://core/rpg/rpg_session.gd")
+const RustBridge = preload("res://core/rust_bridge.gd")
 
 var checks := 0
 var failures := 0
@@ -51,6 +56,29 @@ func eq(actual: Variant, expected: Variant, name: String) -> void:
 	if actual != expected:
 		failures += 1
 		print("FAIL: %s (expected %s, got %s)" % [name, str(expected), str(actual)])
+
+
+func _test_root_dir(base_root: String, ticks: int) -> String:
+	if ClassDB.class_exists("VvRpgRunTests"):
+		return ClassDB.class_call_static("VvRpgRunTests", "test_root_dir", base_root, ticks)
+	return _gd_test_root_dir(base_root, ticks)
+
+
+func _gd_test_root_dir(base_root: String, ticks: int) -> String:
+	return (base_root if base_root != "" else "user://").path_join("phase8_test_%d" % ticks)
+
+
+func _unique_count(values: Array) -> int:
+	if ClassDB.class_exists("VvRpgRunTests"):
+		return ClassDB.class_call_static("VvRpgRunTests", "unique_count", RustBridge.plain(values))
+	return _gd_unique_count(values)
+
+
+func _gd_unique_count(values: Array) -> int:
+	var unique := {}
+	for value in values:
+		unique[value] = true
+	return unique.size()
 
 
 # --- Catalog -----------------------------------------------------------
@@ -270,10 +298,7 @@ func _test_party() -> void:
 	party.jobs.jp[0][0] = 12
 	var skills := party.skill_list(0)
 	check(skills.has("skill:sayatan-resultan"), "party: mastery skill in list")
-	var unique := {}
-	for skill in skills:
-		unique[skill] = true
-	eq(unique.size(), skills.size(), "party: skill list has no duplicates")
+	eq(_unique_count(skills), skills.size(), "party: skill list has no duplicates")
 
 	party.hp[0] = 45
 	party.hp[1] = 35
@@ -443,7 +468,7 @@ func _test_save_store() -> void:
 
 func _test_file_backend() -> void:
 	var test_root := OS.get_environment("VV_QA_SAVE_ROOT")
-	var root_dir := (test_root if test_root != "" else "user://").path_join("phase8_test_%d" % Time.get_ticks_usec())
+	var root_dir := _test_root_dir(test_root, Time.get_ticks_usec())
 	var store := SaveStoreScript.new(root_dir)
 	store.set_profile("profil uji")
 	var stage := StageScript.new(catalog)
