@@ -1,10 +1,10 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://coav1dxgxwqer"]
 
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_grass_blob.png" id="1_0mlfo"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_water_shore.png" id="2_d4b3u"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_stone_path.png" id="3_dafoh"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_dirt.png" id="4_s775i"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_fills.png" id="5_j1wxn"]
+[ext_resource type="Texture2D" uid="uid://7g66vfjhkkl5" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_grass_blob.png" id="1_0mlfo"]
+[ext_resource type="Texture2D" uid="uid://bodb0edx5w6dj" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_water_shore.png" id="2_d4b3u"]
+[ext_resource type="Texture2D" uid="uid://5svfhbyogn23" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_stone_path.png" id="3_dafoh"]
+[ext_resource type="Texture2D" uid="uid://dye8duat22b6k" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_dirt.png" id="4_s775i"]
+[ext_resource type="Texture2D" uid="uid://c3if0gh74sd3" path="res://assets/source/vector_valley_pack_vol2/terrain/ter_kampung_fills.png" id="5_j1wxn"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wf1ew"]
 texture = ExtResource("1_0mlfo")

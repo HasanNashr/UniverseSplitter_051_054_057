@@ -1,5 +1,11 @@
 [gd_scene format=4]
 
+[ext_resource type="PackedScene" path="res://scenes/world/props/kampung/well.tscn" id="m8_0"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/kampung/flower_bush.tscn" id="m8_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/flower_white.tscn" id="m8_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/kampung/fence.tscn" id="m8_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/environment/fern.tscn" id="m8_4"]
+
 [ext_resource type="TileSet" path="res://assets/world/terrain/terrain_tileset.tres" id="1_b1j7y"]
 [ext_resource type="TileSet" path="res://assets/world/terrain/kampung_vol2_tileset.tres" id="2_fvols"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/kampung/lamp_post.tscn" id="2_w2ilk"]
@@ -446,3 +452,34 @@ metadata/entity_name = "Portal Hutan Titik"
 [node name="Enemies" type="Node2D" parent="." unique_id=829269705]
 
 [node name="Trainers" type="Node2D" parent="." unique_id=964667959]
+
+[node name="RegionalComposition" type="Node2D" parent="Decor"]
+y_sort_enabled = true
+
+[node name="SquareWell" parent="Decor/RegionalComposition" instance=ExtResource("m8_0")]
+position = Vector2(132, 69)
+scale = Vector2(0.47, 0.47)
+collision_enabled = false
+
+[node name="InnPlanter" parent="Decor/RegionalComposition" instance=ExtResource("m8_1")]
+position = Vector2(148, 66)
+scale = Vector2(0.42, 0.42)
+collision_enabled = false
+
+[node name="PathFlowers" parent="Decor/RegionalComposition" instance=ExtResource("m8_2")]
+position = Vector2(195, 92)
+scale = Vector2(0.72, 0.72)
+collision_enabled = false
+
+[node name="SquareFence" parent="Decor/RegionalComposition" instance=ExtResource("m8_3")]
+position = Vector2(190, 75)
+scale = Vector2(0.45, 0.45)
+collision_enabled = false
+
+[node name="ShoreFern" parent="Decor/RegionalComposition" instance=ExtResource("m8_4")]
+position = Vector2(185, 126)
+scale = Vector2(0.7, 0.7)
+collision_enabled = false
+
+[node name="FutureSquareLantern" type="Marker2D" parent="Decor/RegionalComposition"]
+position = Vector2(188, 75)

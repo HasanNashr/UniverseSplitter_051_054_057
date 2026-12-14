@@ -48,6 +48,9 @@ var report_button: Button
 var x_input: LineEdit
 var y_input: LineEdit
 var choices: Array[Button] = []
+## Basis selection is kept locally: a single click must survive _refresh(),
+## which only knows the authoritative pair once two vectors are chosen.
+var _basis_selection: Array[int] = []
 var readout: Label
 var dismiss: Button
 var _body_scroll: ScrollContainer
@@ -73,6 +76,10 @@ func setup(world: Node, puzzle: String) -> void:
 		operation.text = str(OPERATIONS.get(kind, ""))
 	submit.text = "Coba arus" if kind == "forest" else "Kirim jawaban"
 	_populate_problem()
+	if kind == "basis":
+		_basis_selection.clear()
+		for value in controller.state.basis_pair:
+			_basis_selection.append(int(value))
 	submit.pressed.connect(_submit)
 	dismiss.pressed.connect(_close)
 	if report_button != null:
@@ -299,7 +306,7 @@ func _refresh() -> void:
 			choices[i].disabled = solved
 	elif kind == "basis":
 		var bridge = controller.director.basis_bridge
-		active = controller.state.basis_pair
+		active = _basis_selection
 		solved = bridge.is_open()
 		for i in choices.size():
 			choices[i].set_pressed_no_signal(active.has(i))
@@ -357,19 +364,35 @@ func _reveal_feedback() -> void:
 ## Bab 4: keep at most two columns selected, then let StoryDirector validate
 ## the pair (dependent pairs report det = 0 and stay selected for inspection).
 func _toggle_basis(index: int) -> void:
-	var active: Array = []
+	if index in _basis_selection:
+		_basis_selection.erase(index)
+	else:
+		_basis_selection.append(index)
+	while _basis_selection.size() > 2:
+		_basis_selection.pop_front()
 	for i in choices.size():
-		if choices[i].button_pressed:
-			active.append(i)
-	while active.size() > 2:
-		var drop: int = active.pop_front()
-		choices[drop].set_pressed_no_signal(false)
-	if active.size() == 2:
-		controller.select_basis_pair(active[0], active[1])
+		choices[i].set_pressed_no_signal(_basis_selection.has(i))
+	if _basis_selection.size() == 2:
+		controller.select_basis_pair(_basis_selection[0], _basis_selection[1])
 	else:
 		controller.clear_basis_pair()
-	_show_feedback()
+	_show_basis_status()
 	_refresh()
+
+
+## Immediate feedback for the pair selection. A dependent pair stays on screen
+## so the player can change one vector instead of losing the selection.
+func _show_basis_status() -> void:
+	var status: Dictionary = controller.director.basis_bridge.pair_status()
+	match str(status.get("reason", "none")):
+		"dependent":
+			feedback.text = "Pasangan ini sejajar (determinan 0), jadi bukan basis. Ganti salah satu vektor."
+			feedback.add_theme_color_override("font_color", VfTheme.GOLD)
+		"basis":
+			feedback.text = "Basis valid (determinan %.1f). Isi koordinat c1 dan c2 lalu kirim." % float(status.get("determinant", 0.0))
+			feedback.add_theme_color_override("font_color", VfTheme.IVORY)
+		_:
+			feedback.text = ""
 
 func _submit() -> void:
 	if solved or _submitted:

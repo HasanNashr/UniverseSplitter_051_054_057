@@ -35,6 +35,8 @@ const COL_TEAL := Color("#37cdbc")
 @export var toast_fade_seconds := 0.4
 ## Distance under which the objective arrow says "di dekatmu".
 @export var near_arrow_distance := 8.0
+## Show the player's tile coordinates under the minimap (QA/navigation aid).
+@export var show_coordinates := true
 
 var root: Control
 var objective_title: Label
@@ -46,6 +48,8 @@ var clue_label: Label
 var region_label: Label
 ## Bab 5: weather state of the Markov chain shown under the minimap.
 var weather_label: Label
+## Player tile coordinates (16 px tiles) under the minimap.
+var coords_label: Label
 var minimap: Control
 var prompt_label: Label
 var battle_panel: PanelContainer
@@ -142,6 +146,9 @@ func build(defs: RefCounted, controller: Node) -> void:
 	minimap = Minimap.new()
 	minimap.setup(defs)
 	mvbox.add_child(minimap)
+	coords_label = _label("", 11, COL_MUTED)
+	coords_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mvbox.add_child(coords_label)
 
 	var grow := Control.new()
 	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -299,6 +306,11 @@ func refresh(controller: Node) -> void:
 		clue_label.text = "Petunjuk: " + str(state.clues[last_key])
 		clue_label.show()
 	region_label.text = defs.map_name(state.map_index)
+	if coords_label != null:
+		coords_label.visible = show_coordinates
+		if show_coordinates:
+			var center: Vector2 = controller.player_center() if controller.has_method("player_center") else state.player_pos + Vector2(8, 8)
+			coords_label.text = "Posisi: (%d, %d)" % [int(floor(center.x / 16.0)), int(floor(center.y / 16.0))]
 	if weather_label != null:
 		weather_label.text = _weather_text(controller)
 	minimap.refresh(state, controller)

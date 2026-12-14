@@ -1,15 +1,10 @@
-[gd_resource type="Resource" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="RegionEnvironmentSet" format=3 uid="uid://bufgpy3amophl"]
 
-[ext_resource type="Script" path="res://scripts/world/region_environment_set.gd" id="1_set"]
-[ext_resource type="Script" path="res://scripts/world/region_environment_profile.gd" id="2_profile"]
+[ext_resource type="Script" uid="uid://crqn7m7dmowiq" path="res://scripts/world/region_environment_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://o6ag3c7opyqx" path="res://scripts/world/region_environment_profile.gd" id="2_profile"]
 
 [sub_resource type="Resource" id="Resource_kampung"]
 script = ExtResource("2_profile")
-map_index = 0
-region_name = "Kampung Vektor"
-region_kind = "village"
-particle_preset = "leaves"
-particle_strength = 1.0
 ambient_color = Color(1, 0.957, 0.878, 1)
 
 [sub_resource type="Resource" id="Resource_hutan"]
@@ -80,4 +75,4 @@ ambient_color = Color(0.91, 0.957, 1, 1)
 
 [resource]
 script = ExtResource("1_set")
-profiles = Array[Resource]([SubResource("Resource_kampung"), SubResource("Resource_hutan"), SubResource("Resource_danau"), SubResource("Resource_gua"), SubResource("Resource_reruntuhan"), SubResource("Resource_menara"), SubResource("Resource_pasar"), SubResource("Resource_pelabuhan")])
+profiles = Array[ExtResource("2_profile")]([SubResource("Resource_kampung"), SubResource("Resource_hutan"), SubResource("Resource_danau"), SubResource("Resource_gua"), SubResource("Resource_reruntuhan"), SubResource("Resource_menara"), SubResource("Resource_pasar"), SubResource("Resource_pelabuhan")])

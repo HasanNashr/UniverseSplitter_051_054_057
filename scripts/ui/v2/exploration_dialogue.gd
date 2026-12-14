@@ -2,6 +2,10 @@ extends Control
 ## Renders the controller's active page; pointer input advances the same dialogue.
 
 @export var speaker_portraits: Dictionary[String, Texture2D]
+## Provisional NPC portraits, shown only through the shared development-art
+## gate (editor/qa_bridge); production, headless and --legacy-art keep the
+## approved map above.
+@export var candidate_speaker_portraits: Dictionary[String, Texture2D]
 @export var max_panel_width := 720.0
 @export var side_gutter := 14.0
 @export var compact_width := 520.0
@@ -51,7 +55,7 @@ func refresh(controller: Node) -> void:
 	_last_dialogue = dialogue
 	var page_count: int = controller.dialogue_pages.size()
 	_speaker.text = controller.dialogue_speaker
-	_portrait.texture = speaker_portraits.get(_speaker.text)
+	_portrait.texture = portrait_for(_speaker.text)
 	_portrait.visible = _portrait.texture != null
 	_shop.visible = controller.is_near_merchant() and controller.nearest.get("name") == _speaker.text
 	if _shop.visible:
@@ -63,6 +67,15 @@ func refresh(controller: Node) -> void:
 	show()
 	_scroll.set_deferred("scroll_vertical", 0)
 	_reveal_text()
+
+
+## Provisional portraits win only while the shared development-art gate is on.
+func portrait_for(speaker: String) -> Texture2D:
+	if DevelopmentPreview.candidates_enabled():
+		var candidate: Texture2D = candidate_speaker_portraits.get(speaker)
+		if candidate != null:
+			return candidate
+	return speaker_portraits.get(speaker)
 
 
 func _layout() -> void:

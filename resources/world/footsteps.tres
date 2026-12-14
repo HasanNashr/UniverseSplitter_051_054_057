@@ -1,7 +1,7 @@
-[gd_resource type="Resource" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="FootstepSurfaceSet" format=3 uid="uid://cltodbd85v8v7"]
 
-[ext_resource type="Script" path="res://scripts/world/footstep_surface_set.gd" id="1_set"]
-[ext_resource type="Script" path="res://scripts/world/footstep_surface.gd" id="2_surface"]
+[ext_resource type="Script" uid="uid://ck7im2sausr1" path="res://scripts/world/footstep_surface_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://bhbrb8cy4ec4v" path="res://scripts/world/footstep_surface.gd" id="2_surface"]
 
 [sub_resource type="Resource" id="Resource_grass"]
 script = ExtResource("2_surface")
@@ -16,21 +16,14 @@ sprint_pitch = 1.14
 
 [sub_resource type="Resource" id="Resource_road"]
 script = ExtResource("2_surface")
-surface_name = "dirt"
 tile_ids = Array[int]([5])
 pitch = 0.96
-pitch_jitter = 0.03
-volume_db = -13.0
-walk_interval = 0.31
-sprint_interval = 0.21
-sprint_pitch = 1.12
 
 [sub_resource type="Resource" id="Resource_stone"]
 script = ExtResource("2_surface")
 surface_name = "stone"
 tile_ids = Array[int]([8])
 pitch = 0.86
-pitch_jitter = 0.03
 volume_db = -12.0
 walk_interval = 0.32
 sprint_interval = 0.22
@@ -71,5 +64,4 @@ sprint_pitch = 1.2
 
 [resource]
 script = ExtResource("1_set")
-surfaces = Array[Resource]([SubResource("Resource_grass"), SubResource("Resource_road"), SubResource("Resource_stone"), SubResource("Resource_wood"), SubResource("Resource_sand"), SubResource("Resource_ice")])
-default_surface = "dirt"
+surfaces = Array[ExtResource("2_surface")]([SubResource("Resource_grass"), SubResource("Resource_road"), SubResource("Resource_stone"), SubResource("Resource_wood"), SubResource("Resource_sand"), SubResource("Resource_ice")])

@@ -39,6 +39,8 @@ func build(defs: RefCounted, controller: Node) -> void:
 	side_label = $HUDRoot/Top/Quest/Text/Side
 	clue_label = $HUDRoot/Top/Quest/Text/Clue
 	minimap = $HUDRoot/Top/Map/Content/Minimap
+	weather_label = get_node_or_null("HUDRoot/Top/Map/Content/Weather") as Label
+	coords_label = get_node_or_null("HUDRoot/Top/Map/Content/Coords") as Label
 	prompt_label = $HUDRoot/Prompt/Card/Content/Action
 	dialogue_panel = $HUDRoot/Dialogue/Card
 	speaker_label = $HUDRoot/Dialogue/Card/Content/Speaker
@@ -101,7 +103,14 @@ func refresh(controller: Node) -> void:
 		if not state.clues.is_empty():
 			var key: Variant = state.clues.keys().back()
 			clue_label.text = "Petunjuk: " + str(state.clues[key])
-	minimap.refresh(state, _target, controller.player_center())
+	var center: Vector2 = controller.player_center()
+	minimap.refresh(state, _target, center)
+	if weather_label != null:
+		weather_label.text = _weather_text(controller)
+	if coords_label != null:
+		coords_label.visible = show_coordinates
+		if show_coordinates:
+			coords_label.text = "Posisi: (%d, %d)" % [int(floor(center.x / 16.0)), int(floor(center.y / 16.0))]
 	_refresh_dialogue(controller)
 	_refresh_prompt(controller)
 

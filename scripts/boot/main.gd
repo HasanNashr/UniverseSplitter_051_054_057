@@ -23,5 +23,6 @@ func _apply_dev_preview() -> void:
 		return
 	ProjectSettings.set_setting("vector_flow/use_v2", true)
 	ProjectSettings.set_setting("vector_flow/use_battle_v2", true)
+	ProjectSettings.set_setting("vector_flow/use_regional_composition", true)
 	ProjectSettings.set_setting(App.EXPLORATION_V2_SETTING, true)
 	print(PREVIEW_ON)

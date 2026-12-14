@@ -20,6 +20,8 @@ func _ready() -> void:
 			ProjectSettings.set_setting("vector_flow/use_v2", true)
 		if bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('explore2') === '1'")):
 			ProjectSettings.set_setting(EXPLORATION_V2_SETTING, true)
+		if bool(JavaScriptBridge.eval("new URLSearchParams(location.search).get('environment8') === '1'")):
+			ProjectSettings.set_setting("vector_flow/use_regional_composition", true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

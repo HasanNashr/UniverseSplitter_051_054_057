@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/v2/exploration_dialogue.gd" id="1"]
 [ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2"]
@@ -7,6 +7,26 @@
 [ext_resource type="Texture2D" path="res://assets/ui/portraits/lina.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/ui/portraits/bram.svg" id="6"]
 [ext_resource type="Texture2D" path="res://assets/ui/portraits/sari.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penjaga_arus_portrait.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penjaga_kristal_portrait.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/juru_gema_portrait.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/murid_prisma_portrait.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/pedagang_titik_portrait.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/juru_catat_pelabuhan_portrait.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/kapten_perahu_portrait.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penjaga_mercusuar_portrait.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penginapan_vektor_portrait.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penjaga_gerbang_portrait.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/ibu_pasar_portrait.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/pengelola_kolam_portrait.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penambang_hilang_portrait.png" id="20"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/arkeolog_gema_portrait.png" id="21"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penginapan_pasar_portrait.png" id="22"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/pedagang_kain_portrait.png" id="23"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penjual_rempah_portrait.png" id="24"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/penginapan_pelabuhan_portrait.png" id="25"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/anak_dermaga_portrait.png" id="26"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/npc/juru_peta_laut_portrait.png" id="27"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
 content_margin_left = 14.0
@@ -32,6 +52,28 @@ speaker_portraits = Dictionary[String, Texture2D]({
 "Lina": ExtResource("5"),
 "Sari": ExtResource("7"),
 "Vektor": ExtResource("4")
+})
+candidate_speaker_portraits = Dictionary[String, Texture2D]({
+"Penjaga Arus": ExtResource("8"),
+"Penjaga Kristal": ExtResource("9"),
+"Juru Gema": ExtResource("10"),
+"Murid Prisma": ExtResource("11"),
+"Pedagang Titik": ExtResource("12"),
+"Juru Catat Pelabuhan": ExtResource("13"),
+"Kapten Perahu": ExtResource("14"),
+"Penjaga Mercusuar": ExtResource("15"),
+"Penginapan Vektor": ExtResource("16"),
+"Penjaga Gerbang": ExtResource("17"),
+"Ibu Pasar": ExtResource("18"),
+"Pengelola Kolam": ExtResource("19"),
+"Penambang Hilang": ExtResource("20"),
+"Arkeolog Gema": ExtResource("21"),
+"Penginapan Pasar": ExtResource("22"),
+"Pedagang Kain": ExtResource("23"),
+"Penjual Rempah": ExtResource("24"),
+"Penginapan Pelabuhan": ExtResource("25"),
+"Anak Dermaga": ExtResource("26"),
+"Juru Peta Laut": ExtResource("27")
 })
 
 [node name="Frame" type="MarginContainer" parent="."]

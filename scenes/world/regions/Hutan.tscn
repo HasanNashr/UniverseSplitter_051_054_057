@@ -1,12 +1,16 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://b784vjd4744dj"]
 
-[ext_resource type="TileSet" path="res://assets/world/terrain/terrain_tileset.tres" id="1_ql5ej"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_forest_grass_blob.png" id="2_2jf1u"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_forest_water_shore.png" id="3_g7mgp"]
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_regional_fills.png" id="4_g7mgp"]
-[ext_resource type="Texture2D" path="res://assets/world/terrain/pack/ter_forest_dirt_path_blob.png" id="5_2tiks"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/forest/rock_moss_cluster.tscn" id="m8_0"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/forest/fern_large.tscn" id="m8_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/forest/stump_moss.tscn" id="m8_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/forest/bush_flowering.tscn" id="m8_3"]
+
+[ext_resource type="TileSet" uid="uid://ct8n3oi0qrog3" path="res://assets/world/terrain/terrain_tileset.tres" id="1_ql5ej"]
+[ext_resource type="Texture2D" uid="uid://csfd8suck22e7" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_forest_grass_blob.png" id="2_2jf1u"]
+[ext_resource type="Texture2D" uid="uid://enrjl1vhbl8u" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_forest_water_shore.png" id="3_g7mgp"]
+[ext_resource type="Texture2D" uid="uid://cxa82k8s2jqrn" path="res://assets/source/vector_valley_pack_vol3_combat_p0/terrain/ter_regional_fills.png" id="4_g7mgp"]
+[ext_resource type="Texture2D" uid="uid://did1nto74qytt" path="res://assets/world/terrain/pack/ter_forest_dirt_path_blob.png" id="5_2tiks"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/ruin_arch.tscn" id="5_g1nbk"]
-[ext_resource type="Script" path="res://scripts/world/prop_visual.gd" id="6_2tiks"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/crystal_shrine.tscn" id="7_yl2ia"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/tree_ancient_oak.tscn" id="8_l6fnx"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/tree_moss_oak.tscn" id="9_mckhh"]
@@ -20,6 +24,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/rock_moss_cluster.tscn" id="17_w4g3d"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/bush_flowering.tscn" id="18_w6xln"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/fern_large.tscn" id="19_xab5d"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/kampung/signpost.tscn" id="21_signpost"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sllel"]
 texture = ExtResource("2_2jf1u")
@@ -612,425 +617,219 @@ metadata/entity_id = "trainer:01-hutan-titik:02"
 [node name="Decor" type="Node2D" parent="." unique_id=2021055262]
 y_sort_enabled = true
 
-[node name="ruin_arch_00" type="Node2D" parent="Decor" unique_id=1849353111 instance=ExtResource("5_g1nbk")]
-y_sort_enabled = true
+[node name="ruin_arch_00" parent="Decor" unique_id=1849353111 instance=ExtResource("5_g1nbk")]
 position = Vector2(375.50766, 2510.9346)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:ruin_arch"
-collision_enabled = false
 
-[node name="ruin_arch_01" type="Node2D" parent="Decor" unique_id=373416427 instance=ExtResource("5_g1nbk")]
-y_sort_enabled = true
+[node name="ruin_arch_01" parent="Decor" unique_id=373416427 instance=ExtResource("5_g1nbk")]
 position = Vector2(1911.2347, 238.09131)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:ruin_arch"
-collision_enabled = false
 
-[node name="crystal_shrine_02" type="Node2D" parent="Decor" unique_id=880185051 instance=ExtResource("7_yl2ia")]
-y_sort_enabled = true
+[node name="crystal_shrine_02" parent="Decor" unique_id=880185051 instance=ExtResource("7_yl2ia")]
 position = Vector2(1029.7977, 2463.6284)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:crystal_shrine"
-collision_enabled = false
 
-[node name="crystal_shrine_03" type="Node2D" parent="Decor" unique_id=572118197 instance=ExtResource("7_yl2ia")]
-y_sort_enabled = true
+[node name="crystal_shrine_03" parent="Decor" unique_id=572118197 instance=ExtResource("7_yl2ia")]
 position = Vector2(2216.7703, 1888.2294)
 scale = Vector2(0.46579862, 0.46579862)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:crystal_shrine"
-collision_enabled = false
 
-[node name="tree_ancient_oak_04" type="Node2D" parent="Decor" unique_id=1876406976 instance=ExtResource("8_l6fnx")]
-y_sort_enabled = true
+[node name="tree_ancient_oak_04" parent="Decor" unique_id=1876406976 instance=ExtResource("8_l6fnx")]
 position = Vector2(1593.6522, 2368.6846)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_ancient_oak"
-collision_enabled = false
 
-[node name="tree_ancient_oak_05" type="Node2D" parent="Decor" unique_id=33952579 instance=ExtResource("8_l6fnx")]
-y_sort_enabled = true
+[node name="tree_ancient_oak_05" parent="Decor" unique_id=33952579 instance=ExtResource("8_l6fnx")]
 position = Vector2(2072.274, 255.10167)
 scale = Vector2(0.48676446, 0.48676446)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_ancient_oak"
-collision_enabled = false
 
-[node name="tree_ancient_oak_06" type="Node2D" parent="Decor" unique_id=611397708 instance=ExtResource("8_l6fnx")]
-y_sort_enabled = true
+[node name="tree_ancient_oak_06" parent="Decor" unique_id=611397708 instance=ExtResource("8_l6fnx")]
 position = Vector2(2054.9075, 560.49457)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_ancient_oak"
-collision_enabled = false
 
-[node name="tree_ancient_oak_07" type="Node2D" parent="Decor" unique_id=1595344152 instance=ExtResource("8_l6fnx")]
-y_sort_enabled = true
+[node name="tree_ancient_oak_07" parent="Decor" unique_id=1595344152 instance=ExtResource("8_l6fnx")]
 position = Vector2(2409.52, 656.709)
 scale = Vector2(0.47247103, 0.47247103)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_ancient_oak"
-collision_enabled = false
 
-[node name="tree_moss_oak_08" type="Node2D" parent="Decor" unique_id=613275765 instance=ExtResource("9_mckhh")]
-y_sort_enabled = true
+[node name="tree_moss_oak_08" parent="Decor" unique_id=613275765 instance=ExtResource("9_mckhh")]
 position = Vector2(2073.872, 1791.1405)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_moss_oak"
-collision_enabled = false
 
-[node name="tree_moss_oak_09" type="Node2D" parent="Decor" unique_id=82956201 instance=ExtResource("9_mckhh")]
-y_sort_enabled = true
+[node name="tree_moss_oak_09" parent="Decor" unique_id=82956201 instance=ExtResource("9_mckhh")]
 position = Vector2(2328.8694, 143.6737)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_moss_oak"
-collision_enabled = false
 
-[node name="tree_moss_oak_10" type="Node2D" parent="Decor" unique_id=619990711 instance=ExtResource("9_mckhh")]
-y_sort_enabled = true
+[node name="tree_moss_oak_10" parent="Decor" unique_id=619990711 instance=ExtResource("9_mckhh")]
 position = Vector2(2441.478, 510.77356)
 scale = Vector2(0.48136225, 0.48136225)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_moss_oak"
-collision_enabled = false
 
-[node name="tree_moss_oak_11" type="Node2D" parent="Decor" unique_id=472686299 instance=ExtResource("9_mckhh")]
-y_sort_enabled = true
+[node name="tree_moss_oak_11" parent="Decor" unique_id=472686299 instance=ExtResource("9_mckhh")]
 position = Vector2(2343.6526, 334.09613)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_moss_oak"
-collision_enabled = false
 
-[node name="tree_pine_12" type="Node2D" parent="Decor" unique_id=1259625398 instance=ExtResource("10_b2ono")]
-y_sort_enabled = true
+[node name="tree_pine_12" parent="Decor" unique_id=1259625398 instance=ExtResource("10_b2ono")]
 position = Vector2(2441.6887, 1166.8215)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_pine"
-collision_enabled = false
 
-[node name="tree_pine_13" type="Node2D" parent="Decor" unique_id=514019038 instance=ExtResource("10_b2ono")]
-y_sort_enabled = true
+[node name="tree_pine_13" parent="Decor" unique_id=514019038 instance=ExtResource("10_b2ono")]
 position = Vector2(1386.9213, 862.41815)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_pine"
-collision_enabled = false
 
-[node name="tree_pine_14" type="Node2D" parent="Decor" unique_id=1163143647 instance=ExtResource("10_b2ono")]
-y_sort_enabled = true
+[node name="tree_pine_14" parent="Decor" unique_id=1163143647 instance=ExtResource("10_b2ono")]
 position = Vector2(1737.0973, 2432.4338)
 scale = Vector2(0.5222401, 0.5222401)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_pine"
-collision_enabled = false
 
-[node name="tree_gold_birch_15" type="Node2D" parent="Decor" unique_id=1959028017 instance=ExtResource("11_r3nn8")]
-y_sort_enabled = true
+[node name="tree_gold_birch_15" parent="Decor" unique_id=1959028017 instance=ExtResource("11_r3nn8")]
 position = Vector2(357.50574, 1262.704)
 scale = Vector2(0.53576255, 0.53576255)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_gold_birch"
-collision_enabled = false
 
-[node name="tree_gold_birch_16" type="Node2D" parent="Decor" unique_id=1776127844 instance=ExtResource("11_r3nn8")]
-y_sort_enabled = true
+[node name="tree_gold_birch_16" parent="Decor" unique_id=1776127844 instance=ExtResource("11_r3nn8")]
 position = Vector2(762.8363, 2384.591)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_gold_birch"
-collision_enabled = false
 
-[node name="tree_gold_birch_17" type="Node2D" parent="Decor" unique_id=1960171485 instance=ExtResource("11_r3nn8")]
-y_sort_enabled = true
+[node name="tree_gold_birch_17" parent="Decor" unique_id=1960171485 instance=ExtResource("11_r3nn8")]
 position = Vector2(965.5194, 126.53773)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:tree_gold_birch"
-collision_enabled = false
 
-[node name="ruin_pillar_18" type="Node2D" parent="Decor" unique_id=968437416 instance=ExtResource("12_tpqgh")]
-y_sort_enabled = true
+[node name="ruin_pillar_18" parent="Decor" unique_id=968437416 instance=ExtResource("12_tpqgh")]
 position = Vector2(826.2551, 1904.8195)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:ruin_pillar"
-collision_enabled = false
 
-[node name="ruin_pillar_19" type="Node2D" parent="Decor" unique_id=1648624978 instance=ExtResource("12_tpqgh")]
-y_sort_enabled = true
+[node name="ruin_pillar_19" parent="Decor" unique_id=1648624978 instance=ExtResource("12_tpqgh")]
 position = Vector2(1929.4678, 1838.2686)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:ruin_pillar"
-collision_enabled = false
 
-[node name="ruin_pillar_20" type="Node2D" parent="Decor" unique_id=1418418967 instance=ExtResource("12_tpqgh")]
-y_sort_enabled = true
+[node name="ruin_pillar_20" parent="Decor" unique_id=1418418967 instance=ExtResource("12_tpqgh")]
 position = Vector2(858.152, 607.00885)
 scale = Vector2(0.5082033, 0.5082033)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:ruin_pillar"
-collision_enabled = false
 
-[node name="crystal_cluster_21" type="Node2D" parent="Decor" unique_id=629716514 instance=ExtResource("13_gogjl")]
-y_sort_enabled = true
+[node name="crystal_cluster_21" parent="Decor" unique_id=629716514 instance=ExtResource("13_gogjl")]
 position = Vector2(1798.036, 2479.8076)
 scale = Vector2(0.5399866, 0.5399866)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:crystal_cluster"
-collision_enabled = false
 
-[node name="crystal_cluster_22" type="Node2D" parent="Decor" unique_id=369794062 instance=ExtResource("13_gogjl")]
-y_sort_enabled = true
+[node name="crystal_cluster_22" parent="Decor" unique_id=369794062 instance=ExtResource("13_gogjl")]
 position = Vector2(247.37762, 1375.2211)
 scale = Vector2(0.500055, 0.500055)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:crystal_cluster"
-collision_enabled = false
 
-[node name="crystal_cluster_23" type="Node2D" parent="Decor" unique_id=1636993634 instance=ExtResource("13_gogjl")]
-y_sort_enabled = true
+[node name="crystal_cluster_23" parent="Decor" unique_id=1636993634 instance=ExtResource("13_gogjl")]
 position = Vector2(1477.4827, 2433.2961)
 scale = Vector2(0.49407303, 0.49407303)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:crystal_cluster"
-collision_enabled = false
 
-[node name="rock_moss_large_24" type="Node2D" parent="Decor" unique_id=817354102 instance=ExtResource("14_dfauu")]
-y_sort_enabled = true
+[node name="rock_moss_large_24" parent="Decor" unique_id=817354102 instance=ExtResource("14_dfauu")]
 position = Vector2(136.2133, 1055.7212)
 scale = Vector2(0.5383575, 0.5383575)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_large"
-collision_enabled = false
 
-[node name="rock_moss_large_25" type="Node2D" parent="Decor" unique_id=304072696 instance=ExtResource("14_dfauu")]
-y_sort_enabled = true
+[node name="rock_moss_large_25" parent="Decor" unique_id=304072696 instance=ExtResource("14_dfauu")]
 position = Vector2(1706.717, 2511.5952)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_large"
-collision_enabled = false
 
-[node name="rock_moss_large_26" type="Node2D" parent="Decor" unique_id=634087044 instance=ExtResource("14_dfauu")]
-y_sort_enabled = true
+[node name="rock_moss_large_26" parent="Decor" unique_id=634087044 instance=ExtResource("14_dfauu")]
 position = Vector2(199.67273, 2383.9373)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_large"
-collision_enabled = false
 
-[node name="log_hollow_27" type="Node2D" parent="Decor" unique_id=117190155 instance=ExtResource("15_d4772")]
-y_sort_enabled = true
+[node name="log_hollow_27" parent="Decor" unique_id=117190155 instance=ExtResource("15_d4772")]
 position = Vector2(2407.7417, 1983.4382)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:log_hollow"
-collision_enabled = false
 
-[node name="log_hollow_28" type="Node2D" parent="Decor" unique_id=1402452443 instance=ExtResource("15_d4772")]
-y_sort_enabled = true
+[node name="log_hollow_28" parent="Decor" unique_id=1402452443 instance=ExtResource("15_d4772")]
 position = Vector2(2374.075, 1856.5437)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:log_hollow"
-collision_enabled = false
 
-[node name="log_hollow_29" type="Node2D" parent="Decor" unique_id=830618831 instance=ExtResource("15_d4772")]
-y_sort_enabled = true
+[node name="log_hollow_29" parent="Decor" unique_id=830618831 instance=ExtResource("15_d4772")]
 position = Vector2(952.39325, 1409.3315)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:log_hollow"
-collision_enabled = false
 
-[node name="stump_moss_30" type="Node2D" parent="Decor" unique_id=1128148287 instance=ExtResource("16_lsdae")]
-y_sort_enabled = true
+[node name="stump_moss_30" parent="Decor" unique_id=1128148287 instance=ExtResource("16_lsdae")]
 position = Vector2(2313.696, 447.98148)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:stump_moss"
-collision_enabled = false
 
-[node name="stump_moss_31" type="Node2D" parent="Decor" unique_id=1359057629 instance=ExtResource("16_lsdae")]
-y_sort_enabled = true
+[node name="stump_moss_31" parent="Decor" unique_id=1359057629 instance=ExtResource("16_lsdae")]
 position = Vector2(2313.342, 1520.5328)
 scale = Vector2(0.46895134, 0.46895134)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:stump_moss"
-collision_enabled = false
 
-[node name="stump_moss_32" type="Node2D" parent="Decor" unique_id=802505910 instance=ExtResource("16_lsdae")]
-y_sort_enabled = true
+[node name="stump_moss_32" parent="Decor" unique_id=802505910 instance=ExtResource("16_lsdae")]
 position = Vector2(2249.523, 1439.399)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:stump_moss"
-collision_enabled = false
 
-[node name="rock_moss_cluster_33" type="Node2D" parent="Decor" unique_id=1039729459 instance=ExtResource("17_w4g3d")]
-y_sort_enabled = true
+[node name="rock_moss_cluster_33" parent="Decor" unique_id=1039729459 instance=ExtResource("17_w4g3d")]
 position = Vector2(2375.496, 720.69635)
 scale = Vector2(0.51464105, 0.51464105)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_cluster"
-collision_enabled = false
 
-[node name="rock_moss_cluster_34" type="Node2D" parent="Decor" unique_id=1077176660 instance=ExtResource("17_w4g3d")]
-y_sort_enabled = true
+[node name="rock_moss_cluster_34" parent="Decor" unique_id=1077176660 instance=ExtResource("17_w4g3d")]
 position = Vector2(2154.6936, 1664.2157)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_cluster"
-collision_enabled = false
 
-[node name="rock_moss_cluster_35" type="Node2D" parent="Decor" unique_id=1827089150 instance=ExtResource("17_w4g3d")]
-y_sort_enabled = true
+[node name="rock_moss_cluster_35" parent="Decor" unique_id=1827089150 instance=ExtResource("17_w4g3d")]
 position = Vector2(1658.526, 1438.0684)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_cluster"
-collision_enabled = false
 
-[node name="rock_moss_cluster_36" type="Node2D" parent="Decor" unique_id=1402118161 instance=ExtResource("17_w4g3d")]
-y_sort_enabled = true
+[node name="rock_moss_cluster_36" parent="Decor" unique_id=1402118161 instance=ExtResource("17_w4g3d")]
 position = Vector2(2362.868, 1505.4219)
 scale = Vector2(0.46872154, 0.46872154)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_cluster"
-collision_enabled = false
 
-[node name="rock_moss_cluster_37" type="Node2D" parent="Decor" unique_id=977950893 instance=ExtResource("17_w4g3d")]
-y_sort_enabled = true
+[node name="rock_moss_cluster_37" parent="Decor" unique_id=977950893 instance=ExtResource("17_w4g3d")]
 position = Vector2(1798.7705, 112.686005)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:rock_moss_cluster"
-collision_enabled = false
 
-[node name="bush_flowering_38" type="Node2D" parent="Decor" unique_id=1915340816 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_38" parent="Decor" unique_id=1915340816 instance=ExtResource("18_w6xln")]
 position = Vector2(2344.4883, 1809.178)
 scale = Vector2(0.5370742, 0.5370742)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="bush_flowering_39" type="Node2D" parent="Decor" unique_id=1806526727 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_39" parent="Decor" unique_id=1806526727 instance=ExtResource("18_w6xln")]
 position = Vector2(554.3771, 1791.2339)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="bush_flowering_40" type="Node2D" parent="Decor" unique_id=933756576 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_40" parent="Decor" unique_id=933756576 instance=ExtResource("18_w6xln")]
 position = Vector2(53.58606, 1633.6178)
 scale = Vector2(0.46607453, 0.46607453)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="bush_flowering_41" type="Node2D" parent="Decor" unique_id=1293175929 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_41" parent="Decor" unique_id=1293175929 instance=ExtResource("18_w6xln")]
 position = Vector2(407.14877, 1969.6925)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="bush_flowering_42" type="Node2D" parent="Decor" unique_id=1452701547 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_42" parent="Decor" unique_id=1452701547 instance=ExtResource("18_w6xln")]
 position = Vector2(74.387184, 1503.3966)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="bush_flowering_43" type="Node2D" parent="Decor" unique_id=1312176964 instance=ExtResource("18_w6xln")]
-y_sort_enabled = true
+[node name="bush_flowering_43" parent="Decor" unique_id=1312176964 instance=ExtResource("18_w6xln")]
 position = Vector2(55.777374, 1935.0449)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:bush_flowering"
-collision_enabled = false
 
-[node name="fern_large_44" type="Node2D" parent="Decor" unique_id=1696007531 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_44" parent="Decor" unique_id=1696007531 instance=ExtResource("19_xab5d")]
 position = Vector2(2055.0967, 1904.7012)
 scale = Vector2(0.4858785, 0.4858785)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_45" type="Node2D" parent="Decor" unique_id=441040677 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_45" parent="Decor" unique_id=441040677 instance=ExtResource("19_xab5d")]
 position = Vector2(2298.2659, 2129.0972)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_46" type="Node2D" parent="Decor" unique_id=1826037135 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_46" parent="Decor" unique_id=1826037135 instance=ExtResource("19_xab5d")]
 position = Vector2(1368.837, 910.38226)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_47" type="Node2D" parent="Decor" unique_id=1457495514 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_47" parent="Decor" unique_id=1457495514 instance=ExtResource("19_xab5d")]
 position = Vector2(2442.3306, 816.0213)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_48" type="Node2D" parent="Decor" unique_id=703532863 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_48" parent="Decor" unique_id=703532863 instance=ExtResource("19_xab5d")]
 position = Vector2(248.69525, 1519.1349)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_49" type="Node2D" parent="Decor" unique_id=1570004785 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_49" parent="Decor" unique_id=1570004785 instance=ExtResource("19_xab5d")]
 position = Vector2(2202.442, 2384.607)
-scale = Vector2(0.5, 0.5)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_50" type="Node2D" parent="Decor" unique_id=1713772142 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_50" parent="Decor" unique_id=1713772142 instance=ExtResource("19_xab5d")]
 position = Vector2(2362.6377, 175.09369)
 scale = Vector2(0.5041884, 0.5041884)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="fern_large_51" type="Node2D" parent="Decor" unique_id=180234623 instance=ExtResource("19_xab5d")]
-y_sort_enabled = true
+[node name="fern_large_51" parent="Decor" unique_id=180234623 instance=ExtResource("19_xab5d")]
 position = Vector2(2487.6887, 1230.5569)
 scale = Vector2(0.52930427, 0.52930427)
-script = ExtResource("6_2tiks")
-prop_id = &"prop:forest:fern_large"
-collision_enabled = false
 
-[node name="Puzzles" type="Node2D" parent="."]
+[node name="Signpost" parent="Decor" unique_id=1629221247 instance=ExtResource("21_signpost")]
+position = Vector2(1880, 2220)
+scale = Vector2(0.23, 0.23)
 
-[node name="puzzle_basis_bridge" type="Marker2D" parent="Puzzles"]
-position = Vector2(1032, 728)
+[node name="Puzzles" type="Node2D" parent="." unique_id=721565553]
+
+[node name="puzzle_basis_bridge" type="Marker2D" parent="Puzzles" unique_id=683273557]
+position = Vector2(1880, 2216)
 metadata/entity_kind = "puzzles"
 metadata/entity_id = "puzzle:basis-bridge"
+
+[node name="RegionalComposition" type="Node2D" parent="Decor"]
+y_sort_enabled = true
+
+[node name="CurrentBankRock" parent="Decor/RegionalComposition" instance=ExtResource("m8_0")]
+position = Vector2(751, 338)
+scale = Vector2(0.43, 0.43)
+collision_enabled = false
+
+[node name="CurrentBankFern" parent="Decor/RegionalComposition" instance=ExtResource("m8_1")]
+position = Vector2(766, 352)
+scale = Vector2(0.48, 0.48)
+collision_enabled = false
+
+[node name="ClearingStump" parent="Decor/RegionalComposition" instance=ExtResource("m8_2")]
+position = Vector2(736, 372)
+scale = Vector2(0.46, 0.46)
+collision_enabled = false
+
+[node name="TrailFlowers" parent="Decor/RegionalComposition" instance=ExtResource("m8_3")]
+position = Vector2(630, 356)
+scale = Vector2(0.44, 0.44)
+collision_enabled = false
+
+[node name="ClearingFern" parent="Decor/RegionalComposition" instance=ExtResource("m8_1")]
+position = Vector2(625, 301)
+scale = Vector2(0.42, 0.42)
+collision_enabled = false
+
+[node name="FutureBankReflection" type="Marker2D" parent="Decor/RegionalComposition"]
+position = Vector2(751, 326)
