@@ -1,12 +1,12 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://6wcfxrewmuvf"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_attack.png" id="1_ait2f"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_battle_idle.png" id="2_hv56l"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_cast.png" id="3_ui7cl"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_defeat.png" id="4_s7xul"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_guard.png" id="5_slm3d"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_hit.png" id="6_e05ev"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_victory.png" id="7_da4b2"]
+[ext_resource type="Texture2D" uid="uid://4gidc0dj1gjn" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_attack.png" id="1_ait2f"]
+[ext_resource type="Texture2D" uid="uid://r51x4b0rhwn6" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_battle_idle.png" id="2_hv56l"]
+[ext_resource type="Texture2D" uid="uid://cpcoi55lf51jb" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_cast.png" id="3_ui7cl"]
+[ext_resource type="Texture2D" uid="uid://cwhl6dqejwtx2" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_defeat.png" id="4_s7xul"]
+[ext_resource type="Texture2D" uid="uid://404u7dim4g4r" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_guard.png" id="5_slm3d"]
+[ext_resource type="Texture2D" uid="uid://dsfxy13svifyv" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_hit.png" id="6_e05ev"]
+[ext_resource type="Texture2D" uid="uid://ce3ydom764awj" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_vektor_victory.png" id="7_da4b2"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_vm4xe"]
 atlas = ExtResource("1_ait2f")

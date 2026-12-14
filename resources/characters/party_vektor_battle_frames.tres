@@ -1,11 +1,11 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bf3ucybrngrmu"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_battle_idle.png" id="1_3ksl6"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_cast.png" id="2_x2yng"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_defeat.png" id="3_pyg7l"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_guard.png" id="4_jwt0d"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_hit.png" id="5_886s4"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_vektor_victory.png" id="6_20h4k"]
+[ext_resource type="Texture2D" uid="uid://bim8mg287pwvj" path="res://assets/world/actors/vol4a/chr_vektor_battle_idle.png" id="1_3ksl6"]
+[ext_resource type="Texture2D" uid="uid://bdww32eapxgqi" path="res://assets/world/actors/vol4a/chr_vektor_cast.png" id="2_x2yng"]
+[ext_resource type="Texture2D" uid="uid://ba2yedvuldn0r" path="res://assets/world/actors/vol4a/chr_vektor_defeat.png" id="3_pyg7l"]
+[ext_resource type="Texture2D" uid="uid://bfbcpwf2efqck" path="res://assets/world/actors/vol4a/chr_vektor_guard.png" id="4_jwt0d"]
+[ext_resource type="Texture2D" uid="uid://daf5vxl07f8r3" path="res://assets/world/actors/vol4a/chr_vektor_hit.png" id="5_886s4"]
+[ext_resource type="Texture2D" uid="uid://bfjrschrxhkaw" path="res://assets/world/actors/vol4a/chr_vektor_victory.png" id="6_20h4k"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_indld"]
 atlas = ExtResource("1_3ksl6")

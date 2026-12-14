@@ -1,7 +1,7 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://7wx52umgugxf"]
 
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/characters/chr_bram_idle_breath.png" id="1_t00hv"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/pack/bram.png" id="2_qn34o"]
+[ext_resource type="Texture2D" uid="uid://rjk7vswlecsl" path="res://assets/source/vector_valley_pack_vol2/characters/chr_bram_idle_breath.png" id="1_t00hv"]
+[ext_resource type="Texture2D" uid="uid://d2hdqkewjaw0w" path="res://assets/world/actors/pack/bram.png" id="2_qn34o"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mgal2"]
 atlas = ExtResource("1_t00hv")

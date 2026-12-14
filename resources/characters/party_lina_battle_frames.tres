@@ -1,11 +1,11 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://lbh4053ds304"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_battle_idle.png" id="1_880ab"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_cast.png" id="2_j26d2"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_defeat.png" id="3_tbwa5"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_guard.png" id="4_slhy8"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_hit.png" id="5_8d22f"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_lina_victory.png" id="6_tl5ro"]
+[ext_resource type="Texture2D" uid="uid://0siyjp6opfls" path="res://assets/world/actors/vol4a/chr_lina_battle_idle.png" id="1_880ab"]
+[ext_resource type="Texture2D" uid="uid://5c3e7j3fwewq" path="res://assets/world/actors/vol4a/chr_lina_cast.png" id="2_j26d2"]
+[ext_resource type="Texture2D" uid="uid://ni0ody3kgape" path="res://assets/world/actors/vol4a/chr_lina_defeat.png" id="3_tbwa5"]
+[ext_resource type="Texture2D" uid="uid://ckxyiqlaobmbv" path="res://assets/world/actors/vol4a/chr_lina_guard.png" id="4_slhy8"]
+[ext_resource type="Texture2D" uid="uid://c1rnjrucnxbku" path="res://assets/world/actors/vol4a/chr_lina_hit.png" id="5_8d22f"]
+[ext_resource type="Texture2D" uid="uid://bxxe2pv31qm0e" path="res://assets/world/actors/vol4a/chr_lina_victory.png" id="6_tl5ro"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_7udxo"]
 atlas = ExtResource("1_880ab")

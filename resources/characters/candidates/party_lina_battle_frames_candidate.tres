@@ -1,12 +1,12 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://clu5n6jhdoqt1"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_attack.png" id="1_2xt6t"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_battle_idle.png" id="2_wgg3o"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_cast.png" id="3_vlhi4"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_defeat.png" id="4_8vlrm"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_guard.png" id="5_devph"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_hit.png" id="6_8h1d0"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_victory.png" id="7_v621f"]
+[ext_resource type="Texture2D" uid="uid://bbayle7ih73c0" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_attack.png" id="1_2xt6t"]
+[ext_resource type="Texture2D" uid="uid://dan1qeck1q3ig" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_battle_idle.png" id="2_wgg3o"]
+[ext_resource type="Texture2D" uid="uid://cudkiw3p5rywh" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_cast.png" id="3_vlhi4"]
+[ext_resource type="Texture2D" uid="uid://bhwcr8uboli44" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_defeat.png" id="4_8vlrm"]
+[ext_resource type="Texture2D" uid="uid://dibwos2ldgbj0" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_guard.png" id="5_devph"]
+[ext_resource type="Texture2D" uid="uid://bt4rr674sbnjn" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_hit.png" id="6_8h1d0"]
+[ext_resource type="Texture2D" uid="uid://epahg21gxp4d" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_lina_victory.png" id="7_v621f"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_w8lgk"]
 atlas = ExtResource("1_2xt6t")

@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3]
+[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3 uid="uid://cgmt0fckdvbqn"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_bram_cloak.png" id="1_31xci"]
-[ext_resource type="Script" path="res://scripts/battle/battle_equipment_visual.gd" id="2_wh1bm"]
-[ext_resource type="SpriteFrames" path="res://resources/characters/candidates/party_bram_battle_frames_candidate.tres" id="3_mkexe"]
+[ext_resource type="Texture2D" uid="uid://buy5cd3eifek4" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_bram_cloak.png" id="1_31xci"]
+[ext_resource type="Script" uid="uid://tku8si0mo8p1" path="res://scripts/battle/battle_equipment_visual.gd" id="2_wh1bm"]
+[ext_resource type="SpriteFrames" uid="uid://bdysjugukse3g" path="res://resources/characters/candidates/party_bram_battle_frames_candidate.tres" id="3_mkexe"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_dp642"]
 atlas = ExtResource("1_31xci")

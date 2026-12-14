@@ -1,7 +1,7 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dl1ykp57q8x8j"]
 
-[ext_resource type="Texture2D" path="res://assets/source/vector_valley_pack_vol2/characters/chr_sari_idle_breath.png" id="1_lihbw"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/pack/sari.png" id="2_f3qnq"]
+[ext_resource type="Texture2D" uid="uid://dipnh17sc4hkk" path="res://assets/source/vector_valley_pack_vol2/characters/chr_sari_idle_breath.png" id="1_lihbw"]
+[ext_resource type="Texture2D" uid="uid://bgp5xiit75d7a" path="res://assets/world/actors/pack/sari.png" id="2_f3qnq"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_wbq66"]
 atlas = ExtResource("1_lihbw")

@@ -1,11 +1,11 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dak5x4iedswop"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_attack.png" id="1_sb64x"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_battle_idle.png" id="2_i8488"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_cast.png" id="3_q75fr"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_guard.png" id="4_21mam"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_hit.png" id="5_wmkrl"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_bram_victory.png" id="6_xxnlw"]
+[ext_resource type="Texture2D" uid="uid://ckq3vgvpvb83v" path="res://assets/world/actors/vol4a/chr_bram_attack.png" id="1_sb64x"]
+[ext_resource type="Texture2D" uid="uid://caet8y0nkvv38" path="res://assets/world/actors/vol4a/chr_bram_battle_idle.png" id="2_i8488"]
+[ext_resource type="Texture2D" uid="uid://6bo2j5kgmxmc" path="res://assets/world/actors/vol4a/chr_bram_cast.png" id="3_q75fr"]
+[ext_resource type="Texture2D" uid="uid://dgnkuabg5ntef" path="res://assets/world/actors/vol4a/chr_bram_guard.png" id="4_21mam"]
+[ext_resource type="Texture2D" uid="uid://yskiluesoshj" path="res://assets/world/actors/vol4a/chr_bram_hit.png" id="5_wmkrl"]
+[ext_resource type="Texture2D" uid="uid://mmjjd1chwb8b" path="res://assets/world/actors/vol4a/chr_bram_victory.png" id="6_xxnlw"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_x55tt"]
 atlas = ExtResource("1_sb64x")

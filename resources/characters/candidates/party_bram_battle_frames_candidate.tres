@@ -1,12 +1,12 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bdysjugukse3g"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_attack.png" id="1_rom1p"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_battle_idle.png" id="2_j6t6p"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_cast.png" id="3_atuwb"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_defeat.png" id="4_rxenl"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_guard.png" id="5_yuehf"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_hit.png" id="6_k2s3w"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_victory.png" id="7_1e1iq"]
+[ext_resource type="Texture2D" uid="uid://dinh5qtgarwed" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_attack.png" id="1_rom1p"]
+[ext_resource type="Texture2D" uid="uid://s6po3742hq4x" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_battle_idle.png" id="2_j6t6p"]
+[ext_resource type="Texture2D" uid="uid://c5vuek3w6a8mk" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_cast.png" id="3_atuwb"]
+[ext_resource type="Texture2D" uid="uid://yp2crub5ibar" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_defeat.png" id="4_rxenl"]
+[ext_resource type="Texture2D" uid="uid://b7ee5ieivub7b" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_guard.png" id="5_yuehf"]
+[ext_resource type="Texture2D" uid="uid://dwvhxd27yi1b0" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_hit.png" id="6_k2s3w"]
+[ext_resource type="Texture2D" uid="uid://ciq8e835xqtof" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_bram_victory.png" id="7_1e1iq"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_fkk4k"]
 atlas = ExtResource("1_rom1p")

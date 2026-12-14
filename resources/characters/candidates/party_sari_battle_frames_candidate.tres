@@ -1,12 +1,12 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bjpc6h18l7515"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_attack.png" id="1_2lt68"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_battle_idle.png" id="2_y3jcx"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_cast.png" id="3_cuk0k"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_defeat.png" id="4_aebb8"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_guard.png" id="5_7d1xb"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_hit.png" id="6_fk58b"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_victory.png" id="7_ipk7a"]
+[ext_resource type="Texture2D" uid="uid://c4rx1xfmeo28g" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_attack.png" id="1_2lt68"]
+[ext_resource type="Texture2D" uid="uid://b7lwrg3ymm2lu" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_battle_idle.png" id="2_y3jcx"]
+[ext_resource type="Texture2D" uid="uid://b8ummnh42oy2t" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_cast.png" id="3_cuk0k"]
+[ext_resource type="Texture2D" uid="uid://dqafvl7dlv4uo" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_defeat.png" id="4_aebb8"]
+[ext_resource type="Texture2D" uid="uid://cxxgjwed63n75" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_guard.png" id="5_7d1xb"]
+[ext_resource type="Texture2D" uid="uid://dv1fg2i30m68j" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_hit.png" id="6_fk58b"]
+[ext_resource type="Texture2D" uid="uid://b8aps1e2i7le8" path="res://assets/world/actors/vol4a_candidates/rev4_complete_armed/chr_sari_victory.png" id="7_ipk7a"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8ojrc"]
 atlas = ExtResource("1_2lt68")

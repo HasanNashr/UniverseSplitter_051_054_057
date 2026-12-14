@@ -30,6 +30,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot-dir="):
 			shot_dir = arg.substr("--shot-dir=".length())
+		elif arg == "--explore-v2":
+			ProjectSettings.set_setting("vector_flow/use_exploration_v2", true)
 	if shot_dir == "":
 		push_error("Butuh --shot-dir=<path>")
 		get_tree().quit(1)
@@ -52,7 +54,34 @@ func _ready() -> void:
 	print("FIELD animations=", _anim.sprite_frames.get_animation_names())
 	_print_feature_state("start")
 	if "--probe" in OS.get_cmdline_user_args():
-		await get_tree().create_timer(0.6).timeout
+		var probe_map := 0
+		var probe_pos := Vector2(112, 24)
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--map="):
+				probe_map = int(arg.trim_prefix("--map="))
+			elif arg.begins_with("--pos="):
+				var parts := arg.trim_prefix("--pos=").split(",")
+				if parts.size() == 2:
+					probe_pos = Vector2(float(parts[0]), float(parts[1]))
+		_world.controller.enter_map(probe_map, probe_pos)
+		await get_tree().create_timer(0.7).timeout
+		if "--open-puzzle" in OS.get_cmdline_user_args():
+			_world._open_puzzle()
+			await get_tree().create_timer(0.5).timeout
+			var layer: Node = _world.puzzle_layer
+			var puzzle: Node = layer.get_child(0) if layer != null and layer.get_child_count() > 0 else null
+			if puzzle != null:
+				var buttons: Array[String] = []
+				var edits: Array[String] = []
+				for node in puzzle.find_children("*", "Button", true, false):
+					buttons.append((node as Button).text)
+				for node in puzzle.find_children("*", "LineEdit", true, false):
+					edits.append((node as LineEdit).name)
+				print("PUZZLE UI buttons=", buttons, " edits=", edits)
+			await _save_window("basis_panel", {})
+			if "--drive-puzzle" in OS.get_cmdline_user_args() and puzzle != null:
+				await _drive_basis_puzzle(puzzle)
+		await _save_window("hud_probe", {})
 		get_tree().quit(0)
 		return
 	await _run("idle", 0, 6, 2000)
@@ -87,8 +116,8 @@ func _on_frame_changed() -> void:
 	_capture_frame(String(animation), index, elapsed)
 
 
-## Minimal evidence for the patrol and facing-vector features: the trainer
-## positions move with the tick, and the facing overlay follows the input.
+## Minimal evidence for the patrol feature: trainer positions move with the
+## tick (the facing overlay was removed at the user's request).
 func _print_feature_state(tag: String) -> void:
 	var trainers: Array = _world.defs.trainers_on(0)
 	var positions: Array = []
@@ -106,6 +135,72 @@ func _print_feature_state(tag: String) -> void:
 	print("FIELD FEATURE %s ticks=%d trainers=%s facing_overlay=%s" % [
 		tag, int(_world.controller.state.ticks), str(positions),
 		"none" if overlay == null else str(overlay.get("_direction"))])
+
+
+## Drives the basis puzzle UI through dependent pair -> valid basis with a
+## wrong coordinate -> correct coordinate, capturing each state.
+func _drive_basis_puzzle(puzzle: Node) -> void:
+	var buttons: Dictionary = {}
+	for node in puzzle.find_children("*", "Button", true, false):
+		var button := node as Button
+		buttons[button.text] = button
+	var edits: Array[Node] = puzzle.find_children("*", "LineEdit", true, false)
+	_press_button(buttons, "A")
+	_press_button(buttons, "B")
+	await get_tree().create_timer(0.35).timeout
+	print("BASIS pair after A,B = ", _world.controller.director.basis_bridge.pair_indices())
+	await _save_window("basis_dependent", {})
+	_press_button(buttons, "C")
+	_press_button(buttons, "D")
+	await get_tree().create_timer(0.35).timeout
+	print("BASIS pair after C,D = ", _world.controller.director.basis_bridge.pair_indices())
+	if edits.size() >= 2:
+		var c1 := edits[edits.size() - 2] as LineEdit
+		var c2 := edits[edits.size() - 1] as LineEdit
+		c1.text = "0"
+		c2.text = "0"
+	_press_button(buttons, "Kirim jawaban")
+	await get_tree().create_timer(0.4).timeout
+	await _save_window("basis_wrong", {})
+	if edits.size() >= 2:
+		var c1 := edits[edits.size() - 2] as LineEdit
+		var c2 := edits[edits.size() - 1] as LineEdit
+		c1.text = "3"
+		c2.text = "1"
+	_press_button(buttons, "Kirim jawaban")
+	await get_tree().create_timer(0.5).timeout
+	await _save_window("basis_correct", {})
+	_press_button(buttons, "Tutup")
+	await get_tree().create_timer(0.5).timeout
+	await _save_window("bridge_open", {})
+	var terrain_layer := _world.view.get_node_or_null("Terrain") as TileMapLayer
+	var water_layer := _world.view.get_node_or_null("Water") as TileMapLayer
+	if terrain_layer != null and water_layer != null:
+		var cell := Vector2i(123, 138)
+		print("BRIDGE cell terrain=", terrain_layer.get_cell_atlas_coords(cell), " source=", terrain_layer.get_cell_source_id(cell),
+			" water=", water_layer.get_cell_atlas_coords(cell), " water_source=", water_layer.get_cell_source_id(cell))
+	_world.controller.state.stamina = PlayerMover.STAMINA_MAX
+	_world.controller.state.player_pos = Vector2(117 * 16, 138 * 16)
+	await get_tree().create_timer(0.4).timeout
+	var before_x: float = _world.controller.state.player_pos.x
+	_world.controller.external_mask = PlayerMover.BTN_RIGHT | PlayerMover.BTN_SPRINT
+	await get_tree().create_timer(2.2).timeout
+	_world.controller.external_mask = 0
+	await get_tree().create_timer(0.2).timeout
+	var after_x: float = _world.controller.state.player_pos.x
+	print("BRIDGE cross from_x=", before_x, " to_x=", after_x, " open=", _world.controller.director.bridge_open(),
+		" mid_walkable=", _world.controller.director.bridge_walkable_tile(1, Vector2i(123, 138)))
+	await _save_window("bridge_crossed", {})
+
+
+func _press_button(buttons: Dictionary, prefix: String) -> void:
+	for text in buttons:
+		if str(text).begins_with(prefix):
+			var button := buttons[text] as Button
+			if button.toggle_mode:
+				button.button_pressed = not button.button_pressed
+			button.pressed.emit()
+			return
 
 
 func _capture_frame(animation: String, index: int, elapsed: int) -> void:

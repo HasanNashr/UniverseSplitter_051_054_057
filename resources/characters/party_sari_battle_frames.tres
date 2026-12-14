@@ -1,11 +1,11 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bulqs06nh6s00"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_attack.png" id="1_862p8"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_battle_idle.png" id="2_byusf"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_defeat.png" id="3_n3mko"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_guard.png" id="4_5ureu"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_hit.png" id="5_cn3st"]
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a/chr_sari_victory.png" id="6_mey3q"]
+[ext_resource type="Texture2D" uid="uid://dmxuxgy8re0ae" path="res://assets/world/actors/vol4a/chr_sari_attack.png" id="1_862p8"]
+[ext_resource type="Texture2D" uid="uid://teqd370oauol" path="res://assets/world/actors/vol4a/chr_sari_battle_idle.png" id="2_byusf"]
+[ext_resource type="Texture2D" uid="uid://b5dabrcw3jsns" path="res://assets/world/actors/vol4a/chr_sari_defeat.png" id="3_n3mko"]
+[ext_resource type="Texture2D" uid="uid://cvkh5r02lmosc" path="res://assets/world/actors/vol4a/chr_sari_guard.png" id="4_5ureu"]
+[ext_resource type="Texture2D" uid="uid://cp8gf28h3xh65" path="res://assets/world/actors/vol4a/chr_sari_hit.png" id="5_cn3st"]
+[ext_resource type="Texture2D" uid="uid://cdh0bre0kqe62" path="res://assets/world/actors/vol4a/chr_sari_victory.png" id="6_mey3q"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cwagt"]
 atlas = ExtResource("1_862p8")

@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3]
+[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3 uid="uid://c5hl6s8ufa43p"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_sari_badge.png" id="1_y3g3u"]
-[ext_resource type="Script" path="res://scripts/battle/battle_equipment_visual.gd" id="2_bt4ar"]
-[ext_resource type="SpriteFrames" path="res://resources/characters/candidates/party_sari_battle_frames_candidate.tres" id="3_2hpos"]
+[ext_resource type="Texture2D" uid="uid://dwhatg4d3s1ww" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_sari_badge.png" id="1_y3g3u"]
+[ext_resource type="Script" uid="uid://tku8si0mo8p1" path="res://scripts/battle/battle_equipment_visual.gd" id="2_bt4ar"]
+[ext_resource type="SpriteFrames" uid="uid://bjpc6h18l7515" path="res://resources/characters/candidates/party_sari_battle_frames_candidate.tres" id="3_2hpos"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_kjpag"]
 atlas = ExtResource("1_y3g3u")

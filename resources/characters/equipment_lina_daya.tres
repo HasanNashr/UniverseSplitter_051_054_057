@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3]
+[gd_resource type="Resource" script_class="BattleEquipmentVisual" format=3 uid="uid://rwfxf2cg7q7t"]
 
-[ext_resource type="Texture2D" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_lina_badge.png" id="1_h510h"]
-[ext_resource type="Script" path="res://scripts/battle/battle_equipment_visual.gd" id="2_ypey4"]
-[ext_resource type="SpriteFrames" path="res://resources/characters/candidates/party_lina_battle_frames_candidate.tres" id="3_yma6f"]
+[ext_resource type="Texture2D" uid="uid://ct7ic0amsniar" path="res://assets/world/actors/vol4a_candidates/rev4_equipment/eq_lina_badge.png" id="1_h510h"]
+[ext_resource type="Script" uid="uid://tku8si0mo8p1" path="res://scripts/battle/battle_equipment_visual.gd" id="2_ypey4"]
+[ext_resource type="SpriteFrames" uid="uid://clu5n6jhdoqt1" path="res://resources/characters/candidates/party_lina_battle_frames_candidate.tres" id="3_yma6f"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_fs3i7"]
 atlas = ExtResource("1_h510h")
