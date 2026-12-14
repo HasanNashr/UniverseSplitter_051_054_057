@@ -4,6 +4,9 @@ extends Resource
 ## Edit this resource in the inspector (resources/math/basis_bridge.tres):
 ## the four vectors A-D, the target t, the tolerance and the water tiles the
 ## bridge covers. Runtime code never hardcodes the puzzle numbers.
+##
+## Port ke Rust (gdext): fungsi turunan memanggil VvBasisBridgeData bila
+## ekstensi dimuat; field @export tetap hidup di resource ini.
 
 @export_group("Vectors")
 ## Column 1 of the candidate matrix B = [a b]. A and B are parallel.
@@ -36,8 +39,29 @@ extends Resource
 
 ## The four candidates in A-D order (index 0 = A ... 3 = D).
 func vectors() -> Array[Vector2]:
-	return [vector_a, vector_b, vector_c, vector_d]
+	if ClassDB.class_exists("VvBasisBridgeData"):
+		var out: Array[Vector2] = []
+		out.assign(ClassDB.class_call_static(
+			"VvBasisBridgeData", "vectors", vector_a, vector_b, vector_c, vector_d
+		))
+		return out
+	return _gd_vectors()
 
 
 static func letters() -> Array[String]:
+	if ClassDB.class_exists("VvBasisBridgeData"):
+		var out: Array[String] = []
+		out.assign(ClassDB.class_call_static("VvBasisBridgeData", "letters"))
+		return out
+	return _gd_letters()
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_vectors() -> Array[Vector2]:
+	return [vector_a, vector_b, vector_c, vector_d]
+
+
+static func _gd_letters() -> Array[String]:
 	return ["A", "B", "C", "D"]
