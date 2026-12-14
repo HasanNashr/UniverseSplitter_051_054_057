@@ -6,6 +6,12 @@ extends RefCounted
 ##   local.json  browser-local data (equipment, talisman, journal, bestiary)
 ## Writes are temp-file + rename and revision-checked. On Web `user://` is
 ## IndexedDB, so both stores stay browser-local.
+##
+## Port ke Rust (gdext): VvSaveStore memegang root/profile, sanitasi, path,
+## pemeriksaan revisi dan parsing JSON. Backend tetap objek GDScript (File /
+## Memory / test double) dan dikirim sebagai argumen; IO file tetap di sini.
+## Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript asli
+## (_gd).
 
 const DEFAULT_ROOT := "user://vector_valley"
 const SLOT_MIN := 1
@@ -15,17 +21,117 @@ var root := DEFAULT_ROOT
 var profile := "lokal"
 var backend: Variant
 
+var _rust: Object = null
+
 
 func _init(p_root: String = DEFAULT_ROOT, p_backend: Variant = null) -> void:
 	root = p_root
 	backend = p_backend if p_backend != null else FileBackend.new()
+	if ClassDB.class_exists("VvSaveStore"):
+		_rust = ClassDB.class_call_static("VvSaveStore", "create", root, profile)
 
 
 func set_profile(p_profile: String) -> void:
-	profile = sanitize_profile(p_profile)
+	if _rust != null:
+		_sync()
+		profile = str(_rust.call("set_profile", p_profile))
+		return
+	profile = _gd_sanitize_profile(p_profile)
 
 
 static func sanitize_profile(raw: String) -> String:
+	if ClassDB.class_exists("VvSaveStore"):
+		return ClassDB.class_call_static("VvSaveStore", "sanitize_profile", raw)
+	return _gd_sanitize_profile(raw)
+
+
+func profile_dir() -> String:
+	if _rust != null:
+		_sync()
+		return str(_rust.call("profile_dir"))
+	return _gd_profile_dir()
+
+
+func slot_path(slot: int) -> String:
+	if _rust != null:
+		_sync()
+		return str(_rust.call("slot_path", slot))
+	return _gd_slot_path(slot)
+
+
+func local_path() -> String:
+	if _rust != null:
+		_sync()
+		return str(_rust.call("local_path"))
+	return _gd_local_path()
+
+
+# --- Slots -------------------------------------------------------------
+
+func read_slot(slot: int) -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("read_slot", slot, backend)
+	return _gd_read_slot(slot)
+
+
+func write_slot(slot: int, envelope: Dictionary, expected_revision: int = -1) -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("write_slot", slot, envelope, expected_revision, backend)
+	return _gd_write_slot(slot, envelope, expected_revision)
+
+
+func clear_slot(slot: int) -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("clear_slot", slot, backend)
+	return _gd_clear_slot(slot)
+
+
+## Lightweight rows for the Simpan page; a corrupt slot is reported, not hidden.
+func slot_summaries() -> Array:
+	if _rust != null:
+		_sync()
+		return _rust.call("slot_summaries", backend)
+	return _gd_slot_summaries()
+
+
+# --- Local profile store ----------------------------------------------
+
+func read_local() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("read_local", backend)
+	return _gd_read_local()
+
+
+func write_local(envelope: Dictionary) -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("write_local", envelope, backend)
+	return _gd_write_local(envelope)
+
+
+func clear_local() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("clear_local", backend)
+	return _gd_clear_local()
+
+
+# --- Sinkronisasi Rust ---------------------------------------------------
+
+func _sync() -> void:
+	if _rust == null:
+		return
+	_rust.call("sync", root, profile)
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_sanitize_profile(raw: String) -> String:
 	var clean := ""
 	for i in raw.strip_edges().length():
 		var c := raw.strip_edges()[i]
@@ -36,24 +142,22 @@ static func sanitize_profile(raw: String) -> String:
 	return clean if clean != "" and clean not in [".", ".."] else "lokal"
 
 
-func profile_dir() -> String:
+func _gd_profile_dir() -> String:
 	return root.path_join(profile)
 
 
-func slot_path(slot: int) -> String:
-	return profile_dir().path_join("slot%d.json" % slot)
+func _gd_slot_path(slot: int) -> String:
+	return _gd_profile_dir().path_join("slot%d.json" % slot)
 
 
-func local_path() -> String:
-	return profile_dir().path_join("local.json")
+func _gd_local_path() -> String:
+	return _gd_profile_dir().path_join("local.json")
 
 
-# --- Slots -------------------------------------------------------------
-
-func read_slot(slot: int) -> Dictionary:
+func _gd_read_slot(slot: int) -> Dictionary:
 	if slot < SLOT_MIN or slot > SLOT_MAX:
 		return RpgResult.fail("Slot simpan tidak valid (1-3).")
-	var path := slot_path(slot)
+	var path := _gd_slot_path(slot)
 	if not bool(backend.exists(path)):
 		return RpgResult.fail("Slot %d kosong." % slot)
 	var text: Variant = backend.read_text(path)
@@ -65,11 +169,11 @@ func read_slot(slot: int) -> Dictionary:
 	return RpgResult.ok({"path": path, "envelope": parser.data})
 
 
-func write_slot(slot: int, envelope: Dictionary, expected_revision: int = -1) -> Dictionary:
+func _gd_write_slot(slot: int, envelope: Dictionary, expected_revision: int = -1) -> Dictionary:
 	if slot < SLOT_MIN or slot > SLOT_MAX:
 		return RpgResult.fail("Slot simpan tidak valid (1-3).")
 	var new_revision := int(envelope.get("revision", 0))
-	var existing := read_slot(slot)
+	var existing := _gd_read_slot(slot)
 	if bool(existing["ok"]):
 		var old_revision := int((existing["envelope"] as Dictionary).get("revision", 0))
 		if expected_revision >= 0 and old_revision != expected_revision:
@@ -78,17 +182,17 @@ func write_slot(slot: int, envelope: Dictionary, expected_revision: int = -1) ->
 			return RpgResult.fail("Slot %d sudah berisi revisi %d; muat dulu sebelum menimpa." % [slot, old_revision])
 	elif expected_revision > 0:
 		return RpgResult.fail("Slot %d tidak punya revisi %d." % [slot, expected_revision])
-	var path := slot_path(slot)
+	var path := _gd_slot_path(slot)
 	var error: String = backend.write_text(path, JSON.stringify(envelope, "\t"))
 	if error != "":
 		return RpgResult.fail(error)
 	return RpgResult.ok({"path": path, "revision": new_revision})
 
 
-func clear_slot(slot: int) -> Dictionary:
+func _gd_clear_slot(slot: int) -> Dictionary:
 	if slot < SLOT_MIN or slot > SLOT_MAX:
 		return RpgResult.fail("Slot simpan tidak valid (1-3).")
-	var path := slot_path(slot)
+	var path := _gd_slot_path(slot)
 	if not bool(backend.exists(path)):
 		return RpgResult.ok({"removed": false})
 	var error: String = backend.remove(path)
@@ -97,13 +201,12 @@ func clear_slot(slot: int) -> Dictionary:
 	return RpgResult.ok({"removed": true})
 
 
-## Lightweight rows for the Simpan page; a corrupt slot is reported, not hidden.
-func slot_summaries() -> Array:
+func _gd_slot_summaries() -> Array:
 	var rows: Array = []
 	for slot in range(SLOT_MIN, SLOT_MAX + 1):
-		var read := read_slot(slot)
+		var read := _gd_read_slot(slot)
 		if not bool(read["ok"]):
-			rows.append({"slot": slot, "exists": bool(backend.exists(slot_path(slot))), "ok": false, "reason": read["reason"]})
+			rows.append({"slot": slot, "exists": bool(backend.exists(_gd_slot_path(slot))), "ok": false, "reason": read["reason"]})
 			continue
 		var envelope: Dictionary = read["envelope"]
 		var world: Dictionary = envelope.get("world", {})
@@ -120,10 +223,8 @@ func slot_summaries() -> Array:
 	return rows
 
 
-# --- Local profile store ----------------------------------------------
-
-func read_local() -> Dictionary:
-	var path := local_path()
+func _gd_read_local() -> Dictionary:
+	var path := _gd_local_path()
 	if not bool(backend.exists(path)):
 		return RpgResult.fail("Data lokal profil belum ada.")
 	var text: Variant = backend.read_text(path)
@@ -135,16 +236,16 @@ func read_local() -> Dictionary:
 	return RpgResult.ok({"path": path, "envelope": parser.data})
 
 
-func write_local(envelope: Dictionary) -> Dictionary:
-	var path := local_path()
+func _gd_write_local(envelope: Dictionary) -> Dictionary:
+	var path := _gd_local_path()
 	var error: String = backend.write_text(path, JSON.stringify(envelope, "\t"))
 	if error != "":
 		return RpgResult.fail(error)
 	return RpgResult.ok({"path": path})
 
 
-func clear_local() -> Dictionary:
-	var path := local_path()
+func _gd_clear_local() -> Dictionary:
+	var path := _gd_local_path()
 	if not bool(backend.exists(path)):
 		return RpgResult.ok({"removed": false})
 	var error: String = backend.remove(path)

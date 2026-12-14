@@ -6,6 +6,13 @@ extends RefCounted
 ## stage_state string. Local envelope (browser-local, per profile): party,
 ## equipment, talisman, job progress, inventory and journal. Keeping them in
 ## separate files means a slot overwrite can never wipe gear or bestiary.
+##
+## Port ke Rust (gdext): VvSaveProfile menyusun dan memvalidasi envelope.
+## Penyusunan tetap memakai objek hidup (stage/party/journal) dan jam mesin,
+## jadi shim mengekstrak nilainya lebih dulu; import_legacy tetap di sini
+## karena hasilnya harus instance shim RpgStageState/RpgJobProgress (decode
+## keduanya sendiri sudah Rust). Bila ekstensi tidak dimuat, metode jatuh ke
+## implementasi GDScript asli (_gd).
 
 const VERSION := 2
 const KIND_SLOT := "slot"
@@ -14,6 +21,98 @@ const SECRET_KEYS := ["password", "passwd", "token", "session", "cookie", "secre
 
 
 static func build_slot(
+	profile_ref: String,
+	slot: int,
+	revision: int,
+	stage: RpgStageState,
+	position: Vector2 = Vector2(32.0, 112.0),
+	spotted_count: int = 0,
+	legacy_raw: String = ""
+) -> Dictionary:
+	if ClassDB.class_exists("VvSaveProfile"):
+		return ClassDB.class_call_static(
+			"VvSaveProfile",
+			"build_slot",
+			profile_ref,
+			slot,
+			revision,
+			stage.map_id,
+			stage.catalog.map_name(stage.map_id) if stage.catalog != null else "",
+			stage.encode(),
+			position.x,
+			position.y,
+			spotted_count,
+			legacy_raw,
+			Time.get_datetime_string_from_system()
+		)
+	return _gd_build_slot(profile_ref, slot, revision, stage, position, spotted_count, legacy_raw)
+
+
+static func build_local(
+	profile_ref: String,
+	party: RpgParty,
+	journal: RpgJournal,
+	settings_ref: String = ""
+) -> Dictionary:
+	if ClassDB.class_exists("VvSaveProfile"):
+		return ClassDB.class_call_static(
+			"VvSaveProfile",
+			"build_local",
+			profile_ref,
+			party.to_dict(),
+			journal.to_dict(),
+			settings_ref,
+			Time.get_datetime_string_from_system()
+		)
+	return _gd_build_local(profile_ref, party, journal, settings_ref)
+
+
+static func validate_slot(envelope: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvSaveProfile"):
+		return ClassDB.class_call_static("VvSaveProfile", "validate_slot", envelope)
+	return _gd_validate_slot(envelope)
+
+
+static func validate_local(envelope: Dictionary) -> Dictionary:
+	if ClassDB.class_exists("VvSaveProfile"):
+		return ClassDB.class_call_static("VvSaveProfile", "validate_local", envelope)
+	return _gd_validate_local(envelope)
+
+
+static func _secret_key(envelope: Dictionary) -> String:
+	if ClassDB.class_exists("VvSaveProfile"):
+		return ClassDB.class_call_static("VvSaveProfile", "secret_key_of", envelope)
+	return _gd_secret_key(envelope)
+
+
+## v1 -> v2 adapter. Both legacy strings are preserved verbatim in
+## `legacy_raw`; a bad job payload does not discard a good stage_state.
+static func import_legacy(
+	catalog: RpgCatalog,
+	stage_text: String,
+	map_id: int,
+	job_text: String = "",
+	in_battle: bool = false
+) -> Dictionary:
+	var stage := RpgStageState.new(catalog)
+	stage.set_map(map_id)
+	var stage_result := stage.decode(stage_text)
+	var job_progress := RpgJobProgress.new(catalog)
+	var job_result := job_progress.decode(job_text, in_battle)
+	return {
+		"ok": bool(stage_result.get("ok", false)),
+		"stage": stage,
+		"stage_result": stage_result,
+		"job_progress": job_progress,
+		"job_result": job_result,
+		"legacy_raw": {"stage_state": stage_text, "job_progress": job_text},
+	}
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_build_slot(
 	profile_ref: String,
 	slot: int,
 	revision: int,
@@ -44,7 +143,7 @@ static func build_slot(
 	return envelope
 
 
-static func build_local(
+static func _gd_build_local(
 	profile_ref: String,
 	party: RpgParty,
 	journal: RpgJournal,
@@ -61,8 +160,8 @@ static func build_local(
 	}
 
 
-static func validate_slot(envelope: Dictionary) -> Dictionary:
-	var secret := _secret_key(envelope)
+static func _gd_validate_slot(envelope: Dictionary) -> Dictionary:
+	var secret := _gd_secret_key(envelope)
 	if secret != "":
 		return RpgResult.fail("Simpanan tidak boleh memuat kredensial (%s)." % secret)
 	if int(envelope.get("version", 0)) != VERSION:
@@ -110,8 +209,8 @@ static func validate_slot(envelope: Dictionary) -> Dictionary:
 	return RpgResult.ok()
 
 
-static func validate_local(envelope: Dictionary) -> Dictionary:
-	var secret := _secret_key(envelope)
+static func _gd_validate_local(envelope: Dictionary) -> Dictionary:
+	var secret := _gd_secret_key(envelope)
 	if secret != "":
 		return RpgResult.fail("Data lokal tidak boleh memuat kredensial (%s)." % secret)
 	if int(envelope.get("version", 0)) != VERSION:
@@ -126,32 +225,8 @@ static func validate_local(envelope: Dictionary) -> Dictionary:
 	return RpgResult.ok()
 
 
-static func _secret_key(envelope: Dictionary) -> String:
+static func _gd_secret_key(envelope: Dictionary) -> String:
 	for key in envelope:
 		if str(key).to_lower() in SECRET_KEYS:
 			return str(key)
 	return ""
-
-
-## v1 -> v2 adapter. Both legacy strings are preserved verbatim in
-## `legacy_raw`; a bad job payload does not discard a good stage_state.
-static func import_legacy(
-	catalog: RpgCatalog,
-	stage_text: String,
-	map_id: int,
-	job_text: String = "",
-	in_battle: bool = false
-) -> Dictionary:
-	var stage := RpgStageState.new(catalog)
-	stage.set_map(map_id)
-	var stage_result := stage.decode(stage_text)
-	var job_progress := RpgJobProgress.new(catalog)
-	var job_result := job_progress.decode(job_text, in_battle)
-	return {
-		"ok": bool(stage_result.get("ok", false)),
-		"stage": stage,
-		"stage_result": stage_result,
-		"job_progress": job_progress,
-		"job_result": job_result,
-		"legacy_raw": {"stage_state": stage_text, "job_progress": job_text},
-	}

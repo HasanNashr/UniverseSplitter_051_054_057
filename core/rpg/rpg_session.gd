@@ -7,6 +7,12 @@ extends RefCounted
 ##   * party/equipment/talisman/job progress/journal/bestiary (local file) are
 ##     browser-local, exactly like the legacy client's localStorage keys.
 ## Inventory and stage coins are synchronised only at the save/load edge.
+##
+## Port ke Rust (gdext): VvRpgSession memegang skalar sesi dan keputusan murni
+## (jarak pedagang, rencana revisi simpan, pemeriksaan envelope muat, snapshot
+## komposit). Komposisi objek, signal, Callable dan static shared tetap di
+## shim. Bila ekstensi tidak dimuat, metode jatuh ke implementasi GDScript
+## asli (_gd).
 
 signal changed
 signal slot_loaded(slot: int)
@@ -34,6 +40,7 @@ var field_snapshot_source: Callable = Callable()
 var merchant_override := -1
 
 var _in_battle := false
+var _rust: Object = null
 
 
 func _init(p_catalog: RpgCatalog = null, p_store: RpgSaveStore = null) -> void:
@@ -43,6 +50,8 @@ func _init(p_catalog: RpgCatalog = null, p_store: RpgSaveStore = null) -> void:
 	party = RpgParty.new(catalog)
 	inventory = RpgInventory.new(catalog)
 	journal = RpgJournal.new(catalog)
+	if ClassDB.class_exists("VvRpgSession"):
+		_rust = ClassDB.class_call_static("VvRpgSession", "create")
 	profile_ref = store.profile
 	journal.visit_map(stage.map_id)
 	sync_context()
@@ -68,14 +77,12 @@ func reset_new() -> void:
 	party.reset()
 	inventory.reset()
 	journal.reset()
-	revision = 0
-	current_slot = 1
-	position = Vector2(32.0, 112.0)
-	spotted_count = 0
-	legacy_raw = ""
-	field_snapshot.clear()
-	merchant_override = -1
-	_in_battle = false
+	if _rust != null:
+		_sync()
+		_rust.call("reset_scalars")
+		_pull()
+	else:
+		_gd_reset_scalars()
 	journal.visit_map(0)
 	sync_context()
 	notify()
@@ -86,18 +93,27 @@ func notify() -> void:
 
 
 func set_in_battle(value: bool) -> void:
-	_in_battle = value
+	if _rust != null:
+		_sync()
+		_rust.call("set_in_battle", value)
+		_pull()
+	else:
+		_gd_set_in_battle(value)
 	sync_context()
 
 
 func in_battle() -> bool:
-	return _in_battle
+	if _rust != null:
+		_sync()
+		return bool(_rust.call("in_battle"))
+	return _gd_in_battle()
 
 
 func near_merchant() -> bool:
-	if merchant_override >= 0:
-		return merchant_override == 1
-	return stage.map_id == 6
+	if _rust != null:
+		_sync()
+		return bool(_rust.call("near_merchant", stage.map_id))
+	return _gd_near_merchant()
 
 
 func sync_context() -> void:
@@ -149,32 +165,30 @@ func save_slot(target_slot: int = -1, overwrite_confirmed := false) -> Dictionar
 			position = Vector2(float(field_snapshot["player_x"]), float(field_snapshot["player_y"]))
 	var existing := store.read_slot(slot)
 	var exists := bool(existing.get("ok", false))
-	if not exists and bool(store.backend.exists(store.slot_path(slot))):
-		return RpgResult.fail("Slot ini rusak. Gunakan slot lain agar data lama tetap aman.")
-	var expected := -1
-	var next_revision := 1
-	if exists:
-		var found: int = int(existing["envelope"].get("revision", 0))
-		if slot == current_slot and revision > 0:
-			expected = revision
-		elif overwrite_confirmed:
-			expected = found
-		else:
-			return RpgResult.fail("Slot %d sudah berisi progres. Konfirmasi sebelum mengganti." % slot, {"needs_confirmation": true})
-		next_revision = expected + 1
+	var plan: Dictionary
+	if _rust != null:
+		_sync()
+		plan = _rust.call(
+			"save_plan",
+			slot,
+			overwrite_confirmed,
+			exists,
+			int((existing.get("envelope", {}) as Dictionary).get("revision", 0)),
+			bool(store.backend.exists(store.slot_path(slot)))
+		)
+	else:
+		plan = _gd_save_plan(slot, overwrite_confirmed, exists, existing)
+	if not bool(plan.get("ok", false)):
+		return plan
+	var expected := int(plan.get("expected", -1))
+	var next_revision := int(plan.get("next_revision", 1))
 	var envelope := RpgSaveProfile.build_slot(profile_ref, slot, next_revision, stage, position, spotted_count, legacy_raw)
 	# New saves embed complete per-slot progress. Older v2 files still load
 	# their old profile-local data through the fallback below.
 	envelope["party"] = party.to_dict()
 	envelope["journal"] = journal.to_dict()
 	if not field_snapshot.is_empty():
-		var full := field_snapshot.duplicate(true)
-		full["stage"] = stage.to_dict()
-		full["party"] = party.to_dict()
-		full["map_index"] = stage.map_id
-		full["player_x"] = position.x
-		full["player_y"] = position.y
-		envelope["field_snapshot"] = full
+		envelope["field_snapshot"] = _field_envelope()
 	var written := store.write_slot(slot, envelope, expected)
 	if not bool(written["ok"]):
 		return written
@@ -185,6 +199,19 @@ func save_slot(target_slot: int = -1, overwrite_confirmed := false) -> Dictionar
 		return RpgResult.fail("Slot tersimpan, tetapi data lokal gagal: " + str(local["reason"]), {"slot_saved": true, "revision": revision})
 	notify()
 	return RpgResult.ok({"slot": slot, "revision": revision, "local": bool(local["ok"])})
+
+
+func _field_envelope() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("enrich_field_snapshot", stage.to_dict(), party.to_dict(), stage.map_id)
+	var full := field_snapshot.duplicate(true)
+	full["stage"] = stage.to_dict()
+	full["party"] = party.to_dict()
+	full["map_index"] = stage.map_id
+	full["player_x"] = position.x
+	full["player_y"] = position.y
+	return full
 
 
 func save_local() -> Dictionary:
@@ -201,9 +228,17 @@ func load_slot(target_slot: int = -1) -> Dictionary:
 	var valid := RpgSaveProfile.validate_slot(envelope)
 	if not bool(valid["ok"]):
 		return valid
-	if str(envelope.get("profile_ref", "")) != profile_ref:
-		return RpgResult.fail("Simpanan milik profil lain (%s)." % str(envelope.get("profile_ref", "")))
-	var world: Dictionary = envelope.get("world", {})
+	var info: Dictionary
+	if _rust != null:
+		_sync()
+		info = _rust.call("load_info", envelope)
+		if not bool(info.get("ok", false)):
+			return info
+	else:
+		if str(envelope.get("profile_ref", "")) != profile_ref:
+			return RpgResult.fail("Simpanan milik profil lain (%s)." % str(envelope.get("profile_ref", "")))
+		info = _gd_load_info(envelope)
+	var world: Dictionary = info["world"]
 	var temp := RpgStageState.new(catalog)
 	temp.set_map(int(world.get("map_id", 0)))
 	var decoded := temp.decode(str(world.get("stage_state", "")))
@@ -230,12 +265,12 @@ func load_slot(target_slot: int = -1) -> Dictionary:
 	inventory.from_dict({"coins": stage.coins, "tonics": stage.tonics})
 	journal.sync_from_stage(stage)
 	journal.visit_map(stage.map_id)
-	position = Vector2(float(world.get("pos_x", 32.0)), float(world.get("pos_y", 112.0)))
-	spotted_count = int(world.get("spotted_count", 0))
-	legacy_raw = str((envelope.get("legacy_raw", {}) as Dictionary).get("stage_state", ""))
+	position = Vector2(float(info.get("pos_x", 32.0)), float(info.get("pos_y", 112.0)))
+	spotted_count = int(info.get("spotted_count", 0))
+	legacy_raw = str(info.get("legacy_raw", ""))
 	current_slot = slot
-	revision = int(envelope.get("revision", 0))
-	field_snapshot = (envelope.get("field_snapshot", {}) as Dictionary).duplicate(true)
+	revision = int(info.get("revision", 0))
+	field_snapshot = (info.get("field_snapshot", {}) as Dictionary).duplicate(true)
 	sync_context()
 	notify()
 	slot_loaded.emit(slot)
@@ -250,7 +285,11 @@ func load_local() -> Dictionary:
 	var valid := RpgSaveProfile.validate_local(envelope)
 	if not bool(valid["ok"]):
 		return valid
-	if str(envelope.get("profile_ref", "")) != profile_ref:
+	if _rust != null:
+		_sync()
+		if not bool(_rust.call("local_profile_ok", envelope)):
+			return RpgResult.fail("Data lokal milik profil lain.")
+	elif not _gd_local_profile_ok(envelope):
 		return RpgResult.fail("Data lokal milik profil lain.")
 	party.from_dict(envelope.get("party", {}))
 	journal.from_dict(envelope.get("journal", {}))
@@ -379,6 +418,85 @@ func decode_stage_summary(text: String) -> Dictionary:
 
 
 func snapshot() -> Dictionary:
+	if _rust != null:
+		_sync()
+		return _rust.call("snapshot", stage.to_dict(), party.to_dict(), inventory.to_dict(), journal.to_dict())
+	return _gd_snapshot()
+
+
+func apply_snapshot(data: Dictionary) -> void:
+	if _rust != null:
+		_sync()
+		_rust.call("apply_snapshot", data)
+		_pull()
+	else:
+		_gd_apply_snapshot_scalars(data)
+	stage.from_dict(data.get("stage", {}))
+	party.from_dict(data.get("party", {}))
+	inventory.from_dict(data.get("inventory", {}))
+	journal.from_dict(data.get("journal", {}))
+	sync_context()
+	notify()
+
+
+# --- Sinkronisasi Rust ---------------------------------------------------
+
+func _sync() -> void:
+	if _rust == null:
+		return
+	_rust.call(
+		"sync",
+		profile_ref,
+		current_slot,
+		revision,
+		position,
+		spotted_count,
+		legacy_raw,
+		field_snapshot,
+		merchant_override,
+		_in_battle
+	)
+
+
+func _pull() -> void:
+	if _rust == null:
+		return
+	var state: Dictionary = _rust.call("state")
+	profile_ref = str(state.get("profile_ref", profile_ref))
+	current_slot = int(state.get("current_slot", current_slot))
+	revision = int(state.get("revision", revision))
+	position = state.get("position", position)
+	spotted_count = int(state.get("spotted_count", spotted_count))
+	legacy_raw = str(state.get("legacy_raw", legacy_raw))
+	field_snapshot = (state.get("field_snapshot", {}) as Dictionary).duplicate(true)
+	merchant_override = int(state.get("merchant_override", merchant_override))
+	_in_battle = bool(state.get("in_battle", _in_battle))
+
+
+## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+func _gd_near_merchant() -> bool:
+	if merchant_override >= 0:
+		return merchant_override == 1
+	return stage.map_id == 6
+
+
+func _gd_load_info(envelope: Dictionary) -> Dictionary:
+	var world: Dictionary = envelope.get("world", {})
+	return {
+		"ok": true,
+		"world": world,
+		"revision": int(envelope.get("revision", 0)),
+		"legacy_raw": str((envelope.get("legacy_raw", {}) as Dictionary).get("stage_state", "")),
+		"field_snapshot": (envelope.get("field_snapshot", {}) as Dictionary).duplicate(true),
+		"pos_x": float(world.get("pos_x", 32.0)),
+		"pos_y": float(world.get("pos_y", 112.0)),
+		"spotted_count": int(world.get("spotted_count", 0)),
+	}
+
+
+func _gd_snapshot() -> Dictionary:
 	return {
 		"profile_ref": profile_ref,
 		"slot": current_slot,
@@ -390,13 +508,49 @@ func snapshot() -> Dictionary:
 	}
 
 
-func apply_snapshot(data: Dictionary) -> void:
+func _gd_set_in_battle(value: bool) -> void:
+	_in_battle = value
+
+
+func _gd_in_battle() -> bool:
+	return _in_battle
+
+
+func _gd_reset_scalars() -> void:
+	revision = 0
+	current_slot = 1
+	position = Vector2(32.0, 112.0)
+	spotted_count = 0
+	legacy_raw = ""
+	field_snapshot.clear()
+	merchant_override = -1
+	_in_battle = false
+
+
+func _gd_save_plan(slot: int, overwrite_confirmed: bool, exists: bool, existing: Dictionary) -> Dictionary:
+	if slot < RpgSaveStore.SLOT_MIN or slot > RpgSaveStore.SLOT_MAX:
+		return RpgResult.fail("Slot simpan tidak valid (1-3).")
+	if not exists and bool(store.backend.exists(store.slot_path(slot))):
+		return RpgResult.fail("Slot ini rusak. Gunakan slot lain agar data lama tetap aman.")
+	var expected := -1
+	var next_revision := 1
+	if exists:
+		var found: int = int(existing["envelope"].get("revision", 0))
+		if slot == current_slot and revision > 0:
+			expected = revision
+		elif overwrite_confirmed:
+			expected = found
+		else:
+			return RpgResult.fail("Slot %d sudah berisi progres. Konfirmasi sebelum mengganti." % slot, {"needs_confirmation": true})
+		next_revision = expected + 1
+	return {"ok": true, "expected": expected, "next_revision": next_revision}
+
+
+func _gd_local_profile_ok(envelope: Dictionary) -> bool:
+	return str(envelope.get("profile_ref", "")) == profile_ref
+
+
+func _gd_apply_snapshot_scalars(data: Dictionary) -> void:
 	profile_ref = str(data.get("profile_ref", profile_ref))
 	current_slot = int(data.get("slot", current_slot))
 	revision = int(data.get("revision", revision))
-	stage.from_dict(data.get("stage", {}))
-	party.from_dict(data.get("party", {}))
-	inventory.from_dict(data.get("inventory", {}))
-	journal.from_dict(data.get("journal", {}))
-	sync_context()
-	notify()
