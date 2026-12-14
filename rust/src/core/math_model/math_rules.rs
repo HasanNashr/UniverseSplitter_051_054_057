@@ -35,7 +35,7 @@ fn number(value: &Variant) -> f64 {
 impl VvMathRules {
     /// Accept Vector2i, Vector2 or a two-element array (JSON shape).
     #[func]
-    fn to_vec2i(value: Variant) -> Vector2i {
+    pub(crate) fn to_vec2i(value: Variant) -> Vector2i {
         if let Ok(v) = value.try_to::<Vector2i>() {
             return v;
         }

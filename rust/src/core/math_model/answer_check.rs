@@ -61,7 +61,7 @@ impl VvAnswerCheck {
     /// Per-component status for a submitted vector sum. The expected resultant
     /// is computed locally and never copied into the result.
     #[func]
-    fn check_vector_sum(terms: Array<Variant>, answer: Vector2i) -> Dictionary<Variant, Variant> {
+    pub(crate) fn check_vector_sum(terms: Array<Variant>, answer: Vector2i) -> Dictionary<Variant, Variant> {
         let expected = VvMathRules::add_terms(terms);
         let x_ok = answer.x == expected.x;
         let y_ok = answer.y == expected.y;
