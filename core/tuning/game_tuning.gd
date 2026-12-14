@@ -10,6 +10,11 @@ extends Resource
 ##
 ## Scripts read the shared instance through:
 ##   const TUNING := preload("res://core/tuning/game_tuning.tres")
+##
+## Port ke Rust (gdext): tabel default kanonik ada di VvGameTuning. _init
+## menuliskan default itu lewat ClassDB bila ekstensi dimuat; .tres lalu
+## memulihkan nilai yang tersimpan, jadi nilai hasil edit selalu menang.
+## Tanpa ekstensi, deklarasi @export di bawah adalah fallback GDScript asli.
 
 # --- Movement (PlayerMover) ------------------------------------------------
 
@@ -111,3 +116,9 @@ extends Resource
 ## Boss second phase (kind 4-6 below half HP).
 @export var boss_awaken_atk_bonus := 4
 @export var boss_awaken_speed_bonus := 1.5
+
+
+func _init() -> void:
+	if not ClassDB.class_exists("VvGameTuning"):
+		return
+	ClassDB.class_call_static("VvGameTuning", "apply_defaults", self)
