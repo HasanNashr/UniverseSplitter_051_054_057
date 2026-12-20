@@ -546,6 +546,7 @@ func puzzle_kind() -> String:
 		5:
 			if c.distance_to(Vector2(12 * 16 + 8, 3 * 16 + 8)) < TUNING.puzzle_radius:
 				return "vector_gate"
+			return advanced_puzzle_kind()
 		7:
 			var cap := director.captain_tile()
 			if c.distance_to(Vector2(cap.x * 16 + 8, cap.y * 16 + 8)) < TUNING.puzzle_radius:
@@ -559,6 +560,54 @@ func puzzle_kind() -> String:
 	return ""
 
 
+## These two authored entrances are the current, independently playable
+## part of the matrix lab / tower expansion. The other rooms will connect
+## here when their puzzle implementations are available.
+func advanced_puzzles_enabled() -> bool:
+	if "--legacy-matrix-puzzles" in OS.get_cmdline_user_args():
+		return false
+	return OS.has_feature("editor") or OS.has_feature("vv_presentation") or OS.has_feature("qa_bridge") \
+		or bool(ProjectSettings.get_setting("vector_flow/use_matrix_puzzles", false))
+
+
+func advanced_puzzle_kind() -> String:
+	if state.map_index != 5 or not advanced_puzzles_enabled():
+		return ""
+	var nearest_kind := ""
+	var distance := TUNING.puzzle_radius
+	for kind in ["vault", "mirror"]:
+		var point: Variant = defs.puzzle_point(state.map_index, kind)
+		if point is Vector2:
+			var next_distance := player_center().distance_to(point)
+			if next_distance < distance:
+				distance = next_distance
+				nearest_kind = kind
+	return nearest_kind
+
+
+func advanced_puzzle_name(kind: String) -> String:
+	return str({"vault": "B1 · Brankas Determinan", "mirror": "L2 · Ruang Cermin"}.get(kind, ""))
+
+
+func advanced_puzzle_completed(kind: String) -> bool:
+	match kind:
+		"vault": return state.vault_unlocked
+		"mirror": return state.mirror_puzzle_solved
+	return false
+
+
+## Called by the verified room's solved signal. The recorded status is
+## monotonic and only accessible in the matching room's interaction range.
+func complete_advanced_puzzle(kind: String) -> bool:
+	if kind != advanced_puzzle_kind() or kind.is_empty() or advanced_puzzle_completed(kind):
+		return false
+	match kind:
+		"vault": state.vault_unlocked = true
+		"mirror": state.mirror_puzzle_solved = true
+		_: return false
+	return true
+
+
 ## Presentation readout of the same interaction targets used by field input.
 func interaction_context() -> Dictionary:
 	if dialogue_active or battle_active:
@@ -568,6 +617,8 @@ func interaction_context() -> Dictionary:
 		"vector_gate": "Gerbang Vektor",
 		"harbor": "Peta Arus",
 		"forest": "Teka-teki Arus",
+		"vault": "B1 · Brankas Determinan",
+		"mirror": "L2 · Ruang Cermin",
 	}.get(puzzle, ""))
 	_ensure_rust()
 	if _rust != null:

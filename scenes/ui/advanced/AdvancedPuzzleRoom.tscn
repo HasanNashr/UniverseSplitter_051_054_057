@@ -1,0 +1,944 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/advanced/advanced_puzzle_room.gd" id="1"]
+[ext_resource type="Theme" path="res://resources/ui/vector_flow_v2_theme.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/world/props/kampung/chest_red.png" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="RoomPanel"]
+content_margin_left = 18.0
+content_margin_right = 18.0
+content_margin_top = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.045, 0.108, 0.15, 1)
+border_width_top = 2
+border_color = Color(0.31, 0.64, 0.59, 0.75)
+
+[sub_resource type="StyleBoxFlat" id="Instrument"]
+bg_color = Color(0.021, 0.055, 0.082, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.45, 0.49, 0.7)
+
+[sub_resource type="StyleBoxFlat" id="DoorPlate"]
+bg_color = Color(0.15, 0.24, 0.29, 1)
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(0.42, 0.55, 0.56, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="OpenFrame"]
+bg_color = Color(0.026, 0.07, 0.085, 1)
+border_width_left = 6
+border_width_right = 6
+border_width_top = 6
+border_width_bottom = 6
+border_color = Color(0.36, 0.83, 0.72, 1)
+
+[sub_resource type="StyleBoxFlat" id="Entry"]
+content_margin_left = 7.0
+content_margin_right = 7.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.023, 0.069, 0.104, 1)
+border_width_bottom = 2
+border_color = Color(0.44, 0.65, 0.6, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="EntryFocus"]
+draw_center = false
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 2
+border_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="AdvancedPuzzleRoom" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+vault_matrix = [[0.0, 2.0, 0.0], [1.0, 3.0, 0.0], [0.0, 1.0, 1.0]]
+mirror_matrix = [[2.0, 1.0], [1.0, 2.0]]
+incident_vector = [2.0, -1.0]
+control_matrix = [[1.0, 3.0], [2.0, 1.0]]
+right_matrix = [[0.0, 1.0], [1.0, 0.0]]
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.018, 0.043, 0.063, 0.99)
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+size_flags_vertical = 3
+
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="VBoxContainer" parent="Margin/Page/Header"]
+layout_mode = 2
+theme_override_constants/separation = 2
+size_flags_horizontal = 3
+
+[node name="SectionName" type="Label" parent="Margin/Page/Header/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "LABORATORIUM MATRIKS"
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="RoomName" type="Label" parent="Margin/Page/Header/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "B1   Brankas Determinan"
+theme_override_colors/font_color = Color(0.88, 0.72, 0.46, 1)
+
+[node name="Operation" type="Label" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "A · A⁻¹ = I"
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+vertical_alignment = 1
+
+[node name="BodyScroll" type="ScrollContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+focus_mode = 2
+accessibility_name = "Panel soal dan instrumen"
+
+[node name="Body" type="BoxContainer" parent="Margin/Page/BodyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+vertical = false
+
+[node name="InstrumentPanel" type="PanelContainer" parent="Margin/Page/BodyScroll/Body"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("RoomPanel")
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+size_flags_vertical = 3
+
+[node name="VisualContent" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/InstrumentPanel"]
+layout_mode = 2
+theme_override_constants/separation = 9
+size_flags_vertical = 3
+
+[node name="InstrumentStatus" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Brankas terkunci"
+theme_override_colors/font_color = Color(0.88, 0.72, 0.46, 1)
+
+[node name="VaultStage" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(280, 280)
+size_flags_vertical = 3
+
+[node name="Frame" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("Instrument")
+
+[node name="VaultClosed" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.1
+anchor_right = 0.9
+anchor_bottom = 0.9
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+
+[node name="LeftLeaf" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultClosed"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="RightLeaf" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultClosed"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="Lock" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultClosed"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="LockSymbol" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultClosed"]
+layout_mode = 1
+theme_override_font_sizes/font_size = 42
+text = "×"
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.88, 0.72, 0.46, 1)
+
+[node name="VaultOpen" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.1
+anchor_right = 0.9
+anchor_bottom = 0.9
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+visible = false
+
+[node name="Passage" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultOpen"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0
+anchor_right = 0.88
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="LeftLeaf" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultOpen"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0.13
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="RightLeaf" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultOpen"]
+layout_mode = 1
+anchor_left = 0.87
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="Chest" type="TextureRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultOpen"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.48
+anchor_right = 0.5
+anchor_bottom = 0.48
+offset_left = -45.0
+offset_top = -45.0
+offset_right = 45.0
+offset_bottom = 45.0
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+
+[node name="OpenLabel" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/VaultStage/VaultOpen"]
+layout_mode = 1
+theme_override_font_sizes/font_size = 18
+text = "TERBUKA"
+anchor_left = 0.12
+anchor_top = 0.76
+anchor_right = 0.88
+anchor_bottom = 0.94
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="MirrorStage" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(280, 280)
+size_flags_vertical = 3
+visible = false
+
+[node name="Frame" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme_override_styles/panel = SubResource("Instrument")
+
+[node name="Emitter" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.69
+anchor_right = 0.1
+anchor_bottom = 0.69
+offset_left = -14.0
+offset_top = -22.0
+offset_right = 14.0
+offset_bottom = 22.0
+color = Color(0.92, 0.7, 0.4, 1)
+
+[node name="Mirror" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.45
+anchor_top = 0.43
+anchor_right = 0.45
+anchor_bottom = 0.43
+offset_left = -19.0
+offset_top = -28.0
+offset_right = 19.0
+offset_bottom = 28.0
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="Receiver" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.8
+anchor_top = 0.43
+anchor_right = 0.8
+anchor_bottom = 0.43
+offset_left = -17.0
+offset_top = -17.0
+offset_right = 17.0
+offset_bottom = 17.0
+color = Color(0.15, 0.23, 0.27, 1)
+
+[node name="Beam" type="Line2D" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+unique_name_in_owner = true
+visible = false
+width = 5.0
+default_color = Color(1, 0.82, 0.35, 1)
+antialiased = true
+
+[node name="EmitterCaption" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+layout_mode = 1
+theme_override_font_sizes/font_size = 17
+text = "Laser"
+anchor_left = 0.1
+anchor_top = 0.69
+anchor_right = 0.1
+anchor_bottom = 0.69
+offset_left = -49.0
+offset_top = 25.0
+offset_right = 49.0
+offset_bottom = 52.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="MirrorCaption" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+layout_mode = 1
+theme_override_font_sizes/font_size = 17
+text = "Cermin"
+anchor_left = 0.45
+anchor_top = 0.43
+anchor_right = 0.45
+anchor_bottom = 0.43
+offset_left = -58.0
+offset_top = 29.0
+offset_right = 58.0
+offset_bottom = 57.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="ReceiverCaption" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/MirrorStage"]
+layout_mode = 1
+theme_override_font_sizes/font_size = 17
+text = "Reseptor"
+anchor_left = 0.8
+anchor_top = 0.43
+anchor_right = 0.8
+anchor_bottom = 0.43
+offset_left = -65.0
+offset_top = -46.0
+offset_right = 65.0
+offset_bottom = -18.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="NextRoom" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Akses B2 terkunci"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="FormPanel" type="PanelContainer" parent="Margin/Page/BodyScroll/Body"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("RoomPanel")
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.1
+size_flags_vertical = 3
+
+[node name="FormContent" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="ProblemTitle" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Determinan dan invers"
+
+[node name="VaultForm" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="VaultPrompt" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "A = [[0, 2, 0], [1, 3, 0], [0, 1, 1]]"
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="Hint" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Hitung det(A) dan seluruh entri A⁻¹. Gunakan titik desimal."
+autowrap_mode = 2
+
+[node name="DetField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/DetField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "det(A)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="Det" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/DetField"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="InverseGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 7
+
+[node name="I11Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I11Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [1,1]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I11" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I11Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I12Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I12Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [1,2]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I12" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I12Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I13Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I13Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [1,3]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I13" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I13Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I21Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I21Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [2,1]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I21" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I21Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I22Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I22Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [2,2]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I22" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I22Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I23Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I23Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [2,3]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I23" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I23Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I31Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I31Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [3,1]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I31" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I31Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I32Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I32Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [3,2]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I32" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I32Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="I33Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I33Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "A⁻¹ [3,3]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="I33" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/VaultForm/InverseGrid/I33Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="MirrorForm" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 9
+visible = false
+
+[node name="MirrorPrompt" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "A = [[2, 1], [1, 2]]  v = [2, −1]\nM = [[1, 3], [2, 1]]  B = [[0, 1], [1, 0]]"
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="MirrorHint" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Hitung arah Av dan operator T(M) = AMB. Tulis hasil per baris."
+autowrap_mode = 2
+
+[node name="VectorGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 10
+
+[node name="VXField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid/VXField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Av x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="VX" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid/VXField"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="VYField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid/VYField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Av y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="VY" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/VectorGrid/VYField"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="OperatorGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 7
+
+[node name="T11Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T11Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "T(M) [1,1]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="T11" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T11Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="T12Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T12Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "T(M) [1,2]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="T12" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T12Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="T21Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T21Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "T(M) [2,1]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="T21" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T21Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="T22Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T22Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "T(M) [2,2]"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="T22" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/MirrorForm/OperatorGrid/T22Field"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="ActionBar" type="PanelContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("RoomPanel")
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Page/ActionBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Feedback" type="Label" parent="Margin/Page/ActionBar/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Masukkan seluruh komponen untuk memverifikasi panel."
+size_flags_horizontal = 3
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="Dismiss" type="Button" parent="Margin/Page/ActionBar/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(130, 44)
+theme_override_font_sizes/font_size = 18
+text = "Tutup (Esc)"
+
+[node name="Submit" type="Button" parent="Margin/Page/ActionBar/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(170, 44)
+theme_override_font_sizes/font_size = 18
+text = "Kirim jawaban"

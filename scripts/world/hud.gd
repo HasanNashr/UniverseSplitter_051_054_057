@@ -357,6 +357,13 @@ func refresh(controller: Node) -> void:
 				prompt_label.text += "  ·  P - %s" % str(pa.get("name", ""))
 	else:
 		prompt_label.text = ""
+	if not controller.battle_active and not controller.dialogue_active and controller.has_method("advanced_puzzle_name"):
+		var advanced := str(controller.advanced_puzzle_name(controller.puzzle_kind()))
+		if not advanced.is_empty():
+			var prompt := "F - " + advanced
+			if not prompt_label.text.is_empty():
+				prompt_label.text += "  ·  "
+			prompt_label.text += prompt
 
 
 func apply_layout(view_size: Vector2) -> void:

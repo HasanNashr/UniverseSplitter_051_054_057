@@ -630,6 +630,8 @@ func _build_authored_decor() -> void:
 	var authored: Array[Node2D] = []
 	_collect_authored_props(decor, authored)
 	for prop in authored:
+		if bool(prop.get_meta("advanced_puzzle", false)) and not controller.advanced_puzzles_enabled():
+			continue
 		var parent := prop.get_parent()
 		if parent != null:
 			parent.remove_child(prop)

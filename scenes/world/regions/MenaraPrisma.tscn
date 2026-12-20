@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/ruin_pillar.tscn" id="m8_0"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/forest/crystal_cluster.tscn" id="m8_1"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/environment/rock_small.tscn" id="m8_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/kampung/chest_red.tscn" id="matrix_chest"]
 
 [node name="MenaraPrisma" type="Node2D" unique_id=411385185]
 metadata/region_map = 5
@@ -104,6 +105,58 @@ metadata/entity_id = "trainer:05-menara-prisma:00"
 
 [node name="Decor" type="Node2D" parent="." unique_id=1760356362]
 y_sort_enabled = true
+
+[node name="MatrixVaultEntrance" type="Node2D" parent="Decor"]
+position = Vector2(88, 56)
+script = ExtResource("4_ml045")
+prop_id = &"prop:menara:matrix_vault"
+collision_enabled = false
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "vault"
+metadata/advanced_puzzle = true
+
+[node name="Vault" parent="Decor/MatrixVaultEntrance" instance=ExtResource("matrix_chest")]
+scale = Vector2(0.36, 0.36)
+collision_enabled = false
+
+[node name="Label" type="Label" parent="Decor/MatrixVaultEntrance"]
+offset_left = -32.0
+offset_top = -31.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "B1 · Matriks"
+horizontal_alignment = 1
+
+[node name="MatrixMirrorEntrance" type="Node2D" parent="Decor"]
+position = Vector2(88, 120)
+script = ExtResource("4_ml045")
+prop_id = &"prop:menara:matrix_mirror"
+collision_enabled = false
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "mirror"
+metadata/advanced_puzzle = true
+
+[node name="MirrorCrystal" parent="Decor/MatrixMirrorEntrance" instance=ExtResource("m8_1")]
+scale = Vector2(0.38, 0.38)
+collision_enabled = false
+
+[node name="Label" type="Label" parent="Decor/MatrixMirrorEntrance"]
+offset_left = -32.0
+offset_top = -31.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.62, 1, 0.93, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "L2 · Cermin"
+horizontal_alignment = 1
 
 [node name="RegionalComposition" type="Node2D" parent="Decor" unique_id=1575891712]
 y_sort_enabled = true

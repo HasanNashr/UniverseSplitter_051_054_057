@@ -86,6 +86,7 @@ const EXPLORATION_HUD := "res://scenes/world/v2/ExplorationHudV2.tscn"
 const EXPLORATION_DIALOGUE := "res://scenes/ui/v2/ExplorationDialogue.tscn"
 const REGION_REVEAL := "res://scenes/ui/v2/RegionEntranceV2.tscn"
 const VECTOR_PUZZLE_V2 := "res://scenes/ui/v2/VectorPuzzleV2.tscn"
+const ADVANCED_PUZZLE_ROOM := "res://scenes/ui/advanced/AdvancedPuzzleRoom.tscn"
 const EXPLORATION_TOUCH := "res://scenes/world/v2/ExplorationTouchV2.tscn"
 
 
@@ -748,17 +749,35 @@ func _open_puzzle() -> void:
 	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_slot("PuzzleSlot").add_child(puzzle_layer)
 	var puzzle: Control
-	if _exploration_v2:
+	var advanced := not controller.advanced_puzzle_name(kind).is_empty()
+	if _exploration_v2 or advanced:
 		_dismiss_region()
 		hud.hide()
+	if advanced:
+		puzzle = _instantiate_presentation(ADVANCED_PUZZLE_ROOM) as Control
+		if puzzle == null:
+			_close_puzzle()
+			return
+	elif _exploration_v2:
 		puzzle = _instantiate_presentation(VECTOR_PUZZLE_V2) as Control
 	if puzzle == null:
 		puzzle = (load(VECTOR_PUZZLE_SCRIPT) as GDScript).new()
 	puzzle_layer.add_child(puzzle)
-	puzzle.setup(controller, kind)
+	if advanced:
+		puzzle.solved.connect(_on_advanced_puzzle_solved)
+		puzzle.setup(kind, controller.advanced_puzzle_completed(kind))
+	else:
+		puzzle.setup(controller, kind)
 	puzzle.closed.connect(_close_puzzle)
 	_qa_flag("Puzzle", true)
 	AudioService.cue("menu_open")
+
+
+func _on_advanced_puzzle_solved(kind: String) -> void:
+	if controller.complete_advanced_puzzle(kind):
+		session.field_snapshot = controller.save_payload()
+		AudioService.cue("confirm")
+		hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
 
 
 func _close_puzzle() -> void:
@@ -769,8 +788,7 @@ func _close_puzzle() -> void:
 	puzzle_layer = null
 	_qa_flag("Puzzle", false)
 	get_tree().paused = false
-	if _exploration_v2:
-		hud.show()
+	hud.show()
 	if touch_layer != null:
 		touch_layer.visible = _touch_enabled()
 

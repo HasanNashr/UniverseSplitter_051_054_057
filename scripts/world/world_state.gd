@@ -35,6 +35,10 @@ var weather_turn := 0
 ## Bab 5: battle turn log keyed by a unique id ("<encounter>:<turn>") so a
 ## retried save can never append the same record twice.
 var battle_log: Dictionary = {}
+## Sprint 04 B1 and Sprint 05 L2. Additive fields in the world snapshot so
+## the legacy stage codec and older save slots stay compatible.
+var vault_unlocked := false
+var mirror_puzzle_solved := false
 
 ## Port ke Rust (gdext): VvWorldState memegang aturan pembukuan murni (mask
 ## flag, clue/talked/visited, log battle idempoten, sinkron peti, proyeksi
@@ -90,6 +94,8 @@ func reset() -> void:
 	weather_index = 0
 	weather_turn = 0
 	battle_log = {}
+	vault_unlocked = false
+	mirror_puzzle_solved = false
 	stage.reset()
 	party.reset()
 
@@ -276,8 +282,9 @@ func _gd_sync_chests_from_flags() -> void:
 # --- Serialisation -------------------------------------------------------
 
 func to_dict() -> Dictionary:
+	var snapshot: Dictionary
 	if _rust != null:
-		return _rust.call("to_dict", {
+		snapshot = _rust.call("to_dict", {
 			"map_index": map_index,
 			"player_pos": player_pos,
 			"facing": facing,
@@ -296,7 +303,11 @@ func to_dict() -> Dictionary:
 			"weather_turn": weather_turn,
 			"battle_log": battle_log,
 		})
-	return _gd_to_dict()
+	else:
+		snapshot = _gd_to_dict()
+	snapshot["vault_unlocked"] = vault_unlocked
+	snapshot["mirror_puzzle_solved"] = mirror_puzzle_solved
+	return snapshot
 
 
 func _gd_to_dict() -> Dictionary:
@@ -360,6 +371,8 @@ func from_dict(data: Dictionary) -> bool:
 		basis_pair.append(int(value))
 	weather_index = clampi(int(data.get("weather_index", 0)), 0, 2)
 	weather_turn = maxi(0, int(data.get("weather_turn", 0)))
+	vault_unlocked = data.get("vault_unlocked", false) == true
+	mirror_puzzle_solved = data.get("mirror_puzzle_solved", false) == true
 	battle_log = {}
 	var raw_log: Variant = data.get("battle_log", {})
 	if raw_log is Dictionary:

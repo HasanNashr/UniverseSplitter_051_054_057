@@ -1,5 +1,62 @@
 # Vector Valley development handoff
 
+## Sprint 04/05 · Bagian Adhiya (2026-12-20)
+
+- Cakupan: B1 Brankas Determinan dan L2 Ruang Cermin, dengan data soal asli
+  dari `starter4/game_wasm/src/lib.rs` dan `starter5/game_wasm/src/lib.rs`.
+  Lima operasi matriks di `core/math_model/matrix_lab.gd` dan modul
+  `rust/src/core/math_model/matrix_lab.rs`.
+- Integrasi: `scenes/world/regions/MenaraPrisma.tscn` memiliki marker puzzle
+  `vault` (88,56) dan `mirror` (88,120), dengan prop yang sudah tersedia.
+  Dekati marker dan tekan F (tombol puzzle pada touch). UI scene
+  `scenes/ui/advanced/AdvancedPuzzleRoom.tscn` mengirim sinyal solved setelah
+  validasi; controller memeriksa kedekatan dan menyimpan status.
+- Kedua panel dapat dimainkan mandiri lewat F5 selama ruang B2–B4, L1 dan
+  L3 masih dikerjakan anggota lain. Akses tahap berikutnya ditampilkan
+  setelah jawaban valid. Rute dungeon lengkap menjadi integrasi tim selanjutnya.
+- `scripts/world/world_state.gd` menambah boolean `vault_unlocked` dan
+  `mirror_puzzle_solved` ke world snapshot (quick save dan slot); save lama
+  tanpa field tersebut memulai keduanya sebagai false. Simpan dengan K atau
+  menu Simpan. Codec stage legacy tetap digunakan.
+- F5 dan preset milestone/QA mengaktifkan kedua pintu masuk. Override
+  `-- --legacy-matrix-puzzles` mengembalikan tampilan/interaksi Menara lama;
+  preset produksi legacy mengikuti `vector_flow/use_matrix_puzzles` (default
+  false). Tidak ada artwork sumber baru.
+- Validasi terfokus selesai: Cargo Rust 6/6, Godot MatrixLab (Rust aktif dan
+  fallback) 34/34. `res://tests/ui/AdvancedPuzzleSmoke.tscn -- --require-rust`
+  pada Windows Rust lulus 116/116 di 1280x720 (8 tangkapan layar),
+  108/108 di 1366x768 dan 1920x1080, serta 116/116 di 960x540 dengan
+  Exploration V2 dan skala teks 150%. Respons benar/salah, penolakan input
+  nonfinite, animasi, akses field, reset dan pemulihan slot/quick save diuji.
+  Semua save pengujian menggunakan root disposable.
+- Build DLL debug Windows dan Rust WebAssembly release berhasil. Ekspor
+  Web Rust dan Web GDScript Fallback exit 0; side module Rust hasil ekspor
+  identik dengan build terbaru. Log dan bukti visual ada di
+  `build/sprint45-adhiya/`. Screenshot 1280x720 diperiksa langsung;
+  pada 960x540+150% panel dapat digulir dengan tombol aksi tetap terlihat.
+  Peringatan certificate store Windows muncul saat startup di sandbox;
+  tidak ada kegagalan pemeriksaan gameplay.
+- **Regresi Hermes:** MatrixLab 34/0, Math 274/0, World 567/0, Region
+  Layout 671/0, Save Continuity 174/0. Playthrough main dan full PASS hingga
+  ending tanpa teleport atau penulisan state. Hasil cocok dengan
+  `build/sprint45-adhiya/hermes-regression/SUMMARY.txt`.
+- **Browser Hermes (laporan sesi):** di Chromium 1280x720 pada Web Rust
+  dengan QA bridge, B1 dan L2 menerima jawaban benar dan menolak
+  jawaban salah melalui input panel asli. Brankas terbuka, laser mencapai
+  reseptor, progres keduanya tersimpan di IndexedDB, dan status B1
+  pulih setelah reload. Preset ekspor dipulihkan byte-exact oleh Hermes.
+  Build Web Rust yang dikirim berhasil boot, memuat quick save, membuka
+  B1 melalui F dan mengirim jawaban, tetapi bukti visual hasil akhir
+  belum diperiksa oleh Hermes.
+- **Sisa QA Hermes:** finalisasi bukti B1/L2 pada build yang dikirim,
+  uji Web GDScript Fallback, pointer/touch, 1366x768, 1920x1080, 960x540,
+  skala teks 100/125/150% di browser, override
+  `--legacy-matrix-puzzles` dan preset legacy produksi. Jalur prasyarat
+  B2/L3 menunggu pekerjaan Iqbal/Hasan. Server lokal 3201/3202/3203 dapat
+  dihentikan setelah QA selesai.
+  Rincian fitur dan panduan akses ada di [SPRINT45_ADHIYA.md](SPRINT45_ADHIYA.md).
+  Tidak ada commit/push.
+
 ## M10.9 · Integrasi combat final (Hermes)
 
 GodotRust `54da206` dengan seluruh perubahan lokal M10.1–M10.8 dipertahankan.
