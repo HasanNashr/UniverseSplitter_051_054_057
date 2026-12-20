@@ -73,6 +73,11 @@ mirror_matrix = [[2.0, 1.0], [1.0, 2.0]]
 incident_vector = [2.0, -1.0]
 control_matrix = [[1.0, 3.0], [2.0, 1.0]]
 right_matrix = [[0.0, 1.0], [1.0, 0.0]]
+altar_crystals = [[3.0, 4.0, 0.0], [7.0, 1.0, 0.0], [10.0, 1.0, 5.0]]
+altar_samples = [[1.0, 2.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0], [0.0, 2.0, 1.0]]
+altar_scalars = [-2.0, 0.5]
+altar_zones = [{"label": "Zona A", "rule": {"kind": "linear", "coefficients": [0.0, 0.0, 1.0], "rhs": 0.0}}, {"label": "Zona B", "rule": {"kind": "linear", "coefficients": [1.0, 1.0, 1.0], "rhs": 2.0}}, {"label": "Zona C", "rule": {"kind": "integer"}}]
+guardian_matrix = [[4.0, 1.0], [2.0, 3.0]]
 
 [node name="Backdrop" type="ColorRect" parent="."]
 layout_mode = 1
@@ -839,6 +844,269 @@ text = "RANK TERVERIFIKASI"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="AltarStage" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(280, 280)
+size_flags_vertical = 3
+visible = false
+
+[node name="Frame" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+theme_override_styles/panel = SubResource("Instrument")
+
+[node name="AltarBase" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage"]
+layout_mode = 1
+anchor_left = 0.12
+anchor_top = 0.7
+anchor_right = 0.88
+anchor_bottom = 0.8
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="AltarLeaning" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+
+[node name="Crystal1" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarLeaning"]
+layout_mode = 1
+anchor_left = 0.3
+anchor_top = 0.62
+anchor_right = 0.3
+anchor_bottom = 0.62
+offset_left = -11.0
+offset_top = -32.0
+offset_right = 11.0
+offset_bottom = 32.0
+rotation = -0.34
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="Crystal2" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarLeaning"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.6
+anchor_right = 0.5
+anchor_bottom = 0.6
+offset_left = -10.0
+offset_top = -28.0
+offset_right = 10.0
+offset_bottom = 28.0
+rotation = 0.2
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="Crystal3" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarLeaning"]
+layout_mode = 1
+anchor_left = 0.7
+anchor_top = 0.64
+anchor_right = 0.7
+anchor_bottom = 0.64
+offset_left = -10.0
+offset_top = -26.0
+offset_right = 10.0
+offset_bottom = 26.0
+rotation = 0.42
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="AltarAligned" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+
+[node name="AxisY" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarAligned"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.28
+anchor_right = 0.5
+anchor_bottom = 0.72
+offset_left = -4.0
+offset_right = 4.0
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="AxisX" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarAligned"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.3
+anchor_top = 0.5
+anchor_right = 0.7
+anchor_bottom = 0.5
+offset_top = -4.0
+offset_bottom = 4.0
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="AxisZ" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage/AltarAligned"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.42
+anchor_top = 0.58
+anchor_right = 0.58
+anchor_bottom = 0.42
+rotation = -0.72
+theme_override_styles/panel = SubResource("OpenFrame")
+
+[node name="AltarCaption" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/AltarStage"]
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.1
+anchor_right = 0.9
+anchor_bottom = 0.1
+offset_bottom = 34.0
+theme_override_font_sizes/font_size = 17
+text = "Kristal altar · tiga sumbu"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="GuardianStage" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(280, 280)
+size_flags_vertical = 3
+visible = false
+
+[node name="Frame" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+theme_override_styles/panel = SubResource("Instrument")
+
+[node name="GuardianBody" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.28
+anchor_top = 0.24
+anchor_right = 0.72
+anchor_bottom = 0.72
+
+[node name="Body" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage/GuardianBody"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="Glyph" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage/GuardianBody"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 1
+theme_override_font_sizes/font_size = 56
+text = "◈"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.62, 0.69, 1)
+
+[node name="GuardianHp1" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.38
+anchor_top = 0.12
+anchor_right = 0.38
+anchor_bottom = 0.12
+offset_left = -13.0
+offset_right = 13.0
+offset_bottom = 7.0
+color = Color(1, 0.62, 0.69, 1)
+
+[node name="GuardianHp2" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.12
+anchor_right = 0.5
+anchor_bottom = 0.12
+offset_left = -13.0
+offset_right = 13.0
+offset_bottom = 7.0
+color = Color(1, 0.62, 0.69, 1)
+
+[node name="GuardianHp3" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.62
+anchor_top = 0.12
+anchor_right = 0.62
+anchor_bottom = 0.12
+offset_left = -13.0
+offset_right = 13.0
+offset_bottom = 7.0
+color = Color(1, 0.62, 0.69, 1)
+
+[node name="GuardianDown" type="Control" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.2
+anchor_top = 0.45
+anchor_right = 0.8
+anchor_bottom = 0.62
+
+[node name="Rubble" type="Panel" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage/GuardianDown"]
+layout_mode = 1
+anchor_left = 0
+anchor_top = 0.6
+anchor_right = 1
+anchor_bottom = 1
+theme_override_styles/panel = SubResource("DoorPlate")
+
+[node name="Label" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage/GuardianDown"]
+layout_mode = 1
+anchor_right = 1
+anchor_bottom = 0.55
+theme_override_font_sizes/font_size = 20
+text = "GUARDIAN EIGEN KALAH"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="GuardianStrike" type="ColorRect" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_right = 12.0
+offset_bottom = 12.0
+color = Color(1, 0.94, 0.86, 1)
+
+[node name="GuardianReflect" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.8
+anchor_right = 0.9
+anchor_bottom = 0.8
+offset_bottom = 30.0
+theme_override_font_sizes/font_size = 18
+text = "SERANGAN DIPANTULKAN"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.78, 0.52, 1)
+
+[node name="GuardianCaption" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent/GuardianStage"]
+layout_mode = 1
+anchor_left = 0.1
+anchor_top = 0.86
+anchor_right = 0.9
+anchor_bottom = 0.86
+offset_bottom = 30.0
+theme_override_font_sizes/font_size = 17
+text = "Perisai Guardian · tiga pukulan"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
 
 [node name="NextRoom" type="Label" parent="Margin/Page/BodyScroll/Body/InstrumentPanel/VisualContent"]
 unique_name_in_owner = true
@@ -1904,6 +2172,479 @@ alignment = 1
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("Entry")
 theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="AltarForm" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 9
+visible = false
+
+[node name="AltarPrompt" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="AltarHint" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Jawab ya/tidak untuk tiap zona. Isi e1, e2, e3 hasil Gram-Schmidt; tanda basis boleh berbeda."
+autowrap_mode = 2
+
+[node name="ZoneGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 10
+
+[node name="ZoneAField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneAField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Zona A (ya/tidak)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="ZoneA" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneAField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 16
+placeholder_text = "ya/tidak"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="ZoneBField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneBField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Zona B (ya/tidak)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="ZoneB" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneBField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 16
+placeholder_text = "ya/tidak"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="ZoneCField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneCField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Zona C (ya/tidak)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="ZoneC" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/ZoneGrid/ZoneCField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 16
+placeholder_text = "ya/tidak"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="BasisGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 7
+
+[node name="E1XField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1XField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e1 x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E1X" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1XField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E1YField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1YField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e1 y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E1Y" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1YField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E1ZField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1ZField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e1 z"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E1Z" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E1ZField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E2XField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2XField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e2 x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E2X" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2XField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E2YField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2YField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e2 y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E2Y" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2YField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E2ZField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2ZField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e2 z"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E2Z" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E2ZField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E3XField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3XField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e3 x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E3X" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3XField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E3YField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3YField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e3 y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E3Y" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3YField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="E3ZField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3ZField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "e3 z"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="E3Z" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/AltarForm/BasisGrid/E3ZField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="GuardianForm" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 9
+visible = false
+
+[node name="GuardianPrompt" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.85, 0.77, 1)
+
+[node name="GuardianHint" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Serangan biasa dipantulkan perisai. Hanya arah vektor eigen yang menembus."
+autowrap_mode = 2
+
+[node name="GuardianGrid" type="GridContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 7
+
+[node name="Lambda1Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/Lambda1Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "λ1 (terkecil)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="Lambda1" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/Lambda1Field"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="Lambda2Field" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/Lambda2Field"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "λ2 (terbesar)"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="Lambda2" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/Lambda2Field"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="V1XField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V1XField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "vektor eigen 1 · x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="V1X" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V1XField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="V1YField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V1YField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "vektor eigen 1 · y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="V1Y" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V1YField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="V2XField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V2XField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "vektor eigen 2 · x"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="V2X" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V2XField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="V2YField" type="VBoxContainer" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid"]
+layout_mode = 2
+theme_override_constants/separation = 3
+size_flags_horizontal = 3
+
+[node name="Caption" type="Label" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V2YField"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "vektor eigen 2 · y"
+theme_override_colors/font_color = Color(0.62, 0.73, 0.74, 1)
+
+[node name="V2Y" type="LineEdit" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm/GuardianGrid/V2YField"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 36)
+max_length = 32
+virtual_keyboard_type = 2
+placeholder_text = "—"
+alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("Entry")
+theme_override_styles/focus = SubResource("EntryFocus")
+
+[node name="GuardianAttack" type="Button" parent="Margin/Page/BodyScroll/Body/FormPanel/FormContent/GuardianForm"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+text = "Coba serangan biasa"
+theme_override_font_sizes/font_size = 16
 
 [node name="ActionBar" type="PanelContainer" parent="Margin/Page"]
 layout_mode = 2

@@ -575,7 +575,7 @@ func advanced_puzzle_kind() -> String:
 		return ""
 	var nearest_kind := ""
 	var distance := TUNING.puzzle_radius
-	for kind in ["vault", "spl", "lift", "rank", "mirror"]:
+	for kind in ["vault", "spl", "lift", "rank", "mirror", "altar", "guardian"]:
 		var point: Variant = defs.puzzle_point(state.map_index, kind)
 		if point is Vector2:
 			var next_distance := player_center().distance_to(point)
@@ -590,7 +590,7 @@ func advanced_puzzle_kind() -> String:
 ## still be inspected early.
 const ADVANCED_PUZZLE_PREREQUISITES := {
 	"vault": "", "spl": "vault", "lift": "spl", "rank": "lift",
-	"mirror": "", "guardian": "mirror",
+	"altar": "", "mirror": "altar", "guardian": "mirror",
 }
 
 
@@ -602,7 +602,19 @@ func advanced_puzzle_prerequisite(kind: String) -> String:
 
 
 func advanced_puzzle_locked(kind: String) -> bool:
+	# A finished room stays inspectable even if a prerequisite flag was lost
+	# from an old save; the lock only guards new progress.
+	if advanced_puzzle_completed(kind):
+		return false
 	return not advanced_puzzle_prerequisite(kind).is_empty()
+
+
+## True once all three tower floors L1-L3 are verified.
+func tower_puzzles_complete() -> bool:
+	for kind in ["altar", "mirror", "guardian"]:
+		if not advanced_puzzle_completed(kind):
+			return false
+	return true
 
 
 ## True once every basement room B1-B4 is verified; the exit ladder of the
@@ -621,6 +633,8 @@ func advanced_puzzle_name(kind: String) -> String:
 		"spl": "B2 · Kalibrasi SPL",
 		"lift": "B3 · Lift Matriks",
 		"rank": "B4 · Verifikasi Rank",
+		"altar": "L1 · Altar Ortonormal",
+		"guardian": "L3 · Guardian Eigen",
 	}.get(kind, ""))
 
 
@@ -631,6 +645,8 @@ func advanced_puzzle_completed(kind: String) -> bool:
 		"spl": return state.spl_calibrated
 		"lift": return state.lift_activated
 		"rank": return state.skill_rank_verified
+		"altar": return state.subspace_verified and state.ortho_gate_unlocked
+		"guardian": return state.tower_boss_defeated
 	return false
 
 
@@ -647,6 +663,10 @@ func complete_advanced_puzzle(kind: String) -> bool:
 		"spl": state.spl_calibrated = true
 		"lift": state.lift_activated = true
 		"rank": state.skill_rank_verified = true
+		"altar":
+			state.subspace_verified = true
+			state.ortho_gate_unlocked = true
+		"guardian": state.tower_boss_defeated = true
 		_: return false
 	return true
 
@@ -665,6 +685,8 @@ func interaction_context() -> Dictionary:
 		"spl": "B2 · Kalibrasi SPL",
 		"lift": "B3 · Lift Matriks",
 		"rank": "B4 · Verifikasi Rank",
+		"altar": "L1 · Altar Ortonormal",
+		"guardian": "L3 · Guardian Eigen",
 	}.get(puzzle, ""))
 	_ensure_rust()
 	if _rust != null:

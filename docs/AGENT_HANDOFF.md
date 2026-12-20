@@ -1,5 +1,35 @@
 # Vector Valley development handoff
 
+## Sprint 05 · Bagian Hasan (2026-12-20)
+
+- Cakupan: L1 Altar Ortonormal dan L3 Guardian Eigen dengan lima fungsi baru:
+  `is_subspace_under_samples`, `gram_schmidt_3d`, `eigenvalues_2x2`,
+  `eigenspace_basis_2x2`, `verify_eigenvector` di
+  `core/math_model/matrix_lab.gd` dan
+  `rust/src/core/math_model/matrix_lab.rs` (+ `algorithms.rs`).
+- Integrasi: marker `altar` (216,120) dan `guardian` (472,120) di
+  `scenes/world/regions/MenaraPrisma.tscn`; form L1/L3 dan stage visual
+  (kristal miring -> tiga sumbu, Guardian 3 pip + pukulan) di
+  `scenes/ui/advanced/AdvancedPuzzleRoom.tscn`; flag `subspace_verified`,
+  `ortho_gate_unlocked`, `tower_boss_defeated` di
+  `scripts/world/world_state.gd` (snapshot, quick save, slot RPG, save lama
+  default false).
+- Alur: L1 -> L2 -> L3 (`advanced_puzzle_prerequisite`). L1 mengisi kedua flag
+  altar; L3 mengisi flag boss. Jawaban L1 menilai basis dari sifat ortonormal
+  (tanda bebas), L3 menolak vektor eigen nol dan memakai residual relatif.
+- Guardian: tiga titik perisai, tombol serangan biasa memantul tanpa
+  mengurangi HP, jawaban valid memicu tiga pukulan 0,4 detik (instan pada
+  reduced motion). Boss dijalankan di panel L3 mengikuti starter5; BattleState
+  lapangan tidak diubah.
+- Validasi: Cargo matrix_lab 28/0; Godot MatrixLab 142/0 (Rust dan fallback);
+  AdvancedPuzzleSmoke 352/0 headless dengan Rust; regresi World 567/0,
+  Region Layout 671/0, Save Continuity 174/0, UI 271/0, Math 274/0.
+- Bukti: log pengujian di sesi ini; tangkapan layar belum dibuat karena semua
+  uji berjalan headless. Rincian di [SPRINT45_HASAN.md](SPRINT45_HASAN.md).
+- Sisa: verifikasi visual/browser (Web Rust dan fallback), pointer/touch,
+  build WebAssembly landscape, serta regresi penuh dan playthrough oleh
+  Hermes.
+
 ## Sprint 04/05 · Bagian Iqbal (2026-12-20)
 
 - Cakupan: B2 Kalibrasi SPL, B3 Lift Matriks, dan B4 Verifikasi Rank dengan

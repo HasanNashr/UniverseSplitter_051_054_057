@@ -780,8 +780,14 @@ func _on_advanced_puzzle_solved(kind: String) -> void:
 	if controller.complete_advanced_puzzle(kind):
 		session.field_snapshot = controller.save_payload()
 		AudioService.cue("confirm")
-		if controller.basement_puzzles_complete():
+		if kind == "guardian":
+			hud.show_toast("Guardian Eigen dikalahkan. Menara 3/3 tuntas. Simpan progres dengan K atau menu Simpan.")
+		elif controller.tower_puzzles_complete():
+			hud.show_toast("Menara 3/3 selesai. Simpan progres dengan K atau menu Simpan.")
+		elif controller.basement_puzzles_complete():
 			hud.show_toast("Basement 4/4 selesai. Tangga keluar menara terbuka. Simpan progres dengan K atau menu Simpan.")
+		elif kind == "altar":
+			hud.show_toast("Altar ortonormal aktif. Akses L2 terbuka. Simpan progres dengan K atau menu Simpan.")
 		else:
 			hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
 

@@ -1,5 +1,33 @@
 pub const EPS: f64 = 1e-6;
 pub type Matrix = Vec<Vec<f64>>;
+pub type Vec3 = [f64; 3];
+pub type Mat2 = [[f64; 2]; 2];
+
+/// Membership rule for the sample-based subspace check. Godot passes this as
+/// a Dictionary; Rust callers may also pass any closure directly.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SubspaceRule {
+    Linear { coefficients: Vec3, rhs: f64 },
+    IntegerLattice,
+}
+
+impl SubspaceRule {
+    pub fn contains(&self, v: Vec3) -> bool {
+        if v.iter().any(|x| !x.is_finite()) {
+            return false;
+        }
+        match self {
+            SubspaceRule::Linear { coefficients, rhs } => {
+                let value = coefficients[0] * v[0] + coefficients[1] * v[1]
+                    + coefficients[2] * v[2] - rhs;
+                value.is_finite() && value.abs() <= EPS
+            }
+            SubspaceRule::IntegerLattice => v
+                .iter()
+                .all(|x| (x - x.round()).abs() <= EPS),
+        }
+    }
+}
 
 /// Classification of a non-homogeneous linear system.
 pub struct SplResult {
@@ -286,6 +314,179 @@ pub fn rank_and_nullity(a: &[Vec<f64>]) -> Option<(usize, usize)> {
     Some((rank, cols - rank))
 }
 
+/// Check the three subspace axioms on the supplied samples: zero belongs to
+/// the set, sums of members stay in the set and scalar multiples of members
+/// stay in the set. Non-members are ignored; non-finite scalars fail.
+pub fn is_subspace_under_samples(
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
+) -> bool {
+    if scalars.iter().any(|scalar| !scalar.is_finite()) {
+        return false;
+    }
+    if !in_set([0.0; 3]) {
+        return false;
+    }
+    let members: Vec<Vec3> = samples
+        .iter()
+        .copied()
+        .filter(|v| v.iter().all(|x| x.is_finite()) && in_set(*v))
+        .collect();
+    for (index, u) in members.iter().enumerate() {
+        for v in &members[index..] {
+            let sum = [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
+            if sum.iter().any(|x| !x.is_finite()) || !in_set(sum) {
+                return false;
+            }
+        }
+        for &scalar in scalars {
+            let scaled = [scalar * u[0], scalar * u[1], scalar * u[2]];
+            if scaled.iter().any(|x| !x.is_finite()) || !in_set(scaled) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn dot3(a: Vec3, b: Vec3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn norm3(v: Vec3) -> f64 {
+    dot3(v, v).sqrt()
+}
+
+/// Gram-Schmidt orthonormalisation in R^3. Returns [e1, e2, e3] in input
+/// order; signs are free. A residual norm <= EPS or non-finite input fails.
+pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
+    let inputs = [v1, v2, v3];
+    if inputs
+        .iter()
+        .any(|v| v.iter().any(|x| !x.is_finite()))
+    {
+        return None;
+    }
+    let mut basis = [[0.0; 3]; 3];
+    for (index, &source) in inputs.iter().enumerate() {
+        let mut residual = source;
+        for previous in &basis[..index] {
+            let projection = dot3(residual, *previous);
+            for axis in 0..3 {
+                residual[axis] -= projection * previous[axis];
+            }
+        }
+        let length = norm3(residual);
+        if !length.is_finite() || length <= EPS * (1.0 + 1e-9) {
+            return None;
+        }
+        for axis in 0..3 {
+            basis[index][axis] = residual[axis] / length;
+            if !basis[index][axis].is_finite() {
+                return None;
+            }
+        }
+    }
+    Some(basis)
+}
+
+/// Eigenvalues of a 2x2 matrix in ascending order. A discriminant within EPS
+/// of zero counts as a repeated root; negative discriminants and non-finite
+/// entries return None.
+pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
+    if a.iter().flatten().any(|x| !x.is_finite()) {
+        return None;
+    }
+    let trace = a[0][0] + a[1][1];
+    let determinant = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+    let discriminant = trace * trace - 4.0 * determinant;
+    if !trace.is_finite() || !determinant.is_finite() || !discriminant.is_finite() {
+        return None;
+    }
+    let root = if discriminant < -EPS {
+        return None;
+    } else if discriminant <= EPS {
+        0.0
+    } else {
+        discriminant.sqrt()
+    };
+    let small = (trace - root) / 2.0;
+    let large = (trace + root) / 2.0;
+    if !small.is_finite() || !large.is_finite() {
+        return None;
+    }
+    Some(if small <= large {
+        (small, large)
+    } else {
+        (large, small)
+    })
+}
+
+/// One nonzero basis vector of the eigenspace for `lambda`. Any nonzero
+/// scalar multiple is valid. Returns None when lambda is not an eigenvalue.
+pub fn eigenspace_basis_2x2(a: Mat2, lambda: f64) -> Option<[f64; 2]> {
+    if a.iter().flatten().any(|x| !x.is_finite()) || !lambda.is_finite() {
+        return None;
+    }
+    let (small, large) = eigenvalues_2x2(a)?;
+    if (lambda - small).abs() > EPS && (lambda - large).abs() > EPS {
+        return None;
+    }
+    let shifted = [
+        [a[0][0] - lambda, a[0][1]],
+        [a[1][0], a[1][1] - lambda],
+    ];
+    let row0 = shifted[0][0].abs().max(shifted[0][1].abs());
+    let row1 = shifted[1][0].abs().max(shifted[1][1].abs());
+    let (p, q) = if row0 >= row1 {
+        (shifted[0][0], shifted[0][1])
+    } else {
+        (shifted[1][0], shifted[1][1])
+    };
+    let (x, y) = if row0.max(row1) <= EPS {
+        (1.0, 0.0)
+    } else {
+        (q, -p)
+    };
+    if !x.is_finite() || !y.is_finite() || (x * x + y * y).sqrt() <= EPS {
+        return None;
+    }
+    Some([x, y])
+}
+
+/// Verify a nonzero eigenvector using the relative residual
+/// ||A v - lambda v|| <= tol * ||v||. Work on a scaled copy so huge finite
+/// vectors (for example 4e307) neither overflow nor lose the relative test.
+pub fn verify_eigenvector(a: Mat2, lambda: f64, v: [f64; 2], tol: f64) -> bool {
+    if a.iter().flatten().any(|x| !x.is_finite())
+        || !lambda.is_finite()
+        || v.iter().any(|x| !x.is_finite())
+        || !tol.is_finite()
+        || tol < 0.0
+    {
+        return false;
+    }
+    let scale = v[0].abs().max(v[1].abs());
+    if !scale.is_finite() || scale <= 0.0 {
+        return false;
+    }
+    let unit = [v[0] / scale, v[1] / scale];
+    let unit_norm = (unit[0] * unit[0] + unit[1] * unit[1]).sqrt();
+    if !unit_norm.is_finite() || scale * unit_norm <= EPS {
+        return false;
+    }
+    let residual = [
+        a[0][0] * unit[0] + a[0][1] * unit[1] - lambda * unit[0],
+        a[1][0] * unit[0] + a[1][1] * unit[1] - lambda * unit[1],
+    ];
+    if residual.iter().any(|x| !x.is_finite()) {
+        return false;
+    }
+    let residual_norm = (residual[0] * residual[0] + residual[1] * residual[1]).sqrt();
+    residual_norm.is_finite() && residual_norm <= tol * unit_norm
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -430,5 +631,209 @@ mod tests {
         );
         assert_eq!(rank_and_nullity(&matrix(&[[1., 2.], [3., 6.]])), Some((1, 1)));
         assert!(rank_and_nullity(&vec![]).is_none());
+    }
+
+    fn close3(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-5
+    }
+
+    fn dot3(a: Vec3, b: Vec3) -> f64 {
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    }
+
+    fn cross3(a: Vec3, b: Vec3) -> Vec3 {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    }
+
+    fn assert_orthonormal3(basis: [Vec3; 3]) {
+        for (i, &u) in basis.iter().enumerate() {
+            assert!(close3(dot3(u, u), 1.0), "{u:?}");
+            for &v in &basis[i + 1..] {
+                assert!(close3(dot3(u, v), 0.0), "{u:?}, {v:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn subspace_checks_member_samples_in_a_plane() {
+        let in_set = |[x, y, z]: Vec3| close3(2.0 * x - y + z, 0.0);
+        let samples = [[2.0, 5.0, 1.0], [-1.0, 0.0, 2.0], [3.0, 0.0, 0.0]];
+        assert!(is_subspace_under_samples(in_set, &samples, &[-3.0, 0.25, 0.0]));
+    }
+
+    #[test]
+    fn subspace_requires_the_zero_vector() {
+        let ray_without_origin =
+            |[x, y, z]: Vec3| x > 0.0 && close3(y, -x) && close3(z, 0.0);
+        let samples = [[2.0, -2.0, 0.0]];
+        assert!(!is_subspace_under_samples(
+            ray_without_origin,
+            &samples,
+            &[2.0]
+        ));
+    }
+
+    #[test]
+    fn subspace_checks_cross_sums_between_different_members() {
+        let two_planes = |[x, _, z]: Vec3| close3(x, 0.0) || close3(z, 0.0);
+        let samples = [[3.0, 1.0, 0.0], [0.0, 2.0, 1.0]];
+        assert!(!is_subspace_under_samples(
+            two_planes,
+            &samples,
+            &[-2.0, 0.0]
+        ));
+    }
+
+    #[test]
+    fn subspace_checks_closure_under_each_scalar() {
+        let nonnegative_half_space = |[_, y, _]: Vec3| y >= 0.0;
+        let samples = [[1.0, 2.0, 3.0]];
+        assert!(is_subspace_under_samples(
+            nonnegative_half_space,
+            &samples,
+            &[0.0, 2.0]
+        ));
+        assert!(!is_subspace_under_samples(
+            nonnegative_half_space,
+            &samples,
+            &[0.0, 2.0, -0.5]
+        ));
+    }
+
+    #[test]
+    fn subspace_rejects_nonfinite_scalars() {
+        for scalar in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(!is_subspace_under_samples(|_| true, &[], &[scalar]));
+        }
+    }
+
+    #[test]
+    fn gram_schmidt_builds_an_orthonormal_basis_with_clean_numbers() {
+        let basis = gram_schmidt_3d([0.0, 0.0, -3.0], [4.0, 0.0, 2.0], [1.0, 5.0, 2.0]).unwrap();
+        assert_orthonormal3(basis);
+        for (v, axis) in basis.into_iter().zip([2, 0, 1]) {
+            assert!(close3(v[axis].abs(), 1.0), "{v:?}");
+        }
+    }
+
+    #[test]
+    fn gram_schmidt_preserves_the_span_and_the_order() {
+        let (v1, v2, v3) = ([1.0, 2.0, 1.0], [3.0, 1.0, 0.0], [2.0, 1.0, -4.0]);
+        let [e1, e2, e3] = gram_schmidt_3d(v1, v2, v3).unwrap();
+        assert_orthonormal3([e1, e2, e3]);
+        assert!(cross3(v1, e1).iter().all(|&x| close3(x, 0.0)));
+        let normal = cross3(v1, v2);
+        assert!(close3(dot3(normal, e1), 0.0));
+        assert!(close3(dot3(normal, e2), 0.0));
+    }
+
+    #[test]
+    fn gram_schmidt_rejects_dependent_and_nonfinite_inputs() {
+        let x = [1.0, 0.0, 0.0];
+        let y = [0.0, 1.0, 0.0];
+        let z = [0.0, 0.0, 1.0];
+        assert!(gram_schmidt_3d([0.0; 3], y, z).is_none());
+        assert!(gram_schmidt_3d([1.0, 2.0, 0.0], [-2.0, -4.0, 0.0], z).is_none());
+        assert!(gram_schmidt_3d(x, y, [-2.0, 1.0, 0.0]).is_none());
+        assert!(gram_schmidt_3d(x, y, [-2.0, 1.0, EPS]).is_none());
+        assert!(gram_schmidt_3d(x, y, [-2.0, 1.0, 2.0 * EPS]).is_some());
+        assert!(gram_schmidt_3d([f64::NAN, 0.0, 0.0], y, z).is_none());
+        assert!(gram_schmidt_3d(x, y, [0.0, 0.0, f64::INFINITY]).is_none());
+    }
+
+    #[test]
+    fn eigenvalues_are_sorted_ascending() {
+        let a = [[0.0, 2.0], [3.0, 1.0]];
+        let (small, large) = eigenvalues_2x2(a).unwrap();
+        assert!(close3(small, -2.0) && close3(large, 3.0));
+        let (small, large) = eigenvalues_2x2([[-3.0, 2.0], [0.0, 0.0]]).unwrap();
+        assert!(close3(small, -3.0) && close3(large, 0.0));
+    }
+
+    #[test]
+    fn eigenvalues_handle_repeated_complex_and_nonfinite_cases() {
+        let (small, large) = eigenvalues_2x2([[-4.0, 0.0], [3.0, -4.0]]).unwrap();
+        assert!(close3(small, -4.0) && close3(large, -4.0));
+        assert!(eigenvalues_2x2([[0.0, 2.0], [-3.0, 0.0]]).is_none());
+        assert!(eigenvalues_2x2([[f64::NAN, 0.0], [0.0, 1.0]]).is_none());
+    }
+
+    fn assert_eigenvector(a: Mat2, lambda: f64, v: [f64; 2]) {
+        let scale = v[0].abs().max(v[1].abs());
+        assert!(scale.is_finite() && scale > 0.0, "{v:?}");
+        let [x, y] = [v[0] / scale, v[1] / scale];
+        assert!(close3(a[0][0] * x + a[0][1] * y, lambda * x), "{v:?}");
+        assert!(close3(a[1][0] * x + a[1][1] * y, lambda * y), "{v:?}");
+    }
+
+    #[test]
+    fn eigenspace_basis_returns_a_nonzero_vector_for_each_eigenvalue() {
+        let a = [[0.0, 2.0], [3.0, 1.0]];
+        for lambda in [-2.0, 3.0] {
+            assert_eigenvector(a, lambda, eigenspace_basis_2x2(a, lambda).unwrap());
+        }
+    }
+
+    #[test]
+    fn eigenspace_basis_rejects_values_outside_the_spectrum() {
+        let a = [[0.0, 2.0], [3.0, 1.0]];
+        assert!(eigenspace_basis_2x2(a, 4.0).is_none());
+        assert!(eigenspace_basis_2x2(a, f64::NAN).is_none());
+    }
+
+    #[test]
+    fn eigenspace_basis_handles_repeated_eigenvalues() {
+        for a in [[[-4.0, 0.0], [3.0, -4.0]], [[-4.0, 0.0], [0.0, -4.0]]] {
+            assert_eigenvector(a, -4.0, eigenspace_basis_2x2(a, -4.0).unwrap());
+        }
+    }
+
+    #[test]
+    fn verify_eigenvector_accepts_signed_multiples_above_the_threshold() {
+        let a = [[1.0, 2.0], [0.0, 5.0]];
+        for k in [EPS, 1.0, -0.25, 1e6, 4e307] {
+            assert!(verify_eigenvector(a, 5.0, [k, 2.0 * k], EPS), "k = {k}");
+        }
+    }
+
+    #[test]
+    fn verify_eigenvector_checks_relative_residual_and_eigenvalue_pairing() {
+        let a = [[1.0, 2.0], [0.0, 5.0]];
+        for k in [1e-5, 1.0, 1e6] {
+            assert!(!verify_eigenvector(a, 5.0, [k, k], EPS), "k = {k}");
+            assert!(!verify_eigenvector(a, 1.0, [k, 2.0 * k], EPS), "k = {k}");
+        }
+        let near_vector = [1_000_000.1, 2_000_000.0];
+        assert!(verify_eigenvector(a, 5.0, near_vector, EPS));
+        assert!(!verify_eigenvector(a, 5.0, near_vector, EPS / 10.0));
+    }
+
+    #[test]
+    fn verify_eigenvector_rejects_vectors_at_or_below_the_threshold() {
+        let a = [[1.0, 2.0], [0.0, 5.0]];
+        for x in [0.0, EPS / 2.0, EPS] {
+            assert!(!verify_eigenvector(a, 1.0, [x, 0.0], EPS));
+        }
+        assert!(verify_eigenvector(a, 1.0, [2.0 * EPS, 0.0], EPS));
+    }
+
+    #[test]
+    fn verify_eigenvector_rejects_invalid_inputs() {
+        let a = [[1.0, 2.0], [0.0, 5.0]];
+        assert!(!verify_eigenvector(a, 5.0, [f64::NAN, 2.0], EPS));
+        assert!(!verify_eigenvector(a, f64::NAN, [1.0, 2.0], EPS));
+        for tol in [-1.0, f64::NAN, f64::INFINITY] {
+            assert!(!verify_eigenvector(a, 5.0, [1.0, 2.0], tol));
+        }
+        assert!(!verify_eigenvector(
+            [[f64::INFINITY, 0.0], [0.0, 1.0]],
+            1.0,
+            [1.0, 2.0],
+            EPS
+        ));
     }
 }

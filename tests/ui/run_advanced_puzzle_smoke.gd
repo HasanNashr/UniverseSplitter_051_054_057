@@ -12,7 +12,11 @@ const MIRROR_ANSWER := ["3", "0", "7", "4", "5", "5"]
 const SPL_ANSWER := ["unik", "tak hingga", "tidak konsisten", "2", "1", "2", "-1"]
 const LIFT_ANSWER := ["-10", "7", "9"]
 const RANK_ANSWER := ["2", "1", "2", "1", "3", "4", "2", "6", "1", "3", "4"]
-const ALL_KINDS := ["vault", "spl", "lift", "rank", "mirror"]
+## Zones A/B/C then an orthonormal basis for crystals (3,4,0), (7,1,0), (10,1,5).
+const ALTAR_ANSWER := ["ya", "tidak", "tidak", "0.6", "0.8", "0", "0.8", "-0.6", "0", "0", "0", "1"]
+## A = [[4, 1], [2, 3]]: eigenvalues 2 and 5 with paired eigenvectors.
+const GUARDIAN_ANSWER := ["2", "5", "1", "-2", "1", "1"]
+const ALL_KINDS := ["vault", "spl", "lift", "rank", "altar", "mirror", "guardian"]
 
 var _checks := 0
 var _failures := 0
@@ -48,6 +52,8 @@ func _ready() -> void:
 	world.controller.enter_map(5, Vector2(12 * 16, 3 * 16))
 	_check(world.controller.puzzle_kind() == "vector_gate", "legacy Menara Prisma vector gate remains recognized")
 	await _check_locked_room(world, "spl", "vault")
+	await _check_locked_room(world, "mirror", "altar")
+	await _check_locked_room(world, "guardian", "mirror")
 	await _exercise_room(world, "vault", VAULT_ANSWER)
 	_check(world.state.vault_unlocked and not world.state.spl_calibrated,
 		"B1 progress is independent of B2")
@@ -56,12 +62,21 @@ func _ready() -> void:
 	await _exercise_room(world, "lift", LIFT_ANSWER)
 	await _exercise_room(world, "rank", RANK_ANSWER)
 	_check(_basement_progress(world), "B1-B4 basement flags are complete")
+	await _exercise_room(world, "altar", ALTAR_ANSWER)
+	_check(world.state.subspace_verified and world.state.ortho_gate_unlocked,
+		"L1 records the subspace and gate flags")
+	_check(not world.controller.advanced_puzzle_locked("mirror"), "L1 unlocks L2")
 	await _exercise_room(world, "mirror", MIRROR_ANSWER)
 	_check(world.state.mirror_puzzle_solved, "L2 tower flag is complete")
+	_check(not world.controller.advanced_puzzle_locked("guardian"), "L2 unlocks L3")
+	await _exercise_room(world, "guardian", GUARDIAN_ANSWER)
+	_check(world.state.tower_boss_defeated, "L3 Guardian defeat is recorded")
+	_check(world.controller.tower_puzzles_complete(), "L1-L3 tower flags are complete")
 
 	var payload: Dictionary = world.quick_save_payload()
 	var stored: Dictionary = JSON.parse_string(JSON.stringify(payload))
-	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified", "mirror_puzzle_solved"]:
+	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified",
+			"mirror_puzzle_solved", "subspace_verified", "ortho_gate_unlocked", "tower_boss_defeated"]:
 		_check(bool(stored["world"].get(key, false)), "quick save contains " + key)
 	var saved: Dictionary = world.session.save_slot(1)
 	_check(bool(saved.get("ok", false)), "RPG slot saved to disposable directory")
@@ -71,21 +86,22 @@ func _ready() -> void:
 	_check(_no_progress(world), "world restart starts without stale puzzle state")
 	var loaded: Dictionary = world.session.load_slot(1)
 	_check(bool(loaded.get("ok", false)), "RPG slot reload succeeds")
-	_check(_basement_progress(world) and world.state.mirror_puzzle_solved,
-		"RPG slot restores B1-B4 and L2")
+	_check(_basement_progress(world) and world.state.mirror_puzzle_solved
+		and world.state.tower_boss_defeated, "RPG slot restores B1-B4 and L1-L3")
 	for kind in ALL_KINDS:
 		await _check_completed_room(world, kind)
 
 	# An old save has no new progress fields. Loading it over a solved run
 	# must clear every value, rather than preserving stale progress.
 	var old_save := stored.duplicate(true)
-	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified", "mirror_puzzle_solved"]:
+	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified",
+			"mirror_puzzle_solved", "subspace_verified", "ortho_gate_unlocked", "tower_boss_defeated"]:
 		old_save["world"].erase(key)
 	_check(world.apply_quick_save(old_save), "old quick save still loads")
 	_check(_no_progress(world), "old quick save defaults every flag to false")
 	_check(world.apply_quick_save(stored), "new quick save loads")
-	_check(_basement_progress(world) and world.state.mirror_puzzle_solved,
-		"quick save restores every flag after old save")
+	_check(_basement_progress(world) and world.state.mirror_puzzle_solved
+		and world.state.tower_boss_defeated, "quick save restores every flag after old save")
 	for kind in ALL_KINDS:
 		await _check_completed_room(world, kind)
 	await _drop_world(world)
@@ -172,10 +188,22 @@ func _exercise_room(world: Node, kind: String, answer: Array) -> void:
 	_submit(room, malformed)
 	await get_tree().process_frame
 	_check(not _progress(world, kind), "%s rejects nonfinite input" % kind)
+	if kind == "guardian":
+		var attack := room.get_node_or_null("%GuardianAttack") as Button
+		_check(attack != null, "L3 exposes the ordinary attack button")
+		if attack != null:
+			attack.pressed.emit()
+			await get_tree().process_frame
+			_check(not _progress(world, kind), "L3 ordinary attack leaves the Guardian standing")
+			_check(feedback != null and feedback.text.contains("memantulkan"),
+				"L3 ordinary attack is reflected by the shield")
 	_submit(room, answer)
 	await get_tree().process_frame
 	if kind == "mirror":
 		await get_tree().create_timer(0.7, true).timeout
+	elif kind == "guardian":
+		await _wait_guardian(room)
+		_check(int(room.get("_guardian_hp_left")) == 0, "L3 three strikes defeat the Guardian")
 	_check(_progress(world, kind), "%s accepts canonical answer through the room" % kind)
 	_check(bool(room.get("completed")), "%s panel marks the puzzle complete" % kind)
 	var submitted := room.get_node_or_null("%Submit") as Button
@@ -209,6 +237,8 @@ func _progress(world: Node, kind: String) -> bool:
 		"spl": return world.state.spl_calibrated
 		"lift": return world.state.lift_activated
 		"rank": return world.state.skill_rank_verified
+		"altar": return world.state.subspace_verified and world.state.ortho_gate_unlocked
+		"guardian": return world.state.tower_boss_defeated
 	return false
 
 
@@ -279,6 +309,13 @@ func _check_instrument(room: Control, kind: String, completed: bool) -> void:
 			_check_stage_pair(room, "LiftClosed", "LiftOpen", completed, "B3 lift")
 		"rank":
 			_check_stage_pair(room, "LadderLocked", "LadderOpen", completed, "B4 rank ladder")
+		"altar":
+			_check_stage_pair(room, "AltarLeaning", "AltarAligned", completed, "L1 crystal altar")
+		"guardian":
+			var body := room.get_node_or_null("%GuardianBody") as CanvasItem
+			var down := room.get_node_or_null("%GuardianDown") as CanvasItem
+			_check(body != null and down != null and body.visible != completed and down.visible == completed,
+				"L3 Guardian body reflects defeat state %s" % completed)
 
 
 func _check_stage_pair(room: Control, closed_name: String, open_name: String, completed: bool, label: String) -> void:
@@ -286,6 +323,14 @@ func _check_stage_pair(room: Control, closed_name: String, open_name: String, co
 	var open := room.get_node_or_null("%" + open_name) as CanvasItem
 	_check(closed != null and open != null and closed.visible != completed and open.visible == completed,
 		"%s reflects completion state %s" % [label, completed])
+
+
+## The three L3 strikes run on timed tweens; wait for the room to settle.
+func _wait_guardian(room: Control) -> void:
+	var frames := 0
+	while bool(room.get("_guardian_striking")) and frames < 600:
+		await get_tree().process_frame
+		frames += 1
 
 
 func _capture(name: String) -> void:
