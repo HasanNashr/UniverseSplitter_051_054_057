@@ -3,6 +3,7 @@
 
 Usage:
     python tools/serve_web.py --dir build/web-release --port 3200
+    python tools/serve_web.py --dir build/web-rust --port 3201 --isolate
 
 Serves .wasm as application/wasm, negotiates Brotli (when the `brotli`
 module is available) or gzip, and caches compressed bodies in memory so a
@@ -34,7 +35,14 @@ class WebExportHandler(SimpleHTTPRequestHandler):
     """Static handler with compression cache shared by all requests."""
 
     protocol_version = "HTTP/1.1"
+    isolate = False
     _cache: dict[tuple[str, str], bytes] = {}
+
+    def end_headers(self) -> None:
+        if self.isolate:
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        super().end_headers()
 
     def log_message(self, fmt: str, *args) -> None:  # quieter QA logs
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -115,11 +123,16 @@ def main() -> int:
     parser.add_argument("--dir", default="build/web-release", help="export directory")
     parser.add_argument("--port", type=int, default=3200)
     parser.add_argument("--bind", default="127.0.0.1")
+    parser.add_argument("--isolate", action="store_true", help="enable cross-origin isolation for Godot Web extensions")
     args = parser.parse_args()
     root = os.path.abspath(args.dir)
     if not os.path.isdir(root):
         parser.error(f"directory not found: {root}")
-    handler = lambda *a, **kw: WebExportHandler(*a, directory=root, **kw)  # noqa: E731
+
+    class ExportHandler(WebExportHandler):
+        isolate = args.isolate
+
+    handler = lambda *a, **kw: ExportHandler(*a, directory=root, **kw)  # noqa: E731
     server = ThreadingHTTPServer((args.bind, args.port), handler)
     scheme = "brotli" if brotli is not None else "gzip"
     print(f"serving {root} on http://{args.bind}:{args.port} (compression: {scheme})")

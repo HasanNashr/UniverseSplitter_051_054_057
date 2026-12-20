@@ -212,6 +212,8 @@ func _test_vector_rules() -> void:
 	_check_eq(MathRules.add_terms([]), Vector2i.ZERO, "empty sum")
 	_check_eq(MathRules.add_terms([[2, -1], [3, 2], [-1, 4]]), Vector2i(4, 5), "legacy gate terms sum to (4,5)")
 	_check_eq(MathRules.add_terms([Vector2i(1, 1), Vector2i(-1, -1)]), Vector2i.ZERO, "opposite vectors cancel")
+	var typed_term: Array[int] = [2, -1]
+	_check_eq(MathRules.add_terms([typed_term, Vector2i(3, 2)]), Vector2i(5, 1), "add_terms reads nested typed arrays")
 	_check_eq(MathRules.dot_i(Vector2i(3, -1), Vector2i(2, 4)), 2, "(3,-1) dot (2,4) = 2")
 	_check_eq(MathRules.dot_i(Vector2i(2, 0), Vector2i(0, 1)), 0, "orthogonal currents have zero dot")
 	_check_eq(MathRules.dot_i(Vector2i(-1, 4), Vector2i(3, 2)), 5, "dot with a negative component")
@@ -529,6 +531,16 @@ func _test_markov_chain() -> void:
 	var bad: Array = [[0.5, 0.5], [0.2, 0.2]]
 	_check(not MarkovChain.columns_sum_to_one(bad), "non-stochastic matrix rejected")
 	_check_eq(MarkovChain.stationary(bad), [0.5, 0.5], "invalid matrix falls back to uniform")
+	var integer_row: Array[int] = [0, 1]
+	var float_row: Array[float] = [1.0, 0.0]
+	var typed_matrix: Array = [integer_row, float_row]
+	var integer_state: Array[int] = [1, 0]
+	_check(MarkovChain.columns_sum_to_one(typed_matrix), "typed rows are column stochastic")
+	_check_eq(MarkovChain.advance(typed_matrix, Vector2.RIGHT), Vector2.DOWN, "advance reads typed rows")
+	_check_eq(MarkovChain.advance_state(typed_matrix, integer_state), [0.0, 1.0], "advance reads integer components")
+	_check_eq(MarkovChain.as_vec2(integer_state), Vector2.RIGHT, "as_vec2 reads typed integer arrays")
+	_check_eq(MarkovChain.sample(integer_state, 0.5), 0, "sample reads integer probabilities")
+	_check_near(MarkovChain.distance(integer_state, [0, 1]), 2.0, 1e-6, "distance reads integer components")
 
 
 # --- 11. Weather chain (Bab 5) -------------------------------------------

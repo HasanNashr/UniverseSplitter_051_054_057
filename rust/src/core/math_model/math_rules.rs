@@ -42,7 +42,7 @@ impl VvMathRules {
         if let Ok(f) = value.try_to::<Vector2>() {
             return Vector2i::new(f.x as i32, f.y as i32);
         }
-        if let Ok(a) = value.try_to::<Array<Variant>>() {
+        if let Ok(a) = value.try_to::<AnyArray>() {
             if a.len() >= 2 {
                 let x = number(&a.get(0).unwrap_or_default());
                 let y = number(&a.get(1).unwrap_or_default());
@@ -74,7 +74,7 @@ impl VvMathRules {
 
     /// u.v for two float vectors (math.dot).
     #[func]
-    fn dot(u: Vector2, v: Vector2) -> f64 {
+    pub(crate) fn dot(u: Vector2, v: Vector2) -> f64 {
         u.dot(v) as f64
     }
 
@@ -87,7 +87,7 @@ impl VvMathRules {
     /// v scaled to unit length; below NORMALIZE_EPSILON the zero vector
     /// (math.normalize).
     #[func]
-    fn normalize(v: Vector2) -> Vector2 {
+    pub(crate) fn normalize(v: Vector2) -> Vector2 {
         let length = Self::norm(v);
         if length < NORMALIZE_EPSILON {
             return Vector2::ZERO;
@@ -98,7 +98,7 @@ impl VvMathRules {
     /// Projection of u onto a; below PROJECT_EPSILON the zero vector
     /// (math.project_onto).
     #[func]
-    fn project_onto(u: Vector2, a: Vector2) -> Vector2 {
+    pub(crate) fn project_onto(u: Vector2, a: Vector2) -> Vector2 {
         let aa = Self::dot(a, a);
         if aa < PROJECT_EPSILON {
             return Vector2::ZERO;

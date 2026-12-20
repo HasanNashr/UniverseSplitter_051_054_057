@@ -544,7 +544,7 @@ func _parse_answer() -> Dictionary:
 		return _parse_answer_text(x_input.text, "")
 	return {"valid": false, "value": Vector2i.ZERO}
 
-func _on_input_changed() -> void:
+func _on_input_changed(_new_text: String) -> void:
 	_last_verdict = ""
 	_clear_field_marks()
 	_update_readout()

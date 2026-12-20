@@ -1,6 +1,5 @@
 extends PanelContainer
-## Scalar comparisons from the combat read model. Combat skills do not carry
-## position vectors or operands, so this view plots only their actual values.
+## Damage comparisons and optional vector breakdown from the combat snapshot.
 ##
 ## Port ke Rust (gdext): render() meminta model tampilan dari VvBattleVectorV2
 ## bila ekstensi dimuat; jika tidak, memakai implementasi GDScript asli (_gd_).
@@ -8,10 +7,17 @@ extends PanelContainer
 const RustBridge = preload("res://core/rust_bridge.gd")
 
 const RUST_CLASS := "VvBattleVectorV2"
+const MODE_NAMES: Array[String] = ["Resultan", "Skalar", "Hasil kali titik", "Proyeksi"]
+static var introduction_seen := false
+
+var _mode := -1
+var _vector: Dictionary = {}
+var _context := ""
 
 @export_group("Preview copy")
 @export var damage_title := "PRAKIRAAN DAMAGE"
 @export var damage_explanation := "Timing tepat menambah 25% daya sebelum bonus Break."
+@export_multiline var vector_explanation := "%s + %s×%s\nResultan R = %s\nR · n = %s\nBonus arah +%d daya"
 @export var healing_title := "PEMULIHAN · %s"
 @export var healing_explanation := "Otomatis memilih anggota hidup dengan rasio HP terendah."
 @export var no_healing_recipient := "Semua anggota yang masih aktif ber-HP penuh."
@@ -27,6 +33,31 @@ const RUST_CLASS := "VvBattleVectorV2"
 @onready var _final_bar: ProgressBar = %FinalBar
 @onready var _final_value: Label = %FinalValue
 @onready var _explanation: Label = %Explanation
+@onready var _mode_button: Button = get_node_or_null("%VectorMode")
+@onready var _diagram = get_node_or_null("%VectorDiagram")
+@onready var _caption: Label = get_node_or_null("%VectorCaption")
+@onready var _first_use: Control = get_node_or_null("%FirstUse")
+@onready var _dismiss: Button = get_node_or_null("%DismissHint")
+
+
+func _ready() -> void:
+	if _mode_button != null:
+		_mode_button.pressed.connect(_cycle_mode)
+	if _dismiss != null:
+		_dismiss.pressed.connect(_dismiss_introduction)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_dismiss_introduction()
+
+
+func _dismiss_introduction() -> void:
+	if _first_use != null:
+		if _dismiss != null and _dismiss.has_focus() and _mode_button != null and _mode_button.is_visible_in_tree():
+			_mode_button.grab_focus()
+		_first_use.hide()
 
 
 func render(snapshot: Dictionary, allies: Array) -> void:
@@ -50,8 +81,83 @@ func render(snapshot: Dictionary, allies: Array) -> void:
 			RustBridge.plain(summaries),
 			_copy_strings())
 		_apply_plan(plan)
+	else:
+		_gd_render(snapshot, allies)
+	var current: Variant = snapshot.get("preview")
+	var vector: Dictionary = {}
+	var context := ""
+	if visible and current is Dictionary and current.has("vector"):
+		var v: Dictionary = current.vector
+		vector = v
+		context = _context_hint(snapshot, v)
+		_explanation.text = vector_explanation % [
+			_pair(v.field), str(v.scalar).trim_suffix(".0"), _pair(v.skill),
+			_pair(v.result), String.num(v.signed, 3).trim_suffix(".0"), v.bonus,
+		] + _synergy_text(v)
+		if not introduction_seen and _first_use != null and is_visible_in_tree():
+			introduction_seen = true
+			_first_use.show()
+	if vector != _vector or context != _context:
+		_vector = vector
+		_context = context
+		if _vector.is_empty():
+			_mode = -1
+			_dismiss_introduction()
+		_update_diagram()
+
+
+func _cycle_mode() -> void:
+	_dismiss_introduction()
+	_mode = _mode + 1 if _mode + 1 < MODE_NAMES.size() else -1
+	_update_diagram()
+
+
+func _update_diagram() -> void:
+	if _mode_button == null or _diagram == null or _caption == null:
 		return
-	_gd_render(snapshot, allies)
+	var expanded := not _vector.is_empty() and _mode >= 0
+	_mode_button.visible = not _vector.is_empty()
+	_mode_button.text = "%d/4 %s" % [_mode + 1, MODE_NAMES[_mode]] if expanded else "Diagram vektor"
+	_explanation.visible = not expanded
+	_diagram.visible = expanded
+	_caption.visible = expanded
+	if expanded:
+		_caption.text = _diagram.configure(_mode, _vector) + _synergy_text(_vector) + _context
+
+
+func _context_hint(snapshot: Dictionary, v: Dictionary) -> String:
+	var hint := ""
+	match v.get("formation", ""):
+		"brace":
+			hint = "\nKuncup mengubah sumbu n. Bakar memulihkannya."
+		"current":
+			hint = "\nArus balik mengubah medan F. Racun meredamnya."
+		"vortex":
+			hint = "\nPusaran mengubah medan F dan mengarahkan n ke sumbu Y. Racun atau Break memulihkan profil awal."
+	if snapshot.get("broken", false):
+		hint += "\nBreak aktif memperbesar damage."
+	elif int(snapshot.get("weak", 0)) != 0:
+		hint += "\nKelemahan yang cocok menambah tekanan Break."
+	if snapshot.get("burn", 0) > 0 or snapshot.get("poison", 0) > 0:
+		hint += "\nBakar dan Racun mengurangi HP saat giliran musuh."
+	return hint
+
+
+func _synergy_text(vector: Dictionary) -> String:
+	var extra := int(vector.get("synergy_damage", 0))
+	match vector.get("synergy", ""):
+		"poison":
+			return "\nRacun · +%d daya" % extra if extra > 0 else "\nSinergi perlu racun dan arah sejalan."
+		"broken":
+			return "\nBreak · +%d daya" % extra if extra > 0 else "\nSinergi perlu Break aktif dan arah sejalan."
+		"pressure":
+			var pressure := int(vector.get("synergy_pressure", 0))
+			return "\nArah sejalan · +%d Break" % pressure if pressure > 0 else "\nBonus Break perlu arah sejalan dan ruang pada bar."
+	return ""
+
+
+func _pair(v: Vector2) -> String:
+	return "(%s,%s)" % [String.num(v.x, 3).trim_suffix(".0"), String.num(v.y, 3).trim_suffix(".0")]
 
 
 func _copy_strings() -> Dictionary:

@@ -1,5 +1,11 @@
 use godot::prelude::*;
 
+use crate::core::rpg::result::variant_f64;
+
+fn number_at(values: &Array<Variant>, index: usize) -> f64 {
+    values.get(index).as_ref().map_or(0.0, variant_f64)
+}
+
 /// Bab 5 - Rantai Markov: one-step matrix-vector multiply and the stationary
 /// distribution.
 ///
@@ -21,14 +27,7 @@ impl VvMarkovChain {
         x_vec.push(x.x);
         x_vec.push(x.y);
         let next = Self::advance_state(matrix, x_vec);
-        Vector2::new(
-            next.get(0)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0) as f32,
-            next.get(1)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0) as f32,
-        )
+        Vector2::new(number_at(&next, 0) as f32, number_at(&next, 1) as f32)
     }
 
     /// Generic matrix-vector product, y[i] = sum_j P[i][j] * x[j].
@@ -37,19 +36,9 @@ impl VvMarkovChain {
         let mut out = Array::<Variant>::new();
         for row in matrix.iter_shared() {
             let mut total = 0.0f64;
-            if let Some(row_arr) = row.try_to::<Array<Variant>>().ok() {
-                for j in 0..row_arr.len() {
-                    if j >= x.len() {
-                        break;
-                    }
-                    let a = row_arr
-                        .get(j)
-                        .and_then(|v| v.try_to::<f64>().ok())
-                        .unwrap_or(0.0);
-                    let b = x.get(j)
-                        .and_then(|v| v.try_to::<f64>().ok())
-                        .unwrap_or(0.0);
-                    total += a * b;
+            if let Ok(entries) = row.try_to::<AnyArray>() {
+                for (entry, component) in entries.iter_shared().zip(x.iter_shared()) {
+                    total += variant_f64(&entry) * variant_f64(&component);
                 }
             }
             out.push(total);
@@ -87,13 +76,8 @@ impl VvMarkovChain {
             next = Self::normalized(next);
             let mut delta = 0.0f64;
             for i in 0..size {
-                let n = next
-                    .get(i)
-                    .and_then(|v| v.try_to::<f64>().ok())
-                    .unwrap_or(0.0);
-                let o = x.get(i)
-                    .and_then(|v| v.try_to::<f64>().ok())
-                    .unwrap_or(0.0);
+                let n = number_at(&next, i);
+                let o = number_at(&x, i);
                 delta = delta.max((n - o).abs());
             }
             x = next;
@@ -109,16 +93,7 @@ impl VvMarkovChain {
         if values.len() < 2 {
             return Vector2::ZERO;
         }
-        Vector2::new(
-            values
-                .get(0)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0) as f32,
-            values
-                .get(1)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0) as f32,
-        )
+        Vector2::new(number_at(&values, 0) as f32, number_at(&values, 1) as f32)
     }
 
     /// True when every column sums to 1 within tolerance (a valid Markov matrix).
@@ -128,27 +103,21 @@ impl VvMarkovChain {
             return false;
         }
         let size = matrix.len();
+        let mut column_sums = vec![0.0; size];
         for row in matrix.iter_shared() {
-            match row.try_to::<Array<Variant>>().ok() {
-                Some(row_arr) if row_arr.len() == size => {}
-                _ => return false,
-            }
-        }
-        for j in 0..size {
-            let mut total = 0.0f64;
-            for i in 0..size {
-                total += matrix
-                    .get(i)
-                    .and_then(|row| row.try_to::<Array<Variant>>().ok())
-                    .and_then(|row| row.get(j))
-                    .and_then(|v| v.try_to::<f64>().ok())
-                    .unwrap_or(0.0);
-            }
-            if (total - 1.0).abs() > tolerance {
+            let Ok(entries) = row.try_to::<AnyArray>() else {
+                return false;
+            };
+            if entries.len() != size {
                 return false;
             }
+            for (total, entry) in column_sums.iter_mut().zip(entries.iter_shared()) {
+                *total += variant_f64(&entry);
+            }
         }
-        true
+        !column_sums
+            .iter()
+            .any(|total| (total - 1.0).abs() > tolerance)
     }
 
     /// Inverse-CDF sampling: roll in [0, 1) picks the first state whose
@@ -158,11 +127,8 @@ impl VvMarkovChain {
     pub(crate) fn sample(probabilities: Array<Variant>, roll: f64) -> i64 {
         let mut total = 0.0f64;
         let clamped = roll.clamp(0.0, 0.999999);
-        for i in 0..probabilities.len() {
-            total += probabilities
-                .get(i)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0);
+        for (i, probability) in probabilities.iter_shared().enumerate() {
+            total += variant_f64(&probability);
             if clamped < total {
                 return i as i64;
             }
@@ -175,14 +141,8 @@ impl VvMarkovChain {
     #[func]
     fn distance(a: Array<Variant>, b: Array<Variant>) -> f64 {
         let mut total = 0.0f64;
-        for i in 0..a.len().min(b.len()) {
-            let av = a.get(i)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0);
-            let bv = b.get(i)
-                .and_then(|v| v.try_to::<f64>().ok())
-                .unwrap_or(0.0);
-            total += (av - bv).abs();
+        for (left, right) in a.iter_shared().zip(b.iter_shared()) {
+            total += (variant_f64(&left) - variant_f64(&right)).abs();
         }
         total
     }
@@ -190,14 +150,14 @@ impl VvMarkovChain {
     fn normalized(values: Array<Variant>) -> Array<Variant> {
         let mut total = 0.0f64;
         for value in values.iter_shared() {
-            total += value.try_to::<f64>().ok().unwrap_or(0.0);
+            total += variant_f64(&value);
         }
         if total <= 0.0 {
             return values;
         }
         let mut out = Array::<Variant>::new();
         for value in values.iter_shared() {
-            out.push(value.try_to::<f64>().ok().unwrap_or(0.0) / total);
+            out.push(variant_f64(&value) / total);
         }
         out
     }

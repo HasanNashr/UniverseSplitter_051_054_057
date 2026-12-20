@@ -3,6 +3,119 @@
 Concise, verified handoff so a new agent can resume without the old
 conversation. Written at checkpoint `5499642`+ (see "Git checkpoint").
 
+## M10.9 · Integrasi combat final
+
+Baca [laporan M10.9](M10_9_FINAL_INTEGRATION.md). Compact 844x390 + teks 150%
+memakai komposisi landscape (sandbox uji: `BattleV2Smoke -- --compact-landscape
+--large-text --reduced-motion`). Peringatan audio headless berasal dari driver
+Dummy dan tidak lagi muncul. Duplikasi Guard (Tangkis gratis vs skill Guard
+1 AP) belum diubah karena angka combat M10.8 dipertahankan. Ekspor produksi
+Windows Rust, Web Rust dan Web GDScript Fallback ada di `build/m10.9/exports/`.
+Sisa: quick save browser, namaplate musuh yang masih tertutup sebagian pada
+150%, dan `Phase15Runner` yang gagal karena masalah tes lama.
+
+## M10.8 · Combat balancing
+
+Baca [laporan balance](M10_8_BALANCE.md). Biaya mastery diedit di
+`resources/legacy/items_skills.tres`; Bram tetap 3 AP. Probe dapat
+diulang dengan `res://tests/combat/CombatTestRunner.tscn -- --m108-balance`
+dan save uji terisolasi. Artifact Rust M10.7 dipertahankan. Lanjutkan
+verifikasi produksi pada milestone berikutnya setelah arahan direktur.
+
+## M10.7 · Arus Penjaga
+
+Hadapi Arus Penjaga di Pelabuhan Titik. Bandingkan API dan HANTAM di
+fase pertama, lalu perhatikan perubahan sumbu Pusaran pada kebangkitan.
+Gunakan BISA untuk meredam Pusaran atau isi gauge dengan skill Berat
+untuk memicu Break. Pengantar vektor dan diagram M10.6 menjelaskan
+perbedaan komponen dan bonus. [Matriks fase](M10_COMBAT_DESIGN.md#m107--arus-penjaga).
+
+Jalankan `res://tests/combat/CombatTestRunner.tscn -- --m107 --require-backend=rust`
+di proyek dengan ekstensi, atau backend gdscript pada proyek fallback.
+Hasil dan bukti visual dicatat di handoff agen.
+
+## M10.6 · Feedback pendidikan
+
+Pada skill vektor pertama, pengantar dapat ditutup dengan Paham atau
+dengan membuka Diagram vektor. Gunakan tombol diagram berulang untuk
+membaca Resultan, Skalar, Hasil kali titik dan Proyeksi. Gulir panel
+skill untuk membaca rincian tanpa meninggalkan pertempuran. Matematika
+dan bonus daya ditampilkan terpisah. [Cakupan](M10_COMBAT_DESIGN.md#m106--cakupan-feedback-pendidikan).
+
+## M10.5 · Sikap musuh dan counterplay
+
+Mulai dari [matriks musuh](M10_COMBAT_DESIGN.md#m105--sikap-musuh-dan-respons-pemain).
+Di Hutan Titik, tunggu Lumut Liar memilih Bertahan lalu bandingkan arah
+API dan BISA. Bakar dari API membuka Kuncup untuk serangan berikutnya.
+Di Danau Titik, BISA meredam Arus balik lewat Racun. Saat lawan memilih
+Serang, perhatikan nama target sebelum elak atau parry. Log dan screenshot
+tercatat di [handoff agen](AGENT_HANDOFF.md#m105--sikap-musuh-dan-counterplay).
+
+## M10.4 · Karakter, skill dan job
+
+Di Hutan Titik, gunakan BISA Lina lalu preview TEBAS Vektor saat Racun
+masih aktif. HANTAM BESI Bram dapat mengisi gauge Lumut Liar dari 0 ke 3.
+Setelah giliran musuh memicu Break, bandingkan ANGIN dan PULIH Sari.
+Profil dapat diedit di `core/tuning/game_tuning.tres`. [Matriks dan
+rumus](M10_COMBAT_DESIGN.md#m104--peran-regu-skill-dan-job).
+
+Pakai `CombatTestRunner.tscn -- --m104 --require-backend=rust` atau
+`--require-backend=gdscript` di proyek tanpa ekstensi. DLL debug M10.4
+dibangun ulang. Web fallback memakai data final. Web Rust perlu modul
+baru untuk menguji M10.4. Lihat batas verifikasi di handoff agen.
+
+## M10.3 · Visualisasi vektor Battle V2
+
+Buka **Skill → Diagram vektor** pada skill M10.2. Tekan tombol berulang untuk
+melihat Resultan, Skalar, Dot product, Proyeksi, lalu kembali ke ringkasan.
+Bandingkan API dan BISA pada Lumut Liar atau Roh Danau. Aktifkan satu Boost
+untuk melihat perubahan panjang panah skalar. Tombol Gunakan tetap di bawah
+area gulir. Diagram mengikuti skill yang disorot dan digambar tanpa animasi.
+
+Lihat bagian M10.3 di [handoff agen](AGENT_HANDOFF.md) untuk hasil per
+platform, screenshot dan reproduksi. Ekspor produksi penuh serta peringatan
+audio saat keluar masih mengikuti catatan M10.2.
+
+## M10.1–M10.2 · 2026-12-17
+
+Mulai dari [desain, matriks dan demo](M10_COMBAT_DESIGN.md). Coba API/BISA
+dan TEBAS/HANTAM pada Lumut Liar dan Roh Danau. Medan, sumbu, vektor skill
+dan batas bonus ada di `core/tuning/game_tuning.tres`. Nilai batas 0
+mengembalikan perilaku lama. Build ulang ekstensi setelah mengambil kode
+agar DLL lama tidak melewatkan perhitungan di BattleState. Jalankan scene
+`res://tests/combat/CombatTestRunner.tscn -- --require-backend=rust`
+dengan save sementara. Gunakan `--require-backend=gdscript` di proyek
+tanpa ekstensi. Opsi tes memeriksa backend, tidak menggantinya.
+
+Windows dan Edge menjalankan kedua jalur. Lihat [hasil dan batas
+verifikasi](AGENT_HANDOFF.md#m101m102--2026-12-17) dan
+`Vector_Valley_M10_1_2_Review.zip`. Tunggu review direktur atas cap,
+tempo dan kejelasan panel sebelum melanjutkan.
+
+## R6 Rust final acceptance (2026-12-17)
+
+Rust runs the M0–M9 presentation natively and in the browser (Chrome/Chromium
+and a Firefox smoke), the fresh main and full playthroughs reach the ending,
+and all repeatable suites pass on the Rust debug DLL. Mobile landscape
+844×390 works with the touch d-pad. Web Rust is a release candidate; the
+continuous browser route, the full Firefox matrix and deployment headers
+remain open. `Web Release` (GDScript) stays the recovery preset. Full matrix,
+runner notes and the gdext 0.5.5/0.5.6 review are in the
+[R6 agent checkpoint](AGENT_HANDOFF.md#r6-rust-final-acceptance-2026-12-17).
+
+## GodotRust stabilization (2026-12-16)
+
+The stabilization work starts from `54da206` on `GodotRust`. Godot 4.8
+Compatibility is the engine for this branch. The Windows backend uses gdext
+0.5.6 with API 4.7. F5 and the milestone exports share the Vector Flow,
+Battle and Exploration V2 presentation and regional M8/M9 settings.
+`Web GDScript Fallback` is the milestone export with extension support off.
+The original `Web Release` preset remains available as the production
+recovery path. See [Rust build and hosting](RUST_BUILD.md),
+[the stabilization review](RUST_STABILIZATION_REVIEW.md),
+[migration coverage](RUST_MIGRATION_COVERAGE.md) and the latest
+[agent checkpoint](AGENT_HANDOFF.md#rust-stabilization-checkpoint-2026-12-16).
+
 ## Landscape-only policy (2026-12-13)
 
 Active development targets landscape only: 1280x720 design resolution, with

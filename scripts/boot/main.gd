@@ -1,15 +1,15 @@
 extends Node
 ## Entry scene: hands the root over to the App autoload.
+
 ##
 ## Port ke Rust (gdext): keputusan preview antarmuka dipegang VvMain bila
 ## ekstensi dimuat; jika tidak, jalur jatuh ke implementasi GDScript asli
 ## (_gd_).
 
-## Local development preview: an F5 run from the Godot editor turns on the
-## newest interfaces without touching flags by hand. Exported builds (Web
-## Release included) never carry the "editor" feature, and headless runs (the
-## automated suites) keep the documented defaults. `VV_LEGACY=1` or a
-## `-- --legacy` user argument restores the legacy interfaces.
+## Local F5 and the playable milestone presets turn on the current interfaces.
+## Headless suites keep the documented defaults. `VV_LEGACY=1` or an
+## explicit `-- --legacy` user argument restores the legacy interfaces.
+const RustBridge = preload("res://core/rust_bridge.gd")
 const PREVIEW_ON := "[DEV] Interface preview ON: Vector Flow, Battle and Exploration V2 (VV_LEGACY=1 for legacy)."
 const PREVIEW_OFF := "[DEV] Interface preview OFF: legacy interfaces."
 
@@ -21,11 +21,12 @@ func _ready() -> void:
 
 func _apply_dev_preview() -> void:
 	var mode := _preview_mode(
-		OS.has_feature("editor"),
+		OS.has_feature("editor") or OS.has_feature("vv_presentation"),
 		DisplayServer.get_name() == "headless",
 		OS.get_environment("VV_LEGACY") == "1",
 		"--legacy" in OS.get_cmdline_user_args()
 	)
+	RustBridge.log_startup_backend(ClassDB.class_exists("VvMain"))
 	if bool(mode.get("legacy", false)):
 		print(PREVIEW_OFF)
 		return

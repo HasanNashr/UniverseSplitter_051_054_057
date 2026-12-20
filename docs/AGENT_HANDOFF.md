@@ -1,5 +1,402 @@
 # Vector Valley development handoff
 
+## M10.9 · Integrasi combat final (Hermes)
+
+GodotRust `54da206` dengan seluruh perubahan lokal M10.1–M10.8 dipertahankan.
+[Laporan lengkap](M10_9_FINAL_INTEGRATION.md).
+
+- Compact 844x390 + teks 150%: `battle_interface_v2.gd` memilih komposisi dari
+  viewport perangkat sebenarnya, bukan ukuran logis yang menyusut karena skala
+  teks; `tight_height` membatasi baris detail musuh. `BattleV2Smoke`
+  1280x720, 844x390 dan 844x390+150% + reduced motion semuanya 0 kegagalan
+  (sebelumnya 3 kegagalan pada 150%).
+- Peringatan audio saat keluar: akar masalahnya driver audio Dummy pada
+  headless; `audio_director.gd` tidak memulai playback tanpa output audio.
+  Exit headless bersih; cinematics 139/0 dan 77/0.
+- Duplikasi Guard: perintah Tangkis (P/G, +1 AP) versus skill Guard 1 AP.
+  Tidak ada bug logika yang terkonfirmasi (bool `guarding`, tidak menumpuk,
+  skema save tidak berubah); tumpang tindih biaya adalah keputusan desain yang
+  sudah tercatat di M10.8. Angka combat tidak diubah.
+- Regresi penuh lulus: world 567, region layout 671, region terrain 335922,
+  combat 310/0, UI 271, modern battle/save/story 39/14/9, save continuity 174,
+  RPG 254/67, parity 23, legacy content 519, pack assets 475, math 274,
+  cinematics 139/77, Exploration V2 smoke 1280x720 dan 844x390+150%.
+  Playthrough main dan full PASS (full: 6 battle menang, ending).
+  PerfRunner 159/4 tetap seperti sebelumnya (budget M11). `Phase15Runner`
+  gagal karena tes lama yang memeriksa tepat setelah `_close()` beranimasi.
+- Ekspor produksi: Windows debug dan release boot `backend=rust probe=pong`;
+  Web Rust di Chromium `backend=rust`, Web GDScript Fallback
+  `backend=gdscript`, keduanya memainkan field dan menu V2. Quick save browser
+  belum tereksekusi; simpan/muat terverifikasi native.
+
+## M10.8 · Combat balancing dan parity
+
+GodotRust `54da206` dengan perubahan M10.1–M10.7 dipertahankan.
+[Laporan pengukuran](M10_8_BALANCE.md) berisi 63 encounter sebelum dan
+sesudah, matriks skill/AP, keputusan Bram, dan batas sampling.
+`resources/legacy/items_skills.tres` menurunkan biaya empat mastery.
+GameTuning dan rumus tidak berubah. Bram tetap 3 AP dan bonus tekanan +1.
+`tests/combat/balance_probe.gd` serta `tests/combat/run_tests.gd`
+menambah probe terfokus dan asersi AP mastery pada kedua katalog.
+
+- Windows Rust dan GDScript cocok pada 63 encounter, 69 probe skill
+  serta 6 probe Bram. Semua menang; tidak ada mismatch pratinjau.
+  Combat 312/278, bos 185/185, RPG 254/254, save 174/174,
+  legacy content 519/519, semuanya tanpa kegagalan asersi.
+- Edge Rust dan fallback memakai resource M10.8 dalam paket loopback
+  dan modul Wasm M10.7 yang sama. Klik Ledakan Resonansi menunjukkan
+  biaya 3 AP, damage 35 dan Bakar; AP tersisa 0. Enam encounter
+  masing-masing dan probe skill/Bram identik dengan Windows.
+- Bukti `build/m10.8/{baseline,after-rust,after-gd}.json`,
+  log runner, `browser-{rust,fallback}/browser-report.json` dan
+  `items_skills-before.tres`. Tidak ada rebuild Rust. Hermes dapat
+  melanjutkan ekspor produksi dan regresi menyeluruh pada M10.9
+  setelah persetujuan direktur. Gap audio shutdown dan compact 150%
+  tetap terbuka.
+
+## M10.7 · Arus Penjaga
+
+GodotRust `54da206` dengan perubahan M10.1–M10.6 dipertahankan.
+`game_tuning.tres` menambah profil encounter jenis 5. BattleState Rust
+dan GDScript memperluas formasi ke fase kedua serta menangani transisi
+dari parry dan finishing blow pada bos tersebut. `battle_interface_v2.gd`
+memperlihatkan fase, pemulihan HP dan sasaran. `battle_vector_v2.gd`
+menjelaskan perubahan medan/sumbu dan counterplay.
+[Matriks fase](M10_COMBAT_DESIGN.md#m107--arus-penjaga).
+
+- `tests/combat/run_tests.gd` menambah jalur `--m107`. Rust dan
+  GDScript masing-masing lulus 185 pemeriksaan, termasuk dua kebijakan
+  kemenangan pada HP 145, determinisme, kekalahan dan hadiah,
+  regresi M10.4/M10.5 serta replay Penjaga Prisma 568 frame.
+  Trace identik di `build/m10.7/{rust,gd}-final.log`. Save Continuity
+  Rust lulus 174/174 di `save.log`.
+- DLL Windows dibangun dari kode M10.7 dengan rlib gdext 0.5.6 yang
+  sudah ada. Wasm baru dibangun offline dengan SDK Emscripten 6.0.12,
+  nightly dan gdext 0.5.5 yang terkunci, menggunakan cache M10.5.
+  Log `build/m10.7/native-build.log` dan `web-build.log`.
+- Windows Rust dan Edge Web Rust menyelesaikan encounter 145 HP dengan
+  serangan pembuka 15 HP dan seed 4 melalui Battle V2. API memberi 30
+  damage di fase pertama. BISA memberi 22 damage saat Pusaran lalu
+  meredamnya lewat Racun. Kedua hasil menunjukkan kemenangan, 15 koin,
+  satu klaim hadiah dan +2 JP. Native menggunakan perintah scene,
+  Edge mengirim klik actual pada skill/pratinjau kedua fase, lalu
+  mengotomatisasi giliran lain melalui perintah scene yang sama.
+  Tidak ada perubahan langsung pada HP atau giliran dalam encounter
+  demonstrasi. Bukti `build/m10.7/native-final.log`,
+  `browser-rust/browser-report.json`, `P1.png`, `P2.png`,
+  `projection.png` dan `browser-rust/victory.png`. Wasm teruji
+  SHA-256 `c9ee10b733b801f2c2a35f6d0bcbc80e6a5e7541f77ce2f25597893066f0dd92`.
+  Paket Web memakai template R6, file M10.7 dan scene battle deterministik.
+  DLL debug sebelumnya dicadangkan di `build/m10.7/before-m107.dll`.
+- Ekspor produksi penuh, peringatan audio saat keluar, dan layout
+  compact 150% tetap terbuka. Review global balance dilanjutkan hanya
+  pada milestone berikutnya sesuai arahan direktur.
+
+## M10.6 · Feedback pendidikan
+
+GodotRust `54da206`, perubahan lokal M10.1–M10.5 dipertahankan.
+`BattleVectorV2.tscn` dan `battle_vector_v2.gd` menampilkan pengantar
+sekali per proses game dengan Paham. Membuka diagram atau menutup
+pratinjau juga menutup pengantar. `battle_vector_diagram.gd` menjelaskan
+empat operasi dari snapshot aktual. Bonus arah dan sinergi tetap
+terpisah dari hasil matematis. Hint mengikuti formasi, kelemahan,
+Break dan status yang sedang berlaku. [Matriks feedback](M10_COMBAT_DESIGN.md#m106--cakupan-feedback-pendidikan).
+
+Tes tambahan di `tests/ui/run_battle_v2_smoke.gd` memeriksa pengantar,
+dismiss, pembukaan kembali, empat operasi, dan hasil kali titik 5
+dengan bonus dibatasi 4. Battle V2 smoke lulus pada desktop 1280×720,
+compact 844×390 dengan reduced motion, dan desktop teks 150% dengan
+reduced motion. Log `build/m10.6/{desktop,compact,text150}.log`.
+DLL Windows dan Wasm M10.5 dipakai kembali karena gameplay Rust dan
+fallback tidak diubah. Encounter Windows Rust dengan Arus balik
+menampilkan BISA 23 damage dan proyeksi (0,2), kemudian Racun
+meredam formasi. `build/m10.6/native-final.log` serta
+`introduction.png`, `projection.png` dan `roh-summary.png` merekamnya.
+Edge Web Rust menguji keempat mode melalui klik, menutup pengantar
+dan mengonfirmasi API pada Lumut Kuncup. Preview dan hasil 27 damage
+cocok, Bakar membuka formasi. `build/m10.6/browser-final/browser-report.json`
+mengonfirmasi backend dan pemuatan modul Wasm M10.5. Paket loopback
+memakai scene dan skrip M10.6 serta encounter deterministik M10.5.
+Ekspor produksi penuh dan peringatan audio saat keluar tetap terbuka.
+Uji compact 150% (`compact150.log`) menghasilkan tiga kegagalan
+geometri yang sama seperti baseline M10.3. Semua asersi feedback lulus.
+
+## M10.5 · Sikap musuh dan counterplay
+
+GodotRust `54da206` dengan perubahan lokal M10.1–M10.4 dipertahankan.
+[Matriks musuh](M10_COMBAT_DESIGN.md#m105--sikap-musuh-dan-respons-pemain)
+mencakup Kuncup Lumut Liar dan Arus balik Roh Danau. Profil diedit di
+`core/tuning/game_tuning.tres`. `battle_state.gd` dan `battle_state.rs`
+menggunakan hasil Markov Bertahan yang sudah ada untuk memilih medan atau
+sumbu. Efek Bakar, Racun, dan Break membatalkan formasi sesuai profil.
+Volume undian, target bergiliran, angka Bram, dan format save dipertahankan.
+Battle V2 menampilkan formasi, respons yang tersedia, dan target saat
+windup melalui kartu musuh dan pesan yang sudah ada.
+
+- `tests/combat/CombatTestRunner.tscn -- --m105 --require-backend=rust`
+  menjalankan subset M10.5 dan regresi M10.4. Gunakan
+  `--require-backend=gdscript` di proyek tanpa ekstensi. Keduanya lulus
+  101 pemeriksaan. Log `build/m10.5/{rust,gd}-final.log` dan
+  `seed-parity.txt` merekam urutan identik untuk seed 4.
+- Windows Rust 1280×720 memakai DLL baru dan rlib gdext 0.5.6 tersimpan.
+  BISA memberi 23 damage sesuai preview dan Racun membatalkan Arus balik.
+  Bukti `build/m10.5/roh-rust.png` dan `native-battle-final.log`.
+- Edge Web Rust dan GDScript fallback memakai paket uji loopback dengan
+  scene dan skrip M10.5. API memberi 27 damage dan Bakar membuka Kuncup
+  pada keduanya. Setiap backend lulus 100 pemeriksaan gabungan M10.4–M10.5.
+  Laporan `build/m10.5/browser-{rust,fallback}/browser-report.json`
+  memuat hasil. Laporan Rust mengonfirmasi HTTP 200 untuk Wasm baru dan
+  `backend=rust` di preview combat. Encounter diatur ke giliran yang
+  bisa direproduksi tanpa mengubah jalur produksi.
+- Arsip lokal SDK Emscripten dipulihkan lewat
+  `node build/rust-stabilization/toolchain/emscripten-direct/extract-fast.cjs`.
+  Build Web Rust selesai dengan Emscripten 6.0.12, nightly lokal, dan
+  gdext 0.5.5 dari lockfile Web. Untuk mengulang, pakai panduan
+  [build Rust](RUST_BUILD.md) dengan target dan registry cache yang ada.
+  Log `build/m10.5/web-build.log` mencatat build offline. SHA-256 Wasm
+  teruji `25544720d6b78c2a6f29f7fec3283fd392d80d32063e6844bd630b0733b1fcaa`.
+- Ekspor produksi penuh, peringatan audio saat keluar, dan tata letak
+  compact pada teks 150% tetap terbuka dari M10.2–M10.4.
+
+## M10.4 · Karakter, skill dan job
+
+GodotRust `54da206` dengan perubahan lokal M10.1–M10.3 dipertahankan.
+Matriks sebelum/sesudah dan mekanik ada di [desain combat](M10_COMBAT_DESIGN.md#m104--peran-regu-skill-dan-job).
+`game_tuning.gd/.tres` menyimpan profil skill dan bonus dua encounter.
+`battle_state.gd` dan `battle_state.rs` membedakan bonus proyeksi, daya
+sinergi dan tekanan Break. Tekanan tertunda hanya hidup selama serangan.
+Rust juga membaca `JobDef` sebagai objek untuk memulihkan skill hasil
+belajar dan pemilihan JP pemilik skill. `battle_vector_v2.gd` menampilkan
+catatan sinergi pada ringkasan dan mode diagram. Format save tetap sama.
+
+- Tes `tests/combat/run_tests.gd` menambahkan jalur `--m104` dengan
+  `--require-backend`. Rust dan GDScript masing-masing lulus 47
+  pemeriksaan. Log ada di `build/m10.4/rust-focused.log`
+  dan `gd-final.log`. Save Continuity Windows Rust lulus 174/174.
+- Windows Rust 1280×720 memakai DLL yang dikompilasi dari sumber M10.4
+  dengan rlib gdext 0.5.6 tersimpan. Setelah Lina memakai BISA, TEBAS
+  menampilkan proyeksi (3,0) dan bonus Racun +2. Konfirmasi menghasilkan
+  21 damage sesuai preview. Bukti `build/m10.4/vektor-rust.png` dan
+  `native-battle-final.log`. DLL debug sebelumnya dicadangkan di
+  `build/m10.4/before-m104.dll`.
+- Edge 1280×720 memakai ekspor fallback R6 yang dipasangi file gameplay dan
+  UI terbaru dalam paket uji lokal. Klik menu, pilih HANTAM BESI lalu
+  konfirmasi. HP turun dari 65 ke 30 dan gauge berubah 0/3 ke 3/3.
+  Laporan dan screenshot di `build/m10.4/browser-evidence/`. Cache
+  dependensi Wasm sebelumnya tidak tersedia, jadi smoke ini memakai
+  GDScript. Wasm M10.2 tidak diambil sebagai bukti M10.4.
+- Lanjutkan verifikasi Web Rust setelah cache toolchain tersedia.
+  Ekspor produksi penuh, peringatan audio saat keluar, dan kegagalan
+  layout compact 150% tetap terbuka dari M10.2–M10.3. Review balance
+  dapat menilai apakah Break satu serangan Bram dengan biaya 3 AP cukup
+  berimbang dengan opsi perlindungannya.
+
+## M10.3 · Visualisasi vektor Battle V2
+
+Checkpoint GodotRust `54da206` dengan perubahan lokal M10.2 dipertahankan.
+`scenes/battle/v2/BattleVectorV2.tscn` dan `battle_vector_v2.gd` memasang
+pemilih opsional di pratinjau Skill. `battle_vector_diagram.gd` menggambar
+panah kepala-ke-ekor, S dan kS, sudut R terhadap n, serta proyeksi bertanda
+dengan garis bantu. Diagram memakai snapshot combat dan tidak menganimasi
+pergantian mode. Cap, rumus, pacing, input serangan dan Rust tetap sama.
+
+- `tests/ui/BattleV2Smoke.tscn` memakai tes yang diperluas di
+  `tests/ui/run_battle_v2_smoke.gd`. Empat teks hasil cocok dengan snapshot,
+  siklus mode tidak mengubah snapshot, dan konfirmasi skill berjalan.
+  Windows Rust dan GDScript 1280×720 lulus. GDScript 844×390 dengan
+  `--compact-landscape --reduced-motion` lulus. Pada 844×390 dan 150%,
+  ketiga asersi geometri lama juga gagal dengan scene Battle V2 baseline
+  tanpa diagram. Asersi tetap dipertahankan.
+- Edge Web Rust 1280×720 membuka keempat mode lewat klik dan mengonfirmasi
+  API. Pratinjau 30 cocok dengan perubahan HP 65 ke 35. Paket loopback
+  memuat scene dan skrip M10.3 dengan Wasm M10.2. Smoke Windows Rust memakai
+  DLL M10.2 yang dimuat eksplisit di salinan uji. Tidak ada kompilasi ulang
+  Rust maupun uji paritas combat karena perubahan hanya pada presentasi.
+- Bukti ada di `build/m10.3/`. Empat gambar dibuat dengan satu Boost
+  melalui `res://tests/benchmark/BattleV2Capture.tscn -- --kind=0 --hp=80
+  --vector-modes --shot-dir=<path>`. Log utama `windows-rust.log`,
+  `native-desktop.log`, `native-compact.log` dan `web-final/browser-report.json`.
+- Hermes masih perlu melakukan verifikasi ekspor produksi penuh dan
+  reproduksi peringatan audio saat keluar dari M10.2. Kasus compact
+  dengan teks 150% tercatat di `compact-final.log` dan
+  `baseline-compact150.log`. Belum ada pekerjaan M10.4.
+
+## M10.1–M10.2 · 2026-12-17
+
+Checkpoint pada GodotRust 54da206 dengan perubahan R6 lokal dipertahankan.
+Lihat [spesifikasi dan demo](M10_COMBAT_DESIGN.md). GameTuning memetakan
+empat ID skill ke dua profil pertemuan. BattleRules dan BattleState di
+Rust/GDScript memakai MathRules untuk komponen searah. BattleVectorV2
+menampilkan perhitungan dari snapshot. Atur vector_bonus_cap ke 0 untuk
+mengembalikan pratinjau dan damage lama. Tidak ada perubahan skema save.
+
+Perubahan mencakup `core/tuning/game_tuning.{gd,tres}`,
+`core/combat/battle_{rules,state}.gd`, pasangan Rust di
+`rust/src/core/combat/`, visibilitas tiga fungsi di
+`rust/src/core/math_model/math_rules.rs`, `scripts/battle/v2/battle_vector_v2.gd`,
+`tests/combat/run_tests.gd` dan `tests/ui/run_battle_v2_smoke.gd`.
+Status dan kedua handoff diperbarui. Bukti ada di `build/m10/` serta
+`Vector_Valley_M10_1_2_Review.zip`.
+
+- Windows Godot 4.8, save terisolasi. Combat 241 Rust / 207 GDScript,
+  Math 274, Save Continuity 174, Modern Battle 39 dan Battle V2 smoke
+  tanpa kegagalan asersi pada kedua jalur. Smoke Rust 150% juga lulus.
+  Tes combat menerima `--require-backend=rust` atau `--require-backend=gdscript`
+  dan memeriksa jalur snapshot. Tujuh serangan memberi hasil identik.
+- Kompilasi Cargo debug terputus saat membangun dependensi. DLL yang diuji
+  berasal dari rustc 1.98.1 dengan kode M10 dan rlib gdext 0.5.6 dari cache
+  release R6, ditempatkan di target debug. DLL sebelumnya disalin ke
+  `build/m10/before-m10.dll`. Startup melaporkan Rust dan pong. Startup
+  terbatas 90 frame dan Save Continuity mencatat dua objek tersisa saat
+  keluar. Log verbose startup menunjuk audio `bgm_field_kampung.wav`.
+- Edge 159 headless pada loopback. Modul release Web Rust 0.5.5 dibangun
+  ulang. Paket uji memakai ekspor R6 dengan skrip/resource terbaru dan
+  scene awal khusus untuk masuk langsung ke BattleScene. Klik Skill lalu
+  Gunakan pada 1280×720 dan 960×540 memberi 30 damage dari 65 HP pada
+  kedua backend. Sebelum perubahan hasilnya 27. Pada 960×540 subset tes
+  vektor lulus 86 Rust dan 52 GDScript. Tidak ada perubahan preset QA.
+- Hermes dapat mengulang Cargo standar dan ekspor penuh kedua preset Web
+  dari menu awal, membandingkan peringatan audio dengan R6, memeriksa
+  glif penanda target dan urutan giliran Web yang juga hilang di baseline,
+  lalu menguji 1366×768, 1920×1080, teks 125%, kontroler dan sentuhan fisik.
+  Berhenti di M10.2 sampai direktur menilai ambang satu serangan dan
+  keterbacaan proyeksi.
+
+## R6 Rust final acceptance (2026-12-17)
+
+Continued from the Rust stabilization checkpoint on `GodotRust` (`54da206`).
+No migration work was repeated, no M10/M11 work started and no game code was
+changed. Godot 4.8 stable came from
+`build/rust-stabilization/toolchain/godot/`; QA saves used
+`VV_QA_SAVE_ROOT=E:/Hermes/cache/scratch/vv-r6/saves`.
+
+### Acceptance matrix
+
+| Objective | Result | Evidence |
+| --- | --- | --- |
+| Normal F5 gameplay with Rust + V2 | PASS (F5-equivalent run) | Windowed boot at 1280×720 printed `[VV-RUST] backend=rust entry=VvMain.preview_mode probe=pong` and `[DEV] Interface preview ON`; the earlier editor F5 log is `build/rust-stabilization/logs/f5-entry-runtime.log`. A literal F5 keypress is not automatable here. |
+| Fresh M0–M9 playthrough | PASS native / NOT COMPLETED in browser | `PlaythroughRunner` main: 3591 ticks, 5/5 battles won, ending reached. Full: 9958 ticks, 6/6 battles won, ending reached. Both PASS with no teleport or state writes. The continuous browser route is still open. |
+| Web Rust in Chrome | PASS | Chromium 158 and Google Chrome 158 ran the harness against a QA-bridge Web Rust export: explore 8/8, actions 12/12, saves 5/5, M9 lighting 3/3, battle lane completed. |
+| Web Rust in Firefox | PARTIAL | Playwright/Firefox smoke passed: title state, Enter into the world, real ArrowRight movement (ticks 16 → 62), M opens the V2 menu, `backend=rust`. The full harness matrix was not run in Firefox. |
+| Mobile landscape + touch | PASS | 844×390 Chromium context (`isMobile`, `hasTouch`): canvas fills the viewport, touch d-pad tap moved the player x 112 → 117.4. Native `ExplorationV2Smoke` at 844×390: 0 failures. |
+| Armed animations + equipment switching | PASS for equipment / PARTIAL for exhaustive animation states | Browser gear preview, cancel, equip, talisman, party member switch, skill learn, merchant purchase and save/load round trip all passed. `BattleV2Smoke` 0 failures and the browser battle lane passed V2 + legacy + compact. M7 armed preview is on by default. |
+| M9 lighting, transitions, backgrounds, portraits, puzzles, audio, saves | PASS with caveats | Lighting 3/3 in browser; regional transitions in explore lane and playthrough; battle backgrounds in battle captures; puzzles in playthrough and explore lane; saves 5/5 browser and 174/0 native. Portraits are not separately asserted and audio audibility cannot be checked by an agent. |
+| Actual Rust execution, no unexpected fallback | PASS | `backend=rust ... probe=pong` native and web; `tests/parity/run_parity.gd` 23/23. The fallback build reports `backend=gdscript entry=Main._gd_preview_mode` only when Rust is absent. |
+| Web GDScript fallback still functional | PASS | QA-bridge fallback export: 12/12 actions, zero page errors, `backend=gdscript`. |
+| gdext Web 0.5.5 / Windows 0.5.6 split | REVIEWED - acceptable with the documented pin | See below. |
+
+### Native suites (Rust debug DLL)
+
+Math 274/0, Combat 154/0, RPG core 254/0, RPG UI 67/0, World 567/0,
+Save Continuity 174/0, Modern Battle 39/0, Modern Save 14/0, Modern Story 9/0,
+Parity 23/0, Pack assets 475/0, Region layout 671/0; Battle V2 smoke and
+Exploration V2 smoke (1280×720 and 844×390) reported 0 failures.
+
+Runner notes: UI and battle suites need a real window; under `--headless` they
+either hang or lose buffered output at exit. Playthrough, world, math, parity,
+save continuity and region suites run headless. `--log-file` is the reliable
+capture for runners that hang after printing their summary.
+
+### Browser and device
+
+Browser QA on Web Rust requires a QA-bridge export. `export_presets.cfg` was
+temporarily edited to add `qa_bridge` to the `Web Rust` and `Web GDScript
+Fallback` presets, exported to scratch, and restored byte-exact afterwards
+(sha256 `c9a730f8cb4f5c8735bcdee9c7a3ad72d4ad82a65b91ff02001507a584edfa50`).
+Serves used `python tools/serve_web.py --dir <build> --port 320{2,3} --isolate`.
+
+- Chrome/Chromium: all listed lanes passed with zero runtime errors.
+- Firefox: Playwright with a fresh profile; the Rust side module loaded and
+  gameplay ran. `WebAssembly exception handling 'try' is deprecated` is a
+  toolchain warning, not an error.
+- Edge: headless Edge lost its render process twice (`Render process gone`)
+  before the title state. Chrome and Chromium on the same build are stable, so
+  this is treated as an environment/browser-launch issue, not a game defect.
+- Mobile: 844×390 landscape with touch emulation. The game's logical viewport
+  is 1558×720 (canvas-items stretch, expand), the canvas CSS box fills 844×390.
+
+### gdext version split review
+
+- Windows (`rust/Cargo.toml`): `godot 0.5.6`, feature `api-4-7`.
+- Web (`rust/web/Cargo.toml`): `godot =0.5.5`, `api-4-7`, `experimental-wasm`,
+  `experimental-wasm-nothreads`, `lazy-function-tables`; `.cargo/config.toml`
+  adds the Emscripten side-module link flags.
+- Both artifacts loaded and behaved identically in this round (native DLL and
+  browser side module), so no incompatibility was observed.
+- Risks: two dependency graphs can drift; the exact `=0.5.5` Web pin never
+  receives fixes until someone revisits it; 0.5.6 on Wasm32 is blocked by
+  gdext issue #1731; the Web build needs the pinned Rust nightly. The debug DLL
+  registers 211 classes versus 143 in release (debug-only tool/test helpers),
+  which is expected and not a split artifact.
+
+### Worktree notes
+
+- No game code changed. `PROJECT_STATUS.md` and this handoff were updated.
+- Side effects from test runs (`assets/world/terrain/terrain-v2.png.import`
+  default keys, `evidence/phase13/parity_results.json` CRLF count) were
+  reverted with `git checkout --`.
+- Nothing committed or pushed.
+
+### Remaining blockers / not verified
+
+1. Continuous browser M0–M9 route; only the native playthrough covers the full
+   route end to end.
+2. Full Firefox QA matrix (only the smoke path ran).
+3. Deployment host headers (`application/wasm`, COOP/COEP) are not verified on
+   the real host.
+4. Edge headless instability in this shell.
+5. Exhaustive per-character armed animation states, NPC portrait assertions
+   and audio audibility.
+None of these is a confirmed game defect. Danau visual note from the M9
+capture review: the HUD says "Cerah" while the water/mist particles read as
+rain, and the lighting there looks flat; the bottom-edge shapes are world art,
+not clipped UI. Non-blocking, art-direction feedback.
+
+### Recommendation for the default Web release build
+
+Keep `Web Release` (GDScript) as the guaranteed recovery preset. Promote
+`Web Rust` to the default playable build once the deployment headers are
+confirmed and the continuous browser route passes. The current evidence
+supports `Web Rust` as a release candidate: READY WITH NON-BLOCKING GAPS.
+
+### Rerun recipe
+
+```powershell
+$godot = 'build/rust-stabilization/toolchain/godot/Godot_v4.8-stable_win64_console.exe'
+$env:VV_QA_SAVE_ROOT = 'E:/Hermes/cache/scratch/vv-r6/saves'
+& $godot --headless --path . res://tests/world/PlaythroughRunner.tscn -- --plan=full
+& $godot --path . res://tests/ui/BattleV2Smoke.tscn --resolution 1280x720
+& $godot --path . res://tests/ui/ExplorationV2Smoke.tscn --resolution 844x390
+python tools/serve_web.py --dir <qa-bridge-web-rust-build> --port 3202 --isolate
+$env:VV_QA_CHROME = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+node tools/v2_browser_qa.mjs http://127.0.0.1:3202/index.html <evidence-dir> explore
+```
+
+## Rust stabilization checkpoint (2026-12-16)
+
+Starting point is `GodotRust` at `54da2068f63cb2c5d8fa1a88bb616c77fb6372d5`
+in `UniverseSplitter_051_054_057`. The tracked tree was clean before this pass.
+The pre-existing untracked review archives were kept. The normal `Web Release`
+preset is the recovery baseline. Fresh exports, toolchain files and logs are in
+the ignored `build/rust-stabilization/` directory.
+
+- The Windows debug and release executables and both playable Web exports use
+  the shared M0–M9 presentation flags. The Web fallback and Rust presets keep
+  the browser command bridge disabled. `--legacy` and `--legacy-art` still
+  select their original alternatives.
+- `core/math_model/markov_chain.gd` and its Rust implementation handle typed
+  arrays and integer Variant values. The Rust MathRules fix handles nested
+  typed terms. Exploration HUD and vector puzzle fixes preserve the inherited
+  bridge and the text-changed signal contract.
+- Rust startup probes, native parity, Chrome runtime and save interchange
+  evidence are in the [stabilization review](RUST_STABILIZATION_REVIEW.md).
+  The independent Web manifest pins gdext 0.5.5 due to the upstream 0.5.6
+  Wasm32 alignment failure. See [build and hosting](RUST_BUILD.md).
+- Hermes should complete the continuous browser M0–M9 route, verify equipment
+  changes and all armed animations, repeat the landscape run in Firefox and
+  on mobile, and confirm deployment hosting headers before a default Web Rust
+  release.
+
 ## M9 HD-2D lighting and atmosphere (2026-12-14)
 
 Implementation is in the original repository on `godot-engine`, based on

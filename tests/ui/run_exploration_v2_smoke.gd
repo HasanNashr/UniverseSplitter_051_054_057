@@ -202,6 +202,8 @@ func _puzzle_flow(world: Node, hud: CanvasLayer, controller: Node, kind: String,
 		await _capture("puzzle-%s-wrong" % kind)
 		if x_input != null:
 			x_input.text = str(expected.x)
+			x_input.text_changed.emit(x_input.text)
+			_check(str(puzzle.get("_last_verdict")).is_empty(), "editing clears the previous %s verdict" % kind)
 		if y_input != null:
 			y_input.text = str(expected.y)
 		puzzle.call("_submit")

@@ -1,6 +1,8 @@
 mod core;
 mod scripts;
+#[cfg(debug_assertions)]
 mod tests;
+#[cfg(debug_assertions)]
 mod tools;
 
 use godot::prelude::*;

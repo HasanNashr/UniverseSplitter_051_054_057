@@ -31,6 +31,10 @@ func _ready() -> void:
 			_shot_dir = arg.trim_prefix("--shot-dir=")
 		elif arg == "--lighting9":
 			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
+		elif arg == "--reduced-motion":
+			VfTheme.session_reduced_motion = true
+		elif arg == "--compact-landscape":
+			get_window().size = Vector2i(844, 390)
 	# The headless display server reports a 64x64 dummy window, which makes
 	# every geometry assertion meaningless. Give it a real viewport instead;
 	# the layout, pointer and containment checks then run exactly as they do
@@ -117,6 +121,45 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var pointer_skill := ui.find_child("Skill0", true, false) as Control
 	_check(pointer_skill != null and pointer_skill.visible, "native pointer opens the skill picker")
+	var explanation := ui.find_child("Preview", true, false).find_child("Explanation", true, false) as Label
+	_check(explanation.is_visible_in_tree() and "Resultan R = (3,-1)" in explanation.text
+		and "R · n = 3" in explanation.text and "Bonus arah +3 daya" in explanation.text,
+		"API preview shows resultant, signed projection and damage bonus")
+	var preview_card := ui.find_child("Preview", true, false)
+	var first_use := preview_card.find_child("FirstUse", true, false) as Control
+	var dismiss := preview_card.find_child("DismissHint", true, false) as Button
+	_check(first_use.is_visible_in_tree(), "first vector preview offers a brief introduction")
+	dismiss.pressed.emit()
+	_check(not first_use.visible, "introduction can be dismissed")
+	preview_card.render(state.snapshot(0), state.allies)
+	_check(not first_use.visible, "refresh does not repeat the introduction")
+	var mode_button := ui.find_child("VectorMode", true, false) as Button
+	_check(mode_button.is_visible_in_tree() and mode_button.focus_mode == Control.FOCUS_ALL,
+		"diagram selector is reachable by focus navigation")
+	var diagram := ui.find_child("VectorDiagram", true, false) as Control
+	var vector_caption := ui.find_child("VectorCaption", true, false) as Label
+	var preview_before := state.snapshot(0)
+	for expected in ["R = (3,-1)", "kS = (2,0)", "18.4°", "P = (3,0)"]:
+		mode_button.pressed.emit()
+		await get_tree().process_frame
+		_check(diagram.is_visible_in_tree() and expected in vector_caption.text,
+			"diagram displays " + expected)
+	_check("Bonus arah +3 daya" in vector_caption.text and "perlengkapan" in vector_caption.text
+		and "pengali tersendiri" in vector_caption.text and "Kelemahan" in vector_caption.text,
+		"projection lesson separates vector bonus, damage modifiers and Break")
+	var original_boost := state.boost
+	var original_bp := state.bp
+	state.bp = 2
+	state.boost = 2
+	preview_card.render(state.snapshot(0), state.allies)
+	_check("R · n = 5" in vector_caption.text and "Bonus arah +4 daya" in vector_caption.text,
+		"projection magnitude remains 5 while gameplay bonus is capped at 4")
+	state.boost = original_boost
+	state.bp = original_bp
+	preview_card.render(state.snapshot(0), state.allies)
+	_check(state.snapshot(0) == preview_before, "cycling diagrams leaves combat snapshot unchanged")
+	mode_button.pressed.emit()
+	_check(not diagram.visible and explanation.visible, "cycle returns to numeric preview")
 	if landscape:
 		var arena_transform := arena.get_global_transform()
 		var enemy_bounds := arena_transform * arena.enemy_visual_bounds()
@@ -147,6 +190,7 @@ func _ready() -> void:
 	var original_skill := state.menu
 	_press(ui, "Skills")
 	await get_tree().process_frame
+	_check(not first_use.visible, "closing and reopening Skill does not repeat the introduction")
 	var target := ui.find_child("EnemyTarget", true, false) as Button
 	_check(target.visible and ui.find_child("Preview", true, false).visible
 		and state.menu == original_skill, "skill preview marks the enemy without mutating selection")

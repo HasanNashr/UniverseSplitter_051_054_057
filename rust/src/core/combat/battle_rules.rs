@@ -1,4 +1,5 @@
 use godot::prelude::*;
+use crate::core::math_model::math_rules::VvMathRules;
 
 /// Numeric battle rules ported one-to-one from `game_wasm/src/lib.rs`.
 ///
@@ -43,6 +44,38 @@ fn foe_name_for(kind: i64) -> &'static str {
 
 #[godot_api]
 impl VvBattleRules {
+    /// The signed component is mathematical. Only the separate damage bonus
+    /// is rounded and capped. Reject invalid profiles before integer conversion.
+    #[func]
+    pub(crate) fn vector_effect(
+        skill: Vector2, field: Vector2, axis: Vector2, boost: i64, cap: i64,
+    ) -> Dictionary<Variant, Variant> {
+        let mut out = Dictionary::new();
+        if cap <= 0 || boost < 0 || ![skill, field, axis].iter().all(|v| v.is_finite()) {
+            return out;
+        }
+        let scalar = 1.0 + 0.5 * boost as f64;
+        let result = field + skill * scalar as f32;
+        let unit = VvMathRules::normalize(axis);
+        let signed = VvMathRules::dot(result, unit);
+        let projection = VvMathRules::project_onto(result, axis);
+        if !result.is_finite() || !signed.is_finite() || !projection.is_finite()
+            || unit == Vector2::ZERO {
+            return out;
+        }
+        let bonus = (signed + 1e-6).floor().clamp(0.0, cap.min(100) as f64) as i64;
+        out.insert("backend", "rust");
+        out.insert("skill", skill);
+        out.insert("field", field);
+        out.insert("scalar", scalar);
+        out.insert("result", result);
+        out.insert("unit", unit);
+        out.insert("signed", signed);
+        out.insert("projection", projection);
+        out.insert("bonus", bonus);
+        out
+    }
+
     /// `boosted(v, b) = v * (10 + 5b) / 10` with Rust integer division.
     #[func]
     pub(crate) fn boosted(value: i64, boost: i64) -> i64 {

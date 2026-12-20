@@ -21,6 +21,9 @@ signal continued
 @export var skill_width := 380.0
 @export var skill_height := 290.0
 @export var slim_landscape_height := 425.0
+## Below this logical height the wide stage caps its foe detail lines so the
+## panel cannot cover the party at large text scales.
+@export var tight_height := 340.0
 
 @onready var _arena_slot: Control = $Layout/ArenaSlot
 @onready var _enemy_target: Button = $Layout/ArenaSlot/EnemyTarget
@@ -31,6 +34,7 @@ signal continued
 @onready var _gauge: ProgressBar = $Layout/Enemy/Details/Vitals/Gauge
 @onready var _intel: Label = $Layout/Enemy/Details/IntelRow/Intel
 @onready var _break_badge: Label = $Layout/Enemy/Details/IntelRow/BreakBadge
+@onready var _formation: Label = get_node_or_null("Layout/Enemy/Details/Formation")
 @onready var _message: Label = $Layout/Message
 @onready var _console_deck: Control = $Layout/ConsoleDeck
 @onready var _commands: BattleCommandsV2 = $Layout/ConsoleDeck/Commands
@@ -187,11 +191,37 @@ func refresh(state: BattleState) -> void:
 		_message.visible = bool(hud["message_visible"])
 	else:
 		_gd_enemy_hud(state)
+	_show_enemy_intent(state)
 	var breaking := state.break_recovery
 	if breaking and not _last_break:
 		_flash_break()
 	_last_break = breaking
 	_cinematic_step(state)
+
+
+func _show_enemy_intent(state: BattleState) -> void:
+	if _formation != null:
+		match state.enemy_formation():
+			"brace":
+				_formation.text = "Kuncup · Bakar memulihkan sumbu"
+			"current":
+				_formation.text = "Arus balik · Racun meredam arus"
+			"vortex":
+				_formation.text = "Fase 2 · Pusaran\nRacun atau Break meredam"
+			_:
+				_formation.text = ""
+				if state.kind == 5 and not state.ended:
+					var tuning: GameTuning = BattleRules.TUNING
+					if tuning.vector_bonus_cap > 0:
+						if state.phase_two:
+							_formation.text = "Fase 2 · Pusaran teredam"
+						else:
+							_formation.text = "Fase 1 · Bangkit di 50%% HP (+%d)" % (state.enemy_max / 4)
+		_formation.visible = not _formation.text.is_empty()
+	if ((state.markov_enabled or state.kind == 5) and state.kind in [0, 1, 5]
+			and state.phase == CombatTypes.Phase.ENEMY_WINDUP
+			and state.target >= 0 and state.target < state.allies.size()):
+		_message.text = "Menyerang %s · Siap elak atau parry" % state.allies[state.target].name
 
 
 ## Presentation sequencing driven by authoritative state changes only: no
@@ -487,15 +517,28 @@ func _position_console() -> void:
 
 
 func _is_slim_landscape() -> bool:
+	var view := _composition_size()
 	if ClassDB.class_exists(RUST_CLASS):
-		return ClassDB.class_call_static(RUST_CLASS, "is_slim_landscape", size.x, size.y, slim_landscape_height)
-	return size.x >= 600.0 and size.x > size.y and size.y < slim_landscape_height
+		return ClassDB.class_call_static(RUST_CLASS, "is_slim_landscape", view.x, view.y, slim_landscape_height)
+	return view.x >= 600.0 and view.x > view.y and view.y < slim_landscape_height
 
 
 func _is_narrow(slim_landscape: bool) -> bool:
+	var view := _composition_size()
 	if ClassDB.class_exists(RUST_CLASS):
-		return ClassDB.class_call_static(RUST_CLASS, "is_narrow", size, stacked_width, slim_landscape)
-	return size.y > size.x or (size.x < stacked_width and not slim_landscape)
+		return ClassDB.class_call_static(RUST_CLASS, "is_narrow", view, stacked_width, slim_landscape)
+	return view.y > view.x or (view.x < stacked_width and not slim_landscape)
+
+
+## Composition mode follows the real device viewport. Text scaling zooms the
+## canvas (so `size` shrinks), but a landscape stage must keep its landscape
+## composition: at 844x390 with 150% text the logical area is 562x260 and the
+## portrait stack would clip the battlefield behind the command deck.
+func _composition_size() -> Vector2:
+	var window := get_window()
+	if window == null:
+		return size
+	return Vector2(window.size)
 
 
 func _place_wide(slim: bool) -> void:
@@ -507,6 +550,18 @@ func _place_wide(slim: bool) -> void:
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_place_at(_message, layout["message_rect"])
 	_place_at(_timing_slot, layout["timing_rect"])
+	_apply_detail_density(slim and size.y < tight_height)
+
+
+## At 150% text on a short landscape stage the wrapped foe lines are taller
+## than the battlefield band they sit over. Cap them to one line each so the
+## panel keeps its name, HP and break badge without covering the party.
+func _apply_detail_density(tight: bool) -> void:
+	var lines := 1 if tight else -1
+	_foe_name.max_lines_visible = lines
+	_intel.max_lines_visible = lines
+	_foe_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if tight else TextServer.OVERRUN_NO_TRIMMING
+	_intel.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if tight else TextServer.OVERRUN_NO_TRIMMING
 
 
 func _wide_layout(slim: bool) -> Dictionary:

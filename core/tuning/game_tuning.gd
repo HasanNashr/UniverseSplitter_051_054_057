@@ -117,6 +117,18 @@ extends Resource
 @export var boss_awaken_atk_bonus := 4
 @export var boss_awaken_speed_bonus := 1.5
 
+@export_group("Vector combat")
+## Zero restores legacy damage and preview.
+@export_range(0, 100) var vector_bonus_cap := 0
+## Stable skill ID -> direction and strength.
+@export var skill_vectors: Dictionary = {}
+## Enemy kind -> ambient vector and favorable axis.
+@export var encounter_vectors: Dictionary = {}
+## Skill ID -> poison follow-up, Break pressure, or Break follow-up.
+@export var vector_synergies: Dictionary = {}
+@export_range(0, 20) var vector_synergy_damage := 2
+@export_range(0, 3) var vector_synergy_pressure := 1
+
 
 func _init() -> void:
 	if not ClassDB.class_exists("VvGameTuning"):

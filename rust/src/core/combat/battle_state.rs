@@ -64,6 +64,7 @@ pub(crate) struct VvBattleState {
     burn: i64,
     poison: i64,
     strike_damage: i64,
+    strike_vector_pressure: i64,
     strike_timing: Option<bool>,
     remove_enemy: bool,
     message: GString,
@@ -304,11 +305,15 @@ fn allies_to_array(allies: &[Ally]) -> Array<Variant> {
     out
 }
 
-fn job_entry(jobs: &Array<Variant>, index: i64) -> Dictionary<Variant, Variant> {
+fn job_property(jobs: &Array<Variant>, index: i64, property: &str) -> Variant {
     if index < 0 || index as usize >= jobs.len() {
-        return Dictionary::new();
+        return Variant::nil();
     }
-    as_dict(&jobs.get(index as usize).unwrap_or_default())
+    // CombatData exposes typed JobDef objects to BattleState.
+    jobs.get(index as usize)
+        .and_then(|job| job.try_to::<Gd<Object>>().ok())
+        .map(|job| job.get(property))
+        .unwrap_or_default()
 }
 
 fn progress_at(progress: &Array<Variant>, index: i64) -> i64 {
@@ -399,6 +404,7 @@ impl VvBattleState {
             burn: 0,
             poison: 0,
             strike_damage: 0,
+            strike_vector_pressure: 0,
             strike_timing: None,
             remove_enemy: false,
             message: GString::new(),
@@ -542,6 +548,9 @@ impl VvBattleState {
         if let Some(value) = fields.get("strike_damage") {
             self.strike_damage = to_i64(&value);
         }
+        if let Some(value) = fields.get("strike_vector_pressure") {
+            self.strike_vector_pressure = to_i64(&value);
+        }
         if let Some(value) = fields.get("strike_timing") {
             self.strike_timing = if value.is_nil() {
                 None
@@ -639,6 +648,7 @@ impl VvBattleState {
         out.insert("burn", &self.burn.to_variant());
         out.insert("poison", &self.poison.to_variant());
         out.insert("strike_damage", &self.strike_damage.to_variant());
+        out.insert("strike_vector_pressure", self.strike_vector_pressure);
         out.insert(
             "strike_timing",
             &match self.strike_timing {
@@ -659,6 +669,7 @@ impl VvBattleState {
         out.insert("encounter_id", &self.encounter_id.to_variant());
         out.insert("markov_enabled", &self.markov_enabled.to_variant());
         out.insert("stance", &self.stance.to_variant());
+        out.insert("enemy_formation", &self.active_enemy_formation().to_variant());
         out.insert("stance_vector", &self.stance_vector.to_variant());
         out.insert(
             "stance_history",
@@ -1041,6 +1052,9 @@ impl VvBattleState {
 
     #[func]
     fn awaken_boss(&mut self) -> bool {
+        if self.kind == 5 && self.tune_i("vector_bonus_cap") > 0 && self.enemy_hp <= 0 {
+            return false;
+        }
         if self.phase_two
             || !(self.kind == 4 || self.kind == 5 || self.kind == 6)
             || self.enemy_hp > self.enemy_max / 2
@@ -1096,9 +1110,8 @@ impl VvBattleState {
                 continue;
             };
             let mut owner = base;
-            let base_def = job_entry(&jobs, base);
             let mut owned_by_base = false;
-            for skill_id in plain_array(&base_def.get("skill_ids").unwrap_or_default()).iter_shared()
+            for skill_id in plain_array(&job_property(&jobs, base, "skill_ids")).iter_shared()
             {
                 let catalog = self.data_call("skill", &[skill_id]);
                 if let Ok(catalog_object) = catalog.try_to::<Gd<Object>>() {
@@ -1138,8 +1151,7 @@ impl VvBattleState {
             jobs_to_scan.push(secondary);
         }
         for job_index in jobs_to_scan {
-            let job = job_entry(&jobs, job_index);
-            let tree = plain_array(&job.get("tree").unwrap_or_default());
+            let tree = plain_array(&job_property(&jobs, job_index, "tree"));
             let mask = if (ally as usize) < self.job_learned.len() {
                 let row = plain_array(&self.job_learned.get(ally as usize).unwrap_or_default());
                 row.get(job_index.max(0) as usize)
@@ -1243,12 +1255,16 @@ impl VvBattleState {
                     let kind = to_i64(&skill.get("kind"));
                     match kind {
                         SKILL_ATTACK | SKILL_HEAVY => {
-                            let dmg = VvBattleRules::boosted(
+                            let (bonus, _, vector) = self.vector_bonus(&skill, self.boost);
+                            let dmg = bonus + VvBattleRules::boosted(
                                 to_i64(&skill.get("power")) + self.attack_stat(actor) / 2,
                                 self.boost,
                             );
                             let mut data: Dictionary<Variant, Variant> = Dictionary::new();
                             data.insert("kind", &"damage".to_variant());
+                            if !vector.is_empty() {
+                                data.insert("vector", &vector.to_variant());
+                            }
                             data.insert("normal", &self.broken_bonus(dmg).to_variant());
                             data.insert("precise", &self.broken_bonus(dmg * 5 / 4).to_variant());
                             preview = data.to_variant();
@@ -1469,6 +1485,7 @@ impl VvBattleState {
         self.reaction = REACTION_PENDING;
         self.effect = SKILL_ATTACK;
         self.strike_damage = 0;
+        self.strike_vector_pressure = 0;
         self.strike_timing = None;
         self.strike_status = STATUS_NONE;
         self.break_gauge = 0;
@@ -1661,7 +1678,9 @@ impl VvBattleState {
                 match kind {
                     SKILL_ATTACK | SKILL_HEAVY => {
                         let power = to_i64(&skill.get("power"));
-                        self.strike_damage = VvBattleRules::boosted(
+                        let (bonus, pressure, _) = self.vector_bonus(&skill, used_boost);
+                        self.strike_vector_pressure = pressure;
+                        self.strike_damage = bonus + VvBattleRules::boosted(
                             power + self.attack_stat(actor) / 2,
                             used_boost,
                         );
@@ -1752,7 +1771,8 @@ impl VvBattleState {
         };
         let applied = self.broken_bonus(damage);
         self.enemy_hp -= applied;
-        let pressure = if self.effect == SKILL_HEAVY { 2 } else { 1 };
+        let pressure = (if self.effect == SKILL_HEAVY { 2 } else { 1 }) + self.strike_vector_pressure;
+        self.strike_vector_pressure = 0;
         self.break_gauge = (self.break_gauge + pressure).min(self.tune_i("break_max"));
         let was_weak = self.hit_weakness(self.effect);
         let awakened = self.awaken_boss();
@@ -1814,6 +1834,9 @@ impl VvBattleState {
                 event.insert("target", &t.to_variant());
                 event.insert("counter", &counter.to_variant());
                 self.events.push(&event.to_variant());
+                if self.kind == 5 && self.tune_i("vector_bonus_cap") > 0 && self.awaken_boss() {
+                    self.message = self.phase_two_message();
+                }
             }
             REACTION_DODGE => {
                 self.message = "Berhasil mengelak!".into();
@@ -2078,6 +2101,94 @@ impl VvBattleState {
             }
             None => Variant::nil(),
         }
+    }
+
+    fn enemy_vector_profile(&self) -> Dictionary<Variant, Variant> {
+        let Some(tuning) = &self.tuning else { return Dictionary::new() };
+        let encounters = as_dict(&tuning.get("encounter_vectors"));
+        as_dict(&encounters.get(self.kind).unwrap_or_default())
+    }
+
+    fn enemy_formation(&self, profile: &Dictionary<Variant, Variant>) -> GString {
+        if self.break_recovery || self.ended {
+            return GString::new();
+        }
+        if self.tune_i("vector_bonus_cap") <= 0 {
+            return GString::new();
+        }
+        let phase_formation = self.phase_two && profile.contains_key("phase_two_tactic");
+        if !phase_formation && (!self.markov_enabled || self.stance != STANCE_DEFEND) {
+            return GString::new();
+        }
+        let disruption_key = if phase_formation { "phase_two_disrupt_status" } else { "disrupt_status" };
+        let disruption = profile.get(disruption_key).and_then(|v| v.try_to::<GString>().ok());
+        if let Some(status) = disruption {
+            match status.to_string().as_str() {
+                "burn" if self.burn > 0 => return GString::new(),
+                "poison" if self.poison > 0 => return GString::new(),
+                _ => {}
+            }
+        }
+        let tactic_key = if phase_formation { "phase_two_tactic" } else { "guard_tactic" };
+        profile.get(tactic_key).and_then(|v| v.try_to::<GString>().ok()).unwrap_or_default()
+    }
+
+    fn active_enemy_formation(&self) -> GString {
+        if (!self.phase_two && (!self.markov_enabled || self.stance != STANCE_DEFEND))
+            || self.break_recovery || self.ended {
+            return GString::new();
+        }
+        self.enemy_formation(&self.enemy_vector_profile())
+    }
+
+    fn vector_bonus(&self, skill: &Gd<Object>, boost: i64) -> (i64, i64, Dictionary<Variant, Variant>) {
+        let Some(tuning) = &self.tuning else { return Default::default() };
+        let profile = self.enemy_vector_profile();
+        let skills = as_dict(&tuning.get("skill_vectors"));
+        let read = |value: Option<Variant>| value.and_then(|v| v.try_to::<Vector2>().ok());
+        let id = skill.get("id");
+        let (Some(s), Some(mut field), Some(mut axis)) = (
+            read(skills.get(&id)), read(profile.get("field")), read(profile.get("axis")),
+        ) else { return Default::default() };
+        let formation = self.enemy_formation(&profile);
+        if !formation.is_empty() {
+            let (field_key, axis_key) = if self.phase_two && profile.contains_key("phase_two_tactic") {
+                ("phase_two_field", "phase_two_axis")
+            } else {
+                ("guard_field", "guard_axis")
+            };
+            field = read(profile.get(field_key)).unwrap_or(field);
+            axis = read(profile.get(axis_key)).unwrap_or(axis);
+        }
+        let mut effect = VvBattleRules::vector_effect(s, field, axis, boost, self.tune_i("vector_bonus_cap"));
+        if effect.is_empty() {
+            return Default::default();
+        }
+        if !formation.is_empty() {
+            effect.insert("formation", &formation.to_variant());
+        }
+        let bonus = to_i64(&effect.get("bonus").unwrap_or_default());
+        let synergies = as_dict(&tuning.get("vector_synergies"));
+        let Some(synergy) = synergies.get(&id).and_then(|value| value.try_to::<GString>().ok()) else {
+            return (bonus, 0, effect);
+        };
+        let aligned = to_f64(&effect.get("signed").unwrap_or_default()) > 0.000001;
+        let (damage, pressure) = match synergy.to_string().as_str() {
+            "poison" if aligned && self.poison > 0 => (self.tune_i("vector_synergy_damage"), 0),
+            "broken" if aligned && self.break_recovery => (self.tune_i("vector_synergy_damage"), 0),
+            "pressure" if aligned => {
+                let kind = to_i64(&skill.get("kind"));
+                let base = if kind == SKILL_HEAVY { 2 } else { 1 };
+                let weakness = i64::from(self.weak & VvBattleRules::weakness_bit(kind) != 0);
+                let room = (self.tune_i("break_max") - self.break_gauge - base - weakness).max(0);
+                (0, room.min(self.tune_i("vector_synergy_pressure")))
+            }
+            _ => (0, 0),
+        };
+        effect.insert("synergy", &synergy.to_variant());
+        effect.insert("synergy_damage", damage);
+        effect.insert("synergy_pressure", pressure);
+        (bonus + damage, pressure, effect)
     }
 
     fn tune_i(&self, key: &str) -> i64 {

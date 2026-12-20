@@ -4,6 +4,34 @@
 
 [resource]
 script = ExtResource("1_tuning")
+vector_bonus_cap = 4
+skill_vectors = {
+"skill:api": Vector2(2, 0),
+"skill:angin": Vector2(1, 1),
+"skill:bisa": Vector2(0, 2),
+"skill:tebas": Vector2(2, 0),
+"skill:hantam": Vector2(0, 2),
+"skill:hantam-besi": Vector2(1, 2),
+"skill:hantaman-perisai": Vector2(2, 1),
+"skill:kabut-racun": Vector2(1, 2),
+"skill:sayatan-resultan": Vector2(2, 2)
+}
+vector_synergies = {
+"skill:tebas": "poison",
+"skill:sayatan-resultan": "poison",
+"skill:hantam-besi": "pressure",
+"skill:hantaman-perisai": "pressure",
+"skill:angin": "broken"
+}
+encounter_vectors = {
+0: {"field": Vector2(1, -1), "axis": Vector2(1, 0),
+	"guard_axis": Vector2(1, 2), "guard_tactic": "brace", "disrupt_status": "burn"},
+1: {"field": Vector2(-1, 1), "axis": Vector2(0, 1),
+	"guard_field": Vector2(-1, 0), "guard_tactic": "current", "disrupt_status": "poison"},
+5: {"field": Vector2(1, 0), "axis": Vector2(1, 0),
+	"phase_two_field": Vector2(1, -1), "phase_two_axis": Vector2(0, 1),
+	"phase_two_tactic": "vortex", "phase_two_disrupt_status": "poison"}
+}
 box_min = Vector2(2, 2)
 box_max = Vector2(13.9, 13.9)
 walk_speed = 0.9

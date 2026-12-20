@@ -8,7 +8,6 @@ extends "res://scripts/world/hud.gd"
 ## tetap di file ini.
 
 const RUST_CLASS := "VvExplorationHud"
-const RustBridge = preload("res://core/rust_bridge.gd")
 
 @export var compact_prompt_bottom := 126.0
 @export var narrow_breakpoint := 340.0

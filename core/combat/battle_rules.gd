@@ -12,6 +12,7 @@ extends RefCounted
 ## (akhiran _gd). Konstanta dan static var tetap hidup di file ini.
 
 const TUNING := preload("res://core/tuning/game_tuning.tres")
+const MathRules = preload("res://core/math_model/math_rules.gd")
 
 const WEAK_ATTACK := 1 << 0
 const WEAK_HEAVY := 1 << 1
@@ -128,6 +129,23 @@ static func incoming_damage(enemy_atk: int, target_def: int, talisman: int, guar
 
 
 ## --- Implementasi GDScript asli (fallback saat ekstensi tidak dimuat) ---
+
+
+static func _gd_vector_effect(skill: Vector2, field: Vector2, axis: Vector2, boost: int, cap: int) -> Dictionary:
+	if cap <= 0 or boost < 0 or not skill.is_finite() or not field.is_finite() or not axis.is_finite():
+		return {}
+	var scalar := 1.0 + 0.5 * boost
+	var result := field + skill * scalar
+	var unit := MathRules._gd_normalize(axis)
+	var signed := MathRules._gd_dot(result, unit)
+	var projection := MathRules._gd_project_onto(result, axis)
+	if unit == Vector2.ZERO or not result.is_finite() or not is_finite(signed) or not projection.is_finite():
+		return {}
+	return {
+		"backend": "gdscript", "skill": skill, "field": field, "scalar": scalar,
+		"result": result, "unit": unit, "signed": signed, "projection": projection,
+		"bonus": int(clampf(floor(signed + 1e-6), 0, mini(cap, 100))),
+	}
 
 
 static func _gd_boosted(value: int, boost: int) -> int:

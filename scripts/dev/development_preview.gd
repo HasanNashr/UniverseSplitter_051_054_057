@@ -2,9 +2,8 @@ class_name DevelopmentPreview
 extends RefCounted
 ## Shared switch for reversible candidate-art previews.
 ##
-## Candidates are the normal presentation in editor and qa_bridge runs, so
-## finished development work is visible on a plain F5 without extra flags.
-## Headless runs and production exports keep the approved resources, and
+## Candidates are the default in editor, milestone exports and QA runs.
+## Headless runs and the approved production preset use approved resources, and
 ## --legacy-art (or VV_LEGACY_ART=1) restores them explicitly.
 ##
 ## See AGENTS.md, "Visibilitas fitur pengembangan".
@@ -19,7 +18,7 @@ static func candidates_enabled() -> bool:
 		return ClassDB.class_call_static(
 			"VvDevelopmentPreview", "candidates_enabled",
 			DisplayServer.get_name(), legacy_requested(),
-			OS.has_feature("editor"), OS.has_feature("qa_bridge"))
+			_has_preview_presentation(), OS.has_feature("qa_bridge"))
 	return _gd_candidates_enabled()
 
 
@@ -39,7 +38,11 @@ static func _gd_candidates_enabled() -> bool:
 		return false
 	if _gd_legacy_requested():
 		return false
-	return OS.has_feature("editor") or OS.has_feature("qa_bridge")
+	return _has_preview_presentation() or OS.has_feature("qa_bridge")
+
+
+static func _has_preview_presentation() -> bool:
+	return OS.has_feature("editor") or OS.has_feature("vv_presentation")
 
 
 static func _gd_legacy_requested() -> bool:

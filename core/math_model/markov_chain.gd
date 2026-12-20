@@ -54,7 +54,7 @@ static func stationary(matrix: Array, tolerance := EPSILON, max_iterations := 12
 
 static func as_vec2(values: Array) -> Vector2:
 	if ClassDB.class_exists("VvMarkovChain"):
-		return ClassDB.class_call_static("VvMarkovChain", "as_vec2", values)
+		return ClassDB.class_call_static("VvMarkovChain", "as_vec2", RustBridge.plain(values))
 	return _gd_as_vec2(values)
 
 

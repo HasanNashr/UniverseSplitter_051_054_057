@@ -235,7 +235,8 @@ func play_sfx(sfx_id: String, volume_offset_db := 0.0, pitch := 1.0) -> AudioStr
 	voice.stream = stream
 	voice.volume_db = volume_offset_db
 	voice.pitch_scale = clampf(pitch, 0.25, 4.0)
-	voice.play()
+	if _can_play():
+		voice.play()
 	sfx_played.emit(sfx_id)
 	return voice
 
@@ -430,7 +431,8 @@ func _crossfade(players: Array[AudioStreamPlayer], active: int, stream: AudioStr
 	var incoming := players[(active + 1) % players.size()]
 	incoming.stream = stream
 	incoming.volume_db = -40.0 if fade_seconds > 0.0 else 0.0
-	incoming.play()
+	if _can_play():
+		incoming.play()
 	if fade_seconds <= 0.0:
 		outgoing.stop()
 		return null
@@ -441,6 +443,15 @@ func _crossfade(players: Array[AudioStreamPlayer], active: int, stream: AudioStr
 		tween.parallel().tween_property(outgoing, "volume_db", -40.0, fade_seconds)
 	tween.chain().tween_callback(outgoing.stop)
 	return tween
+
+
+## Headless runs use Godot's Dummy audio driver, which never mixes. A started
+## playback is still registered when the engine tears the audio server down and
+## is reported as a leaked ObjectDB instance plus a resource still in use.
+## Streams are still assigned so state and tests read the same values, but
+## playback only starts when there is an audio output.
+func _can_play() -> bool:
+	return DisplayServer.get_name() != "headless"
 
 
 func _free_sfx_voice() -> AudioStreamPlayer:

@@ -167,7 +167,7 @@ payload = {
 "stable_id": "skill:kabut-racun",
 "status": "{'__some__': {'__path__': 'StatusEffect::Poison'}}"
 }, {
-"ap_cost": 5.0,
+"ap_cost": 3.0,
 "kind": "Heavy",
 "name": "Ledakan Resonansi",
 "owners": ["mastery"],
@@ -219,7 +219,7 @@ payload = {
 "stable_id": "skill:pulih",
 "status": null
 }, {
-"ap_cost": 5.0,
+"ap_cost": 2.0,
 "kind": "Heal",
 "name": "Pulih Harmonik",
 "owners": ["mastery"],
@@ -245,7 +245,7 @@ payload = {
 "stable_id": "skill:putaran-vektor",
 "status": null
 }, {
-"ap_cost": 5.0,
+"ap_cost": 2.0,
 "kind": "Attack",
 "name": "Sayatan Resultan",
 "owners": ["mastery"],
@@ -323,7 +323,7 @@ payload = {
 "stable_id": "skill:tebasan-silang",
 "status": null
 }, {
-"ap_cost": 5.0,
+"ap_cost": 2.0,
 "kind": "Heavy",
 "name": "Tumbukan Normal",
 "owners": ["mastery"],

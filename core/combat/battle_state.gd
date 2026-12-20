@@ -93,6 +93,7 @@ var strike_status := CombatTypes.Status.NONE
 var burn := 0
 var poison := 0
 var strike_damage := 0
+var strike_vector_pressure := 0
 var strike_timing: Variant = null ## null = belum menekan, true/false = timing
 var remove_enemy := false
 var message := ""
@@ -112,6 +113,7 @@ var markov_enabled := false
 var stance := MarkovChain.ATTACK
 var stance_vector := Vector2(1.0, 0.0)
 var stance_history: Array[Dictionary] = []
+var _rust_enemy_formation := ""
 var _stance_rng := RandomNumberGenerator.new()
 
 ## Edge detection, mirroring GameEngine::prev_* booleans.
@@ -200,6 +202,7 @@ func _sync() -> void:
 		"burn": burn,
 		"poison": poison,
 		"strike_damage": strike_damage,
+		"strike_vector_pressure": strike_vector_pressure,
 		"strike_timing": strike_timing,
 		"remove_enemy": remove_enemy,
 		"message": message,
@@ -272,6 +275,7 @@ func _pull() -> void:
 	burn = int(fields.get("burn", burn))
 	poison = int(fields.get("poison", poison))
 	strike_damage = int(fields.get("strike_damage", strike_damage))
+	strike_vector_pressure = int(fields.get("strike_vector_pressure", strike_vector_pressure))
 	strike_timing = fields.get("strike_timing", strike_timing)
 	remove_enemy = bool(fields.get("remove_enemy", remove_enemy))
 	message = str(fields.get("message", message))
@@ -285,6 +289,7 @@ func _pull() -> void:
 	stance = int(fields.get("stance", stance))
 	stance_vector = fields.get("stance_vector", stance_vector)
 	stance_history.assign(fields.get("stance_history", []))
+	_rust_enemy_formation = str(fields.get("enemy_formation", ""))
 	timing_assist_enabled = bool(fields.get("timing_assist_enabled", timing_assist_enabled))
 	events.assign(fields.get("events", []))
 
@@ -629,6 +634,7 @@ func _gd_start_battle(start_phase: int, start_message: String, ally_hp: Array) -
 	reaction = CombatTypes.Reaction.PENDING
 	effect = CombatTypes.SkillKind.ATTACK
 	strike_damage = 0
+	strike_vector_pressure = 0
 	strike_timing = null
 	strike_status = CombatTypes.Status.NONE
 	break_gauge = 0
@@ -764,6 +770,64 @@ func _gd_update_battle(a: bool, b_btn: bool, p: bool, left: bool, right: bool, u
 				_gd_finish_defeat()
 
 
+## Currently active formation. Reading intent does not consume a Markov draw.
+func enemy_formation() -> String:
+	if _rust != null:
+		return _rust_enemy_formation
+	var tuning: GameTuning = TUNING
+	var profile: Variant = tuning.encounter_vectors.get(kind)
+	return _gd_enemy_formation(profile) if profile is Dictionary else ""
+
+
+func _gd_enemy_formation(profile: Dictionary) -> String:
+	if break_recovery or ended:
+		return ""
+	var tuning: GameTuning = TUNING
+	if tuning.vector_bonus_cap <= 0:
+		return ""
+	var phase_formation := phase_two and profile.has("phase_two_tactic")
+	if not phase_formation and (not markov_enabled or stance != MarkovChain.DEFEND):
+		return ""
+	var disruption: String = profile.get("phase_two_disrupt_status" if phase_formation else "disrupt_status", "")
+	if (disruption == "burn" and burn > 0) or (disruption == "poison" and poison > 0):
+		return ""
+	return profile.get("phase_two_tactic" if phase_formation else "guard_tactic", "")
+
+
+func _gd_vector_profile(used_skill: CombatData.Skill, amount: int) -> Dictionary:
+	# Keep live inspector changes consistent with Rust's Resource.get().
+	var tuning: GameTuning = TUNING
+	var profile: Variant = tuning.encounter_vectors.get(kind)
+	var skill: Variant = tuning.skill_vectors.get(used_skill.id)
+	if not profile is Dictionary or not skill is Vector2:
+		return {}
+	if not profile.get("field") is Vector2 or not profile.get("axis") is Vector2:
+		return {}
+	var formation := _gd_enemy_formation(profile)
+	var field: Vector2 = profile.field
+	var axis: Vector2 = profile.axis
+	if not formation.is_empty():
+		var prefix := "phase_two_" if phase_two and profile.has("phase_two_tactic") else "guard_"
+		field = profile.get(prefix + "field", field)
+		axis = profile.get(prefix + "axis", axis)
+	var vector := BattleRules._gd_vector_effect(skill, field, axis, amount, tuning.vector_bonus_cap)
+	if not vector.is_empty() and not formation.is_empty():
+		vector["formation"] = formation
+	var synergy: String = str(tuning.vector_synergies.get(used_skill.id, ""))
+	if vector.is_empty() or synergy.is_empty():
+		return vector
+	var aligned: bool = vector.signed > 0.000001
+	vector["synergy"] = synergy
+	vector["synergy_damage"] = tuning.vector_synergy_damage if aligned and (
+		(synergy == "poison" and poison > 0) or (synergy == "broken" and break_recovery)) else 0
+	var normal_pressure := 2 if used_skill.kind == CombatTypes.SkillKind.HEAVY else 1
+	if weak & BattleRules.weakness_bit(used_skill.kind):
+		normal_pressure += 1
+	var room := maxi(0, BattleRules.BREAK_MAX - break_gauge - normal_pressure)
+	vector["synergy_pressure"] = mini(room, tuning.vector_synergy_pressure) if aligned and synergy == "pressure" else 0
+	return vector
+
+
 func _gd_update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up: bool, down: bool) -> void:
 	var actor := _gd_active_ally()
 	if actor < 0:
@@ -797,6 +861,9 @@ func _gd_update_menu(a: bool, b_btn: bool, p: bool, left: bool, right: bool, up:
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
 					strike_damage = BattleRules.boosted(skill.power + _gd_attack_stat(actor) / 2, used_boost)
+					var vector := _gd_vector_profile(skill, used_boost)
+					strike_damage += int(vector.get("bonus", 0)) + int(vector.get("synergy_damage", 0))
+					strike_vector_pressure = int(vector.get("synergy_pressure", 0))
 					strike_status = skill.status
 					strike_timing = null
 					phase = CombatTypes.Phase.PLAYER_PREP
@@ -849,7 +916,8 @@ func _gd_resolve_strike() -> void:
 	var damage: int = strike_damage * 5 / 4 if precise else strike_damage
 	var applied := _gd_broken_bonus(damage)
 	enemy_hp -= applied
-	var pressure := 2 if effect == CombatTypes.SkillKind.HEAVY else 1
+	var pressure := (2 if effect == CombatTypes.SkillKind.HEAVY else 1) + strike_vector_pressure
+	strike_vector_pressure = 0
 	break_gauge = mini(break_gauge + pressure, BattleRules.BREAK_MAX)
 	var was_weak := _gd_hit_weakness(effect)
 	var awakened := _gd_awaken_boss()
@@ -891,6 +959,8 @@ func _gd_resolve_enemy_attack() -> void:
 			enemy_hp -= counter
 			message = "Parry! Serangan balik · +1 AP"
 			events.append({"type": "parry", "target": t, "counter": counter})
+			if kind == 5 and _gd_boss_vectors_enabled() and _gd_awaken_boss():
+				message = _gd_phase_two_message()
 		CombatTypes.Reaction.DODGE:
 			message = "Berhasil mengelak!"
 			events.append({"type": "dodge", "target": t})
@@ -1186,6 +1256,10 @@ func _gd_broken_bonus(damage: int) -> int:
 
 
 func _gd_awaken_boss() -> bool:
+	# Arus Penjaga checks the same threshold on every damage source.
+	# A finishing blow wins immediately, even in phase one.
+	if kind == 5 and _gd_boss_vectors_enabled() and enemy_hp <= 0:
+		return false
 	if phase_two \
 			or not (kind == 4 or kind == 5 or kind == 6) \
 			or enemy_hp > enemy_max / 2:
@@ -1197,6 +1271,11 @@ func _gd_awaken_boss() -> bool:
 	break_gauge = 0
 	events.append({"type": "awaken", "hp": enemy_hp})
 	return true
+
+
+func _gd_boss_vectors_enabled() -> bool:
+	var tuning: GameTuning = TUNING
+	return tuning.vector_bonus_cap > 0
 
 
 func _gd_phase_two_message() -> String:
@@ -1307,11 +1386,15 @@ func _gd_snapshot(selected_skill := -1) -> Dictionary:
 			match skill.kind:
 				CombatTypes.SkillKind.ATTACK, CombatTypes.SkillKind.HEAVY:
 					var dmg := BattleRules.boosted(skill.power + _gd_attack_stat(actor) / 2, boost)
+					var vector := _gd_vector_profile(skill, boost)
+					dmg += int(vector.get("bonus", 0)) + int(vector.get("synergy_damage", 0))
 					preview = {
 						"kind": "damage",
 						"normal": _gd_broken_bonus(dmg),
 						"precise": _gd_broken_bonus(dmg * 5 / 4),
 					}
+					if not vector.is_empty():
+						preview["vector"] = vector
 				CombatTypes.SkillKind.HEAL:
 					var who := _gd_injured_ally()
 					var amount := 0

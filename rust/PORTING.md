@@ -3,6 +3,10 @@
 Dokumen kerja untuk port Vector Valley ke Rust memakai godot-rust (gdext).
 Konvensi proyek di AGENTS.md tetap berlaku penuh.
 
+Untuk build Windows dan Web saat ini, lihat [panduan build](../docs/RUST_BUILD.md).
+Daftar batch di bawah merekam urutan pengerjaan. Cakupan eksekusi dan bagian
+yang masih dikelola GDScript dijelaskan di [audit migrasi](../docs/RUST_MIGRATION_COVERAGE.md).
+
 ## Toolchain
 
 - Rust stable MSVC (rustup default x86_64-pc-windows-msvc)

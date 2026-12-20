@@ -77,11 +77,27 @@ func _ready() -> void:
 	var ui := _battle.find_child("BattleInterfaceV2", true, false) as Control
 	var commands := _battle.find_child("Commands", true, false) as BattleCommandsV2
 	if ui != null and commands != null:
+		if "--vector-modes" in OS.get_cmdline_user_args():
+			commands.find_child("BoostUp", true, false).emit_signal("pressed")
+			await get_tree().process_frame
 		commands.find_child("Skills", true, false).emit_signal("pressed")
 		await get_tree().process_frame
 		await get_tree().process_frame
 		await get_tree().create_timer(0.3).timeout
 		await _capture("skill-picker")
+		if "--vector-modes" in OS.get_cmdline_user_args():
+			var mode_button := ui.find_child("VectorMode", true, false) as Button
+			var scroll := commands.find_child("SkillScroll", true, false) as ScrollContainer
+			var diagram := ui.find_child("VectorDiagram", true, false) as Control
+			for mode_name in ["resultan", "skalar", "dot", "proyeksi"]:
+				mode_button.pressed.emit()
+				await get_tree().process_frame
+				await get_tree().process_frame
+				scroll.scroll_vertical += roundi(diagram.get_global_rect().position.y - scroll.get_global_rect().position.y - 26)
+				await get_tree().process_frame
+				await _capture(mode_name)
+			get_tree().quit(0)
+			return
 		if _representative:
 			get_tree().quit(0)
 			return
