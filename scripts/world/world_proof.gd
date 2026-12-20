@@ -62,8 +62,9 @@ var menu_open := false
 ## check would compile the whole V2 menu graph during world load.
 var _menu_is_v2 := false
 var _cheat_buffer := ""
-var _cheat_awaiting := false
-var _cheat_coordinates := ""
+var _cheat_layer: CanvasLayer
+var _cheat_edit: LineEdit
+var _cheat_feedback: Label
 var touch_layer: CanvasLayer
 var battle_layer: CanvasLayer
 ## Battle/cinematic scenes are loaded on first use: their scripts are heavy
@@ -461,18 +462,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- Cheat console -------------------------------------------------------
-# Type CHEAT_CODE, then coordinates: "map,x,y" or "x,y" for the current map,
-# then Enter. Escape cancels. Keys are only consumed once the code matched,
-# so normal movement keeps working while typing.
+# Type CHEAT_CODE anywhere in the field to open a small teleport form.
+# "map,x,y" jumps to that map and position; "x,y" stays on the current map.
 
 func _cheat_handle(event: InputEvent) -> bool:
-	if not bool(ProjectSettings.get_setting(CHEAT_SETTING, true)):
+	if not bool(ProjectSettings.get_setting(CHEAT_SETTING, true)) or _cheat_layer != null:
 		return false
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return false
-	if _cheat_awaiting:
-		return _cheat_coordinate_key(key)
 	if puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active:
 		return false
 	var text := char(key.unicode) if key.unicode > 0 else ""
@@ -482,34 +480,79 @@ func _cheat_handle(event: InputEvent) -> bool:
 	if _cheat_buffer != CHEAT_CODE:
 		return false
 	_cheat_buffer = ""
-	_cheat_awaiting = true
-	_cheat_coordinates = ""
-	hud.show_toast("Cheat aktif: ketik map,x,y lalu Enter (Esc batal).")
+	_open_cheat_console()
 	return true
 
 
-func _cheat_coordinate_key(key: InputEventKey) -> bool:
-	match key.keycode:
-		KEY_ESCAPE:
-			_cancel_cheat()
-			hud.show_toast("Cheat dibatalkan.")
-			return true
-		KEY_ENTER, KEY_KP_ENTER:
-			_apply_cheat()
-			return true
-		KEY_BACKSPACE:
-			if not _cheat_coordinates.is_empty():
-				_cheat_coordinates = _cheat_coordinates.substr(0, _cheat_coordinates.length() - 1)
-			return true
-	var text := char(key.unicode) if key.unicode > 0 else ""
-	if text.is_empty() or not "0123456789,.-".contains(text):
-		return false
-	_cheat_coordinates += text
-	return true
+func _open_cheat_console() -> void:
+	if _cheat_layer != null:
+		return
+	# The form owns the keyboard while it is open; pause the field so typing
+	# coordinates cannot also walk the player.
+	get_tree().paused = true
+	_cheat_layer = CanvasLayer.new()
+	_cheat_layer.name = "CheatConsole"
+	_cheat_layer.layer = 60
+	_cheat_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_slot("CheatSlot").add_child(_cheat_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cheat_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(390, 0)
+	panel.add_theme_stylebox_override("panel", VfTheme.panel_box(Color("#0b1c29f2")))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	box.add_child(_cheat_label("CHEAT TELEPORT", 22, VfTheme.GOLD))
+	box.add_child(_cheat_label("Format: map,x,y  (contoh 5,80,48)\natau x,y untuk peta sekarang.", 15, VfTheme.IVORY))
+	_cheat_edit = LineEdit.new()
+	_cheat_edit.placeholder_text = "5,80,48"
+	_cheat_edit.custom_minimum_size = Vector2(0, 38)
+	_cheat_edit.max_length = 32
+	_cheat_edit.text_submitted.connect(_on_cheat_submitted)
+	_cheat_edit.gui_input.connect(_on_cheat_field_input)
+	box.add_child(_cheat_edit)
+	_cheat_feedback = _cheat_label("", 14, VfTheme.DANGER)
+	box.add_child(_cheat_feedback)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var go := Button.new()
+	go.text = "Teleport"
+	go.custom_minimum_size = Vector2(0, 36)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(func() -> void: _on_cheat_submitted(_cheat_edit.text))
+	row.add_child(go)
+	var cancel := Button.new()
+	cancel.text = "Batal (Esc)"
+	cancel.custom_minimum_size = Vector2(0, 36)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(_close_cheat_console)
+	row.add_child(cancel)
+	_cheat_edit.grab_focus()
 
 
-func _apply_cheat() -> void:
-	var parts := _cheat_coordinates.split(",", false)
+func _cheat_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _on_cheat_field_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_cheat_console()
+
+
+func _on_cheat_submitted(text: String) -> void:
+	if _cheat_edit == null:
+		return
+	var parts := text.strip_edges().split(",", false)
 	var map := controller.state.map_index
 	var point := Vector2.ZERO
 	var valid := false
@@ -521,18 +564,21 @@ func _apply_cheat() -> void:
 		point = Vector2(float(parts[0]), float(parts[1]))
 		valid = true
 	if not valid or map < 0 or map >= defs.maps.size():
-		_cancel_cheat()
-		hud.show_toast("Koordinat tidak valid. Format: map,x,y atau x,y.")
+		_cheat_feedback.text = "Koordinat tidak valid. Contoh: 5,80,48"
 		return
-	_cancel_cheat()
+	_close_cheat_console()
 	controller.enter_map(map, point)
 	hud.show_toast("Teleport ke %s (%d) di (%.0f, %.0f)." % [defs.map_name(map), map, point.x, point.y])
 
 
-func _cancel_cheat() -> void:
-	_cheat_buffer = ""
-	_cheat_awaiting = false
-	_cheat_coordinates = ""
+func _close_cheat_console() -> void:
+	if _cheat_layer == null:
+		return
+	_cheat_layer.queue_free()
+	_cheat_layer = null
+	_cheat_edit = null
+	_cheat_feedback = null
+	get_tree().paused = false
 
 
 func open_menu() -> void:

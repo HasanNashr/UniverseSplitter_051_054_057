@@ -95,19 +95,17 @@ func _ready() -> void:
 	_check(world.state.tower_boss_defeated, "L3 Guardian defeat is recorded")
 	_check(world.controller.tower_puzzles_complete(), "L1-L3 tower flags are complete")
 
-	# Hidden cheat console: type the code, then coordinates, then Enter.
+	# Hidden cheat console: type the code, then submit coordinates in the form.
+	var before_cheat: Vector2 = world.controller.state.player_pos
 	_type_cheat(world, "hasan123hasan123")
-	_type_cheat(world, "5,80,48")
-	_type_cheat(world, "\n")
+	_check(world.get("_cheat_layer") != null, "cheat console opens after the code")
+	world._on_cheat_submitted("99,0,0")
+	_check(world.controller.state.player_pos.is_equal_approx(before_cheat),
+		"cheat console rejects an out-of-range map")
+	world._on_cheat_submitted("5,80,48")
 	_check(world.controller.state.map_index == 5
 		and world.controller.state.player_pos.is_equal_approx(Vector2(80, 48)),
 		"cheat console teleports to the requested coordinate")
-	_type_cheat(world, "hasan123hasan123")
-	_type_cheat(world, "99,0,0")
-	_type_cheat(world, "\n")
-	_check(world.controller.state.map_index == 5
-		and world.controller.state.player_pos.is_equal_approx(Vector2(80, 48)),
-		"cheat console rejects an out-of-range map")
 
 	var payload: Dictionary = world.quick_save_payload()
 	var stored: Dictionary = JSON.parse_string(JSON.stringify(payload))

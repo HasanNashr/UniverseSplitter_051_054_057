@@ -89,7 +89,7 @@ ketiga pukulan diterapkan seketika.
 | --- | --- |
 | Rust unit tests modul matrix_lab | 28 lulus, 0 gagal (17 di antaranya untuk L1/L3) |
 | Godot MatrixLab, Rust aktif dan fallback | 142 pemeriksaan, 0 gagal |
-| AdvancedPuzzleSmoke headless, Rust | 354 pemeriksaan, 0 gagal |
+| AdvancedPuzzleSmoke headless, Rust | 355 pemeriksaan, 0 gagal |
 | Regresi World | 567 lulus, 0 gagal |
 | Regresi Region Layout | 671 lulus, 0 gagal |
 | Save Continuity | 174 pemeriksaan, 0 gagal |
@@ -111,8 +111,9 @@ berurutan.
 
 ## Cheat teleport pengembangan
 
-Di dunia, ketik `hasan123hasan123`, lalu `map,x,y` (contoh `5,80,48`) atau
-`x,y` untuk peta sekarang, lalu Enter. Esc membatalkan. B1 berada di
+Di dunia, ketik `hasan123hasan123` untuk membuka form teleport. Isi kolom
+dengan `map,x,y` (contoh `5,80,48`) atau `x,y` untuk peta sekarang, lalu tekan
+Enter atau tombol Teleport. Esc atau Batal menutup form. B1 berada di
 `5,80,48`, B3 di `5,464,16`, dan L3 di `5,464,112`. Nonaktifkan dengan
 ProjectSetting `vector_flow/cheats = false`.
 

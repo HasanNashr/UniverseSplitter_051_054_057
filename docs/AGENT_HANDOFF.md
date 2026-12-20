@@ -22,11 +22,12 @@
   reduced motion). Boss dijalankan di panel L3 mengikuti starter5; BattleState
   lapangan tidak diubah.
 - Validasi: Cargo matrix_lab 28/0; Godot MatrixLab 142/0 (Rust dan fallback);
-  AdvancedPuzzleSmoke 354/0 headless dengan Rust; regresi World 567/0,
+  AdvancedPuzzleSmoke 355/0 headless dengan Rust; regresi World 567/0,
   Region Layout 671/0, Save Continuity 174/0, UI 271/0, Math 274/0.
-- Cheat teleport pengembangan: di dunia ketik `hasan123hasan123`, lalu
-  `map,x,y` (atau `x,y`) dan Enter; Esc membatalkan. Dapat dimatikan dengan
-  ProjectSetting `vector_flow/cheats = false`. Smoke menguji jalur ini.
+- Cheat teleport pengembangan: di dunia ketik `hasan123hasan123` untuk
+  membuka form, lalu isi `map,x,y` (atau `x,y`) dan tekan Teleport/Enter;
+  Esc membatalkan. Dapat dimatikan dengan ProjectSetting
+  `vector_flow/cheats = false`. Smoke menguji jalur ini.
 - Filter `--only=<ruangan|basement|tower>` pada AdvancedPuzzleSmoke
   memungkinkan pengujian satu ruangan atau satu grup.
 - Bukti: log pengujian di sesi ini; tangkapan layar belum dibuat karena semua
