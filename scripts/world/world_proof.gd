@@ -61,6 +61,9 @@ var menu_open := false
 ## Set from the chosen hub path instead of `menu_layer is VfMenuV2`: the type
 ## check would compile the whole V2 menu graph during world load.
 var _menu_is_v2 := false
+var _cheat_buffer := ""
+var _cheat_awaiting := false
+var _cheat_coordinates := ""
 var touch_layer: CanvasLayer
 var battle_layer: CanvasLayer
 ## Battle/cinematic scenes are loaded on first use: their scripts are heavy
@@ -88,6 +91,10 @@ const REGION_REVEAL := "res://scenes/ui/v2/RegionEntranceV2.tscn"
 const VECTOR_PUZZLE_V2 := "res://scenes/ui/v2/VectorPuzzleV2.tscn"
 const ADVANCED_PUZZLE_ROOM := "res://scenes/ui/advanced/AdvancedPuzzleRoom.tscn"
 const EXPLORATION_TOUCH := "res://scenes/world/v2/ExplorationTouchV2.tscn"
+## Hidden teleport cheat: type CHEAT_CODE, then "map,x,y" (or "x,y") + Enter.
+## Disable in a build with ProjectSetting vector_flow/cheats = false.
+const CHEAT_CODE := "hasan123hasan123"
+const CHEAT_SETTING := "vector_flow/cheats"
 
 
 func _ready() -> void:
@@ -433,6 +440,9 @@ func _process(delta: float) -> void:
 # --- Menu -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _cheat_handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if battle_layer != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F or event.physical_keycode == KEY_F):
@@ -448,6 +458,81 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open_menu()
 		get_viewport().set_input_as_handled()
+
+
+# --- Cheat console -------------------------------------------------------
+# Type CHEAT_CODE, then coordinates: "map,x,y" or "x,y" for the current map,
+# then Enter. Escape cancels. Keys are only consumed once the code matched,
+# so normal movement keeps working while typing.
+
+func _cheat_handle(event: InputEvent) -> bool:
+	if not bool(ProjectSettings.get_setting(CHEAT_SETTING, true)):
+		return false
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return false
+	if _cheat_awaiting:
+		return _cheat_coordinate_key(key)
+	if puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active:
+		return false
+	var text := char(key.unicode) if key.unicode > 0 else ""
+	if text.is_empty():
+		return false
+	_cheat_buffer = (_cheat_buffer + text.to_lower()).right(CHEAT_CODE.length())
+	if _cheat_buffer != CHEAT_CODE:
+		return false
+	_cheat_buffer = ""
+	_cheat_awaiting = true
+	_cheat_coordinates = ""
+	hud.show_toast("Cheat aktif: ketik map,x,y lalu Enter (Esc batal).")
+	return true
+
+
+func _cheat_coordinate_key(key: InputEventKey) -> bool:
+	match key.keycode:
+		KEY_ESCAPE:
+			_cancel_cheat()
+			hud.show_toast("Cheat dibatalkan.")
+			return true
+		KEY_ENTER, KEY_KP_ENTER:
+			_apply_cheat()
+			return true
+		KEY_BACKSPACE:
+			if not _cheat_coordinates.is_empty():
+				_cheat_coordinates = _cheat_coordinates.substr(0, _cheat_coordinates.length() - 1)
+			return true
+	var text := char(key.unicode) if key.unicode > 0 else ""
+	if text.is_empty() or not "0123456789,.-".contains(text):
+		return false
+	_cheat_coordinates += text
+	return true
+
+
+func _apply_cheat() -> void:
+	var parts := _cheat_coordinates.split(",", false)
+	var map := controller.state.map_index
+	var point := Vector2.ZERO
+	var valid := false
+	if parts.size() == 3 and parts[0].is_valid_int() and parts[1].is_valid_float() and parts[2].is_valid_float():
+		map = int(parts[0])
+		point = Vector2(float(parts[1]), float(parts[2]))
+		valid = true
+	elif parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+		point = Vector2(float(parts[0]), float(parts[1]))
+		valid = true
+	if not valid or map < 0 or map >= defs.maps.size():
+		_cancel_cheat()
+		hud.show_toast("Koordinat tidak valid. Format: map,x,y atau x,y.")
+		return
+	_cancel_cheat()
+	controller.enter_map(map, point)
+	hud.show_toast("Teleport ke %s (%d) di (%.0f, %.0f)." % [defs.map_name(map), map, point.x, point.y])
+
+
+func _cancel_cheat() -> void:
+	_cheat_buffer = ""
+	_cheat_awaiting = false
+	_cheat_coordinates = ""
 
 
 func open_menu() -> void:

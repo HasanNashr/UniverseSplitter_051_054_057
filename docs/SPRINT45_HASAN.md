@@ -89,7 +89,7 @@ ketiga pukulan diterapkan seketika.
 | --- | --- |
 | Rust unit tests modul matrix_lab | 28 lulus, 0 gagal (17 di antaranya untuk L1/L3) |
 | Godot MatrixLab, Rust aktif dan fallback | 142 pemeriksaan, 0 gagal |
-| AdvancedPuzzleSmoke headless, Rust | 352 pemeriksaan, 0 gagal |
+| AdvancedPuzzleSmoke headless, Rust | 354 pemeriksaan, 0 gagal |
 | Regresi World | 567 lulus, 0 gagal |
 | Regresi Region Layout | 671 lulus, 0 gagal |
 | Save Continuity | 174 pemeriksaan, 0 gagal |
@@ -100,9 +100,21 @@ Smoke test memeriksa: L2 terkunci sebelum L1 dan L3 sebelum L2, penolakan
 jawaban salah dan nonfinite, penerimaan jawaban kanonik termasuk basis dengan
 tanda berbeda, perubahan visual kristal dan Guardian, pantulan serangan biasa
 tanpa mengurangi HP, tiga pukulan yang mengalahkan Guardian, gerbang
-prasyarat, quick save dan slot RPG untuk kedelapan flag, save lama yang
-membersihkan flag, serta panel yang dibuka ulang setelah load. Semua save
-pengujian memakai root disposable `VV_QA_SAVE_ROOT`.
+prasyarat, cheat teleport, quick save dan slot RPG untuk kedelapan flag, save
+lama yang membersihkan flag, serta panel yang dibuka ulang setelah load.
+Semua save pengujian memakai root disposable `VV_QA_SAVE_ROOT`.
+
+Filter `--only=<ruangan>` membatasi smoke ke satu ruangan (`vault`, `spl`,
+`lift`, `rank`, `altar`, `mirror`, `guardian`) atau satu grup (`basement`,
+`tower`). Prasyarat tetap berlaku, jadi `--only=basement` menjalankan B1-B4
+berurutan.
+
+## Cheat teleport pengembangan
+
+Di dunia, ketik `hasan123hasan123`, lalu `map,x,y` (contoh `5,80,48`) atau
+`x,y` untuk peta sekarang, lalu Enter. Esc membatalkan. B1 berada di
+`5,80,48`, B3 di `5,464,16`, dan L3 di `5,464,112`. Nonaktifkan dengan
+ProjectSetting `vector_flow/cheats = false`.
 
 ## Catatan dan batas
 

@@ -17,11 +17,17 @@ const ALTAR_ANSWER := ["ya", "tidak", "tidak", "0.6", "0.8", "0", "0.8", "-0.6",
 ## A = [[4, 1], [2, 3]]: eigenvalues 2 and 5 with paired eigenvectors.
 const GUARDIAN_ANSWER := ["2", "5", "1", "-2", "1", "1"]
 const ALL_KINDS := ["vault", "spl", "lift", "rank", "altar", "mirror", "guardian"]
+## Group names accepted by --only=... for a focused route.
+const ROOM_GROUPS := {
+	"basement": ["vault", "spl", "lift", "rank"],
+	"tower": ["altar", "mirror", "guardian"],
+}
 
 var _checks := 0
 var _failures := 0
 var _save_path := ""
 var _shot_dir := ""
+var _only := ""
 
 
 func _ready() -> void:
@@ -45,10 +51,26 @@ func _ready() -> void:
 			VfTheme.session_text_scale = 1.5
 		elif arg == "--require-rust":
 			_check(ClassDB.class_exists("VvMatrixLab"), "matrix operations use the rebuilt Rust extension")
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=")
+	if not _only.is_empty() and _only not in ALL_KINDS and not ROOM_GROUPS.has(_only):
+		push_error("Unknown room for --only: " + _only)
+		get_tree().quit(2)
+		return
 
 	var world := await _new_world()
 	_check(_no_progress(world), "new world has no matrix puzzle completed")
 	_check(world.controller.advanced_puzzles_enabled(), "matrix puzzle entrances enabled in normal editor play")
+	if not _only.is_empty():
+		# Focused run: one room or one group only, so a single puzzle can be
+		# checked in isolation (e.g. --only=vault for B1, --only=basement for
+		# B1-B4) instead of the whole route.
+		for kind in _only_rooms():
+			await _exercise_room(world, kind, _canonical_answer(kind))
+		await _drop_world(world)
+		print("ADVANCED PUZZLE SMOKE: %d checks, %d failures" % [_checks, _failures])
+		get_tree().quit(1 if _failures > 0 else 0)
+		return
 	world.controller.enter_map(5, Vector2(12 * 16, 3 * 16))
 	_check(world.controller.puzzle_kind() == "vector_gate", "legacy Menara Prisma vector gate remains recognized")
 	await _check_locked_room(world, "spl", "vault")
@@ -72,6 +94,20 @@ func _ready() -> void:
 	await _exercise_room(world, "guardian", GUARDIAN_ANSWER)
 	_check(world.state.tower_boss_defeated, "L3 Guardian defeat is recorded")
 	_check(world.controller.tower_puzzles_complete(), "L1-L3 tower flags are complete")
+
+	# Hidden cheat console: type the code, then coordinates, then Enter.
+	_type_cheat(world, "hasan123hasan123")
+	_type_cheat(world, "5,80,48")
+	_type_cheat(world, "\n")
+	_check(world.controller.state.map_index == 5
+		and world.controller.state.player_pos.is_equal_approx(Vector2(80, 48)),
+		"cheat console teleports to the requested coordinate")
+	_type_cheat(world, "hasan123hasan123")
+	_type_cheat(world, "99,0,0")
+	_type_cheat(world, "\n")
+	_check(world.controller.state.map_index == 5
+		and world.controller.state.player_pos.is_equal_approx(Vector2(80, 48)),
+		"cheat console rejects an out-of-range map")
 
 	var payload: Dictionary = world.quick_save_payload()
 	var stored: Dictionary = JSON.parse_string(JSON.stringify(payload))
@@ -230,6 +266,24 @@ func _close_room(world: Node, room: Control) -> void:
 		"closing the room restores field input")
 
 
+func _only_rooms() -> Array:
+	if ROOM_GROUPS.has(_only):
+		return ROOM_GROUPS[_only]
+	return [_only]
+
+
+func _canonical_answer(kind: String) -> Array:
+	match kind:
+		"vault": return VAULT_ANSWER
+		"spl": return SPL_ANSWER
+		"lift": return LIFT_ANSWER
+		"rank": return RANK_ANSWER
+		"altar": return ALTAR_ANSWER
+		"mirror": return MIRROR_ANSWER
+		"guardian": return GUARDIAN_ANSWER
+	return []
+
+
 func _progress(world: Node, kind: String) -> bool:
 	match kind:
 		"vault": return world.state.vault_unlocked
@@ -341,6 +395,19 @@ func _capture(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(_shot_dir)
 	var result := get_viewport().get_texture().get_image().save_png(_shot_dir.path_join(name + ".png"))
 	_check(result == OK, "capture " + name)
+
+
+## Type into the hidden cheat console key by key ("\n" is Enter).
+func _type_cheat(world: Node, text: String) -> void:
+	for i in text.length():
+		var event := InputEventKey.new()
+		event.pressed = true
+		if text[i] == "\n":
+			event.keycode = KEY_ENTER
+		else:
+			event.unicode = text[i].unicode_at(0)
+		world._unhandled_input(event)
+	await get_tree().process_frame
 
 
 func _check(passed: bool, description: String) -> void:
