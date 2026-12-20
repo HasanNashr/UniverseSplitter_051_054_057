@@ -158,6 +158,84 @@ theme_override_font_sizes/font_size = 8
 text = "L2 · Cermin"
 horizontal_alignment = 1
 
+[node name="MatrixSplEntrance" type="Node2D" parent="Decor"]
+position = Vector2(344, 24)
+script = ExtResource("4_ml045")
+prop_id = &"prop:menara:matrix_spl"
+collision_enabled = false
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "spl"
+metadata/advanced_puzzle = true
+
+[node name="SplConsole" parent="Decor/MatrixSplEntrance" instance=ExtResource("matrix_chest")]
+scale = Vector2(0.36, 0.36)
+collision_enabled = false
+
+[node name="Label" type="Label" parent="Decor/MatrixSplEntrance"]
+offset_left = -32.0
+offset_top = -31.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "B2 · SPL"
+horizontal_alignment = 1
+
+[node name="MatrixLiftEntrance" type="Node2D" parent="Decor"]
+position = Vector2(472, 24)
+script = ExtResource("4_ml045")
+prop_id = &"prop:menara:matrix_lift"
+collision_enabled = false
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "lift"
+metadata/advanced_puzzle = true
+
+[node name="LiftFrame" parent="Decor/MatrixLiftEntrance" instance=ExtResource("m8_0")]
+scale = Vector2(0.46, 0.46)
+collision_enabled = false
+
+[node name="Label" type="Label" parent="Decor/MatrixLiftEntrance"]
+offset_left = -32.0
+offset_top = -31.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.72, 0.86, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "B3 · Lift"
+horizontal_alignment = 1
+
+[node name="MatrixRankEntrance" type="Node2D" parent="Decor"]
+position = Vector2(600, 24)
+script = ExtResource("4_ml045")
+prop_id = &"prop:menara:matrix_rank"
+collision_enabled = false
+metadata/entity_kind = "puzzles"
+metadata/entity_id = "rank"
+metadata/advanced_puzzle = true
+
+[node name="RankCrystal" parent="Decor/MatrixRankEntrance" instance=ExtResource("m8_1")]
+scale = Vector2(0.38, 0.38)
+collision_enabled = false
+
+[node name="Label" type="Label" parent="Decor/MatrixRankEntrance"]
+offset_left = -32.0
+offset_top = -31.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.72, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "B4 · Rank"
+horizontal_alignment = 1
+
 [node name="RegionalComposition" type="Node2D" parent="Decor" unique_id=1575891712]
 y_sort_enabled = true
 

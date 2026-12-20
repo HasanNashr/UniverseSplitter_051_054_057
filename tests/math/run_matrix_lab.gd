@@ -47,6 +47,26 @@ func _run_contract(module: RefCounted, prefix: String) -> void:
 	_expect(module.call(prefix + "apply_linear_transform", [1, 0], [0, 1], [NAN, 0]), null, "non-finite vector")
 	_expect(module.call(prefix + "det_obe", [["1"]]), null, "non-numeric entry")
 	_expect(module.call(prefix + "apply_matrix_operator", [[1]], [[2]], [[3]]), null, "non-2x2 operator")
+	_expect(module.call(prefix + "solve_spl_non_homogen", [[1, 1, 3], [1, -1, 1]]),
+		{"status": "unique", "solution": [2, 1], "basis": []}, "unique non-homogeneous system")
+	_expect(module.call(prefix + "solve_spl_non_homogen", [[1, 1, 2], [2, 2, 4]]),
+		{"status": "infinite", "solution": [2, 0], "basis": [[-1, 1]]}, "infinite non-homogeneous system")
+	_expect(module.call(prefix + "solve_spl_non_homogen", [[1, 1, 2], [1, 1, 5]]),
+		{"status": "inconsistent", "solution": [], "basis": []}, "inconsistent non-homogeneous system")
+	_expect(module.call(prefix + "solve_spl_non_homogen", [[1, 2], [3]]), null, "ragged augmented matrix")
+	_expect(module.call(prefix + "solve_spl_homogen", [[1, 2], [2, 4]]),
+		{"trivial": false, "basis": [[-2, 1]]}, "non-trivial homogeneous system")
+	_expect(module.call(prefix + "solve_spl_homogen", [[1, 0], [0, 1]]),
+		{"trivial": true, "basis": []}, "trivial homogeneous system")
+	_expect(module.call(prefix + "cross_product_3d", [2, -1, 3], [1, 4, -2]), [-10, 7, 9], "3D cross product")
+	_expect(module.call(prefix + "cross_product_3d", [1, 2], [3, 4]), null, "cross product needs 3D vectors")
+	_expect(module.call(prefix + "transpose", [[1, 2, 3], [4, 5, 6]]), [[1, 4], [2, 5], [3, 6]], "rectangular transpose")
+	_expect(module.call(prefix + "transpose", [[1, 2], [3]]), null, "ragged transpose")
+	_expect(module.call(prefix + "rank_and_nullity", [[2, 4, 1], [1, 2, 3], [3, 6, 4]]),
+		{"rank": 2, "nullity": 1}, "rank and nullity")
+	_expect(module.call(prefix + "rank_and_nullity", [[1, 2], [3, 6]]),
+		{"rank": 1, "nullity": 1}, "rank-deficient matrix")
+	_expect(module.call(prefix + "rank_and_nullity", []), null, "empty rank matrix")
 
 
 func _expect(actual: Variant, expected: Variant, label: String) -> void:
@@ -62,6 +82,13 @@ func _matches(actual: Variant, expected: Variant) -> bool:
 			return false
 		for i in expected.size():
 			if not _matches(actual[i], expected[i]):
+				return false
+		return true
+	if expected is Dictionary:
+		if not actual is Dictionary:
+			return false
+		for key in expected:
+			if not actual.has(key) or not _matches(actual[key], expected[key]):
 				return false
 		return true
 	if expected is int or expected is float:

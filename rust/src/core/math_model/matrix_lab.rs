@@ -42,6 +42,35 @@ fn matrix_variant(result: Option<algorithms::Matrix>) -> Variant {
     out.to_variant()
 }
 
+fn basis_variant(basis: &algorithms::Matrix) -> Variant {
+    let mut out = Array::<Variant>::new();
+    for vector in basis {
+        out.push(&vector_variant(vector));
+    }
+    out.to_variant()
+}
+
+fn solution_variant(result: Option<algorithms::SplResult>) -> Variant {
+    let Some(result) = result else {
+        return Variant::nil();
+    };
+    let mut out: Dictionary<Variant, Variant> = Dictionary::new();
+    out.insert("status", &Variant::from(GString::from(result.status)));
+    out.insert("solution", &vector_variant(&result.solution));
+    out.insert("basis", &basis_variant(&result.basis));
+    out.to_variant()
+}
+
+fn homogeneous_variant(result: Option<algorithms::HomogeneousResult>) -> Variant {
+    let Some(result) = result else {
+        return Variant::nil();
+    };
+    let mut out: Dictionary<Variant, Variant> = Dictionary::new();
+    out.insert("trivial", &result.trivial.to_variant());
+    out.insert("basis", &basis_variant(&result.basis));
+    out.to_variant()
+}
+
 #[derive(GodotClass)]
 #[class(base = RefCounted, init)]
 pub(crate) struct VvMatrixLab {
@@ -99,5 +128,46 @@ impl VvMatrixLab {
             return Variant::nil();
         };
         matrix_variant(algorithms::apply_matrix_operator(&a, &m, &b))
+    }
+
+    #[func]
+    fn solve_spl_non_homogen(augmented: Array<Variant>) -> Variant {
+        solution_variant(
+            matrix_from_array(&augmented).and_then(|matrix| algorithms::solve_spl_non_homogen(&matrix)),
+        )
+    }
+
+    #[func]
+    fn solve_spl_homogen(a: Array<Variant>) -> Variant {
+        homogeneous_variant(
+            matrix_from_array(&a).and_then(|matrix| algorithms::solve_spl_homogen(&matrix)),
+        )
+    }
+
+    #[func]
+    fn cross_product_3d(a: Array<Variant>, b: Array<Variant>) -> Variant {
+        let (Some(a), Some(b)) = (vector_from_array(&a), vector_from_array(&b)) else {
+            return Variant::nil();
+        };
+        algorithms::cross_product_3d(&a, &b)
+            .map_or_else(Variant::nil, |result| vector_variant(&result))
+    }
+
+    #[func]
+    fn transpose(a: Array<Variant>) -> Variant {
+        matrix_variant(matrix_from_array(&a).and_then(|matrix| algorithms::transpose(&matrix)))
+    }
+
+    #[func]
+    fn rank_and_nullity(a: Array<Variant>) -> Variant {
+        let Some((rank, nullity)) =
+            matrix_from_array(&a).and_then(|matrix| algorithms::rank_and_nullity(&matrix))
+        else {
+            return Variant::nil();
+        };
+        let mut out: Dictionary<Variant, Variant> = Dictionary::new();
+        out.insert("rank", &Variant::from(rank as i64));
+        out.insert("nullity", &Variant::from(nullity as i64));
+        out.to_variant()
     }
 }

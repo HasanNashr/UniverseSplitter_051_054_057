@@ -39,6 +39,9 @@ var battle_log: Dictionary = {}
 ## the legacy stage codec and older save slots stay compatible.
 var vault_unlocked := false
 var mirror_puzzle_solved := false
+var spl_calibrated := false
+var lift_activated := false
+var skill_rank_verified := false
 
 ## Port ke Rust (gdext): VvWorldState memegang aturan pembukuan murni (mask
 ## flag, clue/talked/visited, log battle idempoten, sinkron peti, proyeksi
@@ -96,6 +99,9 @@ func reset() -> void:
 	battle_log = {}
 	vault_unlocked = false
 	mirror_puzzle_solved = false
+	spl_calibrated = false
+	lift_activated = false
+	skill_rank_verified = false
 	stage.reset()
 	party.reset()
 
@@ -307,6 +313,9 @@ func to_dict() -> Dictionary:
 		snapshot = _gd_to_dict()
 	snapshot["vault_unlocked"] = vault_unlocked
 	snapshot["mirror_puzzle_solved"] = mirror_puzzle_solved
+	snapshot["spl_calibrated"] = spl_calibrated
+	snapshot["lift_activated"] = lift_activated
+	snapshot["skill_rank_verified"] = skill_rank_verified
 	return snapshot
 
 
@@ -373,6 +382,9 @@ func from_dict(data: Dictionary) -> bool:
 	weather_turn = maxi(0, int(data.get("weather_turn", 0)))
 	vault_unlocked = data.get("vault_unlocked", false) == true
 	mirror_puzzle_solved = data.get("mirror_puzzle_solved", false) == true
+	spl_calibrated = data.get("spl_calibrated", false) == true
+	lift_activated = data.get("lift_activated", false) == true
+	skill_rank_verified = data.get("skill_rank_verified", false) == true
 	battle_log = {}
 	var raw_log: Variant = data.get("battle_log", {})
 	if raw_log is Dictionary:

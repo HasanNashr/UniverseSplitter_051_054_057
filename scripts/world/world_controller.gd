@@ -575,7 +575,7 @@ func advanced_puzzle_kind() -> String:
 		return ""
 	var nearest_kind := ""
 	var distance := TUNING.puzzle_radius
-	for kind in ["vault", "mirror"]:
+	for kind in ["vault", "spl", "lift", "rank", "mirror"]:
 		var point: Variant = defs.puzzle_point(state.map_index, kind)
 		if point is Vector2:
 			var next_distance := player_center().distance_to(point)
@@ -585,14 +585,52 @@ func advanced_puzzle_kind() -> String:
 	return nearest_kind
 
 
+## Basement rooms form B1 -> B2 -> B3 -> B4; the tower starts again at L1.
+## The authored prerequisite is only enforced on completion, so a room can
+## still be inspected early.
+const ADVANCED_PUZZLE_PREREQUISITES := {
+	"vault": "", "spl": "vault", "lift": "spl", "rank": "lift",
+	"mirror": "", "guardian": "mirror",
+}
+
+
+func advanced_puzzle_prerequisite(kind: String) -> String:
+	var prerequisite := str(ADVANCED_PUZZLE_PREREQUISITES.get(kind, ""))
+	if prerequisite.is_empty() or advanced_puzzle_completed(prerequisite):
+		return ""
+	return prerequisite
+
+
+func advanced_puzzle_locked(kind: String) -> bool:
+	return not advanced_puzzle_prerequisite(kind).is_empty()
+
+
+## True once every basement room B1-B4 is verified; the exit ladder of the
+## matrix laboratory hangs off this.
+func basement_puzzles_complete() -> bool:
+	for kind in ["vault", "spl", "lift", "rank"]:
+		if not advanced_puzzle_completed(kind):
+			return false
+	return true
+
+
 func advanced_puzzle_name(kind: String) -> String:
-	return str({"vault": "B1 · Brankas Determinan", "mirror": "L2 · Ruang Cermin"}.get(kind, ""))
+	return str({
+		"vault": "B1 · Brankas Determinan",
+		"mirror": "L2 · Ruang Cermin",
+		"spl": "B2 · Kalibrasi SPL",
+		"lift": "B3 · Lift Matriks",
+		"rank": "B4 · Verifikasi Rank",
+	}.get(kind, ""))
 
 
 func advanced_puzzle_completed(kind: String) -> bool:
 	match kind:
 		"vault": return state.vault_unlocked
 		"mirror": return state.mirror_puzzle_solved
+		"spl": return state.spl_calibrated
+		"lift": return state.lift_activated
+		"rank": return state.skill_rank_verified
 	return false
 
 
@@ -601,9 +639,14 @@ func advanced_puzzle_completed(kind: String) -> bool:
 func complete_advanced_puzzle(kind: String) -> bool:
 	if kind != advanced_puzzle_kind() or kind.is_empty() or advanced_puzzle_completed(kind):
 		return false
+	if advanced_puzzle_locked(kind):
+		return false
 	match kind:
 		"vault": state.vault_unlocked = true
 		"mirror": state.mirror_puzzle_solved = true
+		"spl": state.spl_calibrated = true
+		"lift": state.lift_activated = true
+		"rank": state.skill_rank_verified = true
 		_: return false
 	return true
 
@@ -619,6 +662,9 @@ func interaction_context() -> Dictionary:
 		"forest": "Teka-teki Arus",
 		"vault": "B1 · Brankas Determinan",
 		"mirror": "L2 · Ruang Cermin",
+		"spl": "B2 · Kalibrasi SPL",
+		"lift": "B3 · Lift Matriks",
+		"rank": "B4 · Verifikasi Rank",
 	}.get(puzzle, ""))
 	_ensure_rust()
 	if _rust != null:

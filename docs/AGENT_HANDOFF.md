@@ -1,5 +1,36 @@
 # Vector Valley development handoff
 
+## Sprint 04/05 · Bagian Iqbal (2026-12-20)
+
+- Cakupan: B2 Kalibrasi SPL, B3 Lift Matriks, dan B4 Verifikasi Rank dengan
+  lima fungsi baru: `solve_spl_non_homogen`, `solve_spl_homogen`,
+  `cross_product_3d`, `transpose`, `rank_and_nullity` di
+  `core/math_model/matrix_lab.gd` dan
+  `rust/src/core/math_model/matrix_lab.rs` (+ `algorithms.rs`).
+- Integrasi: marker `spl` (344,24), `lift` (472,24), `rank` (600,24) di
+  `scenes/world/regions/MenaraPrisma.tscn`; form B2/B3/B4 dan stage visual
+  di `scenes/ui/advanced/AdvancedPuzzleRoom.tscn`; flag
+  `spl_calibrated`, `lift_activated`, `skill_rank_verified` di
+  `scripts/world/world_state.gd` (snapshot, quick save, slot RPG, save lama
+  default false).
+- Alur: B2 memerlukan B1, B3 memerlukan B2, B4 memerlukan B3
+  (`advanced_puzzle_prerequisite`). Ruangan terkunci menolak dibuka dengan
+  toast. Setelah B4, `basement_puzzles_complete()` menampilkan toast
+  basement 4/4 dan label tangga keluar terbuka.
+- Validasi: Cargo matrix_lab 11/0; Godot MatrixLab 60/0 (Rust dan
+  fallback); AdvancedPuzzleSmoke 246/0 headless dan 266/0 dengan capture di
+  1280x720, 960x540 teks 150%, 1366x768, dan 1920x1080; regresi Math 274/0,
+  World 567/0, Region Layout 671/0, Save Continuity 174/0, UI 271/0;
+  playthrough main dan full PASS sampai ending.
+- Bukti: `build/sprint45-iqbal/` (log dan tangkapan layar). Tangkapan layar
+  1280x720 dan 960x540 diperiksa dengan vision analysis. Rincian di
+  [SPRINT45_IQBAL.md](SPRINT45_IQBAL.md).
+- Sisa: paket starter4 tidak tersedia di mesin ini sehingga paritas tes asli
+  starter belum diperiksa; verifikasi browser (Web Rust/fallback),
+  pointer/touch, dan build WebAssembly belum dijalankan.
+- Ambang kompak panel advanced dinaikkan ke 1024x600 agar 960x540 memakai
+  tata letak kompak; B1/L2 ikut memakainya pada ukuran tersebut.
+
 ## Sprint 04/05 · Bagian Adhiya (2026-12-20)
 
 - Cakupan: B1 Brankas Determinan dan L2 Ruang Cermin, dengan data soal asli

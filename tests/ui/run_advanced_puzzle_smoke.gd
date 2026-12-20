@@ -9,6 +9,10 @@ extends Node
 const WORLD := preload("res://scenes/world/WorldPhase9.tscn")
 const VAULT_ANSWER := ["-2", "-1.5", "1", "0", "0.5", "0", "0", "-0.5", "0", "1"]
 const MIRROR_ANSWER := ["3", "0", "7", "4", "5", "5"]
+const SPL_ANSWER := ["unik", "tak hingga", "tidak konsisten", "2", "1", "2", "-1"]
+const LIFT_ANSWER := ["-10", "7", "9"]
+const RANK_ANSWER := ["2", "1", "2", "1", "3", "4", "2", "6", "1", "3", "4"]
+const ALL_KINDS := ["vault", "spl", "lift", "rank", "mirror"]
 
 var _checks := 0
 var _failures := 0
@@ -39,49 +43,51 @@ func _ready() -> void:
 			_check(ClassDB.class_exists("VvMatrixLab"), "matrix operations use the rebuilt Rust extension")
 
 	var world := await _new_world()
-	_check(not world.state.vault_unlocked and not world.state.mirror_puzzle_solved,
-		"new world has neither puzzle completed")
+	_check(_no_progress(world), "new world has no matrix puzzle completed")
 	_check(world.controller.advanced_puzzles_enabled(), "matrix puzzle entrances enabled in normal editor play")
 	world.controller.enter_map(5, Vector2(12 * 16, 3 * 16))
 	_check(world.controller.puzzle_kind() == "vector_gate", "legacy Menara Prisma vector gate remains recognized")
+	await _check_locked_room(world, "spl", "vault")
 	await _exercise_room(world, "vault", VAULT_ANSWER)
-	_check(world.state.vault_unlocked and not world.state.mirror_puzzle_solved,
-		"B1 progress is independent of L2")
+	_check(world.state.vault_unlocked and not world.state.spl_calibrated,
+		"B1 progress is independent of B2")
+	_check(not world.controller.advanced_puzzle_locked("spl"), "B1 unlocks B2")
+	await _exercise_room(world, "spl", SPL_ANSWER)
+	await _exercise_room(world, "lift", LIFT_ANSWER)
+	await _exercise_room(world, "rank", RANK_ANSWER)
+	_check(_basement_progress(world), "B1-B4 basement flags are complete")
 	await _exercise_room(world, "mirror", MIRROR_ANSWER)
-	_check(world.state.vault_unlocked and world.state.mirror_puzzle_solved,
-		"both puzzle flags are complete")
+	_check(world.state.mirror_puzzle_solved, "L2 tower flag is complete")
 
 	var payload: Dictionary = world.quick_save_payload()
 	var stored: Dictionary = JSON.parse_string(JSON.stringify(payload))
-	_check(bool(stored["world"].get("vault_unlocked", false)), "quick save contains B1 progress")
-	_check(bool(stored["world"].get("mirror_puzzle_solved", false)), "quick save contains L2 progress")
+	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified", "mirror_puzzle_solved"]:
+		_check(bool(stored["world"].get(key, false)), "quick save contains " + key)
 	var saved: Dictionary = world.session.save_slot(1)
 	_check(bool(saved.get("ok", false)), "RPG slot saved to disposable directory")
 
 	await _drop_world(world)
 	world = await _new_world()
-	_check(not world.state.vault_unlocked and not world.state.mirror_puzzle_solved,
-		"world restart starts without stale puzzle state")
+	_check(_no_progress(world), "world restart starts without stale puzzle state")
 	var loaded: Dictionary = world.session.load_slot(1)
 	_check(bool(loaded.get("ok", false)), "RPG slot reload succeeds")
-	_check(world.state.vault_unlocked and world.state.mirror_puzzle_solved,
-		"RPG slot restores B1 and L2")
-	await _check_completed_room(world, "vault")
-	await _check_completed_room(world, "mirror")
+	_check(_basement_progress(world) and world.state.mirror_puzzle_solved,
+		"RPG slot restores B1-B4 and L2")
+	for kind in ALL_KINDS:
+		await _check_completed_room(world, kind)
 
 	# An old save has no new progress fields. Loading it over a solved run
-	# must clear both values, rather than preserving stale progress.
+	# must clear every value, rather than preserving stale progress.
 	var old_save := stored.duplicate(true)
-	old_save["world"].erase("vault_unlocked")
-	old_save["world"].erase("mirror_puzzle_solved")
+	for key in ["vault_unlocked", "spl_calibrated", "lift_activated", "skill_rank_verified", "mirror_puzzle_solved"]:
+		old_save["world"].erase(key)
 	_check(world.apply_quick_save(old_save), "old quick save still loads")
-	_check(not world.state.vault_unlocked and not world.state.mirror_puzzle_solved,
-		"old quick save defaults both flags to false")
+	_check(_no_progress(world), "old quick save defaults every flag to false")
 	_check(world.apply_quick_save(stored), "new quick save loads")
-	_check(world.state.vault_unlocked and world.state.mirror_puzzle_solved,
-		"quick save restores both flags after old save")
-	await _check_completed_room(world, "vault")
-	await _check_completed_room(world, "mirror")
+	_check(_basement_progress(world) and world.state.mirror_puzzle_solved,
+		"quick save restores every flag after old save")
+	for kind in ALL_KINDS:
+		await _check_completed_room(world, kind)
 	await _drop_world(world)
 
 	print("ADVANCED PUZZLE SMOKE: %d checks, %d failures" % [_checks, _failures])
@@ -197,7 +203,42 @@ func _close_room(world: Node, room: Control) -> void:
 
 
 func _progress(world: Node, kind: String) -> bool:
-	return world.state.vault_unlocked if kind == "vault" else world.state.mirror_puzzle_solved
+	match kind:
+		"vault": return world.state.vault_unlocked
+		"mirror": return world.state.mirror_puzzle_solved
+		"spl": return world.state.spl_calibrated
+		"lift": return world.state.lift_activated
+		"rank": return world.state.skill_rank_verified
+	return false
+
+
+func _no_progress(world: Node) -> bool:
+	for kind in ALL_KINDS:
+		if _progress(world, kind):
+			return false
+	return true
+
+
+func _basement_progress(world: Node) -> bool:
+	for kind in ["vault", "spl", "lift", "rank"]:
+		if not _progress(world, kind):
+			return false
+	return true
+
+
+func _check_locked_room(world: Node, kind: String, prerequisite: String) -> void:
+	var anchor: Variant = world.defs.puzzle_point(5, kind)
+	_check(anchor is Vector2, "%s has an authored Menara Prisma marker" % kind)
+	if not anchor is Vector2:
+		return
+	world.controller.enter_map(5, anchor - Vector2(8, 8))
+	world.controller._update_nearest()
+	await get_tree().process_frame
+	_check(world.controller.puzzle_kind() == kind, "%s is recognized by field puzzle interaction" % kind)
+	_check(world.controller.advanced_puzzle_locked(kind), "%s is locked before %s" % [kind, prerequisite])
+	world._open_puzzle()
+	await get_tree().process_frame
+	_check(world.puzzle_layer == null and not get_tree().paused, "%s does not open while locked" % kind)
 
 
 func _submit(room: Control, answers: Array) -> void:
@@ -216,21 +257,35 @@ func _submit(room: Control, answers: Array) -> void:
 
 
 func _check_instrument(room: Control, kind: String, completed: bool) -> void:
-	if kind == "vault":
-		var closed := room.get_node_or_null("%VaultClosed") as CanvasItem
-		var open := room.get_node_or_null("%VaultOpen") as CanvasItem
-		_check(closed != null and open != null and closed.visible != completed and open.visible == completed,
-			"B1 vault reflects completion state %s" % completed)
-	else:
-		var beam := room.get_node_or_null("%Beam") as Line2D
-		_check(beam != null and beam.visible == completed, "L2 reflected laser matches completion state %s" % completed)
-		if completed and beam != null:
-			var receiver := room.get_node_or_null("%Receiver") as Control
-			var points := beam.points
-			_check(receiver != null and points.size() == 3 and receiver.get_rect().has_point(points[2]),
-				"L2 reflected laser reaches the receiver")
-			_check(points.size() == 3 and points[2].x > points[1].x and is_equal_approx(points[2].y, points[1].y),
-				"L2 beam follows verified direction Av = (3, 0)")
+	match kind:
+		"vault":
+			var closed := room.get_node_or_null("%VaultClosed") as CanvasItem
+			var open := room.get_node_or_null("%VaultOpen") as CanvasItem
+			_check(closed != null and open != null and closed.visible != completed and open.visible == completed,
+				"B1 vault reflects completion state %s" % completed)
+		"mirror":
+			var beam := room.get_node_or_null("%Beam") as Line2D
+			_check(beam != null and beam.visible == completed, "L2 reflected laser matches completion state %s" % completed)
+			if completed and beam != null:
+				var receiver := room.get_node_or_null("%Receiver") as Control
+				var points := beam.points
+				_check(receiver != null and points.size() == 3 and receiver.get_rect().has_point(points[2]),
+					"L2 reflected laser reaches the receiver")
+				_check(points.size() == 3 and points[2].x > points[1].x and is_equal_approx(points[2].y, points[1].y),
+					"L2 beam follows verified direction Av = (3, 0)")
+		"spl":
+			_check_stage_pair(room, "SplMachineOff", "SplMachineOn", completed, "B2 calibration machine")
+		"lift":
+			_check_stage_pair(room, "LiftClosed", "LiftOpen", completed, "B3 lift")
+		"rank":
+			_check_stage_pair(room, "LadderLocked", "LadderOpen", completed, "B4 rank ladder")
+
+
+func _check_stage_pair(room: Control, closed_name: String, open_name: String, completed: bool, label: String) -> void:
+	var closed := room.get_node_or_null("%" + closed_name) as CanvasItem
+	var open := room.get_node_or_null("%" + open_name) as CanvasItem
+	_check(closed != null and open != null and closed.visible != completed and open.visible == completed,
+		"%s reflects completion state %s" % [label, completed])
 
 
 func _capture(name: String) -> void:

@@ -737,6 +737,10 @@ func _open_puzzle() -> void:
 	var kind := controller.puzzle_kind()
 	if kind == "" or puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active or controller.battle_active:
 		return
+	var advanced := not controller.advanced_puzzle_name(kind).is_empty()
+	if advanced and controller.advanced_puzzle_locked(kind):
+		hud.show_toast("Terkunci: selesaikan %s dulu." % controller.advanced_puzzle_name(controller.advanced_puzzle_prerequisite(kind)))
+		return
 	# The modal owns input and the world cannot move, battle or save underneath it.
 	for action in ["move_up", "move_down", "move_left", "move_right", "interact"]:
 		Input.action_release(action)
@@ -749,7 +753,6 @@ func _open_puzzle() -> void:
 	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_slot("PuzzleSlot").add_child(puzzle_layer)
 	var puzzle: Control
-	var advanced := not controller.advanced_puzzle_name(kind).is_empty()
 	if _exploration_v2 or advanced:
 		_dismiss_region()
 		hud.hide()
@@ -777,7 +780,10 @@ func _on_advanced_puzzle_solved(kind: String) -> void:
 	if controller.complete_advanced_puzzle(kind):
 		session.field_snapshot = controller.save_payload()
 		AudioService.cue("confirm")
-		hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
+		if controller.basement_puzzles_complete():
+			hud.show_toast("Basement 4/4 selesai. Tangga keluar menara terbuka. Simpan progres dengan K atau menu Simpan.")
+		else:
+			hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
 
 
 func _close_puzzle() -> void:
