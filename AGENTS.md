@@ -10,6 +10,14 @@ Berlaku untuk semua penambahan kode di repo ini, termasuk sesi agent berikutnya.
 - Catat checkpoint implementasi di `docs/AGENT_HANDOFF.md` selama pengerjaan. Sertakan hasil, file yang berubah, keputusan penting, validasi, isu atau perilaku yang belum diperiksa, serta langkah berikutnya secara spesifik untuk Hermes. Laporan Codex tetap ringkas.
 - Pertahankan perubahan pengguna dan buat checkpoint nondestruktif sebelum perubahan arsitektur besar. Reset atau membuang perubahan memerlukan izin pengguna.
 
+## Development Efficiency Policy (kebijakan permanen)
+
+- Baca hanya file yang relevan. Kelompokkan pekerjaan, pembacaan, dan pemeriksaan independen; jalankan paralel bila tidak saling bergantung. Catat waktu aktual per fase dan hasilnya di handoff atau laporan yang dirujuk handoff.
+- Gunakan kembali harness, hasil verifikasi, artefak build/ekspor, SDK, dan cache dependensi yang masih berlaku. Pertahankan pin toolchain Rust/WASM; jangan instal atau bangun ulang yang tidak dibutuhkan.
+- Kelompokkan perbaikan sebelum validasi akhir. Utamakan smoke test dan regresi terfokus pada jalur terdampak; jangan ulang tes setara, suite yang tidak terdampak, atau playthrough yang sudah terbukti tanpa alasan. Regresi penuh hanya untuk kebutuhan rilis, risiko lintas sistem, atau permintaan eksplisit.
+- Bangun ulang hanya komponen terdampak dan varian ekspor yang diperlukan. Selidiki penyebab kegagalan sebelum mengulang operasi mahal; jangan ubah anggaran performa untuk meloloskan gate (pekerjaan performa yang sudah ditunda tetap di M11).
+- Ringkas keluaran tool dan laporan. Bedakan bukti aktual dari hasil lama atau pemeriksaan yang belum dijalankan; jangan klaim verifikasi tanpa bukti.
+
 ## Orientasi layar: landscape-only (kebijakan permanen)
 
 - Vector Valley dikembangkan dan diterima untuk **landscape saja**. Resolusi

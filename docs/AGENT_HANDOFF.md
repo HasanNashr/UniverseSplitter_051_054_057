@@ -1,5 +1,23 @@
 # Vector Valley development handoff
 
+## M10-A.1 · Arah dan audit audio
+
+- [M10_AUDIO_DESIGN.md](M10_AUDIO_DESIGN.md) memuat inventaris 18 WAV dan
+  pengukuran PCM, audit AudioService/AudioDirector, arah orisinal untuk delapan
+  region, prioritas P0/P1/P2, spesifikasi produksi dan gate M10-A.2–A.5.
+  Gunakan ulang delapan ambience, audio cinematic, one-shot dan profil langkah;
+  pertahankan loop lama sebagai fallback. Tidak ada path WAV hilang atau sampel
+  full-scale. Kualitas dengar dan playback baru belum diuji.
+- `AGENTS.md` kini mengabadikan Development Efficiency Policy dari M10.9:
+  batasi bacaan, batch pekerjaan, pakai ulang bukti/harness/cache, jaga pin
+  toolchain, dan ukur waktu per fase. Catatan waktunya ada di dokumen desain.
+- Langkah berikutnya (belum dikerjakan): M10-A.2, pilot dua loop Rumah/battle
+  umum dan spike satu OGG terhadap WAV; periksa seam, Web unlock, crossfade
+  cepat, dan A/B sebelum menambah cakupan. Selidiki dari reproduksi terfokus;
+  jangan anggap risiko statis sebagai kegagalan runtime yang sudah terbukti.
+- Tidak ada produksi aset, perubahan gameplay, build/ekspor, regresi penuh,
+  commit, atau push pada fase ini. Perubahan lokal sebelumnya dipertahankan.
+
 ## Sprint 04/05 · Bagian Adhiya (2026-12-20)
 
 - Cakupan: B1 Brankas Determinan dan L2 Ruang Cermin, dengan data soal asli
