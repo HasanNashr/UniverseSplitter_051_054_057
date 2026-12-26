@@ -89,12 +89,21 @@ func _ready() -> void:
 			var mode_button := ui.find_child("VectorMode", true, false) as Button
 			var scroll := commands.find_child("SkillScroll", true, false) as ScrollContainer
 			var diagram := ui.find_child("VectorDiagram", true, false) as Control
+			if not mode_button.is_visible_in_tree():
+				push_error("--vector-modes needs a vector-enabled encounter (use --kind=0).")
+				get_tree().quit(2)
+				return
+			var comparison := ui.find_child("Comparison", true, false) as Control
+			scroll.ensure_control_visible(comparison)
+			await get_tree().process_frame
+			await _capture("numeric-preview")
 			for mode_name in ["resultan", "skalar", "dot", "proyeksi"]:
 				mode_button.pressed.emit()
+				for frame in 5:
+					await get_tree().process_frame
+				scroll.ensure_control_visible(diagram)
 				await get_tree().process_frame
-				await get_tree().process_frame
-				scroll.scroll_vertical += roundi(diagram.get_global_rect().position.y - scroll.get_global_rect().position.y - 26)
-				await get_tree().process_frame
+				print("VECTOR SCROLL ", mode_name, " offset=", scroll.scroll_vertical, " region=", scroll.get_global_rect(), " diagram=", diagram.get_global_rect())
 				await _capture(mode_name)
 			get_tree().quit(0)
 			return

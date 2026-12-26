@@ -20,6 +20,14 @@ func _summary() -> String:
 func _gd_summary() -> String:
 	return "PHASE 15 PUZZLES AND ART: %d checks, %d failures" % [checks, failures]
 
+# Closing is synchronous with reduced motion, otherwise it fades for 0.12 s.
+# Poll the world-owned completion state with a deadline; awaiting `closed`
+# after _close() would miss the synchronous reduced-motion signal.
+func _wait_for_puzzle_close(world: Node) -> void:
+	var deadline := Time.get_ticks_msec() + 1000
+	while world.puzzle_layer != null and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
@@ -54,6 +62,7 @@ func _ready() -> void:
 	puzzle._submit()
 	check(world.state.stage.vg and puzzle.solved, "correct opens gate")
 	puzzle._close()
+	await _wait_for_puzzle_close(world)
 	check(not get_tree().paused and world.puzzle_layer == null, "close resumes world")
 	await get_tree().process_frame
 	world.controller.enter_map(1, Vector2(43 * 16, 20 * 16))
@@ -74,6 +83,7 @@ func _ready() -> void:
 	puzzle._submit()
 	check(world.state.stage.coins == before + 20, "cannot repeat reward")
 	puzzle._close()
+	await _wait_for_puzzle_close(world)
 	await get_tree().process_frame
 	var cap: Vector2i = world.controller.director.captain_tile()
 	world.controller.enter_map(7, Vector2(cap * 16))
@@ -87,6 +97,7 @@ func _ready() -> void:
 	puzzle._submit()
 	check(world.state.stage.chart and puzzle.solved, "correct dot accepted")
 	puzzle._close()
+	await _wait_for_puzzle_close(world)
 	await get_tree().process_frame
 	world.queue_free()
 	await get_tree().process_frame

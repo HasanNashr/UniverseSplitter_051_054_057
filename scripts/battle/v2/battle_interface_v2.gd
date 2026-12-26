@@ -508,6 +508,23 @@ func _position_console() -> void:
 	var narrow := _is_narrow(slim_landscape)
 	_commands.set_compact(narrow)
 	_commands.set_slim_landscape(slim_landscape)
+	# A second command column reclaims one row at accessibility zoom without
+	# reducing type size or hiding Boost. Reset on resize back to standard.
+	var command_grid := _commands.find_child("Quick", true, false).get_parent() as GridContainer
+	var tight := slim_landscape and size.y < tight_height
+	command_grid.columns = 2 if tight else (3 if narrow else 1)
+	_apply_detail_density(tight)
+	# Match the plot to the scroll viewport at 150% rather than clipping an
+	# 82px diagram inside its 54px window. Captions remain independently scrollable.
+	var vector_diagram := _preview.find_child("VectorDiagram", true, false) as Control
+	vector_diagram.custom_minimum_size.y = 50.0 if tight else 82.0
+	# Stack weakness and Break in the narrow centre lane; retain the same
+	# authored controls and restore their original parent on larger stages.
+	var details := _enemy.get_node("Details")
+	var intel_row := details.get_node("IntelRow")
+	var badge_parent := details if tight else intel_row
+	if _break_badge.get_parent() != badge_parent:
+		_break_badge.reparent(badge_parent)
 	_turn_order.set_slim_landscape(slim_landscape)
 	_place_turn_order(narrow)
 	if narrow:
@@ -550,14 +567,20 @@ func _place_wide(slim: bool) -> void:
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_place_at(_message, layout["message_rect"])
 	_place_at(_timing_slot, layout["timing_rect"])
+	if slim and size.y < tight_height:
+		# Keep turn portraits off the target name in the zoomed layout. The
+		# formation leaves a footer band below its resting silhouettes.
+		var strip_height := _turn_order.get_combined_minimum_size().y
+		_place_at(_turn_order, Rect2(hud_margin, size.y - strip_height - 4.0,
+			size.x - hud_margin * 2.0, strip_height))
+		_message.position.x = size.x * 0.62
 	_apply_detail_density(slim and size.y < tight_height)
 
 
-## At 150% text on a short landscape stage the wrapped foe lines are taller
-## than the battlefield band they sit over. Cap them to one line each so the
-## panel keeps its name, HP and break badge without covering the party.
+## At 150% text, allow a compact two-line name/weakness readout in the
+## dedicated centre lane. HP and Break retain their own untruncated rows.
 func _apply_detail_density(tight: bool) -> void:
-	var lines := 1 if tight else -1
+	var lines := 2 if tight else -1
 	_foe_name.max_lines_visible = lines
 	_intel.max_lines_visible = lines
 	_foe_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if tight else TextServer.OVERRUN_NO_TRIMMING
@@ -578,6 +601,7 @@ func _wide_layout(slim: bool) -> Dictionary:
 			"margin": hud_margin,
 			"clearance": actor_clearance,
 			"slim": slim,
+			"tight": slim and size.y < tight_height,
 			"command_width": command_width,
 			"skill_width": skill_width,
 			"skill_height": skill_height,
@@ -852,6 +876,14 @@ func _gd_wide_layout(slim: bool, party: Rect2, foe: Rect2) -> Dictionary:
 	var timing_height := maxf(timing_min.y, 84.0)
 	var timing_width := maxf(timing_min.x, minf(400.0, deck_limit - deck_left))
 	var timing_rect := Rect2(deck_left, bottom - timing_height, timing_width, timing_height)
+	if slim and size.y < tight_height:
+		# Reserve disjoint lanes: commands/timing left, target intel centre,
+		# party status right. The old width clamp lost to container minima.
+		var lane_width := maxf(190.0, deck_min.x)
+		console_rect = Rect2(margin, maxf(margin, bottom - deck_height), lane_width, deck_height)
+		enemy_rect = Rect2(margin + lane_width + 8.0, margin,
+			maxf(0.0, status_left - margin - lane_width - 16.0), enemy_height)
+		timing_rect = Rect2(margin, maxf(margin, bottom - timing_height), lane_width, timing_height)
 	return {
 		"status_rect": status_rect,
 		"enemy_rect": enemy_rect,

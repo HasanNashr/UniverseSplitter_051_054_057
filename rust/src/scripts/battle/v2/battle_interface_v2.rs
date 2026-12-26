@@ -261,10 +261,28 @@ impl VvBattleInterfaceV2 {
         );
         let timing_height = (timing_min.y as f64).max(84.0);
         let timing_width = (timing_min.x as f64).max(400.0f64.min(deck_limit - deck_left));
-        let timing_rect = Rect2::new(
+        let mut timing_rect = Rect2::new(
             Vector2::new(deck_left as f32, (bottom - timing_height) as f32),
             Vector2::new(timing_width as f32, timing_height as f32),
         );
+        // Match the accessibility-zoom lanes in the GDScript fallback.
+        let console_rect = if slim && get_bool(&input, "tight") {
+            let lane_width = 190.0f32.max(deck_min.x);
+            enemy_rect = Rect2::new(
+                Vector2::new(margin as f32 + lane_width + 8.0, margin as f32),
+                Vector2::new((status_left - margin - lane_width as f64 - 16.0).max(0.0) as f32, enemy_height as f32),
+            );
+            timing_rect = Rect2::new(
+                Vector2::new(margin as f32, margin.max(bottom - timing_height) as f32),
+                Vector2::new(lane_width, timing_height as f32),
+            );
+            Rect2::new(
+                Vector2::new(margin as f32, margin.max(bottom - deck_height) as f32),
+                Vector2::new(lane_width, deck_height as f32),
+            )
+        } else {
+            console_rect
+        };
 
         let mut out = Dictionary::new();
         out.insert("status_rect", &status_rect.to_variant());
