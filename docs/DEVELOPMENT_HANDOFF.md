@@ -5,22 +5,14 @@ conversation. Written at checkpoint `5499642`+ (see "Git checkpoint").
 
 ## M10.9 · Integrasi combat final
 
-Baca [laporan M10.9](M10_9_FINAL_INTEGRATION.md) untuk matriks closeout.
-Compact 844x390 + teks 150% sudah diperbaiki: command/timing tidak terpotong,
-skill panel tidak menutupi namaplate, weakness/HP/Break/numeric preview dan
-empat diagram vektor tetap dapat diakses. `BattleV2Smoke` 0 failures di
-compact150, compact100, 1280x720, 1366x768, 1920x1080 dan fallback.
-`Phase15Runner` kini 26/0 (menunggu close 0,12 s dengan deadline 1 s tanpa
-mengubah asersi); selisih combat 312 vs 310 berasal dari dua asersi backend
-tambahan pada `--require-backend=rust`.
-
-Production Web Rust: battle Pengawas menang (+5 koin, +2 JP), save/load UI,
-reload browser dan restore PASS. Web GDScript fallback: battle/reward/return
-dan save/load UI/reload PASS; re-save setelah kemenangan tidak diuji. Windows
-Rust release final: battle dan return PASS. Audio normal desktop/Web nonzero;
-gate audio hanya headless (`DisplayServer.get_name() != "headless"`).
-Ekspor final ada di `build/m10.9/exports/`; bukti di `build/m10.9/closeout/`.
-PerfRunner 159/4 tetap didefer ke M11. Tidak ada commit/push.
+Baca [laporan M10.9](M10_9_FINAL_INTEGRATION.md). Compact 844x390 + teks 150%
+memakai komposisi landscape (sandbox uji: `BattleV2Smoke -- --compact-landscape
+--large-text --reduced-motion`). Peringatan audio headless berasal dari driver
+Dummy dan tidak lagi muncul. Duplikasi Guard (Tangkis gratis vs skill Guard
+1 AP) belum diubah karena angka combat M10.8 dipertahankan. Ekspor produksi
+Windows Rust, Web Rust dan Web GDScript Fallback ada di `build/m10.9/exports/`.
+Sisa: quick save browser, namaplate musuh yang masih tertutup sebagian pada
+150%, dan `Phase15Runner` yang gagal karena masalah tes lama.
 
 ## M10.8 · Combat balancing
 

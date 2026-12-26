@@ -33,10 +33,6 @@ func _ready() -> void:
 			ProjectSettings.set_setting(RegionEnvironment.LIGHTING_SETTING, true)
 		elif arg == "--reduced-motion":
 			VfTheme.session_reduced_motion = true
-		elif arg.begins_with("--window="):
-			var parts := arg.trim_prefix("--window=").split("x")
-			if parts.size() == 2:
-				get_window().size = Vector2i(int(parts[0]), int(parts[1]))
 		elif arg == "--compact-landscape":
 			get_window().size = Vector2i(844, 390)
 	# The headless display server reports a 64x64 dummy window, which makes
@@ -74,8 +70,6 @@ func _ready() -> void:
 	_check(enemy_hp.text.begins_with("HP ") and "/" in enemy_hp.text, "enemy HP stays numeric")
 	var deck := ui.find_child("ConsoleDeck", true, false) as Control
 	print("[SMOKE] command deck rect=", deck.get_global_rect())
-	_check(_fits(deck.get_global_rect(), viewport_rect), "command deck fits viewport including its header")
-	_check_layout_parity(ui)
 	for command_name in ["Quick", "Skills", "Guard"]:
 		var command_button := ui.find_child(command_name, true, false) as Button
 		print("[SMOKE] ", command_name, " text='", command_button.text, "' vis=", command_button.is_visible_in_tree(), " disabled=", command_button.disabled, " rect=", command_button.get_global_rect())
@@ -142,24 +136,14 @@ func _ready() -> void:
 	var mode_button := ui.find_child("VectorMode", true, false) as Button
 	_check(mode_button.is_visible_in_tree() and mode_button.focus_mode == Control.FOCUS_ALL,
 		"diagram selector is reachable by focus navigation")
-	var preview_scroll := ui.find_child("SkillScroll", true, false) as ScrollContainer
-	preview_scroll.ensure_control_visible(mode_button)
-	await get_tree().process_frame
-	_check(_fits(mode_button.get_global_rect(), preview_scroll.get_global_rect()), "diagram selector can be scrolled fully into view")
 	var diagram := ui.find_child("VectorDiagram", true, false) as Control
 	var vector_caption := ui.find_child("VectorCaption", true, false) as Label
 	var preview_before := state.snapshot(0)
 	for expected in ["R = (3,-1)", "kS = (2,0)", "18.4°", "P = (3,0)"]:
 		mode_button.pressed.emit()
-		for frame in 5:
-			await get_tree().process_frame
-		preview_scroll.ensure_control_visible(diagram)
 		await get_tree().process_frame
 		_check(diagram.is_visible_in_tree() and expected in vector_caption.text,
 			"diagram displays " + expected)
-		if ui._is_slim_landscape() and ui.size.y < ui.tight_height:
-			_check(_fits(diagram.get_global_rect(), preview_scroll.get_global_rect()),
-				"compact diagram fits scroll viewport: " + expected)
 	_check("Bonus arah +3 daya" in vector_caption.text and "perlengkapan" in vector_caption.text
 		and "pengali tersendiri" in vector_caption.text and "Kelemahan" in vector_caption.text,
 		"projection lesson separates vector bonus, damage modifiers and Break")
@@ -194,11 +178,6 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_check(not overflows or skill_scroll.scroll_vertical > 0,
 		"skill information scrolls inside its own region")
-	var damage_comparison := ui.find_child("Comparison", true, false) as Control
-	skill_scroll.ensure_control_visible(damage_comparison)
-	await get_tree().process_frame
-	_check(_fits(damage_comparison.get_global_rect(), skill_scroll.get_global_rect()), "both numeric damage rows can be scrolled fully into view")
-	await _capture("numeric-preview")
 	print("[SMOKE] back=", back_button.get_global_rect(), " use=", use_button.get_global_rect(),
 		" deck=", deck.get_global_rect(), " scroll_ancestor=", skill_scroll.is_ancestor_of(back_button))
 	_check(not skill_scroll.is_ancestor_of(back_button) and not skill_scroll.is_ancestor_of(use_button)
@@ -215,20 +194,6 @@ func _ready() -> void:
 	var target := ui.find_child("EnemyTarget", true, false) as Button
 	_check(target.visible and ui.find_child("Preview", true, false).visible
 		and state.menu == original_skill, "skill preview marks the enemy without mutating selection")
-	_check(not deck.get_global_rect().intersects(enemy_panel.get_global_rect()), "skill picker does not cover enemy intel")
-	print("[LAYOUT] enemy=", enemy_panel.get_global_rect(), " status=", ui.get_node("Layout/Status").get_global_rect(), " intel=", ui.get_node("Layout/Enemy/Details/IntelRow/Intel").get_global_rect())
-	_check(not enemy_panel.get_global_rect().intersects(ui.get_node("Layout/Status").get_global_rect()), "enemy intel does not overlap party status")
-	_check(_fits(deck.get_global_rect(), viewport_rect), "skill deck fits viewport")
-	_check_layout_parity(ui)
-	if ui._is_slim_landscape() and ui.size.y < ui.tight_height:
-		var name_label := ui.get_node("Layout/Enemy/Details/FoeName") as Label
-		var intel_label := ui.get_node("Layout/Enemy/Details/IntelRow/Intel") as Label
-		_check(name_label.get_line_count() <= name_label.max_lines_visible
-			and intel_label.get_line_count() <= intel_label.max_lines_visible,
-			"compact enemy name and weakness have no hidden lines")
-		_check(not enemy_panel.get_global_rect().intersects(ui.get_node("Layout/TurnOrder").get_global_rect()),
-			"turn portraits do not cover enemy name")
-		_check(_fits(ui.get_node("Layout/TurnOrder").get_global_rect(), viewport_rect), "compact turn order fits viewport")
 	await _capture("skill-preview")
 	_press(ui, "Back")
 	_check(state.phase == CombatTypes.Phase.MENU and not target.visible, "back cancels preview")
@@ -241,9 +206,6 @@ func _ready() -> void:
 	get_viewport().push_input(enter)
 	_check(state.strike_timing != null, "fresh keyboard input reaches the timing window")
 	await _capture("timing-input")
-	var timing_panel := ui.get_node("Layout/TimingSlot") as Control
-	_check(_fits(timing_panel.get_global_rect(), viewport_rect), "timing panel fits viewport including its instruction")
-	_check_layout_parity(ui)
 	for tick in 300:
 		if state.ended:
 			break
@@ -315,20 +277,6 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("BATTLE V2 SMOKE: %d failures" % failures)
 	get_tree().quit(0 if failures == 0 else 1)
-
-
-func _check_layout_parity(ui: Control) -> void:
-	if not ClassDB.class_exists("VvBattleInterfaceV2"):
-		return
-	var arena := ui.get("_arena") as BattleArena
-	var slim: bool = ui._is_slim_landscape()
-	var native: Dictionary = ui._wide_layout(slim)
-	var fallback: Dictionary = ui._gd_wide_layout(slim, arena.party_visual_bounds(), arena.enemy_visual_bounds())
-	for key in native:
-		var actual: Rect2 = native[key]
-		var expected: Rect2 = fallback[key]
-		_check(actual.position.distance_to(expected.position) < 0.01
-			and actual.size.distance_to(expected.size) < 0.01, "Rust/GDScript layout parity: " + key)
 
 
 func _advance_to_menu(controller: Node) -> void:

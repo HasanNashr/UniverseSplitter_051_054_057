@@ -1,23 +1,5 @@
 # Vector Valley development handoff
 
-## M10-A.1 · Arah dan audit audio
-
-- [M10_AUDIO_DESIGN.md](M10_AUDIO_DESIGN.md) memuat inventaris 18 WAV dan
-  pengukuran PCM, audit AudioService/AudioDirector, arah orisinal untuk delapan
-  region, prioritas P0/P1/P2, spesifikasi produksi dan gate M10-A.2–A.5.
-  Gunakan ulang delapan ambience, audio cinematic, one-shot dan profil langkah;
-  pertahankan loop lama sebagai fallback. Tidak ada path WAV hilang atau sampel
-  full-scale. Kualitas dengar dan playback baru belum diuji.
-- `AGENTS.md` kini mengabadikan Development Efficiency Policy dari M10.9:
-  batasi bacaan, batch pekerjaan, pakai ulang bukti/harness/cache, jaga pin
-  toolchain, dan ukur waktu per fase. Catatan waktunya ada di dokumen desain.
-- Langkah berikutnya (belum dikerjakan): M10-A.2, pilot dua loop Rumah/battle
-  umum dan spike satu OGG terhadap WAV; periksa seam, Web unlock, crossfade
-  cepat, dan A/B sebelum menambah cakupan. Selidiki dari reproduksi terfokus;
-  jangan anggap risiko statis sebagai kegagalan runtime yang sudah terbukti.
-- Tidak ada produksi aset, perubahan gameplay, build/ekspor, regresi penuh,
-  commit, atau push pada fase ini. Perubahan lokal sebelumnya dipertahankan.
-
 ## Sprint 05 · Bagian Hasan (2026-12-20)
 
 - Cakupan: L1 Altar Ortonormal dan L3 Guardian Eigen dengan lima fungsi baru:
@@ -142,58 +124,34 @@
   Rincian fitur dan panduan akses ada di [SPRINT45_ADHIYA.md](SPRINT45_ADHIYA.md).
   Tidak ada commit/push.
 
-## M10.9 · Integrasi combat final (Hermes) — closeout
+## M10.9 · Integrasi combat final (Hermes)
 
-GodotRust `54da206` dengan seluruh perubahan lokal M10.1–M10.9 dipertahankan.
-[Laporan lengkap dan matriks verifikasi](M10_9_FINAL_INTEGRATION.md).
+GodotRust `54da206` dengan seluruh perubahan lokal M10.1–M10.8 dipertahankan.
+[Laporan lengkap](M10_9_FINAL_INTEGRATION.md).
 
-- **Compact 844x390 + teks 150% selesai:** `scripts/battle/v2/battle_interface_v2.gd`
-  dan `rust/src/scripts/battle/v2/battle_interface_v2.rs` memisahkan lane
-  perintah/timing (kiri), intel musuh (tengah), dan status regu (kanan).
-  Command deck menjadi dua kolom pada mode tight; Boost, Serang, Skill, Tangkis
-  tidak terpotong atas; skill panel tidak menutupi namaplate; nama, HP numerik,
-  weakness, Break, numeric preview dan empat diagram vektor tetap dapat diakses.
-  `BattleV2Smoke` 0 kegagalan pada compact150, compact100, 1280x720, 1366x768,
-  1920x1080, serta fallback compact150/1280; 75 asersi paritas Rust/GDScript.
-  Sebelum/sesudah: `build/m10.9/layout-fix/{before,final-compact150}/`.
-- **Phase15Runner selesai:** tes lama memeriksa setelah `_close()` beranimasi
-  0,12 s. `tests/ui/run_phase15.gd` sekarang polling penutupan world maksimal 1 s
-  tanpa mengubah asersi: 26/0 dua kali, reduced-motion 26/0, exit 0.
-- **Combat 312 vs 310 jelas:** `tests/combat/run_tests.gd` baris 76 dan 529
-  menambah dua asersi backend hanya pada `--require-backend=rust`; default 310/0,
-  `--require-backend=rust` 312/0, `--m107 --require-backend=rust` 185/0.
-- **Production Web Rust PASS:** battle normal Pengawas menang (Koin +5, JP +2),
-  kembali ke eksplorasi; save UI Slot 1 di Kampung Vektor `(7,6)`, bergerak ke
-  `(13,6)`, reload, Continue Slot 1 memulihkan `(7,6)`. Save setelah battle di
-  Hutan Titik `(7,2)` berisi 15 koin dan JP +2 setiap regu; reload/load lalu
-  re-save ke Slot 2 membuktikan `world`, `party`, `journal` identik. Export final
-  yang dibangun ulang diuji boot/restore dengan `backend=rust ... probe=pong`.
-  Bukti: `build/m10.9/closeout/production/`.
-- **Production Web GDScript Fallback PASS:** Pengawas 50 HP dikalahkan, “Menang!
-  +5 koin”, HUD 10→15 koin, kembali ke Hutan Titik `(7,2)`; save UI Slot 1,
-  bergerak `(7,6)→(9,6)`, reload, load kembali `(7,6)`. Re-save fallback
-  setelah kemenangan tidak diuji karena reset sesi harness; jangan klaim
-  persistensi reward fallback. Export final diuji boot `backend=gdscript`.
-  Bukti: `build/m10.9/closeout/fallback/`.
-- **Windows Rust release PASS:** export release final dibangun ulang dengan DLL
-  release dari sumber yang sama; battle normal Pengawas 50→0, victory Koin +5 /
-  JP +2, kembali ke Hutan Titik; quick save berisi 15 koin, trainer cleared, JP
-  +2 tiap regu. Bukti: `build/m10.9/closeout/windows-final/`.
-- **Audio:** gate `scripts/cinematics/audio_director.gd:453` hanya
-  `DisplayServer.get_name() != "headless"`; bukan deteksi driver fisik. Normal
-  Windows/Web tetap aktif dan menghasilkan PCM nonzero: PCK release 69.120 frame
-  peak 0,023816; Web Rust peak 0,396127; fallback 0,461611. Windowed Dummy
-  ternyata bisa mixing; headless WASAPI tetap diblokir. Tidak ada perubahan
-  perilaku audio yang diperlukan. Log: `build/m10.9/closeout/audio/`.
-- **Regresi penuh sebelumnya tetap valid:** world 567, region layout 671, region
-  terrain 335922, combat 310, UI 271, modern battle/save/story 39/14/9, save
-  continuity 174, RPG core/UI 254/67, parity 23, legacy content 519, pack assets
-  475, math 274, cinematics 139/77, Exploration V2 smoke 1280x720 dan
-  844x390+150%, playthrough main/full PASS. PerfRunner 159/4 tetap untuk M11.
-- **Ekspor final:** Windows debug/release, Web Rust, Web GDScript Fallback di
-  `build/m10.9/exports/`; DLL release dan `vector_valley_rust.wasm` identik
-  SHA-256 dengan hasil build. Review ZIP diperbarui. Tidak ada commit/push.
-
+- Compact 844x390 + teks 150%: `battle_interface_v2.gd` memilih komposisi dari
+  viewport perangkat sebenarnya, bukan ukuran logis yang menyusut karena skala
+  teks; `tight_height` membatasi baris detail musuh. `BattleV2Smoke`
+  1280x720, 844x390 dan 844x390+150% + reduced motion semuanya 0 kegagalan
+  (sebelumnya 3 kegagalan pada 150%).
+- Peringatan audio saat keluar: akar masalahnya driver audio Dummy pada
+  headless; `audio_director.gd` tidak memulai playback tanpa output audio.
+  Exit headless bersih; cinematics 139/0 dan 77/0.
+- Duplikasi Guard: perintah Tangkis (P/G, +1 AP) versus skill Guard 1 AP.
+  Tidak ada bug logika yang terkonfirmasi (bool `guarding`, tidak menumpuk,
+  skema save tidak berubah); tumpang tindih biaya adalah keputusan desain yang
+  sudah tercatat di M10.8. Angka combat tidak diubah.
+- Regresi penuh lulus: world 567, region layout 671, region terrain 335922,
+  combat 310/0, UI 271, modern battle/save/story 39/14/9, save continuity 174,
+  RPG 254/67, parity 23, legacy content 519, pack assets 475, math 274,
+  cinematics 139/77, Exploration V2 smoke 1280x720 dan 844x390+150%.
+  Playthrough main dan full PASS (full: 6 battle menang, ending).
+  PerfRunner 159/4 tetap seperti sebelumnya (budget M11). `Phase15Runner`
+  gagal karena tes lama yang memeriksa tepat setelah `_close()` beranimasi.
+- Ekspor produksi: Windows debug dan release boot `backend=rust probe=pong`;
+  Web Rust di Chromium `backend=rust`, Web GDScript Fallback
+  `backend=gdscript`, keduanya memainkan field dan menu V2. Quick save browser
+  belum tereksekusi; simpan/muat terverifikasi native.
 
 ## M10.8 · Combat balancing dan parity
 
