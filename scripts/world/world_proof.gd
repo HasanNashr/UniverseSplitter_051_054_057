@@ -61,6 +61,10 @@ var menu_open := false
 ## Set from the chosen hub path instead of `menu_layer is VfMenuV2`: the type
 ## check would compile the whole V2 menu graph during world load.
 var _menu_is_v2 := false
+var _cheat_buffer := ""
+var _cheat_layer: CanvasLayer
+var _cheat_edit: LineEdit
+var _cheat_feedback: Label
 var touch_layer: CanvasLayer
 var battle_layer: CanvasLayer
 ## Battle/cinematic scenes are loaded on first use: their scripts are heavy
@@ -88,6 +92,10 @@ const REGION_REVEAL := "res://scenes/ui/v2/RegionEntranceV2.tscn"
 const VECTOR_PUZZLE_V2 := "res://scenes/ui/v2/VectorPuzzleV2.tscn"
 const ADVANCED_PUZZLE_ROOM := "res://scenes/ui/advanced/AdvancedPuzzleRoom.tscn"
 const EXPLORATION_TOUCH := "res://scenes/world/v2/ExplorationTouchV2.tscn"
+## Hidden teleport cheat: type CHEAT_CODE, then "map,x,y" (or "x,y") + Enter.
+## Disable in a build with ProjectSetting vector_flow/cheats = false.
+const CHEAT_CODE := "hasan123hasan123"
+const CHEAT_SETTING := "vector_flow/cheats"
 
 
 func _ready() -> void:
@@ -433,6 +441,9 @@ func _process(delta: float) -> void:
 # --- Menu -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _cheat_handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if battle_layer != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F or event.physical_keycode == KEY_F):
@@ -448,6 +459,126 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open_menu()
 		get_viewport().set_input_as_handled()
+
+
+# --- Cheat console -------------------------------------------------------
+# Type CHEAT_CODE anywhere in the field to open a small teleport form.
+# "map,x,y" jumps to that map and position; "x,y" stays on the current map.
+
+func _cheat_handle(event: InputEvent) -> bool:
+	if not bool(ProjectSettings.get_setting(CHEAT_SETTING, true)) or _cheat_layer != null:
+		return false
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return false
+	if puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active:
+		return false
+	var text := char(key.unicode) if key.unicode > 0 else ""
+	if text.is_empty():
+		return false
+	_cheat_buffer = (_cheat_buffer + text.to_lower()).right(CHEAT_CODE.length())
+	if _cheat_buffer != CHEAT_CODE:
+		return false
+	_cheat_buffer = ""
+	_open_cheat_console()
+	return true
+
+
+func _open_cheat_console() -> void:
+	if _cheat_layer != null:
+		return
+	# The form owns the keyboard while it is open; pause the field so typing
+	# coordinates cannot also walk the player.
+	get_tree().paused = true
+	_cheat_layer = CanvasLayer.new()
+	_cheat_layer.name = "CheatConsole"
+	_cheat_layer.layer = 60
+	_cheat_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_slot("CheatSlot").add_child(_cheat_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cheat_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(390, 0)
+	panel.add_theme_stylebox_override("panel", VfTheme.panel_box(Color("#0b1c29f2")))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	box.add_child(_cheat_label("CHEAT TELEPORT", 22, VfTheme.GOLD))
+	box.add_child(_cheat_label("Format: map,x,y  (contoh 5,80,48)\natau x,y untuk peta sekarang.", 15, VfTheme.IVORY))
+	_cheat_edit = LineEdit.new()
+	_cheat_edit.placeholder_text = "5,80,48"
+	_cheat_edit.custom_minimum_size = Vector2(0, 38)
+	_cheat_edit.max_length = 32
+	_cheat_edit.text_submitted.connect(_on_cheat_submitted)
+	_cheat_edit.gui_input.connect(_on_cheat_field_input)
+	box.add_child(_cheat_edit)
+	_cheat_feedback = _cheat_label("", 14, VfTheme.DANGER)
+	box.add_child(_cheat_feedback)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var go := Button.new()
+	go.text = "Teleport"
+	go.custom_minimum_size = Vector2(0, 36)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(func() -> void: _on_cheat_submitted(_cheat_edit.text))
+	row.add_child(go)
+	var cancel := Button.new()
+	cancel.text = "Batal (Esc)"
+	cancel.custom_minimum_size = Vector2(0, 36)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(_close_cheat_console)
+	row.add_child(cancel)
+	_cheat_edit.grab_focus()
+
+
+func _cheat_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _on_cheat_field_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_cheat_console()
+
+
+func _on_cheat_submitted(text: String) -> void:
+	if _cheat_edit == null:
+		return
+	var parts := text.strip_edges().split(",", false)
+	var map := controller.state.map_index
+	var point := Vector2.ZERO
+	var valid := false
+	if parts.size() == 3 and parts[0].is_valid_int() and parts[1].is_valid_float() and parts[2].is_valid_float():
+		map = int(parts[0])
+		point = Vector2(float(parts[1]), float(parts[2]))
+		valid = true
+	elif parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+		point = Vector2(float(parts[0]), float(parts[1]))
+		valid = true
+	if not valid or map < 0 or map >= defs.maps.size():
+		_cheat_feedback.text = "Koordinat tidak valid. Contoh: 5,80,48"
+		return
+	_close_cheat_console()
+	controller.enter_map(map, point)
+	hud.show_toast("Teleport ke %s (%d) di (%.0f, %.0f)." % [defs.map_name(map), map, point.x, point.y])
+
+
+func _close_cheat_console() -> void:
+	if _cheat_layer == null:
+		return
+	_cheat_layer.queue_free()
+	_cheat_layer = null
+	_cheat_edit = null
+	_cheat_feedback = null
+	get_tree().paused = false
 
 
 func open_menu() -> void:
@@ -737,6 +868,10 @@ func _open_puzzle() -> void:
 	var kind := controller.puzzle_kind()
 	if kind == "" or puzzle_layer != null or menu_open or battle_layer != null or controller.dialogue_active or controller.battle_active:
 		return
+	var advanced := not controller.advanced_puzzle_name(kind).is_empty()
+	if advanced and controller.advanced_puzzle_locked(kind):
+		hud.show_toast("Terkunci: selesaikan %s dulu." % controller.advanced_puzzle_name(controller.advanced_puzzle_prerequisite(kind)))
+		return
 	# The modal owns input and the world cannot move, battle or save underneath it.
 	for action in ["move_up", "move_down", "move_left", "move_right", "interact"]:
 		Input.action_release(action)
@@ -749,7 +884,6 @@ func _open_puzzle() -> void:
 	puzzle_layer.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_slot("PuzzleSlot").add_child(puzzle_layer)
 	var puzzle: Control
-	var advanced := not controller.advanced_puzzle_name(kind).is_empty()
 	if _exploration_v2 or advanced:
 		_dismiss_region()
 		hud.hide()
@@ -777,7 +911,16 @@ func _on_advanced_puzzle_solved(kind: String) -> void:
 	if controller.complete_advanced_puzzle(kind):
 		session.field_snapshot = controller.save_payload()
 		AudioService.cue("confirm")
-		hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
+		if kind == "guardian":
+			hud.show_toast("Guardian Eigen dikalahkan. Menara 3/3 tuntas. Simpan progres dengan K atau menu Simpan.")
+		elif controller.tower_puzzles_complete():
+			hud.show_toast("Menara 3/3 selesai. Simpan progres dengan K atau menu Simpan.")
+		elif controller.basement_puzzles_complete():
+			hud.show_toast("Basement 4/4 selesai. Tangga keluar menara terbuka. Simpan progres dengan K atau menu Simpan.")
+		elif kind == "altar":
+			hud.show_toast("Altar ortonormal aktif. Akses L2 terbuka. Simpan progres dengan K atau menu Simpan.")
+		else:
+			hud.show_toast("Panel terverifikasi. Simpan progres dengan K atau menu Simpan.")
 
 
 func _close_puzzle() -> void:

@@ -18,6 +18,73 @@
 - Tidak ada produksi aset, perubahan gameplay, build/ekspor, regresi penuh,
   commit, atau push pada fase ini. Perubahan lokal sebelumnya dipertahankan.
 
+## Sprint 05 · Bagian Hasan (2026-12-20)
+
+- Cakupan: L1 Altar Ortonormal dan L3 Guardian Eigen dengan lima fungsi baru:
+  `is_subspace_under_samples`, `gram_schmidt_3d`, `eigenvalues_2x2`,
+  `eigenspace_basis_2x2`, `verify_eigenvector` di
+  `core/math_model/matrix_lab.gd` dan
+  `rust/src/core/math_model/matrix_lab.rs` (+ `algorithms.rs`).
+- Integrasi: marker `altar` (216,120) dan `guardian` (472,120) di
+  `scenes/world/regions/MenaraPrisma.tscn`; form L1/L3 dan stage visual
+  (kristal miring -> tiga sumbu, Guardian 3 pip + pukulan) di
+  `scenes/ui/advanced/AdvancedPuzzleRoom.tscn`; flag `subspace_verified`,
+  `ortho_gate_unlocked`, `tower_boss_defeated` di
+  `scripts/world/world_state.gd` (snapshot, quick save, slot RPG, save lama
+  default false).
+- Alur: L1 -> L2 -> L3 (`advanced_puzzle_prerequisite`). L1 mengisi kedua flag
+  altar; L3 mengisi flag boss. Jawaban L1 menilai basis dari sifat ortonormal
+  (tanda bebas), L3 menolak vektor eigen nol dan memakai residual relatif.
+- Guardian: tiga titik perisai, tombol serangan biasa memantul tanpa
+  mengurangi HP, jawaban valid memicu tiga pukulan 0,4 detik (instan pada
+  reduced motion). Boss dijalankan di panel L3 mengikuti starter5; BattleState
+  lapangan tidak diubah.
+- Validasi: Cargo matrix_lab 28/0; Godot MatrixLab 142/0 (Rust dan fallback);
+  AdvancedPuzzleSmoke 355/0 headless dengan Rust; regresi World 567/0,
+  Region Layout 671/0, Save Continuity 174/0, UI 271/0, Math 274/0.
+- Cheat teleport pengembangan: di dunia ketik `hasan123hasan123` untuk
+  membuka form, lalu isi `map,x,y` (atau `x,y`) dan tekan Teleport/Enter;
+  Esc membatalkan. Dapat dimatikan dengan ProjectSetting
+  `vector_flow/cheats = false`. Smoke menguji jalur ini.
+- Filter `--only=<ruangan|basement|tower>` pada AdvancedPuzzleSmoke
+  memungkinkan pengujian satu ruangan atau satu grup.
+- Bukti: log pengujian di sesi ini; tangkapan layar belum dibuat karena semua
+  uji berjalan headless. Rincian di [SPRINT45_HASAN.md](SPRINT45_HASAN.md).
+- Sisa: verifikasi visual/browser (Web Rust dan fallback), pointer/touch,
+  build WebAssembly landscape, serta regresi penuh dan playthrough oleh
+  Hermes.
+
+## Sprint 04/05 · Bagian Iqbal (2026-12-20)
+
+- Cakupan: B2 Kalibrasi SPL, B3 Lift Matriks, dan B4 Verifikasi Rank dengan
+  lima fungsi baru: `solve_spl_non_homogen`, `solve_spl_homogen`,
+  `cross_product_3d`, `transpose`, `rank_and_nullity` di
+  `core/math_model/matrix_lab.gd` dan
+  `rust/src/core/math_model/matrix_lab.rs` (+ `algorithms.rs`).
+- Integrasi: marker `spl` (344,24), `lift` (472,24), `rank` (600,24) di
+  `scenes/world/regions/MenaraPrisma.tscn`; form B2/B3/B4 dan stage visual
+  di `scenes/ui/advanced/AdvancedPuzzleRoom.tscn`; flag
+  `spl_calibrated`, `lift_activated`, `skill_rank_verified` di
+  `scripts/world/world_state.gd` (snapshot, quick save, slot RPG, save lama
+  default false).
+- Alur: B2 memerlukan B1, B3 memerlukan B2, B4 memerlukan B3
+  (`advanced_puzzle_prerequisite`). Ruangan terkunci menolak dibuka dengan
+  toast. Setelah B4, `basement_puzzles_complete()` menampilkan toast
+  basement 4/4 dan label tangga keluar terbuka.
+- Validasi: Cargo matrix_lab 11/0; Godot MatrixLab 60/0 (Rust dan
+  fallback); AdvancedPuzzleSmoke 246/0 headless dan 266/0 dengan capture di
+  1280x720, 960x540 teks 150%, 1366x768, dan 1920x1080; regresi Math 274/0,
+  World 567/0, Region Layout 671/0, Save Continuity 174/0, UI 271/0;
+  playthrough main dan full PASS sampai ending.
+- Bukti: `build/sprint45-iqbal/` (log dan tangkapan layar). Tangkapan layar
+  1280x720 dan 960x540 diperiksa dengan vision analysis. Rincian di
+  [SPRINT45_IQBAL.md](SPRINT45_IQBAL.md).
+- Sisa: paket starter4 tidak tersedia di mesin ini sehingga paritas tes asli
+  starter belum diperiksa; verifikasi browser (Web Rust/fallback),
+  pointer/touch, dan build WebAssembly belum dijalankan.
+- Ambang kompak panel advanced dinaikkan ke 1024x600 agar 960x540 memakai
+  tata letak kompak; B1/L2 ikut memakainya pada ukuran tersebut.
+
 ## Sprint 04/05 · Bagian Adhiya (2026-12-20)
 
 - Cakupan: B1 Brankas Determinan dan L2 Ruang Cermin, dengan data soal asli
